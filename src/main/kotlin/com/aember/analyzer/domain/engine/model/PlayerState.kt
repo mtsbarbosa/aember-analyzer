@@ -27,7 +27,11 @@ data class PlayerState(
     val cardNamesPlayedOrUsedThisRound: MutableMap<String, Int> = mutableMapOf(),
     val turnTriggerAmber: MutableMap<TurnTrigger, Int> = mutableMapOf(),
     var creaturesPlayedThisTurn: Int = 0,
+    /** Creatures this player played on their most recent turn (Lifeweb reads the opponent's). */
+    var creaturesPlayedPreviousTurn: Int = 0,
     var deniedHouseNextTurn: House? = null,
+    /** Control the Weak: this player must choose this house as their active house next turn (if able). */
+    var forcedHouseNextTurn: House? = null,
     var drawOnCardPlayActive: Boolean = false,
     var drawOnCardPlayHouse: House? = null,
     var forgedKeyThisTurn: Boolean = false,
@@ -41,6 +45,10 @@ data class PlayerState(
     var nextPlaysEnterReady: Int = 0,
     /** Phase Shift: this player may play one card of a house other than this one this turn. */
     var mayPlayNonHouseThisTurn: House? = null,
+    /** The Warchest: enemy creatures (from this player's view) destroyed in fights this turn. */
+    var enemyCreaturesDestroyedInFightThisTurn: Int = 0,
+    /** Treasure Map: no further plays this turn. */
+    var cannotPlayCardsThisTurn: Boolean = false,
     /** Sigil of Brotherhood: this player may use creatures of this house for the remainder of the turn. */
     var mayUseHouseThisTurn: House? = null,
     /** Combat Pheromones: specific cards this player may use for the remainder of the turn. */
@@ -61,6 +69,10 @@ data class PlayerState(
     val abductedCardIds: MutableSet<String> = mutableSetOf(),
     /** Derived by EffectRegistry.recalculate (e.g. The Vaultkeeper): amber cannot be stolen. */
     var amberCannotBeStolen: Boolean = false,
+    /** Houses of cards this player discarded from hand this turn (Giant Sloth). */
+    val discardedHousesThisTurn: MutableSet<House> = mutableSetOf(),
+    /** Creatures that draw a card when they reap this turn (Spectral Tunneler). */
+    val reapDrawCreatureIds: MutableSet<String> = mutableSetOf(),
     val cardsPlayedThisTurnByHouse: MutableMap<House, Int> = mutableMapOf()
 ) {
 

@@ -38,8 +38,8 @@ class ActionGenerator(
         // A forced house only applies when it is actually choosable; otherwise the
         // restriction is ignored so the turn can never be left without a legal choice
         // (e.g. Pitlord controlled by a player without Dis, or Dis denied this turn).
-        val restricted = available.filter { it in forced }
-        return (if (forced.isNotEmpty() && restricted.isNotEmpty()) restricted else available)
+        val restricted = available.filter { it in forced || it == player.forcedHouseNextTurn }
+        return (if ((forced.isNotEmpty() || player.forcedHouseNextTurn != null) && restricted.isNotEmpty()) restricted else available)
             .map { ChooseHouseAction(it) }
     }
 
@@ -101,14 +101,17 @@ class ActionGenerator(
         val artifactPlayCharge = artifactPlayCost()
         val artifactUseCharge = artifactUseCost()
 
+        // First-turn rule: after the first play/use/discard the active house no longer counts.
+        val activeHouseOpen = !(game.firstTurnRule && game.actionsThisPhase > 0)
+
         // Play cards from hand
         if (!playLimitReached) {
             player.hand.distinct().forEach { cardId ->
                 val card = library.cardData(cardId) ?: return@forEach
-                val houseOk = isHouseMatch(card.house, activeHouse) || mayPlayHouse(card.house) || mayPlayNonHouse(card.house)
+                val houseOk = (activeHouseOpen && isHouseMatch(card.house, activeHouse)) || mayPlayHouse(card.house) || mayPlayNonHouse(card.house)
                 val typeDenied = player.deniedCardTypeNextTurn == card.type
                 val costTooHigh = card.type == CardType.ARTIFACT && player.amber < artifactPlayCharge
-                if (houseOk && !typeDenied && !costTooHigh && canUseCardName(player, cardId) && !blockedByCannotPlay(card.type)) {
+                if (houseOk && !typeDenied && !costTooHigh && canUseCardName(player, cardId) && !blockedByCannotPlay(card.type) && !player.cannotPlayCardsThisTurn) {
                     if (!card.keywords.any { it.startsWith("alpha") } || game.actionsThisPhase == 0) {
                         if (library.scriptFor(cardId).playable(game, player)) {
                             actions.addAll(generatePlayActions(player, cardId, card.type))
@@ -132,7 +135,9 @@ class ActionGenerator(
                 val mayUseAllowance = creature.house == player.mayUseHouseThisTurn || creature.instanceId in player.mayUseCardIdsThisTurn
                 val fightAllowance = player.allMayFightThisTurn || creature.house == mayFightHouse || fightOnlyAll
                 val houseOk = isHouseMatch(creature.house, activeHouse) || usableAsActiveHouse || mayUseAllowance || fightAllowance
-                if (houseOk && canUseCardName(player, creature.cardId)) {
+                val needsDiscard = script.selfRestrictions().filterIsInstance<SelfRestriction.RequiresDiscardedHouse>()
+                    .any { it.house !in player.discardedHousesThisTurn }
+                if (houseOk && !needsDiscard && canUseCardName(player, creature.cardId)) {
                     if (fightOnlyAll) {
                         // Horseman of War: usable but only to fight.
                         actions.addAll(generateCreatureUses(game, creature, script, fightOnly = true))
@@ -190,7 +195,7 @@ class ActionGenerator(
         // Discard from hand
         player.hand.distinct().forEach { cardId ->
             val card = library.cardData(cardId) ?: return@forEach
-            if (isHouseMatch(card.house, activeHouse) && canUseCardName(player, cardId)) {
+            if (activeHouseOpen && isHouseMatch(card.house, activeHouse) && canUseCardName(player, cardId)) {
                 actions.add(DiscardAction(cardId))
             }
         }
@@ -224,7 +229,7 @@ class ActionGenerator(
         }
     }
 
-    private fun generateCreatureUses(
+    internal fun generateCreatureUses(
         game: GameState,
         creature: InPlayCard,
         script: com.aember.analyzer.domain.engine.CardScript,

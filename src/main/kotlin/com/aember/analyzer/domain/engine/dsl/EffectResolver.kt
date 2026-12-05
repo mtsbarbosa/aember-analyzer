@@ -47,6 +47,7 @@ class EffectResolver(
         PurgedTarget::class to { _, g, _ -> g.lastPurgedFromDiscard > 0 },
         HealedAtLeast::class to { c, g, _ -> g.lastHealAmount >= (c as HealedAtLeast).amount },
         OpponentForgedKeyLastTurn::class to { _, g, p -> g.opponent(p).forgedKeyLastTurn },
+        NoCardsPlayedYetThisTurn::class to { _, _, p -> p.cardsPlayedThisTurn == 0 },
         CardsOfHousePlayedThisTurn::class to { c, _, p ->
             val cond = c as CardsOfHousePlayedThisTurn
             (p.cardsPlayedThisTurnByHouse[cond.house] ?: 0) >= cond.amount
@@ -60,6 +61,7 @@ class EffectResolver(
         register<NoEffect> { _, _, _, _ -> }
         registerAmberEffects()
         registerCombatEffects()
+        registerWipeEffects()
         registerCardEffects()
         registerControlEffects()
         registerReactionEffects()

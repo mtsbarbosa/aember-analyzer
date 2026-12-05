@@ -25,6 +25,10 @@ internal fun EffectResolver.registerReactionEffects() {
         }
     }
     register<ReadyHost> { game, _, sourceCard, effect -> readyHost(game, sourceCard, effect) }
+    register<CustomEffect> { game, player, sourceCard, effect -> effect.run(this, game, player, sourceCard) }
+    register<RepeatCount> { game, player, sourceCard, effect ->
+        repeat(effect.count(game, player).coerceAtLeast(0)) { resolveInternal(game, player, sourceCard, effect.effect) }
+    }
     register<RepeatWhile> { game, player, sourceCard, effect ->
         var repeats = 0
         while (repeats < effect.maxRepeats && evaluateCondition(game, player, effect.condition)) {
@@ -161,6 +165,7 @@ internal fun EffectResolver.returnArtifactOrFlankCreatureToHand(game: GameState,
     }
     val controller = game.player(target.controllerIndex)
     controller.creatures.remove(target)
+    game.releaseCapturedAmber(target)
     target.upgrades.forEach { upgrade -> controller.discard.add(upgrade.cardId) }
     target.upgrades.clear()
     val owner = game.player(target.ownerIndex)

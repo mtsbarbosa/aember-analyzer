@@ -185,6 +185,7 @@ class UseRestrictionsTest {
             player1 {
                 house(House.SHADOWS)
                 hand("one-last-job")
+                inPlay("dodger")
                 amber(0)
             }
             player2 {

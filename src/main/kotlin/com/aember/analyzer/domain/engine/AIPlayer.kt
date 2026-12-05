@@ -5,4 +5,13 @@ import com.aember.analyzer.domain.engine.model.GameState
 
 interface AIPlayer {
     fun choose(game: GameState, actions: List<Action>): Action
+
+    /** Archived cards to take into hand this turn (picking up is optional); default: all of them. */
+    fun chooseArchivePickup(game: GameState): List<String> = game.activePlayer().archives.toList()
+
+    /** Whether [player] takes the mulligan on their starting hand (default: keep). */
+    fun chooseMulligan(game: GameState, player: com.aember.analyzer.domain.engine.model.PlayerState): Boolean = false
+
+    /** Card of [hand] that Masterplan should tuck away; null = let the engine pick. */
+    fun chooseBeneathCard(game: GameState, hand: List<String>): String? = null
 }

@@ -15,6 +15,12 @@ data class GameState(
     var maxRounds: Int = 40,
     var done: Boolean = false,
     var actionsThisPhase: Int = 0,
+    /**
+     * First-turn rule (keyteki SetupPhase.firstPlayerEffects): during the first player's first
+     * turn, once a card has been played, used or discarded, the active house no longer allows
+     * playing or discarding. Set by the engine at setup, cleared at the end of that main phase.
+     */
+    var firstTurnRule: Boolean = false,
     var endPhaseRightNow: Boolean = false,
     // Temporary state used inside a single effect resolution.
     var lastStealAmount: Int = 0,
@@ -59,6 +65,16 @@ data class GameState(
      */
     var rng: java.util.Random = java.util.Random()
 ) {
+    /**
+     * Per-match hook through which the seat's AI picks the card Masterplan tucks away
+     * (null answer = the resolver's default pick). Wired by GameEngine; not part of the state.
+     */
+    @get:com.fasterxml.jackson.annotation.JsonIgnore
+    var beneathChooser: ((PlayerState, List<String>) -> String?)? = null
+
+    /** Per-match bridge to the real play/use path (the card library and its resolver are shared across concurrent matches). */
+    @get:com.fasterxml.jackson.annotation.JsonIgnore internal var playBridge: com.aember.analyzer.domain.engine.dsl.CardPlayBridge? = null
+
 
     fun activePlayer(): PlayerState = players[activePlayerIndex]
 
@@ -96,6 +112,18 @@ data class GameState(
             player.amber += amount
             log("$logMessage (${player.name}: $before -> ${player.amber})")
         }
+    }
+
+    /**
+     * A creature leaving play gives the amber captured on it to the opponent of its controller
+     * (keyteki `Card.onLeavesPlay`). Call right after removing the creature from play.
+     */
+    fun releaseCapturedAmber(card: InPlayCard) {
+        if (card.type != com.aember.analyzer.domain.model.CardType.CREATURE || card.capturedAmber <= 0) return
+        val amount = card.capturedAmber
+        card.capturedAmber = 0
+        val receiver = players[1 - card.controllerIndex]
+        gainAmber(receiver, amount, "${receiver.name} gains $amount captured amber from ${card.cardId} leaving play")
     }
 }
 

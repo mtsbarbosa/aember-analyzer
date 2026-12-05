@@ -9,9 +9,10 @@ import com.aember.analyzer.domain.engine.fidelity.FidelityLevel
  */
 val coreSetCards = listOf(
     card("anger") {
-            play(ReadyAndFight(FriendlyCreature()))
-            fidelity(FidelityLevel.FULL, "All effect sentences mapped")
-        },
+                // Implemented by an override list in CoreCards.kt; not generated.
+                play(NoEffect)
+                fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
+            },
     card("barehanded") {
                 // Implemented by an override list in CoreCards.kt; not generated.
                 play(NoEffect)
@@ -33,13 +34,15 @@ val coreSetCards = listOf(
                 fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
             },
     card("champion-s-challenge") {
-            play(Sequence(listOf(Destroy(AnyCreature(Scope.ALL)), Destroy(AnyCreature(Scope.ALL)))))
-            fidelity(FidelityLevel.FULL, "All effect sentences mapped")
-        },
+                // Implemented by an override list in CoreCards.kt; not generated.
+                play(NoEffect)
+                fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
+            },
     card("coward-s-end") {
-            play(Sequence(listOf(Destroy(AnyCreature(Scope.ALL)), GainChains(3, SelfPlayer))))
-            fidelity(FidelityLevel.FULL, "All effect sentences mapped")
-        },
+                // Implemented by an override list in CoreCards.kt; not generated.
+                play(NoEffect)
+                fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
+            },
     card("follow-the-leader") {
                 // Implemented by an override list in CoreCards.kt; not generated.
                 play(NoEffect)
@@ -55,17 +58,19 @@ val coreSetCards = listOf(
                 fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
             },
     card("take-that-smartypants") {
-            play(StealAmber(2))
-            fidelity(FidelityLevel.PARTIAL, "Mapped simple parts; complex interaction not implemented")
-        },
+                // Implemented by an override list in CoreCards.kt; not generated.
+                play(NoEffect)
+                fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
+            },
     card("punch") {
             play(DealDamage(3, AnyCreature()))
             fidelity(FidelityLevel.FULL, "All effect sentences mapped")
         },
     card("relentless-assault") {
-            play(ReadyAndFight(FriendlyCreature(Scope.ALL)))
-            fidelity(FidelityLevel.PARTIAL, "Mapped simple parts; complex interaction not implemented")
-        },
+                // Implemented by an override list in CoreCards.kt; not generated.
+                play(NoEffect)
+                fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
+            },
     card("smith") {
                 // Implemented by an override list in CoreCards.kt; not generated.
                 play(NoEffect)
@@ -115,22 +120,25 @@ val coreSetCards = listOf(
                 fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
             },
     card("mighty-javelin") {
-            omni(DealDamage(4, AnyCreature()))
-            fidelity(FidelityLevel.PARTIAL, "Mapped simple parts; complex interaction not implemented")
-        },
+                // Implemented by an override list in CoreCards.kt; not generated.
+                play(NoEffect)
+                fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
+            },
     card("pile-of-skulls") {
                 // Implemented by an override list in CoreCards.kt; not generated.
                 play(NoEffect)
                 fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
             },
     card("screechbomb") {
-            omni(LoseAmber(2, OpponentPlayer))
-            fidelity(FidelityLevel.PARTIAL, "Mapped simple parts; complex interaction not implemented")
-        },
+                // Implemented by an override list in CoreCards.kt; not generated.
+                play(NoEffect)
+                fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
+            },
     card("the-warchest") {
-            action("Gain 1A for each enemy creature that was destroyed in a fight this turn", GainAmber(1))
-            fidelity(FidelityLevel.PARTIAL, "Mapped simple parts; complex interaction not implemented")
-        },
+                // Implemented by an override list in CoreCards.kt; not generated.
+                play(NoEffect)
+                fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
+            },
     card("bilgum-avalanche") {
                 // Implemented by an override list in CoreCards.kt; not generated.
                 play(NoEffect)
@@ -153,9 +161,10 @@ val coreSetCards = listOf(
             fidelity(FidelityLevel.FULL, "All effect sentences mapped")
         },
     card("ganger-chieftain") {
-            play(ReadyAndFight(FriendlyCreature()))
-            fidelity(FidelityLevel.PARTIAL, "Mapped simple parts; complex interaction not implemented")
-        },
+                // Implemented by an override list in CoreCards.kt; not generated.
+                play(NoEffect)
+                fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
+            },
     card("grenade-snib") {
             destroyed(LoseAmber(2, OpponentPlayer))
             fidelity(FidelityLevel.FULL, "All effect sentences mapped")
@@ -225,9 +234,10 @@ val coreSetCards = listOf(
                 fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
             },
     card("troll") {
-            reap(Heal(3, FriendlyCreature()))
-            fidelity(FidelityLevel.FULL, "All effect sentences mapped")
-        },
+                // Implemented by an override list in CoreCards.kt; not generated.
+                play(NoEffect)
+                fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
+            },
     card("wardrummer") {
             play(ReturnToHand(OtherFriendlyCreatureWithHouse(com.aember.analyzer.domain.model.House.BROBNAR, Scope.ALL)))
             fidelity(FidelityLevel.FULL, "All effect sentences mapped")
@@ -247,26 +257,30 @@ val coreSetCards = listOf(
                 fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
             },
     card("a-fair-game") {
-            play(GainAmber(1))
-            fidelity(FidelityLevel.APPROXIMATED, "Approximated; complex interaction ignored")
-        },
+                // Implemented by an override list in CoreCards.kt; not generated.
+                play(NoEffect)
+                fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
+            },
     card("arise") {
-            play(GainChains(1, SelfPlayer))
-            fidelity(FidelityLevel.APPROXIMATED, "Approximated; complex interaction ignored")
-        },
+                // Implemented by an override list in CoreCards.kt; not generated.
+                play(NoEffect)
+                fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
+            },
     card("control-the-weak") {
                 // Implemented by an override list in CoreCards.kt; not generated.
                 play(NoEffect)
                 fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
             },
     card("creeping-oblivion") {
-            play(PurgeFromDiscard(2, SelfPlayer))
-            fidelity(FidelityLevel.FULL, "All effect sentences mapped")
-        },
+                // Implemented by an override list in CoreCards.kt; not generated.
+                play(NoEffect)
+                fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
+            },
     card("dance-of-doom") {
-            play(Destroy(AnyCreature(Scope.ALL)))
-            fidelity(FidelityLevel.PARTIAL, "Mapped simple parts; complex interaction not implemented")
-        },
+                // Implemented by an override list in CoreCards.kt; not generated.
+                play(NoEffect)
+                fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
+            },
     card("fear") {
                 // Implemented by an override list in CoreCards.kt; not generated.
                 play(NoEffect)
@@ -277,21 +291,25 @@ val coreSetCards = listOf(
             fidelity(FidelityLevel.FULL, "All effect sentences mapped")
         },
     card("gongoozle") {
-            play(Sequence(listOf(DealDamage(3, AnyCreature()), DiscardRandom(1, OpponentPlayer))))
-            fidelity(FidelityLevel.PARTIAL, "Mapped simple parts; complex interaction not implemented")
-        },
+                // Implemented by an override list in CoreCards.kt; not generated.
+                play(NoEffect)
+                fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
+            },
     card("guilty-hearts") {
-            play(Destroy(AnyCreature(Scope.ALL)))
-            fidelity(FidelityLevel.FULL, "All effect sentences mapped")
-        },
+                // Implemented by an override list in CoreCards.kt; not generated.
+                play(NoEffect)
+                fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
+            },
     card("hand-of-dis") {
-            play(Destroy(AnyCreature()))
-            fidelity(FidelityLevel.FULL, "All effect sentences mapped")
-        },
+                // Implemented by an override list in CoreCards.kt; not generated.
+                play(NoEffect)
+                fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
+            },
     card("hecatomb") {
-            play(Destroy(AnyCreature(Scope.ALL)))
-            fidelity(FidelityLevel.APPROXIMATED, "Approximated; complex interaction ignored")
-        },
+                // Implemented by an override list in CoreCards.kt; not generated.
+                play(NoEffect)
+                fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
+            },
     card("tendrils-of-pain") {
             play(DealDamage(1, AnyCreature(Scope.ALL)))
             fidelity(FidelityLevel.APPROXIMATED, "Approximated; complex interaction ignored")
@@ -301,9 +319,10 @@ val coreSetCards = listOf(
             fidelity(FidelityLevel.FULL, "All effect sentences mapped")
         },
     card("key-hammer") {
-            play(GainAmberOpponent(6))
-            fidelity(FidelityLevel.PARTIAL, "Mapped simple parts; complex interaction not implemented")
-        },
+                // Implemented by an override list in CoreCards.kt; not generated.
+                play(NoEffect)
+                fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
+            },
     card("mind-barb") {
             play(DiscardRandom(1, OpponentPlayer))
             fidelity(FidelityLevel.FULL, "All effect sentences mapped")
@@ -336,9 +355,10 @@ val coreSetCards = listOf(
             fidelity(FidelityLevel.FULL, "All effect sentences mapped")
         },
     card("key-to-dis") {
-            omni(Destroy(AnyCreature(Scope.ALL)))
-            fidelity(FidelityLevel.PARTIAL, "Mapped simple parts; complex interaction not implemented")
-        },
+                // Implemented by an override list in CoreCards.kt; not generated.
+                play(NoEffect)
+                fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
+            },
     card("lash-of-broken-dreams") {
             action("Keys cost 3A during your opponents next turn", NoEffect)
             fidelity(FidelityLevel.PARTIAL, "Effect text present but not yet implemented")
@@ -367,9 +387,10 @@ val coreSetCards = listOf(
                 fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
             },
     card("charette") {
-            play(CaptureAmber(3, FriendlyCreature()))
-            fidelity(FidelityLevel.FULL, "All effect sentences mapped")
-        },
+                // Implemented by an override list in CoreCards.kt; not generated.
+                play(NoEffect)
+                fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
+            },
     card("drumble") {
             play(NoEffect)
             fidelity(FidelityLevel.PARTIAL, "Effect text present but not yet implemented")
@@ -404,17 +425,20 @@ val coreSetCards = listOf(
                 fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
             },
     card("master-of-1") {
-            reap(Destroy(AnyCreature()))
-            fidelity(FidelityLevel.PARTIAL, "Mapped simple parts; complex interaction not implemented")
-        },
+                // Implemented by an override list in CoreCards.kt; not generated.
+                play(NoEffect)
+                fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
+            },
     card("master-of-2") {
-            reap(Destroy(AnyCreature()))
-            fidelity(FidelityLevel.PARTIAL, "Mapped simple parts; complex interaction not implemented")
-        },
+                // Implemented by an override list in CoreCards.kt; not generated.
+                play(NoEffect)
+                fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
+            },
     card("master-of-3") {
-            reap(Destroy(AnyCreature()))
-            fidelity(FidelityLevel.PARTIAL, "Mapped simple parts; complex interaction not implemented")
-        },
+                // Implemented by an override list in CoreCards.kt; not generated.
+                play(NoEffect)
+                fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
+            },
     card("pit-demon") {
             action("Steal 1A", StealAmber(1))
             fidelity(FidelityLevel.FULL, "All effect sentences mapped")
@@ -473,9 +497,10 @@ val coreSetCards = listOf(
                 fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
             },
     card("truebaru") {
-            destroyed(GainAmber(5))
-            fidelity(FidelityLevel.FULL, "All effect sentences mapped")
-        },
+                // Implemented by an override list in CoreCards.kt; not generated.
+                play(NoEffect)
+                fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
+            },
     card("collar-of-subordination") {
             play(NoEffect)
             fidelity(FidelityLevel.PARTIAL, "Effect text present but not yet implemented")
@@ -516,9 +541,10 @@ val coreSetCards = listOf(
                 fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
             },
     card("knowledge-is-power") {
-            play(GainAmber(1))
-            fidelity(FidelityLevel.PARTIAL, "Mapped simple parts; complex interaction not implemented")
-        },
+                // Implemented by an override list in CoreCards.kt; not generated.
+                play(NoEffect)
+                fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
+            },
     card("labwork") {
             play(ArchiveFromHand(1, SelfPlayer))
             fidelity(FidelityLevel.FULL, "All effect sentences mapped")
@@ -562,9 +588,10 @@ val coreSetCards = listOf(
                 fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
             },
     card("sloppy-labwork") {
-            play(ArchiveFromHand(1, SelfPlayer))
-            fidelity(FidelityLevel.FULL, "All effect sentences mapped")
-        },
+                // Implemented by an override list in CoreCards.kt; not generated.
+                play(NoEffect)
+                fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
+            },
     card("twin-bolt-emission") {
                 // Implemented by an override list in CoreCards.kt; not generated.
                 play(NoEffect)
@@ -585,9 +612,10 @@ val coreSetCards = listOf(
                 fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
             },
     card("crazy-killing-machine") {
-            action("Discard the top card of each players deck", Destroy(AnyCreature()))
-            fidelity(FidelityLevel.APPROXIMATED, "Approximated; complex interaction ignored")
-        },
+                // Implemented by an override list in CoreCards.kt; not generated.
+                play(NoEffect)
+                fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
+            },
     card("library-of-babble") {
             action("Draw a card", Draw(1, SelfPlayer))
             fidelity(FidelityLevel.FULL, "All effect sentences mapped")
@@ -602,13 +630,15 @@ val coreSetCards = listOf(
             fidelity(FidelityLevel.PARTIAL, "Effect text present but not yet implemented")
         },
     card("spangler-box") {
-            action("Purge a creature in play", Purge(AnyCreature()))
-            fidelity(FidelityLevel.PARTIAL, "Mapped simple parts; complex interaction not implemented")
-        },
+                // Implemented by an override list in CoreCards.kt; not generated.
+                play(NoEffect)
+                fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
+            },
     card("spectral-tunneler") {
-            action("Choose a creature", Draw(1, SelfPlayer))
-            fidelity(FidelityLevel.PARTIAL, "Mapped simple parts; complex interaction not implemented")
-        },
+                // Implemented by an override list in CoreCards.kt; not generated.
+                play(NoEffect)
+                fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
+            },
     card("strange-gizmo") {
                 // Implemented by an override list in CoreCards.kt; not generated.
                 play(NoEffect)
@@ -642,9 +672,10 @@ val coreSetCards = listOf(
                 fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
             },
     card("dysania") {
-            play(GainAmber(1))
-            fidelity(FidelityLevel.APPROXIMATED, "Approximated; complex interaction ignored")
-        },
+                // Implemented by an override list in CoreCards.kt; not generated.
+                play(NoEffect)
+                fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
+            },
     card("ganymede-archivist") {
             reap(ArchiveFromHand(1, SelfPlayer))
             fidelity(FidelityLevel.FULL, "All effect sentences mapped")
@@ -672,10 +703,10 @@ val coreSetCards = listOf(
             fidelity(FidelityLevel.FULL, "All effect sentences mapped")
         },
     card("ozmo-martianologist") {
-            reap(Heal(3, AnyCreature()))
-            fight(Heal(3, AnyCreature()))
-            fidelity(FidelityLevel.PARTIAL, "Mapped simple parts; complex interaction not implemented")
-        },
+                // Implemented by an override list in CoreCards.kt; not generated.
+                play(NoEffect)
+                fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
+            },
     card("psychic-bug") {
                 // Implemented by an override list in CoreCards.kt; not generated.
                 play(NoEffect)
@@ -687,9 +718,10 @@ val coreSetCards = listOf(
                 fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
             },
     card("research-smoko") {
-            destroyed(ArchiveTopDeck(SelfPlayer))
-            fidelity(FidelityLevel.PARTIAL, "Mapped simple parts; complex interaction not implemented")
-        },
+                // Implemented by an override list in CoreCards.kt; not generated.
+                play(NoEffect)
+                fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
+            },
     card("skippy-timehog") {
                 // Implemented by an override list in CoreCards.kt; not generated.
                 play(NoEffect)
@@ -706,18 +738,20 @@ val coreSetCards = listOf(
                 fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
             },
     card("vespilon-theorist") {
-            reap(GainAmber(1))
-            fidelity(FidelityLevel.APPROXIMATED, "Approximated; complex interaction ignored")
-        },
+                // Implemented by an override list in CoreCards.kt; not generated.
+                play(NoEffect)
+                fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
+            },
     card("veylan-analyst") {
                 // Implemented by an override list in CoreCards.kt; not generated.
                 play(NoEffect)
                 fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
             },
     card("experimental-therapy") {
-            play(Sequence(listOf(Stun(AnyCreature()), Exhaust(AnyCreature()))))
-            fidelity(FidelityLevel.PARTIAL, "Mapped simple parts; complex interaction not implemented")
-        },
+                // Implemented by an override list in CoreCards.kt; not generated.
+                play(NoEffect)
+                fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
+            },
     card("rocket-boots") {
             play(NoEffect)
             fidelity(FidelityLevel.PARTIAL, "Effect text present but not yet implemented")
@@ -752,9 +786,10 @@ val coreSetCards = listOf(
                 fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
             },
     card("irradiated-mber") {
-            play(DealDamage(3, EnemyCreature(Scope.ALL)))
-            fidelity(FidelityLevel.PARTIAL, "Mapped simple parts; complex interaction not implemented")
-        },
+                // Implemented by an override list in CoreCards.kt; not generated.
+                play(NoEffect)
+                fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
+            },
     card("key-abduction") {
                 // Implemented by an override list in CoreCards.kt; not generated.
                 play(NoEffect)
@@ -766,9 +801,10 @@ val coreSetCards = listOf(
                 fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
             },
     card("martians-make-bad-allies") {
-            play(GainAmber(1))
-            fidelity(FidelityLevel.PARTIAL, "Mapped simple parts; complex interaction not implemented")
-        },
+                // Implemented by an override list in CoreCards.kt; not generated.
+                play(NoEffect)
+                fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
+            },
     card("mass-abduction") {
                 // Implemented by an override list in CoreCards.kt; not generated.
                 play(NoEffect)
@@ -780,26 +816,30 @@ val coreSetCards = listOf(
                 fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
             },
     card("mothership-support") {
-            play(DealDamage(2, AnyCreature()))
-            fidelity(FidelityLevel.PARTIAL, "Mapped simple parts; complex interaction not implemented")
-        },
+                // Implemented by an override list in CoreCards.kt; not generated.
+                play(NoEffect)
+                fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
+            },
     card("orbital-bombardment") {
-            play(DealDamage(2, AnyCreature()))
-            fidelity(FidelityLevel.PARTIAL, "Mapped simple parts; complex interaction not implemented")
-        },
+                // Implemented by an override list in CoreCards.kt; not generated.
+                play(NoEffect)
+                fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
+            },
     card("phosphorus-stars") {
                 // Implemented by an override list in CoreCards.kt; not generated.
                 play(NoEffect)
                 fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
             },
     card("psychic-network") {
-            play(StealAmber(1))
-            fidelity(FidelityLevel.PARTIAL, "Mapped simple parts; complex interaction not implemented")
-        },
+                // Implemented by an override list in CoreCards.kt; not generated.
+                play(NoEffect)
+                fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
+            },
     card("sample-collection") {
-            play(Archive(EnemyCreature()))
-            fidelity(FidelityLevel.PARTIAL, "Mapped simple parts; complex interaction not implemented")
-        },
+                // Implemented by an override list in CoreCards.kt; not generated.
+                play(NoEffect)
+                fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
+            },
     card("shatter-storm") {
                 // Implemented by an override list in CoreCards.kt; not generated.
                 play(NoEffect)
@@ -816,9 +856,10 @@ val coreSetCards = listOf(
                 fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
             },
     card("total-recall") {
-            play(GainAmber(1))
-            fidelity(FidelityLevel.PARTIAL, "Mapped simple parts; complex interaction not implemented")
-        },
+                // Implemented by an override list in CoreCards.kt; not generated.
+                play(NoEffect)
+                fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
+            },
     card("combat-pheromones") {
                 // Implemented by an override list in CoreCards.kt; not generated.
                 play(NoEffect)
@@ -830,17 +871,20 @@ val coreSetCards = listOf(
                 fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
             },
     card("crystal-hive") {
-            action("For the remainder of the turn gain 1A each time a creature reaps", GainAmber(1))
-            fidelity(FidelityLevel.FULL, "All effect sentences mapped")
-        },
+                // Implemented by an override list in CoreCards.kt; not generated.
+                play(NoEffect)
+                fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
+            },
     card("custom-virus") {
-            omni(Sequence(listOf(Purge(AnyCreature()), Destroy(AnyCreature(Scope.ALL)))))
-            fidelity(FidelityLevel.PARTIAL, "Mapped simple parts; complex interaction not implemented")
-        },
+                // Implemented by an override list in CoreCards.kt; not generated.
+                play(NoEffect)
+                fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
+            },
     card("feeding-pit") {
-            action("Discard a creature from your hand", GainAmber(1))
-            fidelity(FidelityLevel.APPROXIMATED, "Approximated; complex interaction ignored")
-        },
+                // Implemented by an override list in CoreCards.kt; not generated.
+                play(NoEffect)
+                fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
+            },
     card("invasion-portal") {
                 // Implemented by an override list in CoreCards.kt; not generated.
                 play(NoEffect)
@@ -880,10 +924,10 @@ val coreSetCards = listOf(
             fidelity(FidelityLevel.PARTIAL, "Effect text present but not yet implemented")
         },
     card("grabber-jammer") {
-            reap(CaptureAmber(1, FriendlyCreature()))
-            fight(CaptureAmber(1, FriendlyCreature()))
-            fidelity(FidelityLevel.FULL, "All effect sentences mapped")
-        },
+                // Implemented by an override list in CoreCards.kt; not generated.
+                play(NoEffect)
+                fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
+            },
     card("grommid") {
                 // Implemented by an override list in CoreCards.kt; not generated.
                 play(NoEffect)
@@ -900,9 +944,10 @@ val coreSetCards = listOf(
                 fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
             },
     card("phylyx-the-disintegrator") {
-            action("Your opponent loses 1A for each other friendly Mars creature", LoseAmber(1, OpponentPlayer))
-            fidelity(FidelityLevel.PARTIAL, "Mapped simple parts; complex interaction not implemented")
-        },
+                // Implemented by an override list in CoreCards.kt; not generated.
+                play(NoEffect)
+                fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
+            },
     card("qyxxlyx-plague-master") {
                 // Implemented by an override list in CoreCards.kt; not generated.
                 play(NoEffect)
@@ -914,14 +959,15 @@ val coreSetCards = listOf(
                 fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
             },
     card("ulyq-megamouth") {
-            reap(UseCreature(FriendlyCreature()))
-            fight(UseCreature(FriendlyCreature()))
-            fidelity(FidelityLevel.FULL, "All effect sentences mapped")
-        },
+                // Implemented by an override list in CoreCards.kt; not generated.
+                play(NoEffect)
+                fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
+            },
     card("uxlyx-the-zookeeper") {
-            reap(Archive(EnemyCreature()))
-            fidelity(FidelityLevel.PARTIAL, "Mapped simple parts; complex interaction not implemented")
-        },
+                // Implemented by an override list in CoreCards.kt; not generated.
+                play(NoEffect)
+                fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
+            },
     card("vezyma-thinkdrone") {
                 // Implemented by an override list in CoreCards.kt; not generated.
                 play(NoEffect)
@@ -970,9 +1016,10 @@ val coreSetCards = listOf(
                 fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
             },
     card("begone") {
-            play(GainAmber(1))
-            fidelity(FidelityLevel.PARTIAL, "Mapped simple parts; complex interaction not implemented")
-        },
+                // Implemented by an override list in CoreCards.kt; not generated.
+                play(NoEffect)
+                fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
+            },
     card("blinding-light") {
                 // Implemented by an override list in CoreCards.kt; not generated.
                 play(NoEffect)
@@ -989,18 +1036,20 @@ val coreSetCards = listOf(
                 fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
             },
     card("clear-mind") {
-            play(Unstun(FriendlyCreature(Scope.ALL)))
-            fidelity(FidelityLevel.PARTIAL, "Mapped simple parts; complex interaction not implemented")
-        },
+                // Implemented by an override list in CoreCards.kt; not generated.
+                play(NoEffect)
+                fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
+            },
     card("doorstep-to-heaven") {
                 // Implemented by an override list in CoreCards.kt; not generated.
                 play(NoEffect)
                 fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
             },
     card("glorious-few") {
-            play(GainAmber(1))
-            fidelity(FidelityLevel.PARTIAL, "Mapped simple parts; complex interaction not implemented")
-        },
+                // Implemented by an override list in CoreCards.kt; not generated.
+                play(NoEffect)
+                fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
+            },
     card("honorable-claim") {
                 // Implemented by an override list in CoreCards.kt; not generated.
                 play(NoEffect)
@@ -1011,21 +1060,25 @@ val coreSetCards = listOf(
             fidelity(FidelityLevel.FULL, "All effect sentences mapped")
         },
     card("mighty-lance") {
-            play(DealDamage(3, AnyCreature()))
-            fidelity(FidelityLevel.FULL, "All effect sentences mapped")
-        },
+                // Implemented by an override list in CoreCards.kt; not generated.
+                play(NoEffect)
+                fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
+            },
     card("oath-of-poverty") {
-            play(GainAmber(2))
-            fidelity(FidelityLevel.APPROXIMATED, "Approximated; complex interaction ignored")
-        },
+                // Implemented by an override list in CoreCards.kt; not generated.
+                play(NoEffect)
+                fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
+            },
     card("one-stood-against-many") {
-            play(ReadyAndFight(FriendlyCreature()))
-            fidelity(FidelityLevel.PARTIAL, "Mapped simple parts; complex interaction not implemented")
-        },
+                // Implemented by an override list in CoreCards.kt; not generated.
+                play(NoEffect)
+                fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
+            },
     card("radiant-truth") {
-            play(Stun(EnemyCreature(Scope.ALL)))
-            fidelity(FidelityLevel.PARTIAL, "Mapped simple parts; complex interaction not implemented")
-        },
+                // Implemented by an override list in CoreCards.kt; not generated.
+                play(NoEffect)
+                fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
+            },
     card("shield-of-justice") {
                 // Implemented by an override list in CoreCards.kt; not generated.
                 play(NoEffect)
@@ -1042,13 +1095,15 @@ val coreSetCards = listOf(
                 fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
             },
     card("the-harder-they-come") {
-            play(Purge(AnyCreature()))
-            fidelity(FidelityLevel.FULL, "All effect sentences mapped")
-        },
+                // Implemented by an override list in CoreCards.kt; not generated.
+                play(NoEffect)
+                fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
+            },
     card("the-spirit-s-way") {
-            play(Destroy(AnyCreature(Scope.ALL)))
-            fidelity(FidelityLevel.FULL, "All effect sentences mapped")
-        },
+                // Implemented by an override list in CoreCards.kt; not generated.
+                play(NoEffect)
+                fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
+            },
     card("virtuous-works") {
                 // Implemented by an override list in CoreCards.kt; not generated.
                 play(NoEffect)
@@ -1099,17 +1154,20 @@ val coreSetCards = listOf(
                 fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
             },
     card("champion-tabris") {
-            fight(CaptureAmber(1, FriendlyCreature()))
-            fidelity(FidelityLevel.FULL, "All effect sentences mapped")
-        },
+                // Implemented by an override list in CoreCards.kt; not generated.
+                play(NoEffect)
+                fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
+            },
     card("commander-remiel") {
-            reap(UseCreature(FriendlyCreature()))
-            fidelity(FidelityLevel.FULL, "All effect sentences mapped")
-        },
+                // Implemented by an override list in CoreCards.kt; not generated.
+                play(NoEffect)
+                fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
+            },
     card("duma-the-martyr") {
-            destroyed(Draw(2, SelfPlayer))
-            fidelity(FidelityLevel.PARTIAL, "Mapped simple parts; complex interaction not implemented")
-        },
+                // Implemented by an override list in CoreCards.kt; not generated.
+                play(NoEffect)
+                fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
+            },
     card("francus") {
                 // Implemented by an override list in CoreCards.kt; not generated.
                 play(NoEffect)
@@ -1126,9 +1184,10 @@ val coreSetCards = listOf(
                 fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
             },
     card("horseman-of-death") {
-            play(ReturnFromDiscardToHand(3, SelfPlayer))
-            fidelity(FidelityLevel.FULL, "All effect sentences mapped")
-        },
+                // Implemented by an override list in CoreCards.kt; not generated.
+                play(NoEffect)
+                fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
+            },
     card("horseman-of-famine") {
             play(DestroyLeastPowerful(1))
             reap(DestroyLeastPowerful(1))
@@ -1171,18 +1230,20 @@ val coreSetCards = listOf(
                 fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
             },
     card("raiding-knight") {
-            play(CaptureAmber(1, FriendlyCreature()))
-            fidelity(FidelityLevel.FULL, "All effect sentences mapped")
-        },
+                // Implemented by an override list in CoreCards.kt; not generated.
+                play(NoEffect)
+                fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
+            },
     card("sanctum-guardian") {
                 // Implemented by an override list in CoreCards.kt; not generated.
                 play(NoEffect)
                 fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
             },
     card("sequis") {
-            reap(CaptureAmber(1, FriendlyCreature()))
-            fidelity(FidelityLevel.FULL, "All effect sentences mapped")
-        },
+                // Implemented by an override list in CoreCards.kt; not generated.
+                play(NoEffect)
+                fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
+            },
     card("sergeant-zakiel") {
                 // Implemented by an override list in CoreCards.kt; not generated.
                 play(NoEffect)
@@ -1204,9 +1265,10 @@ val coreSetCards = listOf(
                 fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
             },
     card("veemos-lightbringer") {
-            play(Destroy(AnyCreature(Scope.ALL)))
-            fidelity(FidelityLevel.FULL, "All effect sentences mapped")
-        },
+                // Implemented by an override list in CoreCards.kt; not generated.
+                play(NoEffect)
+                fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
+            },
     card("armageddon-cloak") {
             play(NoEffect)
             fidelity(FidelityLevel.PARTIAL, "Effect text present but not yet implemented")
@@ -1236,9 +1298,10 @@ val coreSetCards = listOf(
                 fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
             },
     card("finishing-blow") {
-            play(StealAmber(1))
-            fidelity(FidelityLevel.APPROXIMATED, "Approximated; complex interaction ignored")
-        },
+                // Implemented by an override list in CoreCards.kt; not generated.
+                play(NoEffect)
+                fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
+            },
     card("ghostly-hand") {
                 // Implemented by an override list in CoreCards.kt; not generated.
                 play(NoEffect)
@@ -1258,9 +1321,10 @@ val coreSetCards = listOf(
                 fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
             },
     card("lights-out") {
-            play(ReturnToHand(EnemyCreature(Scope.ALL)))
-            fidelity(FidelityLevel.FULL, "All effect sentences mapped")
-        },
+                // Implemented by an override list in CoreCards.kt; not generated.
+                play(NoEffect)
+                fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
+            },
     card("miasma") {
             play(NoEffect)
             fidelity(FidelityLevel.PARTIAL, "Effect text present but not yet implemented")
@@ -1271,13 +1335,15 @@ val coreSetCards = listOf(
                 fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
             },
     card("one-last-job") {
-            play(StealAmber(1))
-            fidelity(FidelityLevel.PARTIAL, "Mapped simple parts; complex interaction not implemented")
-        },
+                // Implemented by an override list in CoreCards.kt; not generated.
+                play(NoEffect)
+                fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
+            },
     card("oubliette") {
-            play(Purge(AnyCreature()))
-            fidelity(FidelityLevel.FULL, "All effect sentences mapped")
-        },
+                // Implemented by an override list in CoreCards.kt; not generated.
+                play(NoEffect)
+                fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
+            },
     card("pawn-sacrifice") {
                 // Implemented by an override list in CoreCards.kt; not generated.
                 play(NoEffect)
@@ -1293,17 +1359,19 @@ val coreSetCards = listOf(
                 fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
             },
     card("routine-job") {
-            play(Sequence(listOf(StealAmber(1), StealAmber(1))))
-            fidelity(FidelityLevel.PARTIAL, "Mapped simple parts; complex interaction not implemented")
-        },
+                // Implemented by an override list in CoreCards.kt; not generated.
+                play(NoEffect)
+                fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
+            },
     card("too-much-to-protect") {
             play(NoEffect)
             fidelity(FidelityLevel.PARTIAL, "Effect text present but not yet implemented")
         },
     card("treasure-map") {
-            play(GainAmber(3))
-            fidelity(FidelityLevel.PARTIAL, "Mapped simple parts; complex interaction not implemented")
-        },
+                // Implemented by an override list in CoreCards.kt; not generated.
+                play(NoEffect)
+                fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
+            },
     card("customs-office") {
                 // Implemented by an override list in CoreCards.kt; not generated.
                 play(NoEffect)
@@ -1315,9 +1383,10 @@ val coreSetCards = listOf(
                 fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
             },
     card("longfused-mines") {
-            omni(DealDamage(3, EnemyCreature(Scope.ALL)))
-            fidelity(FidelityLevel.PARTIAL, "Mapped simple parts; complex interaction not implemented")
-        },
+                // Implemented by an override list in CoreCards.kt; not generated.
+                play(NoEffect)
+                fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
+            },
     card("masterplan") {
                 // Implemented by an override list in CoreCards.kt; not generated.
                 play(NoEffect)
@@ -1384,9 +1453,10 @@ val coreSetCards = listOf(
                 fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
             },
     card("mack-the-knife") {
-            action("Deal 1D to a creature", Sequence(listOf(DealDamage(1, AnyCreature()), GainAmber(1))))
-            fidelity(FidelityLevel.PARTIAL, "Mapped simple parts; complex interaction not implemented")
-        },
+                // Implemented by an override list in CoreCards.kt; not generated.
+                play(NoEffect)
+                fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
+            },
     card("magda-the-rat") {
                 // Implemented by an override list in CoreCards.kt; not generated.
                 play(NoEffect)
@@ -1406,9 +1476,10 @@ val coreSetCards = listOf(
             fidelity(FidelityLevel.FULL, "All effect sentences mapped")
         },
     card("old-bruno") {
-            play(CaptureAmber(3, FriendlyCreature()))
-            fidelity(FidelityLevel.FULL, "All effect sentences mapped")
-        },
+                // Implemented by an override list in CoreCards.kt; not generated.
+                play(NoEffect)
+                fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
+            },
     card("dodger") {
             fight(StealAmber(1))
             fidelity(FidelityLevel.FULL, "All effect sentences mapped")
@@ -1465,9 +1536,10 @@ val coreSetCards = listOf(
                 fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
             },
     card("curiosity") {
-            play(Destroy(AnyCreature(Scope.ALL)))
-            fidelity(FidelityLevel.FULL, "All effect sentences mapped")
-        },
+                // Implemented by an override list in CoreCards.kt; not generated.
+                play(NoEffect)
+                fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
+            },
     card("fertility-chant") {
             play(GainAmberOpponent(2))
             fidelity(FidelityLevel.PARTIAL, "Mapped simple parts; complex interaction not implemented")
@@ -1477,9 +1549,10 @@ val coreSetCards = listOf(
             fidelity(FidelityLevel.PARTIAL, "Effect text present but not yet implemented")
         },
     card("full-moon") {
-            play(GainAmber(1))
-            fidelity(FidelityLevel.FULL, "All effect sentences mapped")
-        },
+                // Implemented by an override list in CoreCards.kt; not generated.
+                play(NoEffect)
+                fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
+            },
     card("grasping-vines") {
                 // Implemented by an override list in CoreCards.kt; not generated.
                 play(NoEffect)
@@ -1491,9 +1564,10 @@ val coreSetCards = listOf(
                 fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
             },
     card("lifeweb") {
-            play(StealAmber(2))
-            fidelity(FidelityLevel.PARTIAL, "Mapped simple parts; complex interaction not implemented")
-        },
+                // Implemented by an override list in CoreCards.kt; not generated.
+                play(NoEffect)
+                fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
+            },
     card("lost-in-the-woods") {
                 // Implemented by an override list in CoreCards.kt; not generated.
                 play(NoEffect)
@@ -1505,52 +1579,60 @@ val coreSetCards = listOf(
                 fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
             },
     card("nature-s-call") {
-            play(ReturnToHand(AnyCreature(Scope.ALL)))
-            fidelity(FidelityLevel.FULL, "All effect sentences mapped")
-        },
+                // Implemented by an override list in CoreCards.kt; not generated.
+                play(NoEffect)
+                fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
+            },
     card("nocturnal-maneuver") {
                 // Implemented by an override list in CoreCards.kt; not generated.
                 play(NoEffect)
                 fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
             },
     card("perilous-wild") {
-            play(Destroy(AnyCreature(Scope.ALL)))
-            fidelity(FidelityLevel.FULL, "All effect sentences mapped")
-        },
+                // Implemented by an override list in CoreCards.kt; not generated.
+                play(NoEffect)
+                fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
+            },
     card("regrowth") {
-            play(ReturnFromDiscardToHand(1, SelfPlayer))
-            fidelity(FidelityLevel.FULL, "All effect sentences mapped")
-        },
+                // Implemented by an override list in CoreCards.kt; not generated.
+                play(NoEffect)
+                fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
+            },
     card("save-the-pack") {
-            play(Sequence(listOf(Destroy(AnyCreature(Scope.ALL)), GainChains(1, SelfPlayer))))
-            fidelity(FidelityLevel.FULL, "All effect sentences mapped")
-        },
+                // Implemented by an override list in CoreCards.kt; not generated.
+                play(NoEffect)
+                fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
+            },
     card("scout") {
                 // Implemented by an override list in CoreCards.kt; not generated.
                 play(NoEffect)
                 fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
             },
     card("stampede") {
-            play(StealAmber(2))
-            fidelity(FidelityLevel.PARTIAL, "Mapped simple parts; complex interaction not implemented")
-        },
+                // Implemented by an override list in CoreCards.kt; not generated.
+                play(NoEffect)
+                fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
+            },
     card("the-common-cold") {
-            play(DealDamage(1, AnyCreature(Scope.ALL)))
-            fidelity(FidelityLevel.APPROXIMATED, "Approximated; complex interaction ignored")
-        },
+                // Implemented by an override list in CoreCards.kt; not generated.
+                play(NoEffect)
+                fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
+            },
     card("troop-call") {
-            play(ReturnFromDiscardToHand(3, SelfPlayer))
-            fidelity(FidelityLevel.PARTIAL, "Mapped simple parts; complex interaction not implemented")
-        },
+                // Implemented by an override list in CoreCards.kt; not generated.
+                play(NoEffect)
+                fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
+            },
     card("vigor") {
                 // Implemented by an override list in CoreCards.kt; not generated.
                 play(NoEffect)
                 fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
             },
     card("word-of-returning") {
-            play(DealDamage(1, EnemyCreature(Scope.ALL)))
-            fidelity(FidelityLevel.PARTIAL, "Mapped simple parts; complex interaction not implemented")
-        },
+                // Implemented by an override list in CoreCards.kt; not generated.
+                play(NoEffect)
+                fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
+            },
     card("bear-flute") {
                 // Implemented by an override list in CoreCards.kt; not generated.
                 play(NoEffect)
@@ -1620,9 +1702,10 @@ val coreSetCards = listOf(
             fidelity(FidelityLevel.PARTIAL, "Mapped simple parts; complex interaction not implemented")
         },
     card("giant-sloth") {
-            action("Gain 3A", GainAmber(3))
-            fidelity(FidelityLevel.APPROXIMATED, "Approximated; complex interaction ignored")
-        },
+                // Implemented by an override list in CoreCards.kt; not generated.
+                play(NoEffect)
+                fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
+            },
     card("halacor") {
                 // Implemented by an override list in CoreCards.kt; not generated.
                 play(NoEffect)
@@ -1673,10 +1756,10 @@ val coreSetCards = listOf(
                 fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
             },
     card("piranha-monkeys") {
-            play(DealDamage(2, AnyCreature(Scope.ALL)))
-            reap(DealDamage(2, AnyCreature(Scope.ALL)))
-            fidelity(FidelityLevel.FULL, "All effect sentences mapped")
-        },
+                // Implemented by an override list in CoreCards.kt; not generated.
+                play(NoEffect)
+                fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")
+            },
     card("teliga") {
                 // Implemented by an override list in CoreCards.kt; not generated.
                 play(NoEffect)

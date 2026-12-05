@@ -17,7 +17,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from ratings_io import ROOT, load_batch, load_names, load_ratings  # noqa: E402
 
-TIER_LABELS = {6: "S+", 5: "S", 4: "A", 3: "B", 2: "C", 0: "Z"}
+TIER_LABELS = {6: "S+", 5: "S", 4: "A", 3: "B", 2: "C", 1: "D", 0: "Z"}
 
 
 def rank_values(xs):

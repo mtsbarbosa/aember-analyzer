@@ -7,6 +7,19 @@ import com.aember.analyzer.domain.model.House
 
 /** Artifact economy: artifact targeting, artifact returns, opponent-artifact use (Gorm of Omm, Whispering Reliquary, Nexus/Remote Access, Vezyma). */
 val dslCardOverridesArtifacts: List<Pair<String, CardDefinition>> = listOf(
+    // "Omni: Sacrifice X. ..." artifacts: the generator dropped the sacrifice, so they were reusable every turn.
+    card("mighty-javelin") {
+        omni(Sequence(listOf(SacrificeSelf, DealDamage(4, AnyCreature()))))
+        fidelity(FidelityLevel.FULL, "Omni: sacrifice Mighty Javelin, deal 4 damage to a creature")
+    },
+    card("screechbomb") {
+        omni(Sequence(listOf(SacrificeSelf, LoseAmber(2, OpponentPlayer))))
+        fidelity(FidelityLevel.FULL, "Omni: sacrifice Screechbomb, opponent loses 2 amber")
+    },
+    card("key-to-dis") {
+        omni(Sequence(listOf(SacrificeSelf, Destroy(AnyCreature(Scope.ALL)))))
+        fidelity(FidelityLevel.FULL, "Omni: sacrifice Key to Dis, destroy each creature")
+    },
     card("nexus") {
 
         reap(UseOpponentArtifact)

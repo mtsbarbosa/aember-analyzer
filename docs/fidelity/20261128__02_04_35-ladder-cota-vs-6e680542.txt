@@ -1,0 +1,51 @@
+ladder comparison: 6e680542-b8cb-4760-ae8c-5945d43136a6 -> 5180dd22-6f3c-4e16-ac64-3bbaf5ca9ce9
+generated: 2026-11-28 02:04:36 UTC | old batch completed: 2026-11-28T01:56:24.877611325Z | new batch completed: 2026-11-28T02:04:35.527552865Z
+rank correlation between ladders: 0.995 | pairwise agreement: 97.8%
+
+rank tier deck                                          old  new  drk    old    new     dA   win%
+   1   S+ Galilee el Obtuso, Canciller de la Estación     1    1    0   69.3   68.9   -0.4   80.8
+   2   S+ Seraphina, a Opulenta, Filósofa do Museu        2    2    0   64.2   64.1   -0.2   74.4
+   3    A Lazzaro “Ascia” lo Scaltro                      3    3    0   62.1   61.7   -0.4   70.9
+   4   S+ Accomplished Porthos of the Bar                 4    4    0   61.4   61.0   -0.4   69.8
+   5   S+ Fignor, the Crook of Carnivals                  6    5    1   61.0   60.9   -0.1   69.7
+   6    B Ingrid, Quanland Borrower                       5    6   -1   61.1   60.6   -0.5   69.1
+   7    S Mehitabel, a Raivosa, Protetora do Retiro       7    7    0   60.0   59.6   -0.5   67.5
+   8    A Violet, a Grosseira, Inventora do Cemitério     8    8    0   59.0   59.2   +0.2   66.8
+   9    S Galilee, o Engenhoso, Traidor da Loja          10    9    1   58.1   58.0   -0.1   64.9
+  10    A Chang, Tower Baroness                           9   10   -1   58.4   58.0   -0.4   64.8
+  11    B U. Smitheson, the Square Bard                  11   11    0   57.3   57.1   -0.2   63.3
+  12    C "Greeneyes" Ulysses, Circuit Tickler           12   12    0   56.7   56.5   -0.1   62.4
+  13   S+ P. Crowe, Vicedirettrice di Cigliafugace       13   13    0   54.8   54.8   -0.0   59.3
+  14    B Martínez, Marshcot's Painter                   14   14    0   54.6   54.8   +0.2   59.3
+  15    C Zeb, Bandit of the Quirky Cell                 15   15    0   53.4   53.4   +0.0   56.9
+  16    C Gideon "Dreaded Hellfire" de La Mare           19   16    3   52.5   52.5   +0.0   55.2
+  17    B Boxmon, the Raving Tower Butcher               16   17   -1   52.9   52.4   -0.4   55.1
+  18    S Time-stopper Kadence Lockenpsen                18   18    0   52.5   52.3   -0.2   54.8
+  19    A Mustabos, Spawn of Bestispike                  17   19   -2   52.7   52.2   -0.5   54.7
+  20   S+ Giulia, Xamã do Monumento Vítreo               20   20    0   50.3   50.6   +0.3   51.7
+  21    C Blindingly Shamed Olga                         22   21    1   49.9   50.2   +0.3   51.1
+  22    A The Public Butcher Brewer of Quakehell         21   22   -1   50.1   49.8   -0.3   50.3
+  23   S+ Gold la Magnifique                             24   23    1   49.4   49.2   -0.2   49.2
+  24    B Rutherford a Dourada                           23   24   -1   49.5   49.0   -0.5   48.9
+  25    A The Boy who Basically Headbutts Heaven         26   25    1   48.4   48.4   -0.1   47.7
+  26    A Benedict, Oldhell's Eunuch                     28   26    2   48.3   48.2   -0.1   47.4
+  27    S “Procione”, Scriba di Missilespezzato          25   27   -2   48.6   48.1   -0.5   47.2
+  28    Z Eraz-Toth, the Solid City Doctor               30   28    2   47.2   47.1   -0.1   45.5
+  29    A Parthenia “Garra”, a Precavida                 29   29    0   47.5   47.1   -0.4   45.4
+  30   S+ Everlasting “Linguini” Lewry                   27   30   -3   48.3   46.5   -1.9   44.3
+  31    S Jules Y. Laserson, Junior                      31   31    0   46.5   46.2   -0.2   43.9
+  32    C Zoe Molren, Khan di Timonebecero               33   32    1   41.3   41.3   -0.0   35.3
+  33    B González the Swiftly Secret                    36   33    3   38.2   38.5   +0.3   30.7
+  34    S Fast Benedora of the Acropolis                 32   34   -2   44.6   38.4   -6.2   30.7
+  35    C Curtius, the Sycophant of Constellations       35   35    0   38.5   38.3   -0.3   30.4
+  36    S Torsen, Duca Tossico                           34   36   -2   38.5   38.0   -0.5   30.1
+  37    Z Xipty J. Buwaaoki, The Fifteenth               37   37    0   36.9   37.3   +0.4   28.9
+  38    B Chaos, Baltiholt's Deuce                       38   38    0   36.8   36.7   -0.1   28.0
+  39    S The Quick Sycophant of Claybourne              39   39    0   36.6   35.8   -0.9   26.7
+  40    C D. Ewing, the Canyon Rogue                     40   40    0   35.1   35.1   -0.0   25.6
+  41    C Vitositus, the Enchantress Traveller           41   41    0   34.4   31.8   -2.6   21.2
+  42    Z Patricia, Hacker da Vila Primordial            42   42    0   30.4   31.0   +0.5   20.2
+
+tier validation (old, 42 labelled decks): Spearman 0.41, pairwise agreement 66.8%
+
+tier validation (new, 42 labelled decks): Spearman 0.39, pairwise agreement 65.8%

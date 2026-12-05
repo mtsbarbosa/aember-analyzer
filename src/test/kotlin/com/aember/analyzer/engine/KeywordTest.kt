@@ -20,7 +20,7 @@ class KeywordTest {
     private val executor = ActionExecutor(library, idGenerator)
 
     @Test
-    fun `elusive prevents damage to defender on the first attack each turn`() {
+    fun `elusive prevents all fight damage on the first attack each turn`() {
         val attacker = creature("attacker", 1, power = 3)
         val defender = creature("defender", 2, power = 3, keywords = mapOf("elusive" to 1))
         val game = makeGame(
@@ -31,7 +31,8 @@ class KeywordTest {
         executor.execute(game, UseCreatureAction(attacker.instanceId, FightUse(defender.instanceId)))
 
         assertThat(defender.damage).isEqualTo(0)
-        assertThat(attacker.damage).isEqualTo(3)
+        // keyteki ResolveFightAction: elusive cancels the fight damage both ways.
+        assertThat(attacker.damage).isEqualTo(0)
     }
 
     @Test

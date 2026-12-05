@@ -202,9 +202,9 @@ class PersistentEffectsTest {
 
         executor().execute(game, UseCreatureAction(attacker.instanceId, FightUse(host.instanceId)))
 
-        // Elusive: the host takes no damage on the first attack; the attacker eats the counter.
+        // Elusive: no damage either way on the first attack (keyteki RingOfInvisibility.spec).
         assertThat(host.damage).isEqualTo(0)
-        assertThat(attacker.damage).isEqualTo(3)
+        assertThat(attacker.damage).isEqualTo(0)
     }
 
     @Test

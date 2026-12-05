@@ -236,7 +236,7 @@ internal fun EffectResolver.registerCombatEffects() {
         if (granted.isNotEmpty()) {
             game.log("${granted.joinToString(", ") { it.cardId }} gain skirmish for the remainder of the turn")
         }
-        val bridge = playBridge
+        val bridge = (game.playBridge ?: playBridge)
         granted.forEach { creature ->
             val enemy = game.opponent(player).creatures.maxByOrNull { it.power } ?: return@forEach
             if (bridge != null) {
@@ -364,7 +364,46 @@ internal fun EffectResolver.fight(game: GameState, effect: Fight) {
     game.log("${attacker.cardId} fights ${defender.cardId}")
 }
 
+/**
+ * Ready and fight with a friendly creature (Anger, Gauntlet of Command; Relentless Assault: up to 3 different
+ * ones). The fight goes through the real fight resolution (taunt, elusive, armor, Fight triggers, events);
+ * the greedy pick is the creature with the best fight. Without a play bridge (bare unit harness) the old
+ * raw-power approximation is kept.
+ */
 internal fun EffectResolver.readyAndFight(game: GameState, sourcePlayer: PlayerState, sourceCard: InPlayCard, effect: ReadyAndFight) {
+    val bridge = (game.playBridge ?: playBridge) ?: return approximatedReadyAndFight(game, sourcePlayer, sourceCard, effect)
+    val upTo = if ((effect.target as? FriendlyCreature)?.scope == Scope.ALL) 3 else 1
+    val used = mutableSetOf<String>()
+    repeat(upTo) { i ->
+        val pool = if (effect.target is FriendlyCreature) sourcePlayer.creatures.toList()
+            else targetChooser.chooseCreature(game, effect.target, sourceCard).filter { it.controllerIndex == sourcePlayer.index }
+        val best = pool.filter { it.instanceId !in used && it.instanceId != sourceCard.instanceId }
+            .mapNotNull { c -> valueIfReadied(game, sourcePlayer, c, bridge, fightOnly = true)?.let { c to it } }
+            .maxByOrNull { it.second }
+        if (best == null) {
+            // Nothing can fight: a single "ready and fight" still readies its target.
+            if (i == 0 && upTo == 1) pool.firstOrNull { it.exhausted && it.instanceId != sourceCard.instanceId }
+                ?.let { it.exhausted = false; game.log("${it.cardId} readies but has nothing to fight") }
+            return
+        }
+        // Relentless Assault's fights are optional: stop when the best one loses value.
+        if (upTo > 1 && best.second < 0) return
+        val creature = best.first
+        used += creature.instanceId
+        creature.exhausted = false
+        game.log("${sourceCard.cardId} readies ${creature.cardId} to fight")
+        bridge.useByEffect(game, sourcePlayer, creature.instanceId, fightOnly = true)
+    }
+}
+
+/** Value of the best use a creature would have once readied (restores its exhausted state). */
+private fun valueIfReadied(game: GameState, player: PlayerState, creature: InPlayCard, bridge: CardPlayBridge, fightOnly: Boolean): Double? {
+    val was = creature.exhausted
+    creature.exhausted = false
+    return try { bridge.effectUseValue(game, player, creature.instanceId, fightOnly) } finally { creature.exhausted = was }
+}
+
+private fun EffectResolver.approximatedReadyAndFight(game: GameState, sourcePlayer: PlayerState, sourceCard: InPlayCard, effect: ReadyAndFight) {
     val attackers = targetChooser.chooseCreature(game, effect.target, sourceCard)
     val attacker = attackers.firstOrNull() ?: return
     attacker.exhausted = false
@@ -374,21 +413,37 @@ internal fun EffectResolver.readyAndFight(game: GameState, sourcePlayer: PlayerS
     defender.damage += attackerDamage
     attacker.damage += defenderDamage
     attacker.exhausted = true
-    game.log("${attacker.cardId} readies and fights ${defender.cardId}")
-    val amberPerFight = sourcePlayer.turnTriggerAmber[TurnTrigger.FRIENDLY_CREATURE_FIGHTS] ?: 0
-    if (amberPerFight > 0) {
-        game.gainAmber(sourcePlayer, amberPerFight, "${sourcePlayer.name} gains $amberPerFight amber from friendly creature fighting")
-    }
+    game.log("${attacker.cardId} readies and fights ${defender.cardId} (approximated)")
 }
 
+/** Ready and use a friendly creature (Inspiration): the greedy pick gains the most from being readied and used. */
 internal fun EffectResolver.readyAndUse(game: GameState, sourcePlayer: PlayerState, sourceCard: InPlayCard, effect: ReadyAndUse) {
-    val targets = targetChooser.chooseCreature(game, effect.target, sourceCard)
-    targets.forEach { it.exhausted = false; game.log("${it.cardId} readies and is used") }
+    val bridge = (game.playBridge ?: playBridge)
+    if (bridge == null) {
+        targetChooser.chooseCreature(game, effect.target, sourceCard).forEach { it.exhausted = false; game.log("${it.cardId} readies") }
+        return
+    }
+    val best = sourcePlayer.creatures.filter { it.instanceId != sourceCard.instanceId }
+        .mapNotNull { c -> valueIfReadied(game, sourcePlayer, c, bridge, fightOnly = false)?.let { c to it + (if (c.exhausted) 0.5 else 0.0) } }
+        .maxByOrNull { it.second } ?: return
+    best.first.exhausted = false
+    game.log("${sourceCard.cardId} readies ${best.first.cardId} to use it")
+    bridge.useByEffect(game, sourcePlayer, best.first.instanceId, fightOnly = false)
 }
 
+/** Use a ready friendly creature regardless of house (Dominator Bauble, Commander Remiel, Ulyq Megamouth). */
 internal fun EffectResolver.useCreature(game: GameState, sourcePlayer: PlayerState, sourceCard: InPlayCard, effect: UseCreature) {
-    val targets = targetChooser.chooseCreature(game, effect.target, sourceCard)
-    targets.forEach { game.log("${it.cardId} is used") }
+    val bridge = (game.playBridge ?: playBridge) ?: return
+    val best = sourcePlayer.creatures
+        .filter { it.instanceId != sourceCard.instanceId && !it.exhausted && (effect.excludeHouse == null || it.house != effect.excludeHouse) }
+        .mapNotNull { c -> bridge.effectUseValue(game, sourcePlayer, c.instanceId, fightOnly = false)?.let { c to it } }
+        .maxByOrNull { it.second }
+    if (best == null) {
+        game.log("${sourceCard.cardId} has no friendly creature to use")
+        return
+    }
+    game.log("${sourceCard.cardId} uses ${best.first.cardId}")
+    bridge.useByEffect(game, sourcePlayer, best.first.instanceId, fightOnly = false)
 }
 
 internal fun EffectResolver.stun(game: GameState, sourcePlayer: PlayerState, sourceCard: InPlayCard, effect: Stun) {

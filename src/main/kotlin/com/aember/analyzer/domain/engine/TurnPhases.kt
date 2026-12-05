@@ -30,23 +30,27 @@ internal object TurnPhases {
                 if (it.house != it.baseHouse) it.house = it.baseHouse
             }
             p.turnTriggerAmber.clear()
+            if (p.index != game.activePlayerIndex) p.creaturesPlayedPreviousTurn = p.creaturesPlayedThisTurn
             p.creaturesPlayedThisTurn = 0
             p.drawOnCardPlayActive = false
             p.drawOnCardPlayHouse = null
             p.forgedKeyThisTurn = false
             p.cardsPlayedThisTurnByHouse.clear()
+            p.discardedHousesThisTurn.clear()
+            p.reapDrawCreatureIds.clear()
             p.nextPlaysEnterReady = 0
             p.mayPlayNonHouseThisTurn = null
+            p.enemyCreaturesDestroyedInFightThisTurn = 0
+            p.cannotPlayCardsThisTurn = false
         }
         keyPhase(game, library)
     }
 
     fun keyPhase(game: GameState, library: CardLibrary) {
         val player = game.activePlayer()
-        // The one-turn bonus applies during this turn only; consume it even when
-        // the forge step is skipped (e.g. Miasma), so it cannot leak to later turns.
+        // Lash of Broken Dreams: keys cost more for this whole turn (key cheats included); the
+        // bonus is cleared when the main phase ends (endMainPhase), so it cannot leak to later turns.
         val cost = ForgeRules.keyCost(library, game, player) + player.keyCostNextTurnBonus
-        player.keyCostNextTurnBonus = 0
         if (player.skipsForgeNextTurn) {
             player.skipsForgeNextTurn = false
             game.log("${player.name} cannot forge a key this turn")
@@ -172,9 +176,11 @@ internal object TurnPhases {
      */
     fun endMainPhase(game: GameState) {
         val player = game.activePlayer()
+        game.firstTurnRule = false
         player.cannotFightNextTurn = false
         player.cannotUseCardsNextTurn = false
         player.deniedCardTypeNextTurn = null
+        player.keyCostNextTurnBonus = 0
     }
 
     /**

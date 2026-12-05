@@ -6,7 +6,6 @@ import com.aember.analyzer.domain.engine.action.PlayCardAction
 import com.aember.analyzer.domain.engine.action.ReapUse
 import com.aember.analyzer.domain.engine.action.UseArtifactAction
 import com.aember.analyzer.domain.engine.action.UseCreatureAction
-import com.aember.analyzer.domain.engine.cards.Arise
 import com.aember.analyzer.domain.engine.cards.ControlTheWeak
 import com.aember.analyzer.domain.engine.cards.Miasma
 import com.aember.analyzer.domain.engine.cards.ShadowSelf
@@ -83,7 +82,7 @@ class PhaseOneCardsTest {
 
         executor.execute(game, PlayCardAction("control-the-weak"))
 
-        assertThat(game.opponent().deniedHouseNextTurn).isEqualTo(House.DIS)
+        assertThat(game.opponent().forcedHouseNextTurn).isNotNull()
     }
 
     @Test
@@ -350,33 +349,6 @@ class PhaseOneCardsTest {
 
         assertThat(game.activePlayer().creatures[0].damage).isEqualTo(4)
         assertThat(game.opponent().creatures[0].damage).isEqualTo(4)
-    }
-
-    @Test
-    fun `Arise returns creatures of the most common house in discard to hand and gives a chain`() {
-        val library = CardLibrary(mapOf(
-            "arise" to catalogCard("arise", House.DIS, CardType.ACTION)
-        ))
-        library.register("arise", Arise)
-        val executor = ActionExecutor(library, idGenerator)
-        val deck = emptyDeck().copy(
-            cards = listOf(
-                DeckCard("dis-creature-1", 1, House.DIS, false, false, emptyList(), false),
-                DeckCard("dis-creature-2", 1, House.DIS, false, false, emptyList(), false),
-                DeckCard("logos-creature-1", 1, House.LOGOS, false, false, emptyList(), false)
-            )
-        )
-        val game = makeGame(player0Deck = deck)
-        game.activePlayer().discard.addAll(listOf("dis-creature-1", "dis-creature-2", "logos-creature-1"))
-        game.activePlayer().hand.add("arise")
-
-        executor.execute(game, PlayCardAction("arise"))
-
-        assertThat(game.activePlayer().hand).contains("dis-creature-1", "dis-creature-2")
-        assertThat(game.activePlayer().hand).doesNotContain("logos-creature-1")
-        assertThat(game.activePlayer().discard).contains("logos-creature-1")
-        assertThat(game.activePlayer().discard).doesNotContain("dis-creature-1", "dis-creature-2")
-        assertThat(game.activePlayer().chains).isEqualTo(1)
     }
 
     @Test

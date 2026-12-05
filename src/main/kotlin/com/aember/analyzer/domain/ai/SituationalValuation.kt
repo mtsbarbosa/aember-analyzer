@@ -1,0 +1,221 @@
+package com.aember.analyzer.domain.ai
+
+import com.aember.analyzer.domain.engine.CardLibrary
+import com.aember.analyzer.domain.engine.dsl.*
+import com.aember.analyzer.domain.engine.model.GameState
+import com.aember.analyzer.domain.engine.model.InPlayCard
+import com.aember.analyzer.domain.engine.model.Keyword
+import com.aember.analyzer.domain.engine.model.PlayerState
+import com.aember.analyzer.domain.engine.model.hasKeyword
+import com.aember.analyzer.domain.model.CatalogCard
+import com.aember.analyzer.domain.model.House
+
+/**
+ * Tags for cards whose play value depends heavily on the board situation
+ * (board wipes and soft resets). Loaded from `ai/situational-cards.txt`.
+ */
+enum class SituationalTag { WIPE_FULL, WIPE_SOFT }
+
+/**
+ * Heuristic situational valuation (Phase 6a, no lookahead). First increment:
+ * waste avoidance — a wipe played while our own board is worth more than the
+ * enemy's throws the card away; into an empty enemy board it is a pure waste.
+ *
+ * A richer hold/forced/decay design was tried and A/B-measured worse
+ * (tier Spearman 0.537 → 0.46-0.49): in this AI-vs-AI key race, eager board
+ * resets are strong, so wipes are still played eagerly on even boards.
+ */
+class SituationalValuation(
+    private val library: CardLibrary,
+    private val settings: AISettings
+) {
+
+    val tags: Map<String, SituationalTag> by lazy { load() }
+
+    fun tagFor(cardId: String): SituationalTag? = tags[cardId]
+
+    fun tagFor(catalog: CatalogCard?): SituationalTag? = catalog?.let { tags[it.id] }
+
+    /**
+     * Creature worth used by both fight evaluation and wipe deltas:
+     * power + captured amber + keywords + amber-control text threat.
+     */
+    fun creatureWorth(creature: InPlayCard): Double {
+        var worth = creature.power * 0.1 + creature.capturedAmber * 0.5
+        if (creature.hasKeyword(Keyword.SKIRMISH)) worth += 1.0
+        if (creature.hasKeyword(Keyword.HAZARDOUS)) worth += 1.0
+        if (creature.hasKeyword(Keyword.ELUSIVE)) worth += 0.5
+        if (creature.hasKeyword(Keyword.TAUNT)) worth += 0.5
+        if (creature.hasKeyword(Keyword.ASSAULT)) worth += 0.5
+        worth += amberControlThreat(library.cardData(creature.cardId)) * settings.amberControlThreatWeight
+        return worth
+    }
+
+    /**
+     * Enemy board worth destroyed minus own board worth lost for a wipe of [tag].
+     * When the card's play effect is understood ([wipeImpact]) only the creatures it
+     * would really hit count, so a filtered wipe (Save the Pack, Curiosity...) is
+     * judged on its actual victims and not on the whole board.
+     */
+    fun wipeDelta(game: GameState, tag: SituationalTag, cardId: String? = null): Double {
+        val player = game.activePlayer()
+        val opponent = game.opponent()
+        val impact = cardId?.let { wipeImpact(it, game) }
+        val enemy = impact?.first ?: opponent.creatures.sumOf { creatureWorth(it) }
+        val own = impact?.second ?: player.creatures.sumOf { creatureWorth(it) }
+        val factor = if (tag == SituationalTag.WIPE_FULL) 1.0 else settings.wipeSoftFactor
+        return (enemy - own) * factor
+    }
+
+    /**
+     * (enemy worth lost, own worth lost) for the card's play effect, or null when the
+     * effect is not a recognised board effect.
+     */
+    fun wipeImpact(cardId: String, game: GameState): Pair<Double, Double>? {
+        val effect = (library.scriptFor(cardId) as? DslCardScript)?.definition?.playEffect ?: return null
+        val me = game.activePlayer().index
+        val all = game.players.flatMap { it.creatures }
+        var enemy = 0.0
+        var own = 0.0
+        var understood = false
+        fun hit(victims: List<InPlayCard>, weight: Double = 1.0) {
+            understood = true
+            victims.forEach { if (it.controllerIndex == me) own += creatureWorth(it) * weight else enemy += creatureWorth(it) * weight }
+        }
+        fun walk(e: Effect) {
+            when (e) {
+                is Sequence -> e.effects.forEach(::walk)
+                is DestroyEach -> hit(all.filter { matches(e.filter, it) })
+                is DestroyAllButStrongestEachSide -> hit(game.players.flatMap { s ->
+                    val keep = s.creatures.maxByOrNull { it.power }
+                    s.creatures.filter { it !== keep }
+                })
+                is Destroy -> if ((e.target as? AnyCreature)?.scope == Scope.ALL) hit(all)
+                is DestroyWeakCreatures -> hit(all.filter { it.power <= e.powerThreshold })
+                is DealDamage -> if ((e.target as? AnyCreature)?.scope == Scope.ALL) {
+                    hit(all.filter { it.power - it.damage <= (e.amount - it.armor).coerceAtLeast(0) })
+                }
+                is ReturnToHand -> if ((e.target as? AnyCreature)?.scope == Scope.ALL) hit(all, 0.5)
+                else -> Unit
+            }
+        }
+        walk(effect)
+        return if (understood) enemy to own else null
+    }
+
+    /**
+     * Amber the player needs on hand to play a key-cheat card for its forge, or null when
+     * [cardId] is not a (simple) key cheat. Key Charge / Chota Hazri lose 1A first, so they
+     * need the key cost plus one; Key of Darkness forges at +6 (+2 if the opponent has no amber).
+     */
+    fun keyCheatNeed(cardId: String, game: GameState, player: PlayerState): Int? {
+        val cost = com.aember.analyzer.domain.engine.ForgeRules.keyCost(library, game, player) + player.keyCostNextTurnBonus
+        return when (cardId) {
+            "key-charge", "chota-hazri" -> cost + 1
+            "key-of-darkness" -> cost + if (game.opponent(player).amber == 0) 2 else 6
+            // +9 cost reduced by 1 per card left in hand; its own amber icon pays 1 before the forge.
+            "key-abduction" -> {
+                // our Mars creatures return to hand first, so they shrink the cost as well
+                val returned = if (settings.abductionCountsReturned)
+                    player.creatures.count { it.house == House.MARS } else 0
+                (cost + 9 - (player.hand.size - 1).coerceAtLeast(0) - returned - 1).coerceAtLeast(1)
+            }
+            else -> null
+        }
+    }
+
+    /** Condition state of a card whose effect is wasted unless the board/amber situation fits. */
+    data class ConditionalCard(val useful: Boolean, val worthHolding: Boolean, val note: String)
+
+    /**
+     * Too Much to Protect needs 3+ stealable amber (opponent 9+), Fogbank needs an enemy board that
+     * would fight us. (Lash of Broken Dreams is a reusable artifact, so it is fine to play at any time.)
+     * Null for cards without a situational condition.
+     */
+    fun conditionalCard(cardId: String, game: GameState, player: PlayerState): ConditionalCard? {
+        val opp = game.opponent(player)
+        return when (cardId) {
+            "too-much-to-protect" -> ConditionalCard(
+                useful = opp.amber - 6 >= 3,
+                worthHolding = true,
+                note = "opp amber ${opp.amber}, steals ${(opp.amber - 6).coerceAtLeast(0)}"
+            )
+            "fogbank" -> ConditionalCard(
+                useful = opp.creatures.size >= 2 && player.creatures.isNotEmpty(),
+                worthHolding = opp.creatures.isNotEmpty() || player.creatures.isNotEmpty(),
+                note = "creatures own ${player.creatures.size} enemy ${opp.creatures.size}"
+            )
+            else -> null
+        }
+    }
+
+    private val burstWeights: Map<String, Int> by lazy {
+        val stream = javaClass.getResourceAsStream("/ai/burst-cards.txt") ?: return@lazy emptyMap()
+        stream.bufferedReader().readLines()
+            .map { it.substringBefore('#').trim() }.filter { it.isNotEmpty() }
+            .mapNotNull { line ->
+                val parts = line.split(Regex("\\s+"))
+                val w = parts.getOrNull(1)?.toIntOrNull() ?: return@mapNotNull null
+                if (parts.size != 2) null else parts[0] to w
+            }.toMap()
+    }
+    private val burstCache = java.util.concurrent.ConcurrentHashMap<String, Int>()
+
+    /** Sum of burst-card weights x copies in the player's deck (see ai/burst-cards.txt). */
+    fun burstScore(player: PlayerState): Int =
+        burstCache.getOrPut(player.deck.uuid) {
+            player.deck.cards.sumOf { (burstWeights[it.cardId] ?: 0) * it.count }
+        }
+
+    /** True when this deck is a burst deck and the burst-hold rule is on: key cheats are kept from turn one. */
+    fun holdsKeyCheatsAlways(player: PlayerState): Boolean =
+        settings.burstHold && burstScore(player) >= settings.burstThreshold
+
+    /** True when another card of [house] is in hand (the wipe's house is coming back). */
+    fun houseComesBack(player: PlayerState, house: House, excludeCardId: String?): Boolean {
+        return player.hand.any { it != excludeCardId && library.cardData(it)?.house == house }
+    }
+
+    private fun load(): Map<String, SituationalTag> {
+        val stream = javaClass.getResourceAsStream("/ai/situational-cards.txt") ?: return emptyMap()
+        return stream.bufferedReader().readLines()
+            .map { it.substringBefore('#').trim() }
+            .filter { it.isNotEmpty() }
+            .mapNotNull { line ->
+                val parts = line.split(Regex("\\s+"))
+                if (parts.size != 2) return@mapNotNull null
+                val tag = runCatching { SituationalTag.valueOf(parts[1]) }.getOrNull() ?: return@mapNotNull null
+                parts[0] to tag
+            }
+            .toMap()
+    }
+
+    /**
+     * Detects ongoing amber-control effects from card text.
+     * Higher values make the AI prioritize removing lock/tax creatures
+     * like Ether Spider, Drumble, and Grabber-Jammer.
+     */
+    fun amberControlThreat(catalog: CatalogCard?): Double {
+        if (catalog == null) return 0.0
+        val text = catalog.text.lowercase()
+
+        if (text.contains("cannot forge")) return 2.0
+
+        if (text.contains("gains amber") && text.contains("capture")) return 1.8
+
+        if (text.contains("keys cost") || (text.contains("forge") && text.contains("additional") && text.contains("amber"))) {
+            return 1.5
+        }
+
+        val hasRecurringTrigger = text.contains("reap:") || text.contains("fight:") || text.contains("action:")
+        if (hasRecurringTrigger && text.contains("amber") && (text.contains("steal") || text.contains("capture"))) {
+            return 1.2
+        }
+
+        if (text.contains("amber") && (text.contains("steal") || text.contains("capture") || text.contains("opponent loses"))) {
+            return 0.5
+        }
+
+        return 0.0
+    }
+}

@@ -59,6 +59,9 @@ sealed interface SelfRestriction {
     /** This card may be used as if it belonged to the active house. */
     object UsableAsActiveHouse : SelfRestriction
 
+    /** This creature cannot be used unless the controller discarded a card of [house] from hand this turn (Giant Sloth). */
+    data class RequiresDiscardedHouse(val house: com.aember.analyzer.domain.model.House) : SelfRestriction
+
     /** This card can only fight stunned creatures (Bigtwig). */
     object OnlyFightStunned : SelfRestriction
 

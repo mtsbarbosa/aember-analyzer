@@ -16,8 +16,8 @@ data class AnyCreature(val scope: Scope = Scope.ONE) : CreatureSelector
 data class FriendlyCreatureWithTrait(val trait: String, val scope: Scope = Scope.ONE) : CreatureSelector
 data class EnemyCreatureWithTrait(val trait: String, val scope: Scope = Scope.ONE) : CreatureSelector
 data class CreatureWithKeyword(val keyword: String, val scope: Scope = Scope.ONE) : CreatureSelector
-data class FriendlyCreatureWithHouse(val house: House, val scope: Scope = Scope.ONE) : CreatureSelector
-data class OtherFriendlyCreatureWithHouse(val house: House, val scope: Scope = Scope.ONE) : CreatureSelector
+data class FriendlyCreatureWithHouse(val house: House, val scope: Scope = Scope.ONE, val excludeTrait: String? = null) : CreatureSelector
+data class OtherFriendlyCreatureWithHouse(val house: House, val scope: Scope = Scope.ONE, val excludeTrait: String? = null) : CreatureSelector
 
 /**
  * Selects creatures that do not belong to [house], across both players.

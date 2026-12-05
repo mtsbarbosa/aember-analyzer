@@ -6,6 +6,10 @@ import com.aember.analyzer.domain.model.House
 
 /** Card movement: hand/deck/discard/archive/purge reshuffles, deck scans, Masterplan stacking. */
 val dslCardOverridesCardFlow: List<Pair<String, CardDefinition>> = listOf(
+    card("nature-s-call") {
+        play(ReturnUpToCreaturesToHand(3))
+        fidelity(FidelityLevel.FULL, "Returns up to 3 creatures to their owners' hands (greedy: enemy threats first, own only when it pays)")
+    },
     card("timetraveller") {
 
         play(Draw(2, SelfPlayer))

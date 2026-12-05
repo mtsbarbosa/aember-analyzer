@@ -68,7 +68,7 @@ internal fun EffectResolver.registerControlEffects() {
         game.log("${player.name} chooses $chosen and reveals ${top?.let { cardName(it) } ?: "nothing"}")
         if (topData == null || topData.house != chosen) return@register
         // Play the revealed card through the real play path when bridged.
-        val bridge = playBridge
+        val bridge = (game.playBridge ?: playBridge)
         val isUpgrade = topData.type == CardType.UPGRADE
         val host = player.creatures.maxByOrNull { it.power }
         if (isUpgrade && host == null) {
@@ -161,6 +161,7 @@ internal fun EffectResolver.registerControlEffects() {
         val destroyed = findCreatureInPlay(game, victimId) ?: return@register
         val controller = game.player(destroyed.controllerIndex)
         controller.creatures.remove(destroyed)
+        game.releaseCapturedAmber(destroyed)
         destroyed.upgrades.forEach { upgrade -> game.player(upgrade.ownerIndex).discard.add(upgrade.cardId) }
         destroyed.upgrades.clear()
         if (effect.gainAmber > 0) {
@@ -186,9 +187,6 @@ internal fun EffectResolver.forgeKey(game: GameState, player: PlayerState, effec
         val baseCost = if (library != null) ForgeRules.keyCost(library, game, player) else ForgeRules.BASE_KEY_COST
         val rawCost = baseCost + effect.extraCost + player.keyCostNextTurnBonus -
             (if (effect.discountPerCardInHand) player.hand.size else 0)
-        // The one-turn bonus applies during this turn only; consume it here so a
-        // mid-turn cheat forge does not double-dip at the next key phase.
-        player.keyCostNextTurnBonus = 0
         rawCost.coerceAtLeast(0)
     }
     if (player.amber < cost) {

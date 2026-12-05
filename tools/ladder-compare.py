@@ -6,11 +6,14 @@ Usage:
 
 Reads `.simulations/<uuid>/ratings.json` and `.simulations/<uuid>/batch.json` for both
 batches and reports:
-  - per-deck Aember Score movement (old rank -> new rank, score delta)
+  - per-deck Aember Score movement (old rank -> new rank, score delta) with the deck's
+    hand-assigned tier (S+..Z) next to the name, for strength context
   - rank correlation (Spearman) and pairwise agreement between the two ladders
-  - optionally: Spearman / pairwise agreement of each ladder against hand-assigned
-    tiers (TIERS_JSON maps deckUuid -> tier number, higher = better, e.g. S+=6 ... Z=0),
+  - Spearman / pairwise agreement of each ladder against hand-assigned tiers
+    (TIERS_JSON maps deckUuid -> tier number, higher = better, e.g. S+=6 ... Z=0),
     so the new run can be compared with the baseline 0.44 / 67.5%.
+
+The tiers file defaults to docs/deck-pool/cota-tiers.json (pass --tiers "" to disable).
 
 Exit status is 0 even when agreement does not improve — the numbers are the deliverable,
 not a pass/fail gate.
@@ -22,8 +25,12 @@ import re
 import sys
 from datetime import datetime, timezone
 
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from ratings_io import load_names, load_ratings  # noqa: E402
+
+TIER_LABELS = {6: "S+", 5: "S", 4: "A", 3: "B", 2: "C", 1: "D", 0: "Z"}
 
 
 def ranks_from_ratings(ratings):
@@ -100,9 +107,14 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("old_batch")
     ap.add_argument("new_batch")
-    ap.add_argument("--tiers", default=None, help="JSON file: {deckUuid: tier number}")
+    ap.add_argument("--tiers", default=os.path.join(ROOT, "docs/deck-pool/cota-tiers.json"),
+                    help="JSON file: {deckUuid: tier number} (default: docs/deck-pool/cota-tiers.json; empty string disables)")
     ap.add_argument("--out", default=None, help="also write the table to this path")
     args = ap.parse_args()
+
+    tiers = {}
+    if args.tiers and os.path.exists(args.tiers):
+        tiers = json.load(open(args.tiers))
 
     old, new = load_ratings(args.old_batch), load_ratings(args.new_batch)
     names = {**load_names(args.old_batch), **load_names(args.new_batch)}
@@ -117,6 +129,7 @@ def main():
         rows.append({
             "uuid": uuid,
             "name": names.get(uuid, uuid),
+            "tier": TIER_LABELS.get(int(tiers[uuid]), "?") if uuid in tiers else "",
             "oldRank": old_r.get(uuid),
             "newRank": new_r[uuid],
             "oldScore": o["aemberScore"] if o else None,
@@ -132,18 +145,17 @@ def main():
     lines.append(stamp_line(args.old_batch, args.new_batch))
     lines.append(f"rank correlation between ladders: {corr:.3f} | pairwise agreement: {agreement * 100:.1f}%")
     lines.append("")
-    lines.append(f"{'rank':>4} {'deck':44} {'old':>4} {'new':>4} {'drk':>4} {'old':>6} {'new':>6} {'dA':>6} {'win%':>6}")
+    lines.append(f"{'rank':>4} {'tier':>4} {'deck':44} {'old':>4} {'new':>4} {'drk':>4} {'old':>6} {'new':>6} {'dA':>6} {'win%':>6}")
     for r in rows:
         delta_rank = "" if r["oldRank"] is None else r["oldRank"] - r["newRank"]
         delta_score = "" if r["oldScore"] is None else f"{r['newScore'] - r['oldScore']:+.1f}"
         old_score = "-" if r["oldScore"] is None else f"{r['oldScore']:.1f}"
         lines.append(
-            f"{r['newRank']:>4} {r['name'][:44]:44} "
+            f"{r['newRank']:>4} {r['tier']:>4} {r['name'][:44]:44} "
             f"{r['oldRank'] if r['oldRank'] else '-':>4} {r['newRank']:>4} {delta_rank if delta_rank != '' else '-':>4} "
             f"{old_score:>6} {r['newScore']:>6.1f} {delta_score:>6} {r['winRate'] * 100:>6.1f}"
         )
 
-    tiers = json.load(open(args.tiers)) if args.tiers else None
     if tiers:
         old_scores = {r["deckUuid"]: r["aemberScore"] for r in old}
         new_scores = {r["deckUuid"]: r["aemberScore"] for r in new}

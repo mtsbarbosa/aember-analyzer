@@ -49,14 +49,6 @@ val dslCardOverridesStatic: List<Pair<String, CardDefinition>> = listOf(
         fidelity(FidelityLevel.FULL, "Upgrade: host gains skirmish")
     
     },
-    card("chuff-ape") {
-
-        reap(NoEffect)
-        fight(NoEffect)
-        entersPlayStunned()
-        fidelity(FidelityLevel.PARTIAL, "Taunt + enters play stunned implemented; Fight/Reap sacrifice-another-and-heal not implemented")
-    
-    },
     card("mother") {
 
         drawRefillBonus(1)

@@ -333,7 +333,8 @@ class CoreParityPilotTest {
             fight("giant-sloth", "dew-faerie")
         }
         assertThat(scenario.p1.creatures.first { it.cardId == "dew-faerie" }.damage).isEqualTo(0)
-        assertThat(scenario.p2.creatures.first { it.cardId == "giant-sloth" }.damage).isEqualTo(2)
+        // No damage either way (keyteki RingOfInvisibility.spec: the attacker takes none).
+        assertThat(scenario.p2.creatures.first { it.cardId == "giant-sloth" }.damage).isEqualTo(0)
     }
 
     // HeadHunter.spec.js: Fight: Gain 1<A>.

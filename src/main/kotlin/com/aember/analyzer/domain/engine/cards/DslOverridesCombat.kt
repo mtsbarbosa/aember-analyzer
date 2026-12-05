@@ -6,6 +6,85 @@ import com.aember.analyzer.domain.model.House
 
 /** Combat patterns: damage cascades, destroys, heal-then-damage, armor stripping, fight triggers. */
 val dslCardOverridesCombat: List<Pair<String, CardDefinition>> = listOf(
+    card("save-the-pack") {
+
+        play(Sequence(listOf(DestroyEach(DamagedCreatures), GainChains(1, SelfPlayer))))
+        fidelity(FidelityLevel.FULL, "Destroys each damaged creature; gain 1 chain")
+
+    },
+    card("coward-s-end") {
+
+        play(Sequence(listOf(GainChains(3, SelfPlayer), DestroyEach(UndamagedCreatures))))
+        fidelity(FidelityLevel.FULL, "Destroys each undamaged creature; gain 3 chains")
+
+    },
+    card("the-spirit-s-way") {
+
+        play(DestroyEach(PowerAtLeast(3)))
+        fidelity(FidelityLevel.FULL, "Destroys each creature with power 3 or higher")
+
+    },
+    card("veemos-lightbringer") {
+
+        play(DestroyEach(ElusiveCreatures))
+        fidelity(FidelityLevel.FULL, "Play: destroys each elusive creature")
+
+    },
+    card("perilous-wild") {
+
+        play(DestroyEach(ElusiveCreatures))
+        fidelity(FidelityLevel.FULL, "Destroys each elusive creature")
+
+    },
+    card("guilty-hearts") {
+
+        play(DestroyEach(CreaturesWithAmber))
+        fidelity(FidelityLevel.FULL, "Destroys each creature with amber on it")
+
+    },
+    card("curiosity") {
+
+        play(DestroyEach(CreaturesWithTrait("scientist")))
+        fidelity(FidelityLevel.FULL, "Destroys each Scientist creature")
+
+    },
+    card("hecatomb") {
+
+        play(DestroyEach(CreaturesOfHouse(com.aember.analyzer.domain.model.House.DIS), amberPerDestroyed = true))
+        fidelity(FidelityLevel.FULL, "Destroys each Dis creature; each player gains 1 amber per own creature destroyed")
+
+    },
+    card("champion-s-challenge") {
+
+        play(DestroyAllButStrongestEachSide)
+        fidelity(FidelityLevel.FULL, "Each side keeps only its most powerful creature")
+
+    },
+    card("dance-of-doom") {
+
+        play(DestroyEqualPowerBest)
+        fidelity(FidelityLevel.FULL, "Greedy power choice: the value costing the opponent the most")
+
+    },
+    card("begone") {
+
+        play(DestroyEach(CreaturesOfHouse(com.aember.analyzer.domain.model.House.DIS), elseGainAmber = 1))
+        fidelity(FidelityLevel.FULL, "Destroy each Dis creature when favorable, else gain 1 amber")
+
+    },
+    card("the-common-cold") {
+
+        play(Sequence(listOf(DealDamage(1, AnyCreature(Scope.ALL)), DestroyEach(CreaturesOfHouse(com.aember.analyzer.domain.model.House.MARS), onlyIfFavorable = true))))
+        fidelity(FidelityLevel.FULL, "1 damage to all; may destroy all Mars creatures when favorable")
+
+    },
+    card("piranha-monkeys") {
+
+        play(DealDamageToEachOther(2))
+        reap(DealDamageToEachOther(2))
+        fidelity(FidelityLevel.FULL, "Play/Reap: 2 damage to each other creature")
+
+    },
     card("lupo-the-scarred") {
 
         play(DealDamage(2, EnemyCreature()))
@@ -93,17 +172,6 @@ val dslCardOverridesCombat: List<Pair<String, CardDefinition>> = listOf(
 
         play(DealDamage(2, EachOtherUndamagedCreature))
         fidelity(FidelityLevel.FULL, "All effect sentences mapped")
-    
-    },
-    card("neutron-shark") {
-
-        // Destroy an enemy creature and a friendly creature, then discard the top card.
-        // Not modelled: the artifact options and the "not Logos -> trigger again" repeat.
-        val neutronEffect = Sequence(listOf(Destroy(EnemyCreature()), Destroy(FriendlyCreature()), DiscardTopDeck(SelfPlayer)))
-        play(neutronEffect)
-        reap(neutronEffect)
-        fight(neutronEffect)
-        fidelity(FidelityLevel.PARTIAL, "Destroys an enemy and a friendly creature and discards the top card; artifact options and the Logos repeat are not modelled")
     
     },
     card("smaaash") {

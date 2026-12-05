@@ -52,6 +52,7 @@ object PhoenixHeart : CardScript {
         }
         host.upgrades.clear()
         player.creatures.remove(host)
+        game.releaseCapturedAmber(host)
         game.player(host.ownerIndex).hand.add(host.cardId)
         game.log("${host.cardId} returns to its owner's hand instead of being destroyed")
         // 3 damage to each creature in play (armor is not applied by this raw path).

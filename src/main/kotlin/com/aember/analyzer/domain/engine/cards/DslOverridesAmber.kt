@@ -6,6 +6,72 @@ import com.aember.analyzer.domain.model.House
 
 /** Amber economy: steal/capture/gain/lose, forge and key-cost effects, grafts and clamps. */
 val dslCardOverridesAmber: List<Pair<String, CardDefinition>> = listOf(
+    card("routine-job") {
+        play(RepeatCount({ _, p -> 1 + p.discard.count { it == "routine-job" } }, StealAmber(1)))
+        fidelity(FidelityLevel.FULL, "Play: steal 1A, then 1A for each copy of Routine Job in your discard pile")
+    },
+    card("one-last-job") {
+        play(PurgeFriendlyHouseCreaturesAndSteal(House.SHADOWS))
+        fidelity(FidelityLevel.FULL, "Play: purge each friendly Shadows creature, steal 1A for each")
+    },
+    card("phylyx-the-disintegrator") {
+        action("Your opponent loses 1A for each other friendly Mars creature",
+            RepeatCount({ _, p -> p.creatures.count { it.house == House.MARS && it.cardId != "phylyx-the-disintegrator" } }, LoseAmber(1, OpponentPlayer)))
+        fidelity(FidelityLevel.FULL, "Action: opponent loses 1A per other friendly Mars creature")
+    },
+    card("psychic-network") {
+        play(RepeatCount({ _, p -> p.creatures.count { it.house == House.MARS && !it.exhausted } }, StealAmber(1)))
+        fidelity(FidelityLevel.FULL, "Play: steal 1A per friendly ready Mars creature")
+    },
+    card("mothership-support") {
+        play(RepeatCount({ _, p -> p.creatures.count { it.house == House.MARS && !it.exhausted } }, DealDamage(2, AnyCreature())))
+        fidelity(FidelityLevel.FULL, "Play: deal 2D to a creature per friendly ready Mars creature (target chosen each time)")
+    },
+    card("orbital-bombardment") {
+        play(RepeatCount({ _, p -> p.hand.count { id -> p.deck.cards.find { it.cardId == id }?.effectiveHouse == House.MARS } },
+            DealDamage(2, AnyCreature())))
+        fidelity(FidelityLevel.FULL, "Play: reveal every Mars card in hand, 2D to a creature for each (AI reveals all)")
+    },
+    card("uxlyx-the-zookeeper") {
+        reap(AbductEnemyCreatures { _, _ -> 1 })
+        fidelity(FidelityLevel.FULL, "Reap: put the strongest enemy creature into your archives; it returns to its owner's hand when it leaves")
+    },
+    card("sample-collection") {
+        play(AbductEnemyCreatures { g, p -> g.opponent(p).keys })
+        fidelity(FidelityLevel.FULL, "Play: archive one enemy creature per opposing key; they return to their owner's hand")
+    },
+    card("ganger-chieftain") {
+        play(ReadyAndFight(NeighborOfSelf))
+        fidelity(FidelityLevel.FULL, "Play: ready and fight with a neighboring creature")
+    },
+    card("research-smoko") {
+        destroyed(ArchiveTopDeck(SelfPlayer))
+        fidelity(FidelityLevel.FULL, "Destroyed: archive the top card of your deck")
+    },
+    card("arise") {
+        play(ReturnChosenHouseCreaturesFromDiscard(gainChains = 1))
+        fidelity(FidelityLevel.FULL, "Play: return each creature of the house with the most creatures in your discard to hand; gain 1 chain (house choice is the AI's greedy pick)")
+    },
+    card("the-warchest") {
+        action("Gain 1A for each enemy creature that was destroyed in a fight this turn", GainAmberPerEnemyFightKill)
+        fidelity(FidelityLevel.FULL, "Action: gain 1 amber per enemy creature destroyed in a fight this turn (tracked per player per turn)")
+    },
+    card("treasure-map") {
+        // keyteki: the play lock applies whether or not the 3A were gained.
+        play(Sequence(listOf(Conditional(NoCardsPlayedYetThisTurn, GainAmber(3)), ForbidFurtherPlaysThisTurn)))
+        fidelity(FidelityLevel.FULL, "Play: if no other card was played this turn, gain 3A; no more plays this turn")
+    },
+    card("truebaru") {
+        // "You must lose 3A in order to play Truebaru": an additional play cost (keyteki additionalCost).
+        playableIf(SelfAmberAtLeast(3))
+        play(LoseAmber(3, SelfPlayer))
+        destroyed(GainAmber(5))
+        fidelity(FidelityLevel.FULL, "Costs 3 amber to play (lost); taunt; Destroyed: gain 5 amber")
+    },
+    card("a-fair-game") {
+        play(FairGame)
+        fidelity(FidelityLevel.FULL, "Both players discard the other's top card and gain 1A per card of its house in the other's hand")
+    },
     card("doorstep-to-heaven") {
 
         play(ReduceAmberTo(threshold = 6, cap = 5))

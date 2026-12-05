@@ -2,6 +2,7 @@ package com.aember.analyzer.domain.ai
 
 import com.aember.analyzer.domain.engine.AIPlayer
 import com.aember.analyzer.domain.engine.CardLibrary
+import com.aember.analyzer.domain.engine.ForgeRules
 import com.aember.analyzer.domain.engine.action.*
 import com.aember.analyzer.domain.engine.model.*
 import com.aember.analyzer.domain.model.CardType
@@ -24,6 +25,41 @@ class TacticalAI(
     private val settings: AISettings = AISettings.DEFAULT
 ) : AIPlayer {
 
+    private val situational = SituationalValuation(library, settings)
+    private val mulliganEvaluator = MulliganEvaluator(library, situational)
+    private val playTiming = PlayTimingTags()
+
+    /**
+     * Key cheats stay archived (safe from discards and fodder cycling) until the amber on hand is
+     * within the hold window of what they need; everything else is taken right away.
+     */
+    override fun chooseArchivePickup(game: GameState): List<String> {
+        val player = game.activePlayer()
+        return player.archives.filter { id ->
+            val need = situational.keyCheatNeed(id, game, player)
+            need == null || player.amber >= need - settings.keyCheatHoldWindow
+        }
+    }
+
+    /**
+     * Masterplan tucks a key cheat (human logs, Torsen vs Ingrid: 3 of 5 Key Charge forges came
+     * from beneath Masterplan): it waits there without a hand slot and its Omni plays it in any house.
+     */
+    override fun chooseMulligan(game: GameState, player: PlayerState): Boolean {
+        if (!settings.mulligan) return false
+        val seed = player.hand.hashCode().toLong() * 31 + player.library.size * 7 + player.index
+        val v = mulliganEvaluator.evaluate(player.hand, player.library, settings.mulliganMargin, seed)
+        game.log("${player.name}'s tactical AI ${if (v.mulligan) "mulligans" else "keeps"} " +
+            "(hand=${format(v.handScore)}, expected after mulligan=${format(v.expected)})")
+        return v.mulligan
+    }
+
+    override fun chooseBeneathCard(game: GameState, hand: List<String>): String? {
+        if (!settings.masterplanKeyCheat) return null
+        val player = game.activePlayer()
+        return hand.firstOrNull { situational.keyCheatNeed(it, game, player) != null }
+    }
+
     override fun choose(game: GameState, actions: List<Action>): Action {
         require(actions.isNotEmpty()) { "No legal actions" }
 
@@ -37,12 +73,17 @@ class TacticalAI(
 
     private fun chooseHouse(game: GameState, actions: List<ChooseHouseAction>): Action {
         val scored = actions.map { ScoredAction(it, scoreHouse(game, it.house), "score=${format(scoreHouse(game, it.house))}") }
+        val notes = actions.mapNotNull { a ->
+            houseSituation(game, a.house).second.takeIf { it.isNotEmpty() }?.let { "${a.house}[$it]" }
+        }
         val best = scored.maxBy { it.score }
         val action = best.action as ChooseHouseAction
         val player = game.activePlayer()
 
         val details = scored.joinToString(", ") { "${(it.action as ChooseHouseAction).house}=${format(it.score)}" }
-        game.log("${player.name}'s tactical AI chooses ${action.house} ($details)")
+        game.log("${player.name}'s tactical AI chooses ${action.house} ($details)" +
+            (if (notes.isNotEmpty()) " situation: " + notes.joinToString("; ") else "") +
+            " [amber ${player.amber}-${game.opponent().amber}, keys ${player.keys}-${game.opponent().keys}, creatures ${player.creatures.size}-${game.opponent().creatures.size}]")
         return action
     }
 
@@ -96,7 +137,90 @@ class TacticalAI(
         val hasNoTempo = activeCreatures == 0 && creaturesInHand == 0
         val setupPenalty = if (hasNoTempo && !chainSynergy && playableCards > 0) -0.25 * playableCards else 0.0
 
-        return (baseScore + setupPenalty).coerceAtLeast(0.0)
+        val situation = if (settings.houseSituational) houseSituation(game, house).first else 0.0
+        return (baseScore + setupPenalty + situation).coerceAtLeast(0.0)
+    }
+
+    /**
+     * Reads the board and the key race for [house]: reach a key, deny when behind, answer a
+     * threatening board, and discount cards that cannot do anything right now. Returns the
+     * score adjustment and a short explanation for the log.
+     */
+    private fun houseSituation(game: GameState, house: House): Pair<Double, String> {
+        if (!settings.houseSituational) return 0.0 to ""
+        val player = game.activePlayer()
+        val opponent = game.opponent()
+        val keyCost = ForgeRules.keyCost(library, game, player)
+        val hand = player.hand.mapNotNull { id ->
+            val dc = player.deck.cards.find { it.cardId == id }
+            val cat = library.cardData(id)
+            if (dc?.effectiveHouse == house && cat != null) id to cat else null
+        }
+        val notes = mutableListOf<String>()
+        var total = 0.0
+
+        // 1. Key proximity: ready reapers + amber icons that can fund a key.
+        val reapers = player.creatures.count { !it.exhausted && !it.stun && it.house == house }
+        val pips = hand.sumOf { it.second.amber }
+        val expected = reapers + pips
+        if (expected > 0 && player.amber < keyCost) {
+            var bonus = expected * settings.houseAmberWeight * (player.amber.toDouble() / keyCost)
+            if (player.amber + expected >= keyCost) bonus += settings.houseKeyBonus
+            if (bonus > 0) { total += bonus; notes += "key+${format(bonus)}(reap $reapers pips $pips)" }
+        }
+
+        // 2. Race: steal / capture / denial when the opponent leads or threatens a key.
+        val threatensKey = opponent.amber >= keyCost - 2
+        val behind = opponent.keys > player.keys || opponent.amber > player.amber + 2
+        if ((threatensKey || behind) && opponent.amber > 0) {
+            val factor = if (threatensKey) 1.0 else 0.5
+            val denial = hand.count { (_, cat) ->
+                val txt = cat.text.lowercase()
+                situational.amberControlThreat(cat) > 0 ||
+                    Regex("cannot (fight|use|play|choose|forge)|must choose|skip").containsMatchIn(txt)
+            }
+            if (denial > 0) {
+                val bonus = denial * settings.houseDenialBonus * factor
+                total += bonus; notes += "deny+${format(bonus)}($denial)"
+            }
+        }
+
+        // 3. Threat: removal and favorable wipes when the enemy board outweighs ours.
+        val enemyWorth = opponent.creatures.sumOf { situational.creatureWorth(it) }
+        val ownWorth = player.creatures.sumOf { situational.creatureWorth(it) }
+        val pressure = (enemyWorth - ownWorth).coerceAtLeast(0.0)
+        var threat = 0.0
+        hand.forEach { (id, cat) ->
+            val tag = situational.tagFor(cat)
+            if (tag != null && settings.situationalValuation) {
+                val net = if (tag == SituationalTag.WIPE_FULL) situational.wipeDelta(game, tag, id)
+                else situational.wipeImpact(id, game)?.let { it.first - it.second } ?: 0.0
+                if (net > 0) threat += minOf(settings.wipeFavorCap, net * settings.wipeFavorBonus)
+            } else {
+                val txt = cat.text.lowercase()
+                val removal = txt.contains("destroy a creature") || Regex("deal \\d+<d>").containsMatchIn(txt) ||
+                    txt.contains("return an enemy creature") || txt.contains("stun")
+                if (removal && opponent.creatures.isNotEmpty()) {
+                    threat += minOf(settings.houseThreatCap, pressure * settings.houseThreatWeight)
+                }
+            }
+        }
+        if (threat > 0) { total += threat; notes += "threat+${format(threat)}" }
+
+        // 4. Dead cards: effects that cannot do anything right now do not count as a playable card.
+        var dead = 0.0
+        hand.forEach { (id, cat) ->
+            var d = opponentAmberEffectPenalty(cat, opponent) + removalTargetPenalty(cat, game)
+            val tag = situational.tagFor(cat)
+            if (tag != null && settings.situationalValuation) {
+                val net = if (tag == SituationalTag.WIPE_FULL) situational.wipeDelta(game, tag, id)
+                else situational.wipeImpact(id, game)?.let { it.first - it.second } ?: 0.0
+                if (net <= 0) d += 0.5
+            }
+            dead += d
+        }
+        if (dead > 0) { total -= dead * settings.playCardWeight; notes += "dead-${format(dead * settings.playCardWeight)}" }
+        return total to notes.joinToString(" ")
     }
 
     private fun hasHouseChainSynergy(player: PlayerState, house: House): Boolean {
@@ -115,7 +239,7 @@ class TacticalAI(
             is PlayCardAction -> scorePlayCard(game, action)
             is UseCreatureAction -> scoreUseCreature(game, action)
             is UseArtifactAction -> scoreUseArtifact(game, action)
-            is DiscardAction -> ScoredAction(action, settings.discardWeight, "discard")
+            is DiscardAction -> scoreDiscard(game, action)
             is EndTurnAction -> ScoredAction(action, 0.0, "end turn")
             else -> ScoredAction(action, 0.0, "unknown action")
         }
@@ -147,21 +271,187 @@ class TacticalAI(
         // Bonus for cards that get stronger with more cards of the same house in hand.
         val chainBonus = chainSynergyBonus(catalog, player)
 
+        // Cards that cost our own amber to play (Truebaru: "you must lose 3A"): the amber is
+        // valued like reversed pips, and spoiling a forge that was affordable costs extra.
+        // Key cheats lose 1A too but pay it back with their forge (keyCheatBonus).
+        val selfCostPenalty = if (settings.selfAmberCost && situational.keyCheatNeed(action.cardId, game, player) == null) {
+            val cost = selfAmberCost(action.cardId)
+            if (cost <= 0) 0.0 else {
+                val keyCost = ForgeRules.keyCost(library, game, player)
+                val spoilsForge = player.amber >= keyCost && player.amber - cost < keyCost
+                cost * settings.selfAmberCostPerAmber + (if (spoilsForge) settings.selfAmberCostForgePenalty else 0.0)
+            }
+        } else 0.0
+
         // Penalty for removal cards that lack enough targets.
         val removalPenalty = removalTargetPenalty(catalog, game)
 
         // Placement bonus: high-value creatures next to protectors are more survivable.
         val placementBonus = scoreCreaturePlacement(action, catalog, player)
 
-        val score = (base + forgeBonus + chainBonus - opponentAmberPenalty - removalPenalty + placementBonus) * settings.playCardWeight
+        // Waste avoidance (Phase 6a): wiping while our own board is worth more than
+        // the enemy's throws the card away; into an empty enemy board it is a pure waste.
+        val wipeWastePenalty = if (settings.situationalValuation && settings.wipeWasteAvoidance) {
+            situational.tagFor(catalog)?.let { tag ->
+                val delta = situational.wipeDelta(game, tag, action.cardId)
+                // Soft (filtered) wipes are played readily: only a net loss is penalised,
+                // and the pure-waste constant applies when there is nothing to hit.
+                val waste = if (tag == SituationalTag.WIPE_FULL) {
+                    if (opponent.creatures.isEmpty()) settings.wipeWastePenalty else 0.0
+                } else {
+                    if (situational.wipeImpact(action.cardId, game)?.first?.let { it <= 0.0 } == true) settings.wipeWastePenalty * 0.5 else 0.0
+                }
+                // A wipe that does not pay for itself has no effect value: it is played only for
+                // its amber icon / creature body (or discarded). A full wipe must net more than its
+                // chain cost; a soft wipe must take out more enemy worth than own worth.
+                val impact = situational.wipeImpact(action.cardId, game)
+                val unworthy = if (tag == SituationalTag.WIPE_FULL && settings.wipeByCount) {
+                    // Human Gateway plays (Torsen vs Ingrid logs): never into fewer than 2 enemy
+                    // creatures, readily into even-sized boards (own 5 vs enemy 4, 4 vs 3).
+                    val enemyCount = opponent.creatures.size
+                    enemyCount < settings.wipeFullMinEnemy ||
+                        (delta <= settings.wipeFullMinDelta && enemyCount + settings.wipeCountSlack < player.creatures.size)
+                } else if (tag == SituationalTag.WIPE_FULL) {
+                    delta <= settings.wipeFullMinDelta
+                } else {
+                    impact != null && impact.first <= impact.second
+                }
+                val effectValue = if (catalog.type == CardType.ACTION) 1.0 else 0.0
+                // A wipe that pays for itself earns a bonus scaling with the net worth it removes,
+                // so a lost board is wiped before filler plays (and before own creatures enter).
+                val net = if (tag == SituationalTag.WIPE_FULL) delta else impact?.let { it.first - it.second } ?: 0.0
+                val favor = if (!unworthy && net > 0.0) minOf(settings.wipeFavorCap, net * settings.wipeFavorBonus) else 0.0
+                val lossPenalty = if (tag == SituationalTag.WIPE_FULL && settings.wipeByCount && !unworthy) 0.0 else maxOf(0.0, -delta)
+                lossPenalty + waste + (if (unworthy) effectValue else 0.0) - favor
+            } ?: 0.0
+        } else 0.0
+
+        // A key cheat that forges right now is worth far more than a generic action.
+        val cheatNeed = situational.keyCheatNeed(action.cardId, game, player)
+        val keyCheatBonus = if (cheatNeed != null && player.amber >= cheatNeed) settings.keyCheatPlayBonus else 0.0
+
+        // Chota Hazri without the amber to forge is a key cheat, not a body: hold it like Key Charge.
+        val chotaHoldPenalty = if (settings.chotaHoldAsKeyCheat && action.cardId == "chota-hazri" &&
+            cheatNeed != null && player.amber < cheatNeed) 10.0 else 0.0
+
+        // Full Moon / Hunting Witch pay per creature played afterwards: play them first.
+        val sequencingBonus = if (settings.creatureTriggerSequencing && playTiming.has(action.cardId, PlayTiming.BEFORE_CREATURES)) {
+            val others = player.hand.count { id ->
+                id != action.cardId && library.cardData(id)?.let { it.type == CardType.CREATURE && it.house == player.activeHouse } == true
+            }
+            minOf(settings.creatureTriggerBonusCap, others * settings.creatureTriggerBonus)
+        } else 0.0
+
+        // Hand-size draws (Battle Fleet) go before a Key Abduction that cannot forge yet; the Abduction waits for them.
+        val abductionWaiting = player.hand.any { id ->
+            id == "key-abduction" && situational.keyCheatNeed(id, game, player)?.let { player.amber < it } == true
+        }
+        val drawBeforeCheat = if (settings.drawBeforeCheat && abductionWaiting &&
+            playTiming.has(action.cardId, PlayTiming.BEFORE_KEY_CHEAT)) settings.drawBeforeCheatBonus else 0.0
+        val abductionWaitsForDraw = if (settings.drawBeforeCheat && action.cardId == "key-abduction" &&
+            cheatNeed != null && player.amber < cheatNeed &&
+            player.hand.any { it != action.cardId && playTiming.has(it, PlayTiming.BEFORE_KEY_CHEAT) &&
+                library.cardData(it)?.house == player.activeHouse }) settings.drawBeforeCheatBonus else 0.0
+
+        // Effervescent Principle halves BOTH banks (losses rounded down) and gives us a chain: it is a swing card.
+        val halvingAdjust = if (settings.halvingGate && action.cardId == "effervescent-principle") {
+            val swing = opponent.amber / 2 - player.amber / 2
+            if (swing < settings.halvingMinSwing) (settings.halvingMinSwing - swing) * settings.halvingPenaltyPerPoint
+            else -minOf(settings.halvingBonusCap, (swing - settings.halvingMinSwing + 1) * settings.halvingBonusPerPoint)
+        } else 0.0
+
+        // Jammer Pack: +2 key cost. Worth most when the opponent could forge now and not after it.
+        val jammerAdjust = if (settings.jammerTiming && action.cardId == "jammer-pack") {
+            val oppCost = com.aember.analyzer.domain.engine.ForgeRules.keyCost(library, game, opponent)
+            when {
+                opponent.amber >= oppCost - 1 && opponent.amber < oppCost + 2 -> settings.jammerDenyBonus
+                opponent.amber <= settings.jammerEarlyAmber -> -settings.jammerEarlyPenalty
+                else -> 0.0
+            }
+        } else 0.0
+
+        // Control cards with an unmet condition are held (play score drops below ending the turn).
+        val conditional = if (settings.conditionalHold) situational.conditionalCard(action.cardId, game, player) else null
+        val conditionalPenalty = if (conditional != null && !conditional.useful && conditional.worthHolding) base + settings.conditionalHoldKeep
+            else if (conditional != null && !conditional.useful) 1.0 else 0.0
+
+        // Key Abduction bounces every Mars creature (ours included). Without a forge it is only worth
+        // its amber icon, so it is played only while the bounce does not cost us more than it costs them.
+        val abductionPenalty = if (action.cardId == "key-abduction" && cheatNeed != null && player.amber < cheatNeed) {
+            val own = player.creatures.count { it.house == com.aember.analyzer.domain.model.House.MARS }
+            val enemy = opponent.creatures.count { it.house == com.aember.analyzer.domain.model.House.MARS }
+            (0.5 * (own - enemy)).coerceIn(0.0, base + 0.3)
+        } else 0.0
+
+        // Grommid forbids our own creature plays: every other creature in hand becomes dead weight
+        // (the AI used to discard whole hands of Mars creatures after playing it).
+        val selfBanPenalty = if (action.cardId == "grommid") {
+            val stuck = player.hand.count { id -> id != action.cardId && library.cardData(id)?.type == CardType.CREATURE }
+            (0.2 * stuck).coerceAtMost(base + 0.2)
+        } else 0.0
+
+        val score = (base - selfBanPenalty - abductionPenalty - conditionalPenalty + keyCheatBonus + forgeBonus + chainBonus - opponentAmberPenalty - removalPenalty + placementBonus - wipeWastePenalty - chotaHoldPenalty + sequencingBonus + drawBeforeCheat - abductionWaitsForDraw - halvingAdjust + jammerAdjust - selfCostPenalty) * settings.playCardWeight
         val rationale = buildString {
             append("play ${catalog.name} (${catalog.type}, base=${format(base)}, forgeBonus=${format(forgeBonus)})")
+            if (chotaHoldPenalty > 0) append(", chotaHeldAsKeyCheat(amber ${player.amber} < need $cheatNeed)")
+            if (sequencingBonus > 0) append(", sequencingBonus=${format(sequencingBonus)}")
+            if (keyCheatBonus > 0) append(", keyCheatBonus=${format(keyCheatBonus)}")
+            if (conditional != null) append(", conditional[${conditional.note}, useful=${conditional.useful}]")
             if (chainBonus > 0) append(", chainBonus=${format(chainBonus)}")
             if (opponentAmberPenalty > 0) append(", oppAmberPenalty=${format(opponentAmberPenalty)}")
             if (removalPenalty > 0) append(", removalPenalty=${format(removalPenalty)}")
             if (placementBonus != 0.0) append(", placementBonus=${format(placementBonus)}")
+            if (settings.situationalValuation && situational.tagFor(catalog) != null) {
+                val impact = situational.wipeImpact(action.cardId, game)
+                append(", wipe[creatures own=${player.creatures.size} enemy=${opponent.creatures.size}")
+                if (impact != null) append(", hitsEnemy=${format(impact.first)} hitsOwn=${format(impact.second)}")
+                append("]")
+            }
+            if (wipeWastePenalty > 0) append(", wipeWaste=${format(wipeWastePenalty)}")
+            if (selfCostPenalty > 0) append(", selfAmberCost=${format(selfCostPenalty)}")
         }
         return ScoredAction(action, score, rationale)
+    }
+
+    /**
+     * Discards pick the least valuable card. Situational wipes are kept while other
+     * cards of their house are in hand (the house is coming back) instead of being
+     * discarded as fodder.
+     */
+    private fun scoreDiscard(game: GameState, action: DiscardAction): ScoredAction {
+        var keepValue = 0.0
+        if (settings.situationalValuation) {
+            val tag = situational.tagFor(action.cardId)?.takeIf { it == SituationalTag.WIPE_FULL }
+            val house = tag?.let { library.cardData(action.cardId)?.house }
+            if (house != null && situational.houseComesBack(game.activePlayer(), house, excludeCardId = action.cardId)) {
+                keepValue = settings.wipeKeepValue
+            }
+        }
+        // Key cheats wait in hand while the amber on hand is close to what they need.
+        val me = game.activePlayer()
+        val cheatNeed = situational.keyCheatNeed(action.cardId, game, me)
+        var cheatHold = 0.0
+        if (cheatNeed != null && (situational.holdsKeyCheatsAlways(me) || me.amber >= cheatNeed - settings.keyCheatHoldWindow)) {
+            cheatHold = settings.keyCheatKeepValue
+            keepValue += cheatHold
+        }
+        val conditional = if (settings.conditionalHold) situational.conditionalCard(action.cardId, game, me) else null
+        if (conditional != null && !conditional.useful && conditional.worthHolding) keepValue += settings.conditionalHoldKeep
+        val rationale = buildString {
+            if (conditional != null) append("discard ${action.cardId} (conditional card, ${conditional.note}, keepValue=${format(keepValue)})")
+            else if (cheatHold > 0) append("discard ${action.cardId} (holds key cheat: amber ${me.amber}, needs $cheatNeed, keepValue=${format(keepValue)})")
+            else if (keepValue > 0) append("discard ${action.cardId} (keepValue=${format(keepValue)})") else append("discard")
+            if (settings.situationalValuation && situational.tagFor(action.cardId) != null) {
+                val me = game.activePlayer()
+                val enemy = game.player(1 - me.index)
+                append(" ${action.cardId} wipe[creatures own=${me.creatures.size} enemy=${enemy.creatures.size}")
+                situational.wipeImpact(action.cardId, game)?.let {
+                    append(", hitsEnemy=${format(it.first)} hitsOwn=${format(it.second)}")
+                }
+                append("]")
+            }
+        }
+        return ScoredAction(action, settings.discardWeight - keepValue, rationale)
     }
 
     /**
@@ -210,14 +500,17 @@ class TacticalAI(
      * Detects cards whose Play effect relies on the opponent having amber (steal, capture,
      * or force the opponent to lose amber). When the opponent has none, the effect is wasted.
      */
-    private fun opponentAmberEffectPenalty(catalog: CatalogCard, opponent: PlayerState): Double {
+    internal fun opponentAmberEffectPenalty(catalog: CatalogCard, opponent: PlayerState): Double {
         if (opponent.amber > 0) return 0.0
         val text = catalog.text.lowercase()
-        val wastesOpponentAmber = (
-            (text.contains("opponent loses") || text.contains("steal") || text.contains("capture")) &&
-                text.contains("amber")
-        )
-        return if (wastesOpponentAmber) 0.5 else 0.0
+        // Card text writes amber as the <A> symbol ("Steal 1<A>"), never as the word.
+        val mentionsAmber = text.contains("amber") || text.contains("<a>")
+        val takesOpponentAmber = text.contains("opponent loses") || text.contains("steal") || text.contains("capture")
+        if (!mentionsAmber || !takesOpponentAmber) return 0.0
+        // "If this damage destroys that creature, steal 1<A>": the steal is a bonus, the card still works.
+        if (Regex("""\bif [^.]*(destroy|damage|you do)[^.]*,\s*(steal|capture)""").containsMatchIn(text)) return 0.0
+        // A body or artifact keeps its board value; only actions are fully wasted.
+        return if (catalog.type == CardType.ACTION) settings.oppAmberWasteAction else settings.oppAmberWasteBody
     }
 
     private fun scoreUseCreature(game: GameState, action: UseCreatureAction): ScoredAction {
@@ -254,6 +547,8 @@ class TacticalAI(
         val target = opponent.creatures.find { it.instanceId == fightUse.targetInstanceId }
             ?: return ScoredAction(action, 0.0, "fight missing target")
 
+        if (settings.fightForecast) return scoreForecastFight(game, action, attacker, target)
+
         val targetThreat = evaluateCreatureThreat(target)
         val willKill = attacker.power >= target.power
         val killValue = if (willKill) targetThreat * settings.threatRemovalWeight else targetThreat * 0.3
@@ -280,6 +575,81 @@ class TacticalAI(
         return ScoredAction(action, score, rationale)
     }
 
+    /** What a fight will really do, mirroring `ActionExecutor.fight` (elusive, redirect, armor, poison). */
+    private data class FightForecast(
+        val elusive: Boolean,
+        val receiver: InPlayCard,
+        val kills: Boolean,
+        val dies: Boolean
+    )
+
+    private fun forecastFight(game: GameState, attacker: InPlayCard, target: InPlayCard): FightForecast {
+        val elusive = target.hasKeyword(Keyword.ELUSIVE) && !target.elusiveUsed &&
+            !library.scriptFor(attacker.cardId).ignoresTauntAndElusiveWhenAttacking()
+        val owner = game.player(target.controllerIndex)
+        val idx = owner.creatures.indexOf(target)
+        val receiver = if (target.traits.contains("specter") || idx < 0) target else
+            listOfNotNull(owner.creatures.getOrNull(idx - 1), owner.creatures.getOrNull(idx + 1))
+                .find { library.scriptFor(it.cardId).redirectsNeighborDamage() } ?: target
+        if (elusive) return FightForecast(true, receiver, kills = false, dies = false)
+        val assault = attacker.keywordValue(Keyword.ASSAULT)
+        val hazardous = target.keywordValue(Keyword.HAZARDOUS)
+        val atk = library.scriptFor(attacker.cardId).modifyFightDamage(true, attacker.power, game, target)
+        val def = if (attacker.hasKeyword(Keyword.SKIRMISH)) 0 else
+            library.scriptFor(target.cardId).modifyFightDamage(false, target.power, game, attacker)
+        val dealt = (assault - receiver.armor).coerceAtLeast(0) + (atk - receiver.armor).coerceAtLeast(0)
+        val taken = (hazardous - attacker.armor).coerceAtLeast(0) + (def - attacker.armor).coerceAtLeast(0)
+        val kills = dealt >= receiver.power - receiver.damage ||
+            (receiver === target && atk > 0 && attacker.hasKeyword(Keyword.POISON))
+        val dies = taken >= attacker.power - attacker.damage || (def > 0 && target.hasKeyword(Keyword.POISON))
+        return FightForecast(false, receiver, kills, dies)
+    }
+
+    private fun scoreForecastFight(game: GameState, action: UseCreatureAction, attacker: InPlayCard, target: InPlayCard): ScoredAction {
+        val player = game.activePlayer()
+        val opponent = game.opponent()
+        val f = forecastFight(game, attacker, target)
+        val targetThreat = evaluateCreatureThreat(target)
+        val hasFightTrigger = Regex("(Fight|Fight/Reap|Play/Fight|Play/Fight/Reap):")
+            .containsMatchIn(library.cardData(attacker.cardId)?.text.orEmpty())
+        val rationale = StringBuilder("fight ${attacker.cardId}(P${attacker.power}) vs ${target.cardId}(P${target.power})")
+        val score: Double
+        if (f.elusive) {
+            // Nothing is dealt either way; it only opens the target for a second attacker.
+            val finisher = player.creatures.any {
+                it.instanceId != attacker.instanceId && !it.exhausted && !it.stun &&
+                    it.house == player.activeHouse && it.power >= target.power - target.damage
+            }
+            val pop = if (finisher) targetThreat * settings.threatRemovalWeight * settings.elusivePopShare else 0.0
+            score = (pop + if (hasFightTrigger) 0.5 else 0.0) * settings.fightWeight
+            rationale.append(", elusive, finisher=$finisher, fightTrigger=$hasFightTrigger")
+        } else {
+            val killedThreat = evaluateCreatureThreat(f.receiver)
+            val killValue = if (f.kills) killedThreat * settings.threatRemovalWeight else targetThreat * 0.3
+            val survivalBonus = if (!f.dies) 0.5 else 0.0
+            val riskPenalty = if (f.dies) evaluateCreatureThreat(attacker) * 0.5 else 0.0
+            // Fighting for board control only pays when the fight removes a creature: a fight that
+            // neither kills nor survives just loses our creature (Silvertooth into a 6-power taunt).
+            val boardControlDelta = if (!f.kills) 0.0 else
+                (amberGenerationPotential(opponent) - amberGenerationPotential(player)) * settings.boardControlWeight
+            score = (killValue + survivalBonus - riskPenalty + boardControlDelta) * settings.fightWeight
+            rationale.append(", threat=${format(targetThreat)}, willKill=${f.kills}, dies=${f.dies}")
+            if (f.receiver !== target) rationale.append(", damageGoesTo=${f.receiver.cardId}")
+            rationale.append(", boardDelta=${format(boardControlDelta)}, survival=${format(survivalBonus)}, risk=${format(riskPenalty)}")
+        }
+        val amberControlThreat = evaluateAmberControlThreat(library.cardData(target.cardId))
+        if (amberControlThreat > 0.0) rationale.append(", amberControl=${format(amberControlThreat)}")
+        return ScoredAction(action, score, rationale.toString())
+    }
+
+    /** Amber the card's own play effect makes us lose unconditionally (top-level LoseAmber on ourselves). */
+    private fun selfAmberCost(cardId: String): Int {
+        val effect = (library.scriptFor(cardId) as? com.aember.analyzer.domain.engine.dsl.DslCardScript)?.definition?.playEffect ?: return 0
+        val top = (effect as? com.aember.analyzer.domain.engine.dsl.Sequence)?.effects ?: listOf(effect)
+        return top.filterIsInstance<com.aember.analyzer.domain.engine.dsl.LoseAmber>()
+            .filter { it.player == com.aember.analyzer.domain.engine.dsl.SelfPlayer }.sumOf { it.amount }
+    }
+
     private fun scoreCreatureAbility(action: UseCreatureAction): ScoredAction {
         val use = action.useType as ActionAbilityUse
         // Omni is often powerful; generic action abilities get a moderate tactical score
@@ -295,7 +665,13 @@ class TacticalAI(
         val catalog = artifact?.let { library.cardData(it.cardId) }
         val text = catalog?.text?.lowercase() ?: ""
         val wipesHand = text.contains("shuffle your hand") && text.contains("into your deck")
+        // Masterplan with a key cheat beneath: fire the Omni only when the cheat forges now.
+        val beneathCheat = artifact?.takeIf { settings.masterplanKeyCheat && it.cardId == "masterplan" }
+            ?.beneathCardIds?.firstOrNull()
+            ?.let { id -> situational.keyCheatNeed(id, game, player)?.let { id to it } }
         val base = when {
+            beneathCheat != null && player.amber >= beneathCheat.second -> 1.0 + settings.keyCheatPlayBonus
+            beneathCheat != null -> -1.0
             wipesHand && player.hand.size <= 1 -> 1.4
             wipesHand -> 0.1
             else -> 1.0
@@ -303,21 +679,14 @@ class TacticalAI(
         val score = base * settings.actionAbilityWeight
         val rationale = buildString {
             append("use artifact ${artifact?.cardId ?: action.instanceId}'s ${action.abilityId}")
+            if (beneathCheat != null) append(", beneath ${beneathCheat.first} needs ${beneathCheat.second} (amber ${player.amber})")
             if (wipesHand) append(", handWipe with ${player.hand.size} cards in hand")
         }
         return ScoredAction(action, score, rationale)
     }
 
     private fun evaluateCreatureThreat(creature: InPlayCard): Double {
-        var threat = creature.power * 0.1 + creature.capturedAmber * 0.5
-        if (creature.hasKeyword(Keyword.SKIRMISH)) threat += 1.0
-        if (creature.hasKeyword(Keyword.HAZARDOUS)) threat += 1.0
-        if (creature.hasKeyword(Keyword.ELUSIVE)) threat += 0.5
-        if (creature.hasKeyword(Keyword.TAUNT)) threat += 0.5
-        if (creature.hasKeyword(Keyword.ASSAULT)) threat += 0.5
-        val catalog = library.cardData(creature.cardId)
-        threat += evaluateAmberControlThreat(catalog) * settings.amberControlThreatWeight
-        return threat
+        return situational.creatureWorth(creature)
     }
 
     /**
@@ -326,32 +695,7 @@ class TacticalAI(
      * like Ether Spider, Drumble, and Grabber-Jammer.
      */
     private fun evaluateAmberControlThreat(catalog: CatalogCard?): Double {
-        if (catalog == null) return 0.0
-        val text = catalog.text.lowercase()
-
-        // Prevents forging keys entirely.
-        if (text.contains("cannot forge")) return 2.0
-
-        // Captures amber whenever the opponent gains amber.
-        if (text.contains("gains amber") && text.contains("capture")) return 1.8
-
-        // Forces opponent to pay more amber to forge keys.
-        if (text.contains("keys cost") || (text.contains("forge") && text.contains("additional") && text.contains("amber"))) {
-            return 1.5
-        }
-
-        // Recurring steal/capture on reap/fight/action.
-        val hasRecurringTrigger = text.contains("reap:") || text.contains("fight:") || text.contains("action:")
-        if (hasRecurringTrigger && text.contains("amber") && (text.contains("steal") || text.contains("capture"))) {
-            return 1.2
-        }
-
-        // One-time steal/capture/opponent-loses-amber effects.
-        if (text.contains("amber") && (text.contains("steal") || text.contains("capture") || text.contains("opponent loses"))) {
-            return 0.5
-        }
-
-        return 0.0
+        return situational.amberControlThreat(catalog)
     }
 
     private fun amberGenerationPotential(player: PlayerState): Int {

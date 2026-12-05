@@ -17,8 +17,6 @@ class GameEngine(
         val random = java.util.Random(seed)
         val idGenerator = SeededIdGenerator(seed)
         val executor = ActionExecutor(library, idGenerator)
-        // Masterplan/Chaos Portal play cards through the real play path.
-        library.dslResolver?.playBridge = executor
         val actionGenerator = ActionGenerator(library)
 
         val playerA = createPlayer(0, "Player A", deckA)
@@ -28,6 +26,10 @@ class GameEngine(
             activePlayerIndex = random.nextInt(2),
             firstPlayerIndex = random.nextInt(2)
         )
+        // Effect-driven plays and uses (Masterplan, Wild Wormhole, Anger, Dominator Bauble, ...) go through
+        // this match's executor; kept on the GameState because the card library is shared across matches.
+        game.playBridge = executor
+        game.beneathChooser = { p, hand -> (if (p.index == 0) aiA else aiB).chooseBeneathCard(game, hand) }
         game.amberRedirector = { player, amount ->
             findAmberRedirector(game, player, amount)
         }
@@ -85,6 +87,21 @@ class GameEngine(
             val handSize = if (player.index == game.firstPlayerIndex) 7 else 6
             TurnPhases.draw(game, player, handSize)
         }
+        // Mulligan (keyteki MulliganPrompt): once per player, first player first; the hand is
+        // shuffled back into the deck and one card fewer is drawn.
+        listOf(game.firstPlayerIndex, 1 - game.firstPlayerIndex).forEach { index ->
+            val player = game.player(index)
+            val ai = if (index == 0) aiA else aiB
+            if (ai.chooseMulligan(game, player)) {
+                val size = player.hand.size
+                player.library.addAll(player.hand)
+                player.hand.clear()
+                player.library.shuffle(random)
+                TurnPhases.draw(game, player, size - 1)
+                game.log("${player.name} mulligans their starting hand ($size -> ${size - 1} cards)")
+            }
+        }
+        game.firstTurnRule = true
         game.log("Setup complete. First player: ${game.activePlayer().name}")
     }
 
@@ -109,10 +126,24 @@ class GameEngine(
 
         // Archives pickup is a free action in the house phase.
         if (player.archives.isNotEmpty()) {
-            val archived = player.archives.size
-            player.hand.addAll(player.archives)
-            player.archives.clear()
-            game.log("${player.name} takes $archived archived card(s) into hand")
+            // Abducted enemy creatures always return to their owner's hand; the rest is optional.
+            val owner = game.opponent(player)
+            val wanted = ai.chooseArchivePickup(game).toMutableList()
+            val taken = mutableListOf<String>()
+            player.archives.toList().forEach { id ->
+                if (player.abductedCardIds.contains(id)) {
+                    player.archives.remove(id)
+                    owner.hand.add(id)
+                    game.log("$id returns to ${owner.name}'s hand from ${player.name}'s archives")
+                } else if (wanted.remove(id)) {
+                    player.archives.remove(id)
+                    player.hand.add(id)
+                    taken.add(id)
+                }
+            }
+            player.abductedCardIds.clear()
+            if (taken.isNotEmpty()) game.log("${player.name} takes ${taken.size} archived card(s) into hand")
+            else if (player.archives.isNotEmpty()) game.log("${player.name} leaves ${player.archives.size} card(s) in archives")
         }
     }
 

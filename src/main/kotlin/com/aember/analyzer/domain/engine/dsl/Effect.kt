@@ -1,6 +1,7 @@
 package com.aember.analyzer.domain.engine.dsl
 
 import com.aember.analyzer.domain.engine.model.GameState
+import com.aember.analyzer.domain.engine.model.InPlayCard
 import com.aember.analyzer.domain.engine.model.PlayerState
 import com.aember.analyzer.domain.model.House
 
@@ -13,6 +14,10 @@ data class GainAmber(val amount: Int) : Effect
 enum class TurnTrigger {
     FRIENDLY_CREATURE_FIGHTS,
     FRIENDLY_CREATURE_REAPS,
+    /** Full Moon: each time the player plays a creature this turn. */
+    FRIENDLY_CREATURE_PLAYED,
+    /** Crystal Hive: each time any creature reaps this turn. */
+    CREATURE_REAPS,
     CREATURE_DESTROYED
 }
 
@@ -110,7 +115,11 @@ data class ReadyAndFight(val target: CreatureSelector) : Effect
 
 data class ReadyAndUse(val target: CreatureSelector) : Effect
 
-data class UseCreature(val target: CreatureSelector) : Effect
+/** Use a friendly creature (Dominator Bauble); [excludeHouse] for "non-Mars" (Ulyq) / "non-Sanctum" (Commander Remiel). */
+data class UseCreature(val target: CreatureSelector, val excludeHouse: House? = null) : Effect
+
+/** Return up to [max] creatures to their owners' hands (Nature's Call): enemy threats first, own only when it pays. */
+data class ReturnUpToCreaturesToHand(val max: Int) : Effect
 
 data class ReturnFromDiscardToHand(val amount: Int, val player: TargetPlayer) : Effect
 
@@ -212,6 +221,21 @@ data class Sacrifice(val target: CreatureSelector) : Effect
 
 /** Resolves [effect] repeatedly while [condition] holds, up to [maxRepeats] (Bait and Switch). */
 data class RepeatWhile(val condition: Condition, val effect: Effect, val maxRepeats: Int = 20) : Effect
+
+/** Resolves [effect] [count] times, the count evaluated once up front ("for each ..." effects). */
+data class RepeatCount(val count: (GameState, PlayerState) -> Int, val effect: Effect) : Effect
+
+/** Purges each friendly creature of [house], then steals 1A per creature purged (One Last Job). */
+data class PurgeFriendlyHouseCreaturesAndSteal(val house: House) : Effect
+
+/** Puts the strongest enemy creatures (up to [count]) into the player's archives; they return to their owner's hand when leaving. */
+data class AbductEnemyCreatures(val count: (GameState, PlayerState) -> Int) : Effect
+
+/** Escape hatch for one-off card logic (greedy AI choices inline). */
+data class CustomEffect(
+    val notes: String,
+    val run: (EffectResolver, GameState, PlayerState, InPlayCard) -> Unit
+) : Effect
 
 /** Both players lose half their amber, rounding the loss down (Effervescent Principle). */
 data object LoseHalfAmber : Effect
@@ -395,9 +419,52 @@ data object DestroyCreatureNow : Effect
 
 data class Sequence(val effects: List<Effect>) : Effect
 
+/** The Warchest: gain 1 amber per enemy creature destroyed in a fight this turn. */
+data object GainAmberPerEnemyFightKill : Effect
+
+/** A Fair Game: each player discards the top card of the other's deck and gains 1A per card of that house in the other's hand. */
+data object FairGame : Effect
+
+/** Treasure Map: for the remainder of the turn, you cannot play cards. */
+data object ForbidFurtherPlaysThisTurn : Effect
+
 data class Conditional(val condition: Condition, val thenEffect: Effect, val elseEffect: Effect = NoEffect) : Effect
 
 data class RepeatForEach(val target: TargetSelector, val effectFactory: (InPlayCardRef) -> Effect) : Effect
 
 // Reference used inside repeat lambdas
 interface InPlayCardRef
+
+/** Predicate over creatures in play for "each creature that ..." board effects. */
+sealed interface CreatureFilter
+data object DamagedCreatures : CreatureFilter
+data object UndamagedCreatures : CreatureFilter
+data class PowerAtLeast(val power: Int) : CreatureFilter
+data class PowerAtMost(val power: Int) : CreatureFilter
+data object ElusiveCreatures : CreatureFilter
+data object CreaturesWithAmber : CreatureFilter
+data class CreaturesOfHouse(val house: com.aember.analyzer.domain.model.House) : CreatureFilter
+data class CreaturesWithTrait(val trait: String) : CreatureFilter
+
+/**
+ * Destroys every creature (both sides) matching [filter] — keyteki's
+ * `creaturesInPlay.filter(...)` wipes.
+ *  - [onlyIfFavorable]: the "may" decision — only when the enemy loses more power than we do.
+ *  - [elseGainAmber]: Begone — when not favorable, gain this much amber instead.
+ *  - [amberPerDestroyed]: Hecatomb — each controller gains 1 amber per own creature destroyed.
+ */
+data class DestroyEach(
+    val filter: CreatureFilter,
+    val onlyIfFavorable: Boolean = false,
+    val elseGainAmber: Int = 0,
+    val amberPerDestroyed: Boolean = false
+) : Effect
+
+/** Champion's Challenge: each side keeps only its most powerful creature. */
+data object DestroyAllButStrongestEachSide : Effect
+
+/** Dance of Doom: choose the power value that costs the opponent the most, destroy all creatures with it. */
+data object DestroyEqualPowerBest : Effect
+
+/** Piranha Monkeys: deal damage to each creature other than the source. */
+data class DealDamageToEachOther(val amount: Int) : Effect

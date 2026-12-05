@@ -20,6 +20,9 @@ data class OpponentAmberAtMost(val amount: Int) : Condition
 data class OpponentAmberExactly(val amount: Int) : Condition
 data class SelfAmberAtLeast(val amount: Int) : Condition
 
+/** True while the controller has not played any card this turn (the card being resolved is not yet counted). */
+object NoCardsPlayedYetThisTurn : Condition
+
 object StealSucceeded : Condition
 object DamageDestroyedTarget : Condition
 object OpponentForgedKeyLastTurn : Condition

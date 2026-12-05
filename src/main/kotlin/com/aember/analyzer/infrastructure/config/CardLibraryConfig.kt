@@ -1,9 +1,7 @@
 package com.aember.analyzer.infrastructure.config
 
 import com.aember.analyzer.domain.engine.CardLibrary
-import com.aember.analyzer.domain.engine.cards.Anger
 import com.aember.analyzer.domain.engine.cards.AnnihilationRitual
-import com.aember.analyzer.domain.engine.cards.Arise
 import com.aember.analyzer.domain.engine.cards.BadPenny
 import com.aember.analyzer.domain.engine.cards.BiomatrixBackup
 import com.aember.analyzer.domain.engine.cards.ControlTheWeak
@@ -80,7 +78,6 @@ fun buildCoreCardLibrary(catalog: Map<String, CatalogCard>, targetChooser: Targe
 
     // Manual overrides for cards the DSL generator cannot express cleanly.
     library.register("bad-penny", BadPenny)
-    library.register("anger", Anger)
     library.register("drumble", Drumble)
     library.register("ether-spider", EtherSpider)
     library.register("shadow-self", ShadowSelf)
@@ -88,7 +85,6 @@ fun buildCoreCardLibrary(catalog: Map<String, CatalogCard>, targetChooser: Targe
     library.register("control-the-weak", ControlTheWeak)
     library.register("miasma", Miasma)
     library.register("tendrils-of-pain", TendrilsOfPain)
-    library.register("arise", Arise)
     library.register("silvertooth", Silvertooth)
     library.register("yxilx-dominator", YxilxDominator)
     library.register("jammer-pack", JammerPack)

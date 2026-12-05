@@ -838,4 +838,20 @@ class Phase3BatchDTest {
             assertThat(p1.hand).isEmpty()
         }
     }
+
+    @Test
+    fun `Masterplan keeps key cheats in hand and tucks another card instead`() {
+        val scenario = scenario {
+            player1 {
+                house(House.SHADOWS)
+                hand("masterplan", "key-charge", "wild-wormhole")
+            }
+        }
+        scenario.run {
+            play("masterplan")
+            val masterplan = p1.artifacts.first { it.cardId == "masterplan" }
+            assertThat(masterplan.beneathCardIds).containsExactly("wild-wormhole")
+            assertThat(p1.hand).contains("key-charge")
+        }
+    }
 }

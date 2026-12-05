@@ -21,6 +21,26 @@ internal fun EffectResolver.registerAmberEffects() {
         loseAmber(game, game.opponent(player), effect.amount)
     }
     register<LoseAllAmber> { game, player, _, effect -> loseAllAmber(game, targetPlayer(game, player, effect.player)) }
+    register<GainAmberPerEnemyFightKill> { game, player, _, _ ->
+        val n = player.enemyCreaturesDestroyedInFightThisTurn
+        if (n > 0) game.gainAmber(player, n, "${player.name} gains $n amber from enemy creatures destroyed in fights this turn")
+    }
+    register<ForbidFurtherPlaysThisTurn> { game, player, _, _ ->
+        player.cannotPlayCardsThisTurn = true
+        game.log("${player.name} cannot play more cards this turn")
+    }
+    register<FairGame> { game, player, _, _ ->
+        // Each side discards the top card of the other's deck and gains 1A per card of its house in the other's hand.
+        for ((gainer, victim) in listOf(player to game.opponent(player), game.opponent(player) to player)) {
+            ensureLibraryNotEmpty(game, victim)
+            val top = victim.library.removeFirstOrNull() ?: continue
+            victim.discard.add(top)
+            val house = library?.cardData(top)?.house ?: continue
+            val n = victim.hand.count { library?.cardData(it)?.house == house }
+            game.log("${gainer.name} discards ${cardName(top)} from the top of ${victim.name}'s deck (${house}); ${n} matching card(s) revealed")
+            if (n > 0) game.gainAmber(gainer, n, "${gainer.name} gains $n amber from A Fair Game")
+        }
+    }
     register<StealAmber> { game, player, _, effect -> stealAmber(game, player, effect.amount) }
     register<StealFrom> { game, player, _, effect -> stealFrom(game, player, effect) }
     register<CaptureAmber> { game, player, sourceCard, effect -> captureAmber(game, player, sourceCard, effect) }
@@ -133,7 +153,7 @@ internal fun EffectResolver.captureEach(game: GameState, player: PlayerState, so
     val poolOwner = targetPlayer(game, player, effect.from)
     val poolBefore = poolOwner.amber
     var targets = targetChooser.chooseCreature(game, effect.target, sourceCard)
-    effect.maxTargets?.let { max -> targets = targets.take(max(game, player)) }
+    effect.maxTargets?.let { max -> targets = targets.take(max(game, player).coerceAtLeast(0)) }
     var total = 0
     for (target in targets) {
         val captured = min(effect.amountPerEach, poolOwner.amber)

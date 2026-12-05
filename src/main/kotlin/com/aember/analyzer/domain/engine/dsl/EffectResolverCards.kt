@@ -25,6 +25,7 @@ internal fun EffectResolver.registerCardEffects() {
     register<DiscardTopDeck> { game, sourcePlayer, _, effect ->
         discardTopDeck(game, targetPlayer(game, sourcePlayer, effect.player))
     }
+    register<ReturnUpToCreaturesToHand> { game, player, _, effect -> returnUpToCreatures(game, player, effect.max) }
     register<ReturnToHand> { game, _, sourceCard, effect -> returnToHand(game, sourceCard, effect) }
     register<ReturnFromDiscardToHand> { game, player, _, effect -> returnFromDiscardToHand(
         game,
@@ -104,6 +105,7 @@ internal fun EffectResolver.registerCardEffects() {
             game.log("${target.cardId} is archived")
         } else {
             player.creatures.remove(target)
+            game.releaseCapturedAmber(target)
             target.upgrades.forEach { upgrade -> player.discard.add(upgrade.cardId) }
             target.upgrades.clear()
             player.archives.add(target.cardId)
@@ -170,8 +172,14 @@ internal fun EffectResolver.registerCardEffects() {
         val hand = player.hand.filter { it != sourceCard.cardId }
         // Prefer one-shot action cards; upgrades are the last resort (they need a
         // creature target when played from beneath).
-        val cardId = hand.firstOrNull { library?.cardData(it)?.type == CardType.ACTION }
-            ?: hand.firstOrNull { library?.cardData(it)?.type != CardType.UPGRADE }
+        // Key cheats need amber when they are finally played (beneath-plays skip playableIf and
+        // would just cost 1A), so they are tucked away only when nothing else is available.
+        val keyCheats = setOf("key-charge", "chota-hazri", "key-of-darkness", "epic-quest")
+        val usable = hand.filter { it !in keyCheats }
+        val cardId = game.beneathChooser?.invoke(player, hand)?.takeIf { it in hand }
+            ?: usable.firstOrNull { library?.cardData(it)?.type == CardType.ACTION }
+            ?: usable.firstOrNull { library?.cardData(it)?.type != CardType.UPGRADE }
+            ?: usable.firstOrNull()
             ?: hand.firstOrNull()
             ?: return@register
         player.hand.remove(cardId)
@@ -184,7 +192,7 @@ internal fun EffectResolver.registerCardEffects() {
             sacrificeCreature(game, sourceCard)
             return@register
         }
-        val bridge = playBridge
+        val bridge = (game.playBridge ?: playBridge)
         val isUpgrade = library?.cardData(cardId)?.type == CardType.UPGRADE
         val host = player.creatures.maxByOrNull { it.power }
         when {
@@ -304,6 +312,15 @@ internal fun EffectResolver.registerCardEffects() {
     register<ArchiveSelf> { game, _, sourceCard, _ ->
         leavePlay(game, sourceCard, LeaveDestination.ARCHIVES, "${sourceCard.cardId} is archived")
     }
+    register<AbductEnemyCreatures> { game, player, _, effect ->
+        val n = effect.count(game, player)
+        abduct(game, player, game.opponent(player).creatures.sortedByDescending { it.power }.take(n))
+    }
+    register<PurgeFriendlyHouseCreaturesAndSteal> { game, player, _, effect ->
+        val victims = player.creatures.filter { it.house == effect.house }
+        victims.forEach { leavePlay(game, it, LeaveDestination.PURGED, "${it.cardId} is purged") }
+        if (victims.isNotEmpty()) stealAmber(game, player, victims.size)
+    }
     register<AbductEnemyDamagedCreatures> { game, player, _, effect ->
         val damaged = game.opponent(player).creatures.filter { it.damage > 0 }
             .sortedByDescending { it.power }.take(effect.amount)
@@ -311,18 +328,7 @@ internal fun EffectResolver.registerCardEffects() {
             game.log("${player.name} has no damaged enemy creatures to abduct")
             return@register
         }
-        damaged.forEach { creature ->
-            val controller = game.player(creature.controllerIndex)
-            controller.creatures.remove(creature)
-            creature.upgrades.forEach { upgrade -> game.player(upgrade.ownerIndex).discard.add(upgrade.cardId) }
-            creature.upgrades.clear()
-            player.archives.add(creature.cardId)
-            player.abductedCardIds.add(creature.cardId)
-            game.log("${player.name} abducts ${creature.cardId} into their archives")
-            if (library != null) {
-                EventBus.emit(library, game, CardLeftPlay(creature.instanceId, creature.cardId, creature.ownerIndex, creature.controllerIndex))
-            }
-        }
+        abduct(game, player, damaged)
     }
     register<SwapWithOtherFriendlyCreature> { game, player, sourceCard, _ ->
         val others = player.creatures.filter { it.instanceId != sourceCard.instanceId }
@@ -373,7 +379,7 @@ internal fun EffectResolver.registerCardEffects() {
             game.log("${player.name} has no other ${effect.house.name.lowercase()} creature in hand")
             return@register
         }
-        val bridge = playBridge
+        val bridge = (game.playBridge ?: playBridge)
         if (bridge != null) {
             bridge.playCardFromHand(game, player, handMatch)
         } else {
@@ -423,7 +429,7 @@ internal fun EffectResolver.registerCardEffects() {
             return@register
         }
         player.discard.remove(cardId)
-        val bridge = playBridge
+        val bridge = (game.playBridge ?: playBridge)
         if (bridge != null) {
             player.hand.add(cardId)
             bridge.playCardFromHand(game, player, cardId)
@@ -439,6 +445,7 @@ internal fun EffectResolver.registerCardEffects() {
             return@register
         }
         game.player(target.ownerIndex).creatures.remove(target)
+        game.releaseCapturedAmber(target)
         target.upgrades.forEach { upgrade -> game.player(upgrade.ownerIndex).discard.add(upgrade.cardId) }
         target.upgrades.clear()
         game.player(target.ownerIndex).purged.add(target.cardId)
@@ -450,7 +457,7 @@ internal fun EffectResolver.registerCardEffects() {
             return@register
         }
         player.discard.remove(cardId)
-        val bridge = playBridge
+        val bridge = (game.playBridge ?: playBridge)
         if (bridge != null) {
             player.hand.add(cardId)
             bridge.playCardFromHand(game, player, cardId)
@@ -485,6 +492,15 @@ internal interface CardPlayBridge {
 
     /** Real keyword-aware fight (Scout's granted fights). */
     fun fightWith(game: GameState, player: PlayerState, attackerInstanceId: String, targetInstanceId: String): Boolean = false
+
+    /**
+     * Value of the best real use (reap / fight / action ability, or removing stun) of a ready friendly
+     * creature when an effect lets it be used regardless of house (keyteki `use()`); null when it cannot be used.
+     */
+    fun effectUseValue(game: GameState, player: PlayerState, creatureInstanceId: String, fightOnly: Boolean): Double? = null
+
+    /** Perform that best use through the real use path (triggers, keywords, events). */
+    fun useByEffect(game: GameState, player: PlayerState, creatureInstanceId: String, fightOnly: Boolean): Boolean = false
 }
 
 internal fun EffectResolver.destroyArtifact(game: GameState, artifact: InPlayCard) {
@@ -547,28 +563,53 @@ internal fun EffectResolver.discardTopDeck(game: GameState, player: PlayerState)
 }
 
 internal fun EffectResolver.returnToHand(game: GameState, sourceCard: InPlayCard, effect: ReturnToHand) {
-    val targets = targetChooser.chooseCreature(game, effect.target, sourceCard)
-    targets.forEach { target ->
-        // Removal is by controller so taken-control creatures are found too.
-        val controller = game.player(target.controllerIndex)
-        controller.creatures.remove(target)
-        // Upgrades fall off to the discard (mirrors the destroy path).
-        target.upgrades.forEach { upgrade -> controller.discard.add(upgrade.cardId) }
-        target.upgrades.clear()
-        val owner = game.player(target.ownerIndex)
-        owner.hand.add(target.cardId)
-        game.log("${target.cardId} returns to hand")
-        val event = CardLeftPlay(target.instanceId, target.cardId, target.ownerIndex, target.controllerIndex)
-        if (library != null) {
-            EventBus.deliver(library, game, game.player(target.controllerIndex), target, event)
-            EventBus.emit(library, game, event)
-        }
+    targetChooser.chooseCreature(game, effect.target, sourceCard).forEach { bounce(game, it) }
+}
+
+private fun EffectResolver.bounce(game: GameState, target: InPlayCard) {
+    // Removal is by controller so taken-control creatures are found too.
+    val controller = game.player(target.controllerIndex)
+    controller.creatures.remove(target)
+    game.releaseCapturedAmber(target)
+    // Upgrades fall off to the discard (mirrors the destroy path).
+    target.upgrades.forEach { upgrade -> controller.discard.add(upgrade.cardId) }
+    target.upgrades.clear()
+    val owner = game.player(target.ownerIndex)
+    owner.hand.add(target.cardId)
+    game.log("${target.cardId} returns to hand")
+    val event = CardLeftPlay(target.instanceId, target.cardId, target.ownerIndex, target.controllerIndex)
+    if (library != null) {
+        EventBus.deliver(library, game, game.player(target.controllerIndex), target, event)
+        EventBus.emit(library, game, event)
     }
+}
+
+/**
+ * Nature's Call: up to [max] creatures. Enemy creatures by threat (power, captured amber, upgrades) come first;
+ * our own only when bouncing pays: a damaged one, or a key-cheat creature (Chota Hazri) we can replay for a
+ * second forge this turn (human logs: Nature's Call + Chota under Full Moon forged two keys in two turns).
+ */
+internal fun EffectResolver.returnUpToCreatures(game: GameState, player: PlayerState, max: Int) {
+    val opponent = game.opponent(player)
+    fun threat(c: InPlayCard) = c.power + c.capturedAmber * 2 + c.upgrades.size * 2
+    val own = player.creatures.filter { c ->
+        c.damage * 2 >= c.power && c.damage > 0 ||
+            (c.cardId == "chota-hazri" && library != null &&
+                player.amber >= com.aember.analyzer.domain.engine.ForgeRules.keyCost(library, game, player) + 1)
+    }
+    val enemies = opponent.creatures.sortedByDescending(::threat)
+    val picks = (own + enemies).take(max)
+    game.log("${player.name} returns ${picks.size} creature(s) with Nature's Call-style effect")
+    picks.forEach { bounce(game, it) }
 }
 
 internal fun returnFromDiscardToHand(game: GameState, player: PlayerState, amount: Int) {
     repeat(amount.coerceAtMost(player.discard.size)) {
-        player.hand.add(player.discard.removeLast())
+        // Prefer the engine pieces of a burst turn over whatever was discarded last (human logs: Nepenthe Seed
+        // returned Battle Fleet / a key cheat); otherwise the most recent discard as before.
+        val pick = player.discard.lastOrNull { it in DISCARD_PICK_PRIORITY } ?: player.discard.last()
+        player.discard.remove(pick)
+        player.hand.add(pick)
     }
     game.log("${player.name} returns $amount card(s) from discard to hand")
 }
@@ -579,6 +620,7 @@ internal fun returnAllCreaturesOfHouseToHand(game: GameState, effect: ReturnAllC
             // Attached upgrades fall off to the owner's discard when the host leaves play.
             creature.upgrades.forEach { upgrade -> player.discard.add(upgrade.cardId) }
             player.creatures.remove(creature)
+            game.releaseCapturedAmber(creature)
             player.hand.add(creature.cardId)
             game.log("${creature.cardId} returns to ${player.name}'s hand")
         }
@@ -618,6 +660,7 @@ internal fun EffectResolver.archive(game: GameState, sourceCard: InPlayCard, eff
     targets.forEach { target ->
         val owner = game.player(target.ownerIndex)
         owner.creatures.remove(target)
+        game.releaseCapturedAmber(target)
         owner.archives.add(target.cardId)
         game.log("${target.cardId} is archived")
     }
@@ -643,7 +686,9 @@ internal fun EffectResolver.archiveFromDiscard(game: GameState, player: PlayerSt
 internal fun EffectResolver.archiveFromHand(game: GameState, player: PlayerState, amount: Int) {
     val archived = mutableListOf<String>()
     repeat(amount.coerceAtMost(player.hand.size)) {
-        val cardId = player.hand.randomWith(game.rng) ?: return
+        // A key cheat is the card worth hiding: it is not fodder and waits safely until the amber is there.
+        val cardId = player.hand.firstOrNull { it in setOf("key-charge", "chota-hazri", "key-of-darkness") }
+            ?: player.hand.randomWith(game.rng) ?: return
         player.hand.remove(cardId)
         archived.add(cardId)
         player.archives.add(cardId)
@@ -675,6 +720,7 @@ internal fun EffectResolver.purge(game: GameState, sourceCard: InPlayCard, effec
     targets.forEach { target ->
         val owner = game.player(target.ownerIndex)
         owner.creatures.remove(target)
+        game.releaseCapturedAmber(target)
         owner.purged.add(target.cardId)
         game.log("${target.cardId} is purged")
     }
@@ -692,6 +738,7 @@ internal fun EffectResolver.shuffleSelfIntoDeck(game: GameState, sourceCard: InP
     // Removal is by controller so taken-control cards are found too.
     val controller = game.player(sourceCard.controllerIndex)
     val removed = controller.creatures.remove(sourceCard) || controller.artifacts.remove(sourceCard)
+    if (removed) game.releaseCapturedAmber(sourceCard)
     if (removed) {
         // Upgrades fall off to the discard (mirrors the destroy path).
         sourceCard.upgrades.forEach { upgrade -> controller.discard.add(upgrade.cardId) }
@@ -734,7 +781,26 @@ internal fun EffectResolver.putSelfOnTopOfDeck(game: GameState, sourceCard: InPl
     leavePlay(game, sourceCard, LeaveDestination.TOP_OF_DECK, "${sourceCard.cardId} is put on top of ${owner.name}'s deck")
 }
 
-internal fun playTopCard(game: GameState, player: PlayerState) {
+/**
+ * Wild Wormhole: play the top card of the deck through the real play path (its bonus icons, Play effect and
+ * card type all apply). An upgrade with no creature to attach to cannot be played and stays on the deck.
+ */
+internal fun EffectResolver.playTopCard(game: GameState, player: PlayerState) {
+    val bridge = (game.playBridge ?: playBridge) ?: return approximatedPlayTopCard(game, player)
+    val cardId = player.library.firstOrNull() ?: return
+    val isUpgrade = library?.cardData(cardId)?.type == com.aember.analyzer.domain.model.CardType.UPGRADE
+    val host = if (isUpgrade) player.creatures.maxByOrNull { it.power } else null
+    if (isUpgrade && host == null) {
+        game.log("${player.name} cannot play ${cardName(cardId)} from the top of their deck (no creature to attach to)")
+        return
+    }
+    player.library.removeFirst()
+    player.hand.add(cardId)
+    game.log("${player.name} plays the top card of their deck (${cardName(cardId)})")
+    bridge.playCardFromHand(game, player, cardId, host?.instanceId)
+}
+
+private fun approximatedPlayTopCard(game: GameState, player: PlayerState) {
     val cardId = player.library.removeFirstOrNull() ?: return
     player.creatures.add(
         InPlayCard(
@@ -775,6 +841,7 @@ internal enum class LeaveDestination { DISCARD, SHUFFLE_INTO_DECK, TOP_OF_DECK, 
 internal fun EffectResolver.leavePlay(game: GameState, card: InPlayCard, destination: LeaveDestination, logLine: String) {
     val controller = game.player(card.controllerIndex)
     val removed = controller.creatures.remove(card) || controller.artifacts.remove(card)
+    if (removed) game.releaseCapturedAmber(card)
     if (!removed) return
     // Upgrades fall off to their owner's discard (mirrors the destroy path).
     card.upgrades.forEach { upgrade ->
@@ -848,3 +915,26 @@ internal fun EffectResolver.purgeReplacementActive(game: GameState): Boolean {
 internal fun EffectResolver.sacrificeCreature(game: GameState, card: InPlayCard) {
     leavePlay(game, card, LeaveDestination.DISCARD, "${card.cardId} is sacrificed")
 }
+
+/** Moves [creatures] from the board into [player]'s archives; leaving the archives returns them to their owner's hand. */
+internal fun EffectResolver.abduct(game: GameState, player: PlayerState, creatures: List<InPlayCard>) {
+    if (creatures.isEmpty()) {
+        game.log("${player.name} has no enemy creatures to abduct")
+        return
+    }
+    creatures.forEach { creature ->
+        val controller = game.player(creature.controllerIndex)
+        controller.creatures.remove(creature)
+        game.releaseCapturedAmber(creature)
+        creature.upgrades.forEach { upgrade -> game.player(upgrade.ownerIndex).discard.add(upgrade.cardId) }
+        creature.upgrades.clear()
+        player.archives.add(creature.cardId)
+        player.abductedCardIds.add(creature.cardId)
+        game.log("${player.name} abducts ${creature.cardId} into their archives")
+        if (library != null) {
+            EventBus.emit(library, game, CardLeftPlay(creature.instanceId, creature.cardId, creature.ownerIndex, creature.controllerIndex))
+        }
+    }
+}
+
+private val DISCARD_PICK_PRIORITY = setOf("key-charge", "chota-hazri", "key-abduction", "battle-fleet", "full-moon", "library-access")

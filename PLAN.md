@@ -1,5 +1,12 @@
 # PLAN — Card & engine fidelity (all Core cards, reusable for later sets)
 
+> **Status (where we are)** — progress is tracked phase-by-phase in **AGENTS.md → "Fidelity Plan Progress"**
+> (one bullet per phase, plus the ladder history under *Phase 5*); this file only defines the work.
+> As of 2026-11-25: Phases 0–5 done, all Core card batches (a–e) done, Phase 6a adopted
+> (situational wipe valuation on by default, reference ladder `87a740b5`); next: **Phase 6b**
+> (key cheats / condition-gated cards), then parity verification of high-impact FULL cards
+> (16/305 verified) and Phase 7 (second set). Publish ladder artifacts with `tools/ladder-publish.sh`.
+
 ## Context
 
 The first 42-deck CotA ladder (25,830 matches, 0 failures, 0 draws) gave precise ratings

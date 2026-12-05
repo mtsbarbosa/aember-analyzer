@@ -23,8 +23,8 @@ class GreedyTargetChooser : TargetChooser {
             is FriendlyCreatureWithTrait -> sourcePlayer.creatures.filter { it.traits.contains(selector.trait.lowercase()) }
             is EnemyCreatureWithTrait -> opponent.creatures.filter { it.traits.contains(selector.trait.lowercase()) }
             is CreatureWithKeyword -> (sourcePlayer.creatures + opponent.creatures).filter { it.keywords.containsKey(selector.keyword.lowercase()) }
-            is FriendlyCreatureWithHouse -> sourcePlayer.creatures.filter { it.house == selector.house }
-            is OtherFriendlyCreatureWithHouse -> sourcePlayer.creatures.filter { it.house == selector.house && it.instanceId != source.instanceId }
+            is FriendlyCreatureWithHouse -> sourcePlayer.creatures.filter { it.house == selector.house && (selector.excludeTrait == null || !it.traits.contains(selector.excludeTrait.lowercase())) }
+            is OtherFriendlyCreatureWithHouse -> sourcePlayer.creatures.filter { it.house == selector.house && it.instanceId != source.instanceId && (selector.excludeTrait == null || !it.traits.contains(selector.excludeTrait.lowercase())) }
             is CreatureNotOfHouse -> (sourcePlayer.creatures + opponent.creatures).filter { it.house != selector.house }
             is CreatureAndNeighbors -> chooseCreature(game, selector.base, source).firstOrNull()?.let { base ->
                 val controller = game.player(base.controllerIndex)

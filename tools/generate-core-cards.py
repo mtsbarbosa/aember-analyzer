@@ -460,7 +460,11 @@ def build_card_definition(card: dict) -> str | None:
 # override list wins at registration, so regenerating CoreSetDslCards.kt never
 # reverts them.
 OVERRIDDEN_ELSEWHERE = {
-    'champion-anaphiel', 'snufflegator', 'macis-asp', 'ancient-bear', 'briar-grubbling',
+    'full-moon', 'crystal-hive', 'grabber-jammer', 'charette', 'champion-tabris', 'raiding-knight', 'sequis', 'old-bruno', 'troll', 'commander-remiel', 'ulyq-megamouth', 'relentless-assault', 'lights-out', 'mighty-lance', 'sloppy-labwork', 'oubliette', 'the-harder-they-come', 'hand-of-dis', 'master-of-2', 'master-of-3', 'regrowth', 'horseman-of-death', 'lifeweb', 'stampede', 'take-that-smartypants', 'irradiated-mber', 'radiant-truth', 'mack-the-knife', 'dysania', 'feeding-pit', 'word-of-returning', 'creeping-oblivion', 'crazy-killing-machine',
+    'anger', 'longfused-mines', 'custom-virus', 'neutron-shark', 'giant-sloth', 'chuff-ape', 'spectral-tunneler', 'ozmo-martianologist', 'gongoozle', 'duma-the-martyr', 'master-of-1', 'vespilon-theorist', 'finishing-blow', 'spangler-box', 'glorious-few', 'knowledge-is-power', 'experimental-therapy', 'oath-of-poverty', 'troop-call', 'martians-make-bad-allies', 'total-recall', 'clear-mind', 'one-stood-against-many', 'key-hammer',
+    'routine-job', 'one-last-job', 'phylyx-the-disintegrator', 'psychic-network', 'mothership-support', 'orbital-bombardment', 'uxlyx-the-zookeeper', 'sample-collection', 'ganger-chieftain', 'research-smoko', 'arise',
+    'save-the-pack', 'coward-s-end', 'the-spirit-s-way', 'veemos-lightbringer', 'perilous-wild', 'guilty-hearts', 'curiosity', 'hecatomb', 'champion-s-challenge', 'dance-of-doom', 'begone', 'the-common-cold', 'piranha-monkeys',
+    'nature-s-call', 'truebaru', 'champion-anaphiel', 'snufflegator', 'macis-asp', 'ancient-bear', 'briar-grubbling',
     'lupo-the-scarred', 'mighty-tiger', 'murmook', 'iron-obelisk', 'foggify', 'skippy-timehog',
     'scrambler-storm', 'doorstep-to-heaven', 'timetraveller', 'lady-maxena', 'yo-mama-mastery',
     'way-of-the-bear', 'way-of-the-wolf', 'chuff-ape',
@@ -474,7 +478,7 @@ OVERRIDDEN_ELSEWHERE = {
     'remote-access', 'snudge', 'take-hostages', 'unguarded-camp',
     'anomaly-exploiter', 'blood-money', 'brain-eater', 'bulleteye', 'chaos-portal', 'charge',
     'combat-pheromones', 'cooperative-hunting', 'customs-office', 'deep-probe', 'emp-blast',
-    'faygin', 'gorm-of-omm', 'grasping-vines', 'guardian-demon', 'interdimensional-graft',
+    'faygin', 'gorm-of-omm', 'the-warchest', 'treasure-map', 'a-fair-game', 'mighty-javelin', 'screechbomb', 'key-to-dis', 'longfused-mines', 'custom-virus', 'grasping-vines', 'guardian-demon', 'interdimensional-graft',
     'lord-golgotha', 'lifeward', 'mating-season', 'masterplan', 'potion-of-invulnerability',
     'positron-bolt', 'qyxxlyx-plague-master', 'red-hot-armor', 'red-planet-ray-gun',
     'selwyn-the-fence', 'shatter-storm', 'sigil-of-brotherhood', 'silent-dagger', 'sound-the-horns',
