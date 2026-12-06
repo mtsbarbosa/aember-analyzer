@@ -146,6 +146,14 @@ class TacticalAI(
      * threatening board, and discount cards that cannot do anything right now. Returns the
      * score adjustment and a short explanation for the log.
      */
+    /**
+     * Steal / capture / "opponent loses" written with the <A> symbol (Core text never says "amber").
+     * "Steal all but N" is excluded: it is credited by its actual steal size in [houseSituation].
+     */
+    private fun symbolAmberDenial(text: String): Boolean =
+        text.contains("<a>") && !text.contains("steal all but") &&
+            (text.contains("steal") || text.contains("capture") || Regex("opponent loses").containsMatchIn(text))
+
     private fun houseSituation(game: GameState, house: House): Pair<Double, String> {
         if (!settings.houseSituational) return 0.0 to ""
         val player = game.activePlayer()
@@ -177,11 +185,27 @@ class TacticalAI(
             val denial = hand.count { (_, cat) ->
                 val txt = cat.text.lowercase()
                 situational.amberControlThreat(cat) > 0 ||
+                    (settings.houseDenialSymbol && symbolAmberDenial(txt)) ||
                     Regex("cannot (fight|use|play|choose|forge)|must choose|skip").containsMatchIn(txt)
             }
             if (denial > 0) {
                 val bonus = denial * settings.houseDenialBonus * factor
                 total += bonus; notes += "deny+${format(bonus)}($denial)"
+            }
+        }
+
+        // 2b. "Steal all but N" cards (Too Much to Protect) are worth what they would take: a house choice
+        // that lets the opponent keep a 10+ bank while the card sits in hand is a missed turn.
+        if (settings.houseStealAware) {
+            val allBut = Regex("steal all but (\\d+)")
+            var stealable = 0
+            hand.forEach { (_, cat) ->
+                val keep = allBut.find(cat.text.lowercase())?.groupValues?.get(1)?.toIntOrNull()
+                if (keep != null) stealable += (opponent.amber - keep).coerceAtLeast(0)
+            }
+            if (stealable > 0) {
+                val bonus = minOf(settings.houseStealCap, stealable * settings.houseStealWeight)
+                total += bonus; notes += "steal+${format(bonus)}($stealable)"
             }
         }
 
@@ -373,7 +397,8 @@ class TacticalAI(
         // Control cards with an unmet condition are held (play score drops below ending the turn).
         val conditional = if (settings.conditionalHold) situational.conditionalCard(action.cardId, game, player) else null
         val conditionalPenalty = if (conditional != null && !conditional.useful && conditional.worthHolding) base + settings.conditionalHoldKeep
-            else if (conditional != null && !conditional.useful) 1.0 else 0.0
+            else if (conditional != null && !conditional.useful) 1.0
+            else -(conditional?.playBonus ?: 0.0)
 
         // Key Abduction bounces every Mars creature (ours included). Without a forge it is only worth
         // its amber icon, so it is played only while the bounce does not cost us more than it costs them.

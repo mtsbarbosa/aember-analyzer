@@ -56,4 +56,81 @@ class ConditionalCardsAITest {
         busy.opponent().creatures.add(EngineTestHelper.creature("enemy-1", 1, owner = 1, power = 3))
         assertThat(best(busy)).isEqualTo(PlayCardAction("fogbank"))
     }
+
+    private fun comboAi() =
+        TacticalAI(library, AISettings.DEFAULT.copy(conditionalHold = true, tmtpComboDeny = true, fogbankHold = false))
+
+    @Test
+    fun `Too Much to Protect at 7 is held without a combo and played first with Nerve Blast in hand`() {
+        val alone = game("too-much-to-protect", House.SHADOWS, oppAmber = 7)
+        assertThat(comboAi().choose(alone, ActionGenerator(library).generate(alone))).isNotEqualTo(PlayCardAction("too-much-to-protect"))
+
+        // 7 -> 6 by Too Much to Protect, Nerve Blast steals 1 more -> 5: the opponent cannot forge at cost 6.
+        val combo = game("too-much-to-protect", House.SHADOWS, oppAmber = 7)
+        combo.activePlayer().hand.add("nerve-blast")
+        assertThat(comboAi().choose(combo, ActionGenerator(library).generate(combo))).isEqualTo(PlayCardAction("too-much-to-protect"))
+    }
+
+    @Test
+    fun `combo cards of another house do not count`() {
+        val g = game("too-much-to-protect", House.SHADOWS, oppAmber = 7)
+        g.activePlayer().hand.add("charette")
+        assertThat(comboAi().choose(g, ActionGenerator(library).generate(g))).isNotEqualTo(PlayCardAction("too-much-to-protect"))
+    }
+
+    private fun houseGame(oppAmber: Int): GameState {
+        val deck = Deck(
+            uuid = "deck", name = "deck", expansion = 341, identity = "deck",
+            houses = listOf(House.SHADOWS, House.DIS, House.BROBNAR),
+            cards = listOf(
+                DeckCard("too-much-to-protect", 1, House.SHADOWS, false, false, emptyList(), false),
+                DeckCard("guardian-demon", 1, House.DIS, false, false, emptyList(), false),
+                DeckCard("dust-imp", 1, House.DIS, false, false, emptyList(), false)
+            )
+        )
+        val g = EngineTestHelper.makeGame(player0Deck = deck, activePlayerIndex = 0)
+        g.activePlayer().hand.addAll(listOf("too-much-to-protect", "guardian-demon", "dust-imp"))
+        g.activePlayer().activeHouse = null
+        g.activePlayer().amber = 2
+        g.opponent().amber = oppAmber
+        return g
+    }
+
+    private fun chosenHouse(g: GameState, settings: AISettings): House {
+        val choice = TacticalAI(library, settings).choose(g, ActionGenerator(library).generate(g))
+        return (choice as com.aember.analyzer.domain.engine.action.ChooseHouseAction).house
+    }
+
+    @Test
+    fun `steal-aware house choice goes to the Too Much to Protect house against a big bank`() {
+        val on = AISettings.DEFAULT
+        assertThat(chosenHouse(houseGame(13), on)).isEqualTo(House.SHADOWS)
+        // Against a small bank the card steals nothing: the bonus is absent and the Dis hand wins.
+        assertThat(chosenHouse(houseGame(5), on)).isEqualTo(House.DIS)
+    }
+
+    @Test
+    fun `steal cards written with the amber symbol count as denial when the opponent threatens a key`() {
+        fun game(): GameState {
+            val deck = Deck(
+                uuid = "deck", name = "deck", expansion = 341, identity = "deck",
+                houses = listOf(House.SHADOWS, House.DIS, House.BROBNAR),
+                cards = listOf(
+                    DeckCard("nerve-blast", 1, House.SHADOWS, false, false, emptyList(), false),
+                    DeckCard("dust-imp", 1, House.DIS, false, false, emptyList(), false),
+                    DeckCard("guardian-demon", 1, House.DIS, false, false, emptyList(), false)
+                )
+            )
+            val g = EngineTestHelper.makeGame(player0Deck = deck, activePlayerIndex = 0)
+            g.activePlayer().hand.addAll(listOf("nerve-blast", "dust-imp", "guardian-demon"))
+            g.activePlayer().activeHouse = null
+            g.activePlayer().amber = 2
+            g.opponent().amber = 5
+            return g
+        }
+        val off = chosenHouse(game(), AISettings.DEFAULT.copy(houseDenialSymbol = false))
+        val on = chosenHouse(game(), AISettings.DEFAULT.copy(houseDenialSymbol = true, houseDenialBonus = 3.0))
+        assertThat(on).isEqualTo(House.SHADOWS)
+        assertThat(off).isNotEqualTo(House.SHADOWS)
+    }
 }

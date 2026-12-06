@@ -46,6 +46,12 @@ data class AISettings(
     val houseAmberWeight: Double = 0.15,
     // Per steal/capture/denial card when the opponent leads the race (x1 when it threatens a key).
     val houseDenialBonus: Double = 0.5,
+    // House choice credits "steal all but N" cards with what they would take (weight per amber, capped).
+    // The denial count of a house also includes steal/capture/opponent-loses cards written with <A>.
+    val houseDenialSymbol: Boolean = true,
+    val houseStealAware: Boolean = true,
+    val houseStealWeight: Double = 0.3,
+    val houseStealCap: Double = 3.0,
     // Per removal card, scaled by how much enemy board worth exceeds ours (capped).
     val houseThreatWeight: Double = 0.2,
     val houseThreatCap: Double = 0.6,
@@ -105,6 +111,17 @@ data class AISettings(
     // Broken Dreams, Fogbank): held instead of played/discarded while the condition is not met.
     val conditionalHold: Boolean = false,
     val conditionalHoldKeep: Double = 0.3,
+    // Too Much to Protect counts as useful once it steals at least this much (opponent amber >= 6 + n).
+    val tmtpMinSteal: Int = 3,
+    // Fogbank takes part in the conditional hold (switch to test the Too Much to Protect hold alone).
+    val fogbankHold: Boolean = true,
+    // Too Much to Protect is also useful below tmtpMinSteal when the other steal/capture/Doorstep cards
+    // playable this turn take the opponent below their key cost after it (human Kadence rule); it then
+    // gets tmtpComboBonus so it is played before those cards (they would shrink its steal).
+    val tmtpComboDeny: Boolean = false,
+    val tmtpComboBonus: Double = 0.5,
+    // false: never hold Too Much to Protect (only the combo ordering bonus applies).
+    val tmtpHold: Boolean = true,
     // Burst decks (Full Moon, Nature's Call, Battle Fleet, archives, ...; see ai/burst-cards.txt) hold
     // key cheats from turn one instead of only while the amber on hand is close.
     val burstHold: Boolean = false,

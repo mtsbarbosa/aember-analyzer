@@ -22,7 +22,7 @@ class Phase3BatchBTest {
     private val generator = ActionGenerator(library)
 
     @Test
-    fun `Bait and Switch steals repeatedly while the opponent has more amber`() {
+    fun `Bait and Switch steals a second time while the opponent still has more amber`() {
         val scenario = scenario {
             player1 {
                 house(House.SHADOWS)
@@ -36,6 +36,24 @@ class Phase3BatchBTest {
             // 0 vs 3 -> steal; 1 vs 2 -> steal; 2 vs 1 -> stop.
             assertThat(p1.amber).isEqualTo(2)
             assertThat(p2.amber).isEqualTo(1)
+        }
+    }
+
+    @Test
+    fun `Bait and Switch steals at most twice (keyteki)`() {
+        val scenario = scenario {
+            player1 {
+                house(House.SHADOWS)
+                hand("bait-and-switch")
+                amber(0)
+            }
+            player2 { amber(7) }
+        }
+        scenario.run {
+            play("bait-and-switch")
+            // 0 vs 7 -> steal; 1 vs 6 -> steal once more; 2 vs 5 still behind, but no third steal.
+            assertThat(p1.amber).isEqualTo(2)
+            assertThat(p2.amber).isEqualTo(5)
         }
     }
 
@@ -569,8 +587,8 @@ class Phase3BatchBTest {
             play("bait-and-switch")
             assertThat(p2.amber).isEqualTo(3)
             assertThat(p1.amber).isEqualTo(0)
-            // Progress guard: the blocked steal must not retry until maxRepeats.
-            assertThat(game.log.count { it.message.contains("cannot be stolen") }).isEqualTo(1)
+            // keyteki: the first steal and the single repeat are both blocked; no further retries.
+            assertThat(game.log.count { it.message.contains("cannot be stolen") }).isEqualTo(2)
         }
     }
 

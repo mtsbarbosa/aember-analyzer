@@ -23,13 +23,13 @@ val dslCardOverridesArtifacts: List<Pair<String, CardDefinition>> = listOf(
     card("nexus") {
 
         reap(UseOpponentArtifact)
-        fidelity(FidelityLevel.FULL, "Elusive keyword; Reap: use an opponent's ready artifact (first one with an Action ability) as if it were yours")
+        fidelity(FidelityLevel.FULL, "Elusive keyword; Reap: use an opponent's ready artifact (Action or Omni, greedy best) as if it were yours")
 
     },
     card("remote-access") {
 
         play(UseOpponentArtifact)
-        fidelity(FidelityLevel.FULL, "Play: use an opponent's ready artifact (first one with an Action ability) as if it were yours")
+        fidelity(FidelityLevel.FULL, "Play: use an opponent's ready artifact (Action or Omni, greedy best) as if it were yours")
 
     },
     card("gorm-of-omm") {

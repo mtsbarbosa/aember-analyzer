@@ -11,7 +11,7 @@ Output: record, rounds, key timing, amber income/loss by source, and a per-card 
 (plays, discards, reaps, fights, win-rate when the card was played). Use --card <id> to print
 the AI rationale lines mentioning one card.
 """
-import argparse, collections, json, os, re, sys, urllib.request
+import argparse, collections, json, os, re, sys, urllib.parse, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
 BASE = os.environ.get("BASE_URL", "http://localhost:8080")
@@ -109,6 +109,7 @@ def main():
     ap.add_argument("--seed", type=int, default=1000)
     ap.add_argument("--save")
     ap.add_argument("--cheat", action="store_true", help="key-cheat funnel + explosion-turn audit (Steps 1-2 of docs/fidelity/key-cheat-hold-investigation.md)")
+    ap.add_argument("--ai", help="AI variant for the probed deck only, e.g. 'tactical:conditionalHold=true' (opponent stays default tactical)")
     ap.add_argument("--card", help="print rationale lines mentioning this card id/name (first 25)")
     a = ap.parse_args()
 
@@ -132,7 +133,10 @@ def main():
     def run(j):
         i, o, meA = j
         x, y = (me, o) if meA else (o, me)
-        r = get(f"/api/simulate/{x['uuid']}/{y['uuid']}?seed={a.seed + i}", debug=True)
+        q = f"seed={a.seed + i}"
+        if a.ai:
+            q += "&" + ("aiA" if meA else "aiB") + "=" + urllib.parse.quote(a.ai)
+        r = get(f"/api/simulate/{x['uuid']}/{y['uuid']}?{q}", debug=True)
         return j, r
 
     with ThreadPoolExecutor(4) as ex:

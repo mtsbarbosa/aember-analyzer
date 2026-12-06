@@ -82,8 +82,10 @@ val dslCardOverridesAmber: List<Pair<String, CardDefinition>> = listOf(
 
         // keyteki gates the play action on the opponent having more amber.
         playableIf(OpponentHasMoreAmber)
-        play(RepeatWhile(OpponentHasMoreAmber, StealAmber(1)))
-        fidelity(FidelityLevel.FULL, "Steals 1 amber repeatedly while the opponent has more amber than you")
+        // keyteki BaitAndSwitch.js: the repeat is a single `then` step, so at most two steals
+        // (confirmed by human Crucible logs: it stops after two even while the opponent is still ahead).
+        play(Sequence(listOf(StealAmber(1), Conditional(OpponentHasMoreAmber, StealAmber(1)))))
+        fidelity(FidelityLevel.FULL, "Steal 1 amber; steal 1 more if the opponent still has more amber (at most twice, as keyteki)")
     
     },
     card("effervescent-principle") {

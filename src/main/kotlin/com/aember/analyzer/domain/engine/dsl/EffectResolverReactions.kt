@@ -1,5 +1,6 @@
 package com.aember.analyzer.domain.engine.dsl
 
+import com.aember.analyzer.domain.engine.ForgeRules
 import com.aember.analyzer.domain.engine.model.GameState
 import com.aember.analyzer.domain.engine.model.InPlayCard
 import com.aember.analyzer.domain.engine.model.PlayerState
@@ -92,19 +93,42 @@ internal fun EffectResolver.readyHost(game: GameState, sourceCard: InPlayCard, e
 
 internal fun EffectResolver.useOpponentArtifact(game: GameState, player: PlayerState) {
     val opponent = game.opponent(player)
-    val artifact = opponent.artifacts.firstOrNull { candidate ->
-        !candidate.exhausted &&
-            library?.scriptFor(candidate.cardId)?.actionAbilities()?.any { it != "Omni" } == true
-    }
-    if (artifact == null) {
+    // keyteki `use()` covers Action and Omni abilities alike (human logs: Remote Access fires the
+    // opponent's Masterplan, playing the card beneath it). Greedy pick of the most valuable artifact.
+    val best = opponent.artifacts
+        .filter { !it.exhausted && library?.scriptFor(it.cardId)?.actionAbilities()?.isNotEmpty() == true }
+        .map { it to remoteUseValue(game, player, opponent, it) }
+        .filter { it.second > 0.0 }
+        .maxByOrNull { it.second }
+    if (best == null) {
         game.log("${player.name} finds no usable opponent artifact")
         return
     }
-    val ability = library?.scriptFor(artifact.cardId)?.actionAbilities()?.first { it != "Omni" }
-        ?: return
+    val artifact = best.first
+    val script = library!!.scriptFor(artifact.cardId)
+    val ability = script.actionAbilities().firstOrNull { it != "Omni" } ?: "Omni"
     artifact.exhausted = true
     game.log("${player.name} uses ${opponent.name}'s ${artifact.cardId} as if it were theirs")
-    library.scriptFor(artifact.cardId).resolveActionAbility(ability, game, player, artifact)
+    script.resolveActionAbility(ability, game, player, artifact)
+}
+
+/**
+ * How much using [artifact] (controlled by [owner]) is worth to [user]. One-shot "Omni: Sacrifice"
+ * artifacts are worth most: the user gets the effect and the owner loses the card.
+ */
+private fun EffectResolver.remoteUseValue(game: GameState, user: PlayerState, owner: PlayerState, artifact: InPlayCard): Double {
+    val text = library?.cardData(artifact.cardId)?.text ?: ""
+    return when (artifact.cardId) {
+        "masterplan" -> if (artifact.beneathCardIds.isNotEmpty()) 3.0 else 1.5
+        "the-sting" -> 3.0
+        // Destroy each creature: only when it hurts the owner's board more than ours.
+        "key-to-dis" -> if (owner.creatures.size > user.creatures.size) 2.5 else 0.0
+        // "Your opponent" is now the artifact's owner: worth it when they could forge next turn.
+        "lash-of-broken-dreams" -> if (owner.amber >= ForgeRules.keyCost(library!!, game, owner) - 2) 1.5 else 0.6
+        "custom-virus" -> if (user.hand.any { library?.cardData(it)?.type == CardType.CREATURE }) 1.0 else 0.0
+        "screaming-cave" -> 0.3
+        else -> if (text.contains("Omni: Sacrifice")) 2.0 else 1.0
+    }
 }
 
 internal fun EffectResolver.dealDamagePerHouseCardInHand(game: GameState, player: PlayerState, effect: DealDamagePerHouseCardInHand) {

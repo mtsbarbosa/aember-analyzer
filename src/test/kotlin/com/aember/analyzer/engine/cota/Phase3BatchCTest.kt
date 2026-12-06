@@ -442,6 +442,52 @@ class Phase3BatchCTest {
     }
 
     @Test
+    fun `Remote Access fires the opponent's Masterplan omni and plays the card beneath it`() {
+        // Human Crucible log (Smitheson vs Torsen): keyteki use() covers Omni abilities.
+        val scenario = scenario {
+            player1 {
+                house(House.LOGOS)
+                hand("remote-access")
+            }
+            player2 {
+                artifact("library-of-babble")
+                artifact("masterplan")
+                amber(3)
+            }
+        }
+        scenario.run {
+            p2.artifacts.first { it.cardId == "masterplan" }.beneathCardIds.add("bait-and-switch")
+            play("remote-access")
+            // Masterplan beats Library of Babble: the user plays Bait and Switch, Masterplan is sacrificed.
+            assertThat(p2.artifacts.map { it.cardId }).containsExactly("library-of-babble")
+            assertThat(p2.discard).contains("masterplan")
+            // 1 (Remote Access pip) vs 3 -> steal -> 2 vs 2, no second steal.
+            assertThat(p1.amber).isEqualTo(2)
+            assertThat(p2.amber).isEqualTo(2)
+        }
+    }
+
+    @Test
+    fun `Remote Access skips Key to Dis when the wipe would hurt the user more`() {
+        val scenario = scenario {
+            player1 {
+                house(House.LOGOS)
+                hand("remote-access")
+                inPlay("dust-imp")
+                inPlay("titan-mechanic")
+            }
+            player2 {
+                artifact("key-to-dis")
+            }
+        }
+        scenario.run {
+            play("remote-access")
+            assertThat(p1.creatures).hasSize(2)
+            assertThat(p2.artifacts.map { it.cardId }).containsExactly("key-to-dis")
+        }
+    }
+
+    @Test
     fun `Snudge returns the opponent artifact to its owner's hand`() {
         val scenario = scenario {
             player1 {

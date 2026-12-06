@@ -125,28 +125,64 @@ class SituationalValuation(
     }
 
     /** Condition state of a card whose effect is wasted unless the board/amber situation fits. */
-    data class ConditionalCard(val useful: Boolean, val worthHolding: Boolean, val note: String)
+    data class ConditionalCard(val useful: Boolean, val worthHolding: Boolean, val note: String, val playBonus: Double = 0.0)
 
     /**
-     * Too Much to Protect needs 3+ stealable amber (opponent 9+), Fogbank needs an enemy board that
+     * Too Much to Protect needs `tmtpMinSteal` stealable amber (default 3: opponent 9+), Fogbank needs an enemy board that
      * would fight us. (Lash of Broken Dreams is a reusable artifact, so it is fine to play at any time.)
      * Null for cards without a situational condition.
      */
     fun conditionalCard(cardId: String, game: GameState, player: PlayerState): ConditionalCard? {
         val opp = game.opponent(player)
         return when (cardId) {
-            "too-much-to-protect" -> ConditionalCard(
-                useful = opp.amber - 6 >= 3,
-                worthHolding = true,
-                note = "opp amber ${opp.amber}, steals ${(opp.amber - 6).coerceAtLeast(0)}"
-            )
-            "fogbank" -> ConditionalCard(
+            "too-much-to-protect" -> {
+                val steal = (opp.amber - 6).coerceAtLeast(0)
+                val combo = settings.tmtpComboDeny && steal >= 1 && steal < settings.tmtpMinSteal &&
+                    tmtpComboDeniesForge(game, player)
+                ConditionalCard(
+                    useful = !settings.tmtpHold || steal >= settings.tmtpMinSteal || combo,
+                    worthHolding = true,
+                    note = "opp amber ${opp.amber}, steals $steal" + if (combo) ", hand denies the forge" else "",
+                    playBonus = if (combo) settings.tmtpComboBonus else 0.0
+                )
+            }
+            "fogbank" -> if (!settings.fogbankHold) null else ConditionalCard(
                 useful = opp.creatures.size >= 2 && player.creatures.isNotEmpty(),
                 worthHolding = opp.creatures.isNotEmpty() || player.creatures.isNotEmpty(),
                 note = "creatures own ${player.creatures.size} enemy ${opp.creatures.size}"
             )
             else -> null
         }
+    }
+
+    /**
+     * Human Kadence rule: Too Much to Protect leaves the opponent at 6, which still forges at cost 6,
+     * so at 7-8 it is only worth playing when the other steal / capture / lose / Doorstep cards that can
+     * be played this turn (active house) take the opponent below their key cost after it.
+     */
+    private fun tmtpComboDeniesForge(game: GameState, player: PlayerState): Boolean {
+        val opp = game.opponent(player)
+        val house = player.activeHouse ?: library.cardData("too-much-to-protect")?.house
+        var remaining = 6
+        var skippedSelf = false
+        for (id in player.hand) {
+            if (id == "too-much-to-protect" && !skippedSelf) { skippedSelf = true; continue }
+            if (library.cardData(id)?.house != house) continue
+            val effect = (library.scriptFor(id) as? DslCardScript)?.definition?.playEffect ?: continue
+            remaining = amberAfter(effect, remaining)
+        }
+        return remaining < com.aember.analyzer.domain.engine.ForgeRules.keyCost(library, game, opp)
+    }
+
+    /** Opponent amber left after [effect] (steals, captures from the opponent, losses, Doorstep caps). */
+    private fun amberAfter(effect: Effect, amber: Int): Int = when (effect) {
+        is StealAmber -> (amber - effect.amount).coerceAtLeast(0)
+        is CaptureAmber -> if (effect.from == OpponentPlayer) (amber - effect.amount).coerceAtLeast(0) else amber
+        is LoseAmberOpponent -> (amber - effect.amount).coerceAtLeast(0)
+        is LoseAmber -> if (effect.player == OpponentPlayer) (amber - effect.amount).coerceAtLeast(0) else amber
+        is ReduceAmberTo -> if (amber >= effect.threshold) minOf(amber, effect.cap) else amber
+        is Sequence -> effect.effects.fold(amber) { a, e -> amberAfter(e, a) }
+        else -> amber
     }
 
     private val burstWeights: Map<String, Int> by lazy {
