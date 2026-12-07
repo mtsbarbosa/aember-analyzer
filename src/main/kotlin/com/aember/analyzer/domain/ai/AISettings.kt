@@ -35,6 +35,27 @@ data class AISettings(
     val wipeByCount: Boolean = true,
     val wipeFullMinEnemy: Int = 2,
     val wipeCountSlack: Int = 1,
+    /** Bounce-all cards (Hysteria) credit our own creatures with a replayable Play: effect (human logs). */
+    val replayBounce: Boolean = true,
+    /** A fight that cannot kill alone counts when the other ready fighters finish the target (Ether Spider deals no damage). */
+    val gangKill: Boolean = true,
+    val gangKillShare: Double = 0.8,
+    val gangKillMinCaptured: Int = 3,
+    /** Reaping into an opposing Ether Spider (captures the amber) is worth only [capturedReapValue]. */
+    val captureAwareReap: Boolean = true,
+    /** Protectors are played beside the valuable creature they shield, and its corner is kept free for a protector to come. */
+    val protectorPlacement: Boolean = true,
+    /** Nature's Call style bounce is worth the amber stored on the creatures it returns and a stripped capture engine. */
+    val bounceCaptured: Boolean = true,
+    /** Amber gains above a "steal all but N" card's threshold cost risk-weighted points (bank restraint). */
+    val bankRestraint: Boolean = false,
+    val bankRestraintWeight: Double = 1.0,
+    val bounceCapturedWeight: Double = 0.4,
+    val bounceCapturedCap: Double = 2.5,
+    val bounceEngineBonus: Double = 0.5,
+    val protectorPlacementBonus: Double = 0.3,
+    val capturedReapValue: Double = 0.3,
+    val replayValue: Double = 0.6,
     // Bonus per unit of net worth a favorable wipe removes (capped), so lost boards are wiped first.
     val wipeFavorBonus: Double = 0.4,
     val wipeFavorCap: Double = 1.5,

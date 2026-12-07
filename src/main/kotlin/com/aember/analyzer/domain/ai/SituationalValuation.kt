@@ -95,12 +95,81 @@ class SituationalValuation(
                 is DealDamage -> if ((e.target as? AnyCreature)?.scope == Scope.ALL) {
                     hit(all.filter { it.power - it.damage <= (e.amount - it.armor).coerceAtLeast(0) })
                 }
-                is ReturnToHand -> if ((e.target as? AnyCreature)?.scope == Scope.ALL) hit(all, 0.5)
+                is ReturnToHand -> if ((e.target as? AnyCreature)?.scope == Scope.ALL) {
+                    hit(all, 0.5)
+                    if (settings.replayBounce) own -= replayCredit(game, all.filter { it.controllerIndex == me })
+                }
                 else -> Unit
             }
         }
         walk(effect)
         return if (understood) enemy to own else null
+    }
+
+    /**
+     * Nature's Call style bounce ("return up to N creatures") against a board that stores amber: every
+     * captured amber on the bounced enemy creatures goes to us, and a capture engine (Ether Spider) is
+     * stripped for a turn (human logs: Nature's Call was played as soon as possible onto a loaded spider).
+     * The picks mirror `EffectResolver.returnUpToCreatures` (highest threat first). Zero for other cards.
+     */
+    fun bounceValue(cardId: String, game: GameState): Double {
+        val effect = (library.scriptFor(cardId) as? DslCardScript)?.definition?.playEffect ?: return 0.0
+        fun findMax(e: Effect): Int? = when (e) {
+            is ReturnUpToCreaturesToHand -> e.max
+            is Sequence -> e.effects.mapNotNull(::findMax).maxOrNull()
+            else -> null
+        }
+        val max = findMax(effect) ?: return 0.0
+        val picks = game.opponent().creatures
+            .sortedByDescending { it.power + it.capturedAmber * 2 + it.upgrades.size * 2 }.take(max)
+        val released = picks.sumOf { it.capturedAmber }
+        val engines = picks.count { library.scriptFor(it.cardId).capturesOpponentAmberGains() }
+        return minOf(settings.bounceCapturedCap, released * settings.bounceCapturedWeight + engines * settings.bounceEngineBonus)
+    }
+
+    /**
+     * Risk-weighted cost of adding [gain] amber to a bank that a "steal all but N" card in the opponent's deck
+     * could take (owner notes: against Too Much to Protect style decks the bank is kept to 7-8, even when that
+     * is not effective). Only the amber above N is exposed; the chance that a copy is in the opponent's hand is
+     * estimated from their decklist minus the cards visible in play, discard and purged.
+     */
+    fun bankExposurePenalty(game: GameState, player: PlayerState, gain: Int): Double {
+        if (gain <= 0) return 0.0
+        val opp = game.opponent(player)
+        val visible = (opp.discard + opp.purged + opp.creatures.map { it.cardId } + opp.artifacts.map { it.cardId })
+            .groupingBy { it }.eachCount().toMutableMap()
+        var unseen = 0
+        var risk = 0.0
+        var keep = Int.MAX_VALUE
+        for (dc in opp.deck.cards) {
+            val seen = visible[dc.cardId] ?: 0
+            val left = (dc.count - seen).coerceAtLeast(0)
+            if (left == 0) continue
+            visible[dc.cardId] = (seen - dc.count).coerceAtLeast(0)
+            unseen += left
+            val text = library.cardData(dc.cardId)?.text ?: continue
+            val n = Regex("steal all but (\\d+)", RegexOption.IGNORE_CASE).find(text)?.groupValues?.get(1)?.toIntOrNull() ?: continue
+            risk += left
+            keep = minOf(keep, n)
+        }
+        if (unseen == 0 || risk == 0.0) return 0.0
+        val pInHand = minOf(1.0, risk * opp.hand.size.coerceAtLeast(1) / unseen)
+        val exposed = (player.amber + gain - keep).coerceAtLeast(0) - (player.amber - keep).coerceAtLeast(0)
+        return settings.bankRestraintWeight * pInHand * exposed
+    }
+
+    /**
+     * Value of bouncing our own creatures to replay their "Play:" effect this turn (human Hysteria logs:
+     * Shooler bounced and replayed for a second steal). Only creatures of the active house can be replayed
+     * right away; others get a third of the credit.
+     */
+    fun replayCredit(game: GameState, creatures: List<InPlayCard>): Double {
+        val house = game.activePlayer().activeHouse
+        return creatures.sumOf { c ->
+            val text = library.cardData(c.cardId)?.text ?: return@sumOf 0.0
+            if (!text.contains("Play:")) 0.0
+            else if (house == null || c.house == house) settings.replayValue else settings.replayValue / 3
+        }
     }
 
     /**

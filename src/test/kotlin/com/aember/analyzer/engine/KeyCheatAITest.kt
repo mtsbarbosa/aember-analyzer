@@ -247,6 +247,98 @@ class KeyCheatAITest {
     }
 
     @Test
+    fun `hysteria is a replay engine when our bounced creatures have Play effects`() {
+        fun board(ownCard: String): GameState {
+            val g = gameWith(0, listOf("hysteria"), House.DIS)
+            repeat(2) { g.activePlayer().creatures.add(EngineTestHelper.creature(ownCard, it, owner = 0, power = 3).also { c -> c.house = House.DIS }) }
+            repeat(2) { g.opponent().creatures.add(EngineTestHelper.creature("e-$it", 1, owner = 1, power = 3)) }
+            return g
+        }
+        fun plays(s: AISettings, g: GameState) = TacticalAI(library, s).choose(g, ActionGenerator(library).generate(g))
+            .let { it is PlayCardAction && it.cardId == "hysteria" }
+        // even board: with no replay value it is a wash and the card is discarded
+        assertThat(plays(settings.copy(replayBounce = false), board("shooler"))).isFalse()
+        // two Shooler (Play: steal) are worth bouncing and replaying
+        assertThat(plays(settings.copy(replayBounce = true), board("shooler"))).isTrue()
+        // vanilla own creatures give no credit
+        assertThat(plays(settings.copy(replayBounce = true), board("snufflegator"))).isFalse()
+    }
+
+    @Test
+    fun `ready fighters gang up on an Ether Spider instead of reaping into it`() {
+        fun board(): GameState {
+            val g = gameWith(0, emptyList(), House.BROBNAR)
+            repeat(2) { g.activePlayer().creatures.add(EngineTestHelper.creature("brute-$it", it, owner = 0, power = 4)) }
+            g.opponent().creatures.add(EngineTestHelper.creature("ether-spider", 0, owner = 1, power = 7))
+            return g
+        }
+        fun fightsSpider(s: AISettings): Boolean {
+            val g = board()
+            val a = TacticalAI(library, s).choose(g, ActionGenerator(library).generate(g))
+            return a is com.aember.analyzer.domain.engine.action.UseCreatureAction &&
+                a.useType is com.aember.analyzer.domain.engine.action.FightUse
+        }
+        assertThat(fightsSpider(settings)).isTrue()
+        // without either switch the reap (worth a full amber) wins
+        assertThat(fightsSpider(settings.copy(gangKill = false, captureAwareReap = false))).isFalse()
+    }
+
+    @Test
+    fun `protectors are played beside the valuable creature and its corner is kept free`() {
+        fun game(hand: List<String>, house: House, board: List<String>): GameState {
+            val g = gameWith(0, hand, house)
+            board.forEachIndexed { i, id ->
+                g.activePlayer().creatures.add(EngineTestHelper.creature(id, i, owner = 0,
+                    power = if (id == "ether-spider") 7 else 3,
+                    keywords = if (id == "yxilx-dominator") mapOf("taunt" to 1) else emptyMap()))
+            }
+            return g
+        }
+        fun place(s: AISettings, g: GameState, card: String): Int {
+            val a = TacticalAI(library, s).choose(g, ActionGenerator(library).generate(g)) as PlayCardAction
+            assertThat(a.cardId).isEqualTo(card)
+            return a.placementIndex
+        }
+        val on = settings.copy(protectorPlacement = true)
+        // protector next to a spider on the right flank (left flank was the old default)
+        assertThat(place(on, game(listOf("yxilx-dominator"), House.MARS, listOf("filler", "ether-spider")), "yxilx-dominator")).isEqualTo(2)
+        assertThat(place(on, game(listOf("shadow-self"), House.SHADOWS, listOf("filler", "ether-spider")), "shadow-self")).isEqualTo(2)
+        assertThat(place(settings.copy(protectorPlacement = false), game(listOf("shadow-self"), House.SHADOWS, listOf("filler", "ether-spider")), "shadow-self")).isEqualTo(0)
+        // an ordinary creature does not cover the spider's corner while a protector is still in hand
+        assertThat(place(on, game(listOf("grabber-jammer"), House.MARS, listOf("ether-spider", "filler")).also { it.activePlayer().library.add("yxilx-dominator") }, "grabber-jammer")).isEqualTo(2)
+    }
+
+    @Test
+    fun `nature's call is worth the amber stored on the creatures it returns`() {
+        val sv = com.aember.analyzer.domain.ai.SituationalValuation(library, settings)
+        val g = gameWith(0, listOf("nature-s-call"), House.UNTAMED)
+        assertThat(sv.bounceValue("nature-s-call", g)).isEqualTo(0.0)
+        g.opponent().creatures.add(EngineTestHelper.creature("ether-spider", 0, owner = 1, power = 7).also { it.capturedAmber = 6 })
+        // 6 stored amber at 0.4 plus the stripped capture engine at 0.5, under the 2.5 cap
+        assertThat(sv.bounceValue("nature-s-call", g)).isGreaterThan(2.0)
+        assertThat(sv.bounceValue("dust-pixie", g)).isEqualTo(0.0)
+    }
+
+    @Test
+    fun `bank exposure counts only the amber above a steal-all-but threshold`() {
+        val oppDeck = Deck(uuid = "o", name = "o", expansion = 341, identity = "o", houses = listOf(House.SHADOWS, House.DIS, House.MARS),
+            cards = listOf(
+                DeckCard(cardId = "too-much-to-protect", count = 1, effectiveHouse = House.SHADOWS, maverick = false, anomaly = false, enhancements = emptyList(), isNonDeck = false),
+                DeckCard(cardId = "routine-job", count = 1, effectiveHouse = House.SHADOWS, maverick = false, anomaly = false, enhancements = emptyList(), isNonDeck = false)))
+        val g = EngineTestHelper.makeGame(player1Deck = oppDeck, activePlayerIndex = 0)
+        g.opponent().hand.add("routine-job")
+        g.opponent().library.add("too-much-to-protect")
+        val sv = com.aember.analyzer.domain.ai.SituationalValuation(library, settings.copy(bankRestraint = true))
+        g.activePlayer().amber = 3
+        assertThat(sv.bankExposurePenalty(g, g.activePlayer(), 1)).isEqualTo(0.0)   // 4 is below 6
+        g.activePlayer().amber = 7
+        assertThat(sv.bankExposurePenalty(g, g.activePlayer(), 1)).isGreaterThan(0.0) // the 8th amber is exposed
+        // a copy already in the discard pile is no risk
+        g.opponent().discard.add("too-much-to-protect")
+        assertThat(sv.bankExposurePenalty(g, g.activePlayer(), 1)).isEqualTo(0.0)
+    }
+
+    @Test
     fun `truebaru is not played when its cost spoils an affordable forge`() {
         fun g(amber: Int) = gameWith(amber, listOf("truebaru", "succubus"), House.DIS)
         fun pick(s: AISettings, game: GameState) = TacticalAI(library, s).choose(game, ActionGenerator(library).generate(game))

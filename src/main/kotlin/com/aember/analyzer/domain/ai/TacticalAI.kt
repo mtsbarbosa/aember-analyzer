@@ -229,6 +229,10 @@ class TacticalAI(
                 }
             }
         }
+        if (settings.bounceCaptured) {
+            val bounce = hand.sumOf { (id, _) -> situational.bounceValue(id, game) }
+            if (bounce > 0) { threat += bounce }
+        }
         if (threat > 0) { total += threat; notes += "threat+${format(threat)}" }
 
         // 4. Dead cards: effects that cannot do anything right now do not count as a playable card.
@@ -312,6 +316,8 @@ class TacticalAI(
 
         // Placement bonus: high-value creatures next to protectors are more survivable.
         val placementBonus = scoreCreaturePlacement(action, catalog, player)
+        val bounceBonus = if (settings.bounceCaptured) situational.bounceValue(action.cardId, game) else 0.0
+        val bankRisk = if (settings.bankRestraint && catalog.amber > 0) situational.bankExposurePenalty(game, player, catalog.amber) else 0.0
 
         // Waste avoidance (Phase 6a): wiping while our own board is worth more than
         // the enemy's throws the card away; into an empty enemy board it is a pure waste.
@@ -415,7 +421,7 @@ class TacticalAI(
             (0.2 * stuck).coerceAtMost(base + 0.2)
         } else 0.0
 
-        val score = (base - selfBanPenalty - abductionPenalty - conditionalPenalty + keyCheatBonus + forgeBonus + chainBonus - opponentAmberPenalty - removalPenalty + placementBonus - wipeWastePenalty - chotaHoldPenalty + sequencingBonus + drawBeforeCheat - abductionWaitsForDraw - halvingAdjust + jammerAdjust - selfCostPenalty) * settings.playCardWeight
+        val score = (base - selfBanPenalty - abductionPenalty - conditionalPenalty + keyCheatBonus + forgeBonus + chainBonus - opponentAmberPenalty - removalPenalty + placementBonus + bounceBonus - bankRisk - wipeWastePenalty - chotaHoldPenalty + sequencingBonus + drawBeforeCheat - abductionWaitsForDraw - halvingAdjust + jammerAdjust - selfCostPenalty) * settings.playCardWeight
         val rationale = buildString {
             append("play ${catalog.name} (${catalog.type}, base=${format(base)}, forgeBonus=${format(forgeBonus)})")
             if (chotaHoldPenalty > 0) append(", chotaHeldAsKeyCheat(amber ${player.amber} < need $cheatNeed)")
@@ -426,6 +432,8 @@ class TacticalAI(
             if (opponentAmberPenalty > 0) append(", oppAmberPenalty=${format(opponentAmberPenalty)}")
             if (removalPenalty > 0) append(", removalPenalty=${format(removalPenalty)}")
             if (placementBonus != 0.0) append(", placementBonus=${format(placementBonus)}")
+            if (bounceBonus != 0.0) append(", bounce=${format(bounceBonus)}")
+            if (bankRisk > 0.0) append(", bankRisk=${format(bankRisk)}")
             if (settings.situationalValuation && situational.tagFor(catalog) != null) {
                 val impact = situational.wipeImpact(action.cardId, game)
                 append(", wipe[creatures own=${player.creatures.size} enemy=${opponent.creatures.size}")
@@ -549,17 +557,21 @@ class TacticalAI(
 
     private fun scoreReap(game: GameState, action: UseCreatureAction): ScoredAction {
         val player = game.activePlayer()
-        val amberValue = 1.0
+        // An opposing Ether Spider captures the amber of every reap: it is stored on the spider, not gained.
+        val captured = settings.captureAwareReap &&
+            game.opponent().creatures.any { library.scriptFor(it.cardId).capturesOpponentAmberGains() }
+        val amberValue = if (captured) settings.capturedReapValue else 1.0
 
-        val forgeUrgency = when {
+        val forgeUrgency = if (captured) 0.0 else when {
             player.amber >= 6 -> 0.0 // already forging this turn, extra amber less urgent
             player.amber >= settings.forgeUrgencyThreshold -> settings.forgeUrgencyBonus
             player.amber >= settings.forgeUrgencyThreshold - 1 -> settings.secondKeyUrgencyBonus
             else -> 0.0
         }
 
-        val score = (amberValue + forgeUrgency) * settings.reapWeight
-        val rationale = "reap (amber=${player.amber}, urgency=${format(forgeUrgency)})"
+        val bankRisk = if (settings.bankRestraint && !captured) situational.bankExposurePenalty(game, player, 1) else 0.0
+        val score = (amberValue + forgeUrgency - bankRisk) * settings.reapWeight
+        val rationale = "reap (amber=${player.amber}, urgency=${format(forgeUrgency)}${if (captured) ", captured" else ""}${if (bankRisk > 0) ", bankRisk=${format(bankRisk)}" else ""})"
         return ScoredAction(action, score, rationale)
     }
 
@@ -605,7 +617,8 @@ class TacticalAI(
         val elusive: Boolean,
         val receiver: InPlayCard,
         val kills: Boolean,
-        val dies: Boolean
+        val dies: Boolean,
+        val dealt: Int = 0
     )
 
     private fun forecastFight(game: GameState, attacker: InPlayCard, target: InPlayCard): FightForecast {
@@ -627,7 +640,7 @@ class TacticalAI(
         val kills = dealt >= receiver.power - receiver.damage ||
             (receiver === target && atk > 0 && attacker.hasKeyword(Keyword.POISON))
         val dies = taken >= attacker.power - attacker.damage || (def > 0 && target.hasKeyword(Keyword.POISON))
-        return FightForecast(false, receiver, kills, dies)
+        return FightForecast(false, receiver, kills, dies, dealt)
     }
 
     private fun scoreForecastFight(game: GameState, action: UseCreatureAction, attacker: InPlayCard, target: InPlayCard): ScoredAction {
@@ -650,15 +663,27 @@ class TacticalAI(
             rationale.append(", elusive, finisher=$finisher, fightTrigger=$hasFightTrigger")
         } else {
             val killedThreat = evaluateCreatureThreat(f.receiver)
-            val killValue = if (f.kills) killedThreat * settings.threatRemovalWeight else targetThreat * 0.3
+            // Gang kill (human Giulia logs: a bad turn spent killing Ether Spider, which deals no damage
+            // when fighting): a fight that cannot kill alone still counts when the other ready fighters
+            // finish the target this turn.
+            val gang = settings.gangKill && !f.kills && f.receiver === target &&
+                (library.scriptFor(target.cardId).capturesOpponentAmberGains() || target.capturedAmber >= settings.gangKillMinCaptured) && run {
+                val others = player.creatures.filter {
+                    it.instanceId != attacker.instanceId && !it.exhausted && !it.stun && it.house == player.activeHouse
+                }.sumOf { forecastFight(game, it, target).let { o -> if (o.elusive) 0 else o.dealt } }
+                f.dealt + others >= target.power - target.damage
+            }
+            val killValue = if (f.kills) killedThreat * settings.threatRemovalWeight
+                else if (gang) killedThreat * settings.threatRemovalWeight * settings.gangKillShare
+                else targetThreat * 0.3
             val survivalBonus = if (!f.dies) 0.5 else 0.0
             val riskPenalty = if (f.dies) evaluateCreatureThreat(attacker) * 0.5 else 0.0
             // Fighting for board control only pays when the fight removes a creature: a fight that
             // neither kills nor survives just loses our creature (Silvertooth into a 6-power taunt).
-            val boardControlDelta = if (!f.kills) 0.0 else
+            val boardControlDelta = if (!f.kills && !gang) 0.0 else
                 (amberGenerationPotential(opponent) - amberGenerationPotential(player)) * settings.boardControlWeight
             score = (killValue + survivalBonus - riskPenalty + boardControlDelta) * settings.fightWeight
-            rationale.append(", threat=${format(targetThreat)}, willKill=${f.kills}, dies=${f.dies}")
+            rationale.append(", threat=${format(targetThreat)}, willKill=${f.kills}, gang=$gang, dies=${f.dies}")
             if (f.receiver !== target) rationale.append(", damageGoesTo=${f.receiver.cardId}")
             rationale.append(", boardDelta=${format(boardControlDelta)}, survival=${format(survivalBonus)}, risk=${format(riskPenalty)}")
         }
@@ -734,6 +759,10 @@ class TacticalAI(
     private fun scoreCreaturePlacement(action: PlayCardAction, catalog: CatalogCard, player: PlayerState): Double {
         if (catalog.type != CardType.CREATURE) return 0.0
         if (player.creatures.isEmpty()) return 0.0
+        if (settings.protectorPlacement) {
+            val flank = flankNeighborScore(action, catalog, player)
+            if (flank != 0.0) return flank
+        }
         if (!isHighValueCreature(catalog)) return 0.0
 
         val protectors = player.creatures.mapIndexed { index, creature ->
@@ -755,6 +784,36 @@ class TacticalAI(
         }
 
         return if (action.placementIndex == preferredIndex) 0.3 else 0.0
+    }
+
+    private fun isProtectorCard(cardId: String, catalog: CatalogCard?): Boolean =
+        library.scriptFor(cardId).protectsNeighbors() || catalog?.keywords?.any { it.equals("taunt", ignoreCase = true) } == true
+
+    /** A creature worth shielding: high value by printed stats, holding captured amber, or itself a capture engine (Ether Spider). */
+    private fun worthProtecting(creature: InPlayCard): Boolean {
+        val card = library.cardData(creature.cardId) ?: return false
+        if (isProtectorCard(creature.cardId, card)) return false
+        return creature.capturedAmber > 0 || library.scriptFor(creature.cardId).capturesOpponentAmberGains() || isHighValueCreature(card)
+    }
+
+    /**
+     * Protector-aware flank choice (human logs: a protector is played beside the creature it shields, and a valuable
+     * creature's corner is kept free for a protector still to come). Playing a protector next to an unprotected valuable
+     * flank creature earns [AISettings.protectorPlacementBonus]; any other creature loses it for covering such a flank
+     * while a protector is still in hand or deck.
+     */
+    private fun flankNeighborScore(action: PlayCardAction, catalog: CatalogCard, player: PlayerState): Double {
+        val creatures = player.creatures
+        val n = creatures.size
+        val left = action.placementIndex <= 0
+        val neighbor = if (left) creatures.first() else creatures.last()
+        val inner = if (n < 2) null else if (left) creatures[1] else creatures[n - 2]
+        val shielded = isProtectorCard(neighbor.cardId, library.cardData(neighbor.cardId)) ||
+            (inner != null && isProtectorCard(inner.cardId, library.cardData(inner.cardId)))
+        if (shielded || !worthProtecting(neighbor)) return 0.0
+        if (isProtectorCard(catalog.id, catalog)) return settings.protectorPlacementBonus
+        val protectorComing = (player.hand + player.library).any { id -> id != catalog.id && library.cardData(id)?.let { isProtectorCard(id, it) && it.type == CardType.CREATURE } == true }
+        return if (protectorComing) -settings.protectorPlacementBonus else 0.0
     }
 
     private fun isHighValueCreature(catalog: CatalogCard): Boolean {
