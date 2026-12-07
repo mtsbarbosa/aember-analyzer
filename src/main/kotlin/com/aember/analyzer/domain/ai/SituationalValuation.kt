@@ -67,6 +67,14 @@ class SituationalValuation(
         return (enemy - own) * factor
     }
 
+    /** Cost of the chains a wipe gains (Gateway to Dis and Coward's End: 3, Save the Pack: 1), in the same worth units. */
+    fun wipeChainCost(cardId: String): Double {
+        if (!settings.wipeChainAware) return 0.0
+        val text = library.cardData(cardId)?.text ?: return 0.0
+        val n = Regex("gain (\\d+) chains?", RegexOption.IGNORE_CASE).find(text)?.groupValues?.get(1)?.toIntOrNull() ?: return 0.0
+        return n * settings.wipeChainUnit
+    }
+
     /**
      * (enemy worth lost, own worth lost) for the card's play effect, or null when the
      * effect is not a recognised board effect.
@@ -80,7 +88,13 @@ class SituationalValuation(
         var understood = false
         fun hit(victims: List<InPlayCard>, weight: Double = 1.0) {
             understood = true
-            victims.forEach { if (it.controllerIndex == me) own += creatureWorth(it) * weight else enemy += creatureWorth(it) * weight }
+            victims.forEach {
+                // Captured amber on a dying creature goes to the other side: a full point of swing, not the half point
+                // creatureWorth carries (chain wipes: "with a lot of amber captured it is definitely not worth it").
+                val capturedSwing = if (settings.wipeChainAware) it.capturedAmber * (settings.wipeCapturedWeight - 0.5) else 0.0
+                val worth = (creatureWorth(it) + capturedSwing) * weight
+                if (it.controllerIndex == me) own += worth else enemy += worth
+            }
         }
         fun walk(e: Effect) {
             when (e) {

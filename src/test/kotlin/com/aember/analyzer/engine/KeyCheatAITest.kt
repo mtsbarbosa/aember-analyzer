@@ -230,20 +230,27 @@ class KeyCheatAITest {
     }
 
     @Test
-    fun `gateway is judged by creature counts like the human games`() {
-        fun board(own: Int, enemy: Int): GameState {
+    fun `gateway is judged by creature counts and its three chains`() {
+        fun board(own: Int, enemy: Int, ownCaptured: Int = 0): GameState {
             val g = gameWith(0, listOf("gateway-to-dis"), House.DIS)
-            repeat(own) { g.activePlayer().creatures.add(EngineTestHelper.creature("o-$it", 0, owner = 0, power = 3)) }
-            repeat(enemy) { g.opponent().creatures.add(EngineTestHelper.creature("e-$it", 1, owner = 1, power = 3)) }
+            repeat(own) { g.activePlayer().creatures.add(EngineTestHelper.creature("o-$it", 0, owner = 0, power = 3, exhausted = true).also { c -> if (it == 0) c.capturedAmber = ownCaptured }) }
+            repeat(enemy) { g.opponent().creatures.add(EngineTestHelper.creature("e-$it", 1, owner = 1, power = 6)) }
             return g
         }
         fun plays(s: AISettings, g: GameState) = TacticalAI(library, s).choose(g, ActionGenerator(library).generate(g))
             .let { it is PlayCardAction && it.cardId == "gateway-to-dis" }
         // a lone enemy creature is not worth a 3-chain wipe
         assertThat(plays(settings, board(0, 1))).isFalse()
-        // an even big board is wiped (human: own 5 vs enemy 4)
-        assertThat(plays(settings, board(5, 4))).isTrue()
-        assertThat(plays(settings.copy(wipeByCount = false), board(5, 4))).isFalse()
+        // a clearly lost board is wiped
+        assertThat(plays(settings, board(0, 4))).isTrue()
+        // an even or slightly behind board is not (the chains outweigh a small advantage)...
+        assertThat(plays(settings, board(5, 4))).isFalse()
+        assertThat(plays(settings, board(3, 3))).isFalse()
+        // ...while the pre-owner-rule logic wiped even big boards (human Torsen games)
+        assertThat(plays(settings.copy(wipeChainAware = false), board(5, 4))).isTrue()
+        // our own captured amber goes back to the opponent: three of it turns a good wipe into a bad one
+        assertThat(plays(settings, board(1, 3))).isTrue()
+        assertThat(plays(settings, board(1, 3, ownCaptured = 6))).isFalse()
     }
 
     @Test
@@ -396,7 +403,7 @@ class KeyCheatAITest {
             g.activePlayer().discard.addAll(discard)
             repeat(board) {
                 g.activePlayer().creatures.add(EngineTestHelper.creature("own-$it", it, owner = 0, power = 3, exhausted = true).also { c -> c.house = House.DIS })
-                g.opponent().creatures.add(EngineTestHelper.creature("enemy-$it", it, owner = 1, power = 5))
+                g.opponent().creatures.add(EngineTestHelper.creature("enemy-$it", it, owner = 1, power = 9))
             }
             return TacticalAI(library, s).choose(g, ActionGenerator(library).generate(g))
         }

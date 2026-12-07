@@ -94,7 +94,9 @@ class TacticalAI(
         val discardOnly = best()
         val wipeInHand = player.hand.any { id ->
             val c = library.cardData(id) ?: return@any false
-            c.house == player.activeHouse && situational.tagFor(c) == SituationalTag.WIPE_FULL
+            c.house == player.activeHouse && situational.tagFor(c) == SituationalTag.WIPE_FULL &&
+                game.opponent().creatures.size >= settings.wipeFullMinEnemy &&
+                situational.wipeDelta(game, SituationalTag.WIPE_FULL, id) > situational.wipeChainCost(id)
         }
         val valuable = player.creatures.any { creatureReplayValue(it.cardId) >= settings.ariseMinValue }
         if (wipeInHand && (player.creatures.size >= 3 || valuable)) {
@@ -288,7 +290,8 @@ class TacticalAI(
             if (tag != null && settings.situationalValuation) {
                 val net = if (tag == SituationalTag.WIPE_FULL) situational.wipeDelta(game, tag, id)
                 else situational.wipeImpact(id, game)?.let { it.first - it.second } ?: 0.0
-                if (net > 0) threat += minOf(settings.wipeFavorCap, net * settings.wipeFavorBonus)
+                val chainNet = net - situational.wipeChainCost(id)
+                if (chainNet > 0) threat += minOf(settings.wipeFavorCap, chainNet * settings.wipeFavorBonus)
             } else {
                 val txt = cat.text.lowercase()
                 val removal = txt.contains("destroy a creature") || Regex("deal \\d+<d>").containsMatchIn(txt) ||
@@ -420,12 +423,13 @@ class TacticalAI(
                     // Human Gateway plays (Torsen vs Ingrid logs): never into fewer than 2 enemy
                     // creatures, readily into even-sized boards (own 5 vs enemy 4, 4 vs 3).
                     val enemyCount = opponent.creatures.size
-                    enemyCount < settings.wipeFullMinEnemy ||
+                    if (settings.wipeChainAware) enemyCount < settings.wipeFullMinEnemy || delta <= situational.wipeChainCost(action.cardId)
+                    else enemyCount < settings.wipeFullMinEnemy ||
                         (delta <= settings.wipeFullMinDelta && enemyCount + settings.wipeCountSlack < player.creatures.size)
                 } else if (tag == SituationalTag.WIPE_FULL) {
-                    delta <= settings.wipeFullMinDelta
+                    delta <= (if (settings.wipeChainAware) situational.wipeChainCost(action.cardId) else settings.wipeFullMinDelta)
                 } else {
-                    impact != null && impact.first <= impact.second
+                    impact != null && impact.first - impact.second <= (if (settings.wipeChainAware) situational.wipeChainCost(action.cardId) else 0.0)
                 }
                 val effectValue = if (catalog.type == CardType.ACTION) 1.0 else 0.0
                 // A wipe that pays for itself earns a bonus scaling with the net worth it removes,

@@ -35,6 +35,10 @@ data class AISettings(
     val wipeByCount: Boolean = true,
     val wipeFullMinEnemy: Int = 2,
     val wipeCountSlack: Int = 1,
+    /** Chain wipes (Gateway to Dis, Coward's End, Save the Pack) must beat their chain cost and count captured amber as a full swing (owner). */
+    val wipeChainAware: Boolean = true,
+    val wipeChainUnit: Double = 0.4,
+    val wipeCapturedWeight: Double = 1.0,
     /** Bounce-all cards (Hysteria) credit our own creatures with a replayable Play: effect (human logs). */
     val replayBounce: Boolean = true,
     /** A fight that cannot kill alone counts when the other ready fighters finish the target (Ether Spider deals no damage). */
