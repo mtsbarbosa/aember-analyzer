@@ -212,7 +212,12 @@ internal fun EffectResolver.returnChosenHouseCreaturesFromDiscard(game: GameStat
     val chosen = game.returnHouseChooser?.invoke(player, candidates)?.takeIf { it in candidates }
         ?: candidates.entries.maxByOrNull { it.value.size }?.key
         ?: run {
+        // keyteki Arise: the chain is gained whether or not any creature is returned.
         game.log("${player.name} has no creatures in discard; nothing returns")
+        if (effect.gainChains > 0) {
+            player.chains += effect.gainChains
+            game.log("${player.name} gains ${effect.gainChains} chain(s)")
+        }
         return
     }
     val returned = player.discard.filter { cardId ->

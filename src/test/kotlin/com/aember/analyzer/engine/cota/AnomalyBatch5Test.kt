@@ -121,6 +121,17 @@ class AnomalyBatch5Test {
     }
 
     @Test
+    fun `Arise gains its chain even when the discard pile has no creature`() {
+        val s = scenario {
+            player1 { house(House.DIS); hand("arise"); discard("punch") }
+        }
+        s.run {
+            play("arise")
+            assertThat(p1.chains).isEqualTo(1)
+        }
+    }
+
+    @Test
     fun `Masterplan does not crash when the stacked artifact cannot pay Customs Office`() {
         val s = scenario {
             player1 { house(House.SHADOWS); hand("masterplan", "mighty-javelin"); amber(1) }

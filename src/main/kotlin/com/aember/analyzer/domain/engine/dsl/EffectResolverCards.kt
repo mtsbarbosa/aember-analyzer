@@ -687,7 +687,8 @@ internal fun EffectResolver.archiveFromHand(game: GameState, player: PlayerState
     val archived = mutableListOf<String>()
     repeat(amount.coerceAtMost(player.hand.size)) {
         // A key cheat is the card worth hiding: it is not fodder and waits safely until the amber is there.
-        val cardId = player.hand.firstOrNull { it in setOf("key-charge", "chota-hazri", "key-of-darkness") }
+        val cardId = game.archiveCardChooser?.invoke(player, player.hand.toList())?.takeIf { it in player.hand }
+            ?: player.hand.firstOrNull { it in setOf("key-charge", "chota-hazri", "key-of-darkness") }
             ?: player.hand.randomWith(game.rng) ?: return
         player.hand.remove(cardId)
         archived.add(cardId)

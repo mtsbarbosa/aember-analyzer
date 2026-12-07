@@ -53,6 +53,13 @@ data class AISettings(
     val grommidExit: Boolean = true,
     /** Arise! returns the house worth replaying most (active house creatures can be replayed at once). */
     val ariseSmartHouse: Boolean = true,
+    /** Arise! without a good discard (or a Gateway to Dis that will feed it) is only a chain: discard it instead (owner habit). */
+    val ariseDiscardWhenDead: Boolean = true,
+    val ariseMinValue: Double = 1.2,
+    /** Archive-from-hand effects hide a dead Arise! (after key cheats and scalable amber controllers); it is picked up once the discard is rich. */
+    val archiveDeadArise: Boolean = true,
+    val ariseWaitPenalty: Double = 0.8,
+    val ariseEmptyPenalty: Double = 1.2,
     val ariseReplayValue: Double = 0.8,
     val ariseOffHouseShare: Double = 0.5,
     val grommidStuckValue: Double = 0.2,

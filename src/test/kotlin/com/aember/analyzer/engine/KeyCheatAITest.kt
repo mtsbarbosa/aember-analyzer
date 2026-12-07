@@ -390,6 +390,39 @@ class KeyCheatAITest {
     }
 
     @Test
+    fun `arise is discarded or archived unless the discard pile or a Gateway to Dis feeds it`() {
+        fun pick(s: AISettings, hand: List<String>, discard: List<String>, board: Int = 0): Action {
+            val g = gameWith(0, hand, House.DIS)
+            g.activePlayer().discard.addAll(discard)
+            repeat(board) {
+                g.activePlayer().creatures.add(EngineTestHelper.creature("own-$it", it, owner = 0, power = 3, exhausted = true).also { c -> c.house = House.DIS })
+                g.opponent().creatures.add(EngineTestHelper.creature("enemy-$it", it, owner = 1, power = 5))
+            }
+            return TacticalAI(library, s).choose(g, ActionGenerator(library).generate(g))
+        }
+        // nothing to return: only a chain, so it is discarded
+        assertThat(pick(settings, listOf("arise"), emptyList())).isEqualTo(DiscardAction("arise"))
+        assertThat(pick(settings.copy(ariseDiscardWhenDead = false), listOf("arise"), emptyList())).isNotEqualTo(DiscardAction("arise"))
+        // a Charette in the discard pile is worth returning
+        assertThat(pick(settings, listOf("arise"), listOf("charette"))).isEqualTo(PlayCardAction("arise"))
+        // a Gateway to Dis in hand with 3 own creatures to feed it: wipe first, Arise! afterwards
+        val a = pick(settings, listOf("arise", "gateway-to-dis"), emptyList(), board = 3)
+        assertThat(a).isEqualTo(PlayCardAction("gateway-to-dis"))
+    }
+
+    @Test
+    fun `an archive effect hides a dead arise after key cheats and scalable controllers`() {
+        val g = gameWith(0, listOf("arise", "too-much-to-protect", "dust-imp"), House.DIS)
+        val ai = TacticalAI(library, settings)
+        val hand = g.activePlayer().hand.toList()
+        assertThat(ai.chooseArchiveCard(g, g.activePlayer(), hand)).isEqualTo("too-much-to-protect")
+        assertThat(ai.chooseArchiveCard(g, g.activePlayer(), listOf("arise", "dust-imp"))).isEqualTo("arise")
+        assertThat(ai.chooseArchiveCard(g, g.activePlayer(), listOf("key-charge", "arise"))).isEqualTo("key-charge")
+        g.activePlayer().discard.add("charette")
+        assertThat(ai.chooseArchiveCard(g, g.activePlayer(), listOf("arise", "dust-imp"))).isNull()
+    }
+
+    @Test
     fun `truebaru is not played when its cost spoils an affordable forge`() {
         fun g(amber: Int) = gameWith(amber, listOf("truebaru", "succubus"), House.DIS)
         fun pick(s: AISettings, game: GameState) = TacticalAI(library, s).choose(game, ActionGenerator(library).generate(game))

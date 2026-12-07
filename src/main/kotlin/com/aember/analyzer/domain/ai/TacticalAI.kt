@@ -36,6 +36,12 @@ class TacticalAI(
     override fun chooseArchivePickup(game: GameState): List<String> {
         val player = game.activePlayer()
         return player.archives.filter { id ->
+            if (settings.archiveDeadArise && isAriseCard(id)) {
+                // an archived Arise! waits until the discard pile has something worth returning
+                val raw = player.discard.mapNotNull { library.cardData(it) }.filter { it.type == CardType.CREATURE }
+                    .groupBy { it.house }.maxOfOrNull { (_, cs) -> cs.sumOf { creatureReplayValue(it.id) } } ?: 0.0
+                return@filter raw >= settings.ariseMinValue
+            }
             val need = situational.keyCheatNeed(id, game, player)
             need == null || player.amber >= need - settings.keyCheatHoldWindow
         }
@@ -61,14 +67,60 @@ class TacticalAI(
      */
     override fun chooseReturnHouse(game: GameState, player: PlayerState, candidates: Map<House, List<String>>): House? {
         if (!settings.ariseSmartHouse) return null
-        fun value(id: String): Double {
-            val c = library.cardData(id) ?: return 0.0
-            val playEffect = c.text.contains("Play:") && Regex("capture|steal|gain|draw|destroy|damage|stun|ready|return", RegexOption.IGNORE_CASE).containsMatchIn(c.text)
-            return 0.5 + 0.5 * c.amber + (if (playEffect) settings.ariseReplayValue else 0.0) + (c.power ?: 0) * 0.03
+        return candidates.maxByOrNull { (house, ids) -> returnHouseWorth(player, house, ids) }?.key
+    }
+
+    private fun creatureReplayValue(id: String): Double {
+        val c = library.cardData(id) ?: return 0.0
+        val playEffect = c.text.contains("Play:") && Regex("capture|steal|gain|draw|destroy|damage|stun|ready|return", RegexOption.IGNORE_CASE).containsMatchIn(c.text)
+        return 0.5 + 0.5 * c.amber + (if (playEffect) settings.ariseReplayValue else 0.0) + (c.power ?: 0) * 0.03
+    }
+
+    private fun returnHouseWorth(player: PlayerState, house: House, ids: List<String>): Double =
+        ids.sumOf(::creatureReplayValue) * (if (house == player.activeHouse) 1.0 else settings.ariseOffHouseShare)
+
+    /**
+     * What an Arise! played now would bring back: the best house among the discarded creatures, plus our own board
+     * when a full wipe of the active house (Gateway to Dis) is in hand and would put 3+ or valuable creatures there
+     * (owner: otherwise Arise! is discarded).
+     */
+    private fun ariseWorth(game: GameState, player: PlayerState): Pair<Double, Double> {
+        val byHouse = mutableMapOf<House, MutableList<String>>()
+        player.discard.forEach { id ->
+            val c = library.cardData(id) ?: return@forEach
+            if (c.type == CardType.CREATURE) byHouse.getOrPut(c.house) { mutableListOf() }.add(id)
         }
-        return candidates.maxByOrNull { (house, ids) ->
-            ids.sumOf(::value) * (if (house == player.activeHouse) 1.0 else settings.ariseOffHouseShare)
-        }?.key
+        fun best() = byHouse.maxOfOrNull { (house, ids) -> returnHouseWorth(player, house, ids) } ?: 0.0
+        val discardOnly = best()
+        val wipeInHand = player.hand.any { id ->
+            val c = library.cardData(id) ?: return@any false
+            c.house == player.activeHouse && situational.tagFor(c) == SituationalTag.WIPE_FULL
+        }
+        val valuable = player.creatures.any { creatureReplayValue(it.cardId) >= settings.ariseMinValue }
+        if (wipeInHand && (player.creatures.size >= 3 || valuable)) {
+            player.creatures.forEach { cr -> library.cardData(cr.cardId)?.let { byHouse.getOrPut(it.house) { mutableListOf() }.add(cr.cardId) } }
+        }
+        return discardOnly to best()
+    }
+
+    private fun isAriseCard(id: String): Boolean {
+        val effect = (library.scriptFor(id) as? com.aember.analyzer.domain.engine.dsl.DslCardScript)?.definition?.playEffect
+        return effect is com.aember.analyzer.domain.engine.dsl.ReturnChosenHouseCreaturesFromDiscard
+    }
+
+    /**
+     * Which card an archive-from-hand effect hides (owner: a dead Arise! is worth archiving in archiving decks, unless
+     * a key cheat or a scalable amber controller is a better pick): key cheats, then "steal all but N" / Doorstep style
+     * controllers, then an Arise! with nothing to return yet.
+     */
+    override fun chooseArchiveCard(game: GameState, player: PlayerState, hand: List<String>): String? {
+        if (!settings.archiveDeadArise) return null
+        hand.firstOrNull { it in setOf("key-charge", "chota-hazri", "key-of-darkness") }?.let { return it }
+        hand.firstOrNull { id ->
+            val t = library.cardData(id)?.text.orEmpty().lowercase()
+            t.contains("steal all but") || t.contains("reduced to 5") || id == "doorstep-to-heaven"
+        }?.let { return it }
+        return hand.firstOrNull { isAriseCard(it) && ariseWorth(game, player).first < settings.ariseMinValue }
     }
 
     override fun chooseBeneathCard(game: GameState, hand: List<String>): String? {
@@ -334,6 +386,18 @@ class TacticalAI(
         // Placement bonus: high-value creatures next to protectors are more survivable.
         val placementBonus = scoreCreaturePlacement(action, catalog, player)
         val bounceBonus = if (settings.bounceCaptured) situational.bounceValue(action.cardId, game) else 0.0
+        // Arise! has no amber pip and always costs a chain: with no creature in the discard pile it is dead weight
+        // (owner: discarded quite often).
+        val ariseEmpty = if (settings.ariseDiscardWhenDead &&
+            (library.scriptFor(action.cardId) as? com.aember.analyzer.domain.engine.dsl.DslCardScript)?.definition?.playEffect
+                is com.aember.analyzer.domain.engine.dsl.ReturnChosenHouseCreaturesFromDiscard) {
+            val (now, withWipe) = ariseWorth(game, player)
+            when {
+                withWipe < settings.ariseMinValue -> settings.ariseEmptyPenalty   // dead card: discard it
+                now < settings.ariseMinValue -> settings.ariseWaitPenalty         // only good after the wipe: wipe first
+                else -> 0.0
+            }
+        } else 0.0
         val bankRisk = if (settings.bankRestraint && catalog.amber > 0) situational.bankExposurePenalty(game, player, catalog.amber) else 0.0
 
         // Waste avoidance (Phase 6a): wiping while our own board is worth more than
@@ -441,7 +505,7 @@ class TacticalAI(
             ban + grommidTimingPenalty(game, player, action.cardId)
         } else 0.0
 
-        val score = (base - selfBanPenalty - abductionPenalty - conditionalPenalty + keyCheatBonus + forgeBonus + chainBonus - opponentAmberPenalty - removalPenalty + placementBonus + bounceBonus - bankRisk - wipeWastePenalty - chotaHoldPenalty + sequencingBonus + drawBeforeCheat - abductionWaitsForDraw - halvingAdjust + jammerAdjust - selfCostPenalty) * settings.playCardWeight
+        val score = (base - selfBanPenalty - abductionPenalty - conditionalPenalty + keyCheatBonus + forgeBonus + chainBonus - opponentAmberPenalty - removalPenalty + placementBonus + bounceBonus - bankRisk - ariseEmpty - wipeWastePenalty - chotaHoldPenalty + sequencingBonus + drawBeforeCheat - abductionWaitsForDraw - halvingAdjust + jammerAdjust - selfCostPenalty) * settings.playCardWeight
         val rationale = buildString {
             append("play ${catalog.name} (${catalog.type}, base=${format(base)}, forgeBonus=${format(forgeBonus)})")
             if (chotaHoldPenalty > 0) append(", chotaHeldAsKeyCheat(amber ${player.amber} < need $cheatNeed)")
@@ -454,6 +518,7 @@ class TacticalAI(
             if (placementBonus != 0.0) append(", placementBonus=${format(placementBonus)}")
             if (bounceBonus != 0.0) append(", bounce=${format(bounceBonus)}")
             if (bankRisk > 0.0) append(", bankRisk=${format(bankRisk)}")
+            if (ariseEmpty > 0.0) append(", deadArise=${format(ariseEmpty)}")
             if (settings.situationalValuation && situational.tagFor(catalog) != null) {
                 val impact = situational.wipeImpact(action.cardId, game)
                 append(", wipe[creatures own=${player.creatures.size} enemy=${opponent.creatures.size}")
