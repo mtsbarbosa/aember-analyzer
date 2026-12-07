@@ -51,6 +51,10 @@ data class AISettings(
     val bankRestraint: Boolean = false,
     /** Grommid's ban ends when it dies: its death counts as a gain while creatures are stuck in hand, Squawker shortens the ban. */
     val grommidExit: Boolean = true,
+    /** Arise! returns the house worth replaying most (active house creatures can be replayed at once). */
+    val ariseSmartHouse: Boolean = true,
+    val ariseReplayValue: Double = 0.8,
+    val ariseOffHouseShare: Double = 0.5,
     val grommidStuckValue: Double = 0.2,
     /** Grommid is played after our other creatures and discarded on a weak or losing board (owner rule). */
     val grommidTiming: Boolean = true,

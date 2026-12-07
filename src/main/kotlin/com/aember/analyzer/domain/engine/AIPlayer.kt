@@ -14,4 +14,8 @@ interface AIPlayer {
 
     /** Card of [hand] that Masterplan should tuck away; null = let the engine pick. */
     fun chooseBeneathCard(game: GameState, hand: List<String>): String? = null
+
+    /** House whose discarded creatures [player]'s Arise-style effect returns; null = the resolver's most-creatures default. */
+    fun chooseReturnHouse(game: GameState, player: com.aember.analyzer.domain.engine.model.PlayerState,
+                          candidates: Map<com.aember.analyzer.domain.model.House, List<String>>): com.aember.analyzer.domain.model.House? = null
 }

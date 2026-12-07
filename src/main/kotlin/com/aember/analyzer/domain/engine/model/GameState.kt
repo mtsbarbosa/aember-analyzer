@@ -72,6 +72,10 @@ data class GameState(
     @get:com.fasterxml.jackson.annotation.JsonIgnore
     var beneathChooser: ((PlayerState, List<String>) -> String?)? = null
 
+    /** Arise-style house choice per player (null answer = the resolver's default). Wired by GameEngine; not part of the state. */
+    @get:com.fasterxml.jackson.annotation.JsonIgnore
+    var returnHouseChooser: ((PlayerState, Map<com.aember.analyzer.domain.model.House, List<String>>) -> com.aember.analyzer.domain.model.House?)? = null
+
     /** Per-match bridge to the real play/use path (the card library and its resolver are shared across concurrent matches). */
     @get:com.fasterxml.jackson.annotation.JsonIgnore internal var playBridge: com.aember.analyzer.domain.engine.dsl.CardPlayBridge? = null
 

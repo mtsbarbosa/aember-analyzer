@@ -30,6 +30,7 @@ class GameEngine(
         // this match's executor; kept on the GameState because the card library is shared across matches.
         game.playBridge = executor
         game.beneathChooser = { p, hand -> (if (p.index == 0) aiA else aiB).chooseBeneathCard(game, hand) }
+        game.returnHouseChooser = { p, cands -> (if (p.index == 0) aiA else aiB).chooseReturnHouse(game, p, cands) }
         game.amberRedirector = { player, amount ->
             findAmberRedirector(game, player, amount)
         }

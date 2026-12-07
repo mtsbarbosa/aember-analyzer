@@ -374,6 +374,22 @@ class KeyCheatAITest {
     }
 
     @Test
+    fun `arise returns the house worth replaying, preferring the active house`() {
+        val g = gameWith(0, listOf("arise"), House.DIS)
+        val cands = mapOf(
+            House.DIS to listOf("charette"),
+            House.MARS to listOf("grabber-jammer", "zyzzix-the-many", "yxili-marauder"))
+        val ai = TacticalAI(library, settings)
+        // on a Dis turn the Charette (capture 3) can be replayed at once
+        assertThat(ai.chooseReturnHouse(g, g.activePlayer(), cands)).isEqualTo(House.DIS)
+        // on a Mars turn three Mars creatures outweigh it
+        g.activePlayer().activeHouse = House.MARS
+        assertThat(ai.chooseReturnHouse(g, g.activePlayer(), cands)).isEqualTo(House.MARS)
+        // switched off: the resolver's most-creatures default applies
+        assertThat(TacticalAI(library, settings.copy(ariseSmartHouse = false)).chooseReturnHouse(g, g.activePlayer(), cands)).isNull()
+    }
+
+    @Test
     fun `truebaru is not played when its cost spoils an affordable forge`() {
         fun g(amber: Int) = gameWith(amber, listOf("truebaru", "succubus"), House.DIS)
         fun pick(s: AISettings, game: GameState) = TacticalAI(library, s).choose(game, ActionGenerator(library).generate(game))

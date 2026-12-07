@@ -54,6 +54,23 @@ class TacticalAI(
         return v.mulligan
     }
 
+    /**
+     * Arise!: the house whose discarded creatures are worth replaying most (owner: Charettes back to hand on a Dis
+     * turn, then replayed for their captures). Creatures of the active house can be replayed this turn, the others
+     * wait for a future turn of their house.
+     */
+    override fun chooseReturnHouse(game: GameState, player: PlayerState, candidates: Map<House, List<String>>): House? {
+        if (!settings.ariseSmartHouse) return null
+        fun value(id: String): Double {
+            val c = library.cardData(id) ?: return 0.0
+            val playEffect = c.text.contains("Play:") && Regex("capture|steal|gain|draw|destroy|damage|stun|ready|return", RegexOption.IGNORE_CASE).containsMatchIn(c.text)
+            return 0.5 + 0.5 * c.amber + (if (playEffect) settings.ariseReplayValue else 0.0) + (c.power ?: 0) * 0.03
+        }
+        return candidates.maxByOrNull { (house, ids) ->
+            ids.sumOf(::value) * (if (house == player.activeHouse) 1.0 else settings.ariseOffHouseShare)
+        }?.key
+    }
+
     override fun chooseBeneathCard(game: GameState, hand: List<String>): String? {
         if (!settings.masterplanKeyCheat) return null
         val player = game.activePlayer()

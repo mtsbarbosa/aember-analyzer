@@ -203,14 +203,15 @@ internal fun EffectResolver.returnArtifactOrFlankCreatureToHand(game: GameState,
 }
 
 internal fun EffectResolver.returnChosenHouseCreaturesFromDiscard(game: GameState, player: PlayerState, effect: ReturnChosenHouseCreaturesFromDiscard) {
-    val chosen = com.aember.analyzer.domain.model.House.entries
-        .map { house -> house to player.discard.count { cardId ->
+    val candidates = com.aember.analyzer.domain.model.House.entries.associateWith { house ->
+        player.discard.filter { cardId ->
             val data = library?.cardData(cardId)
             data?.type == CardType.CREATURE && data.house == house
-        } }
-        .filter { it.second > 0 }
-        .maxByOrNull { it.second }
-        ?.first ?: run {
+        }
+    }.filterValues { it.isNotEmpty() }
+    val chosen = game.returnHouseChooser?.invoke(player, candidates)?.takeIf { it in candidates }
+        ?: candidates.entries.maxByOrNull { it.value.size }?.key
+        ?: run {
         game.log("${player.name} has no creatures in discard; nothing returns")
         return
     }
