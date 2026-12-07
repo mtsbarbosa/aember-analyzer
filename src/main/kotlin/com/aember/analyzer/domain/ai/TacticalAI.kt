@@ -417,8 +417,11 @@ class TacticalAI(
         // Grommid forbids our own creature plays: every other creature in hand becomes dead weight
         // (the AI used to discard whole hands of Mars creatures after playing it).
         val selfBanPenalty = if (action.cardId == "grommid") {
-            val stuck = player.hand.count { id -> id != action.cardId && library.cardData(id)?.type == CardType.CREATURE }
-            (0.2 * stuck).coerceAtMost(base + 0.2)
+            val stuck = stuckCreatures(player, action.cardId)
+            // Squawker readies it this turn for an early fight, so the ban is expected to be short.
+            val exit = if (settings.grommidExit && player.hand.contains("squawker") && player.activeHouse == House.MARS) settings.grommidSquawkerShare else 1.0
+            val ban = (0.2 * stuck * exit).coerceAtMost(base + 0.2)
+            ban + grommidTimingPenalty(game, player, action.cardId)
         } else 0.0
 
         val score = (base - selfBanPenalty - abductionPenalty - conditionalPenalty + keyCheatBonus + forgeBonus + chainBonus - opponentAmberPenalty - removalPenalty + placementBonus + bounceBonus - bankRisk - wipeWastePenalty - chotaHoldPenalty + sequencingBonus + drawBeforeCheat - abductionWaitsForDraw - halvingAdjust + jammerAdjust - selfCostPenalty) * settings.playCardWeight
@@ -618,7 +621,8 @@ class TacticalAI(
         val receiver: InPlayCard,
         val kills: Boolean,
         val dies: Boolean,
-        val dealt: Int = 0
+        val dealt: Int = 0,
+        val taken: Int = 0
     )
 
     private fun forecastFight(game: GameState, attacker: InPlayCard, target: InPlayCard): FightForecast {
@@ -640,7 +644,7 @@ class TacticalAI(
         val kills = dealt >= receiver.power - receiver.damage ||
             (receiver === target && atk > 0 && attacker.hasKeyword(Keyword.POISON))
         val dies = taken >= attacker.power - attacker.damage || (def > 0 && target.hasKeyword(Keyword.POISON))
-        return FightForecast(false, receiver, kills, dies, dealt)
+        return FightForecast(false, receiver, kills, dies, dealt, taken)
     }
 
     private fun scoreForecastFight(game: GameState, action: UseCreatureAction, attacker: InPlayCard, target: InPlayCard): ScoredAction {
@@ -677,13 +681,19 @@ class TacticalAI(
                 else if (gang) killedThreat * settings.threatRemovalWeight * settings.gangKillShare
                 else targetThreat * 0.3
             val survivalBonus = if (!f.dies) 0.5 else 0.0
-            val riskPenalty = if (f.dies) evaluateCreatureThreat(attacker) * 0.5 else 0.0
+            // Grommid's own ban ("you cannot play creatures") ends when it dies: while creatures sit in hand its
+            // death, or damage toward it, is a gain (owner: killed it as early as possible).
+            val stuck = if (settings.grommidExit && attacker.cardId == "grommid") stuckCreatures(player, attacker.cardId) else 0
+            val exitGain = if (stuck > 0) settings.grommidStuckValue * stuck *
+                (if (f.dies) 1.0 else (f.taken.toDouble() / (attacker.power - attacker.damage).coerceAtLeast(1)).coerceAtMost(1.0)) else 0.0
+            val riskPenalty = if (f.dies && stuck == 0) evaluateCreatureThreat(attacker) * 0.5 else 0.0
             // Fighting for board control only pays when the fight removes a creature: a fight that
             // neither kills nor survives just loses our creature (Silvertooth into a 6-power taunt).
             val boardControlDelta = if (!f.kills && !gang) 0.0 else
                 (amberGenerationPotential(opponent) - amberGenerationPotential(player)) * settings.boardControlWeight
-            score = (killValue + survivalBonus - riskPenalty + boardControlDelta) * settings.fightWeight
+            score = (killValue + survivalBonus - riskPenalty + boardControlDelta + exitGain) * settings.fightWeight
             rationale.append(", threat=${format(targetThreat)}, willKill=${f.kills}, gang=$gang, dies=${f.dies}")
+            if (exitGain > 0) rationale.append(", banExit=${format(exitGain)}")
             if (f.receiver !== target) rationale.append(", damageGoesTo=${f.receiver.cardId}")
             rationale.append(", boardDelta=${format(boardControlDelta)}, survival=${format(survivalBonus)}, risk=${format(riskPenalty)}")
         }
@@ -785,6 +795,28 @@ class TacticalAI(
 
         return if (action.placementIndex == preferredIndex) 0.3 else 0.0
     }
+
+    /**
+     * Owner's Grommid rule: it is played last (our creatures first, because it blocks them), and discarded when the
+     * board is behind, or when it cannot be readied (no Squawker) and there is no strong Mars board on the table or
+     * in hand to carry it.
+     */
+    private fun grommidTimingPenalty(game: GameState, player: PlayerState, selfId: String): Double {
+        if (!settings.grommidTiming) return 0.0
+        val house = player.activeHouse
+        val sameHouseInHand = player.hand.count { id ->
+            id != selfId && library.cardData(id)?.let { it.type == CardType.CREATURE && it.house == house } == true
+        }
+        val marsStrength = player.creatures.count { it.house == House.MARS && it.cardId != selfId } + sameHouseInHand
+        val behind = game.opponent().creatures.sumOf { situational.creatureWorth(it) } -
+            player.creatures.sumOf { situational.creatureWorth(it) } > settings.grommidBehindMargin
+        val canReady = player.hand.contains("squawker") && house == House.MARS
+        val weak = behind || (!canReady && marsStrength < settings.grommidMinMars)
+        return sameHouseInHand * settings.grommidPlayLastPenalty + if (weak) settings.grommidDiscardPenalty else 0.0
+    }
+
+    private fun stuckCreatures(player: PlayerState, selfId: String): Int =
+        player.hand.count { id -> id != selfId && library.cardData(id)?.type == CardType.CREATURE }
 
     private fun isProtectorCard(cardId: String, catalog: CatalogCard?): Boolean =
         library.scriptFor(cardId).protectsNeighbors() || catalog?.keywords?.any { it.equals("taunt", ignoreCase = true) } == true

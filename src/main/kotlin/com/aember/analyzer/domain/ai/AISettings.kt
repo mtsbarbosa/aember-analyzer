@@ -49,6 +49,16 @@ data class AISettings(
     val bounceCaptured: Boolean = true,
     /** Amber gains above a "steal all but N" card's threshold cost risk-weighted points (bank restraint). */
     val bankRestraint: Boolean = false,
+    /** Grommid's ban ends when it dies: its death counts as a gain while creatures are stuck in hand, Squawker shortens the ban. */
+    val grommidExit: Boolean = true,
+    val grommidStuckValue: Double = 0.2,
+    /** Grommid is played after our other creatures and discarded on a weak or losing board (owner rule). */
+    val grommidTiming: Boolean = true,
+    val grommidPlayLastPenalty: Double = 0.3,
+    val grommidDiscardPenalty: Double = 1.0,
+    val grommidMinMars: Int = 2,
+    val grommidBehindMargin: Double = 1.0,
+    val grommidSquawkerShare: Double = 0.5,
     val bankRestraintWeight: Double = 1.0,
     val bounceCapturedWeight: Double = 0.4,
     val bounceCapturedCap: Double = 2.5,

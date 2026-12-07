@@ -339,6 +339,41 @@ class KeyCheatAITest {
     }
 
     @Test
+    fun `grommid fights to die while creatures are stuck in hand`() {
+        fun game(): GameState {
+            val g = gameWith(0, listOf("grabber-jammer", "zyzzix-the-many", "yxili-marauder"), House.MARS)
+            g.activePlayer().creatures.add(EngineTestHelper.creature("grommid", 0, owner = 0, power = 10).also { it.house = House.MARS })
+            g.opponent().creatures.add(EngineTestHelper.creature("big-enemy", 0, owner = 1, power = 10))
+            return g
+        }
+        fun fights(s: AISettings): Boolean {
+            val g = game()
+            val a = TacticalAI(library, s).choose(g, ActionGenerator(library).generate(g))
+            return a is com.aember.analyzer.domain.engine.action.UseCreatureAction &&
+                a.useType is com.aember.analyzer.domain.engine.action.FightUse
+        }
+        assertThat(fights(settings)).isTrue()
+        assertThat(fights(settings.copy(grommidExit = false))).isFalse()
+    }
+
+    @Test
+    fun `grommid is discarded on a weak board and played after our other creatures`() {
+        fun choice(s: AISettings, hand: List<String>, enemies: Int): Action {
+            val g = gameWith(0, hand, House.MARS)
+            repeat(enemies) { g.opponent().creatures.add(EngineTestHelper.creature("e-$it", 1, owner = 1, power = 5)) }
+            return TacticalAI(library, s).choose(g, ActionGenerator(library).generate(g))
+        }
+        // alone against a bigger board and no way to ready it: discard
+        // (the default penalty of 1.0 only narrows the margin to a discard; a larger one tips it)
+        assertThat(choice(settings.copy(grommidDiscardPenalty = 1.5), listOf("grommid"), 3)).isEqualTo(DiscardAction("grommid"))
+        assertThat(choice(settings.copy(grommidTiming = false), listOf("grommid"), 3)).isNotEqualTo(DiscardAction("grommid"))
+        // with another Mars creature to play first, Grommid waits
+        val a = choice(settings, listOf("grommid", "grabber-jammer", "zyzzix-the-many"), 0)
+        assertThat(a).isInstanceOf(PlayCardAction::class.java)
+        assertThat((a as PlayCardAction).cardId).isNotEqualTo("grommid")
+    }
+
+    @Test
     fun `truebaru is not played when its cost spoils an affordable forge`() {
         fun g(amber: Int) = gameWith(amber, listOf("truebaru", "succubus"), House.DIS)
         fun pick(s: AISettings, game: GameState) = TacticalAI(library, s).choose(game, ActionGenerator(library).generate(game))
