@@ -2,20 +2,14 @@ package com.aember.analyzer.engine
 
 import com.aember.analyzer.domain.ai.AISettings
 import com.aember.analyzer.domain.ai.TacticalAI
-import com.aember.analyzer.domain.engine.CardLibrary
 import com.aember.analyzer.domain.engine.action.Action
 import com.aember.analyzer.domain.engine.action.ActionGenerator
 import com.aember.analyzer.domain.engine.action.DiscardAction
-import com.aember.analyzer.domain.engine.action.EndTurnAction
 import com.aember.analyzer.domain.engine.action.PlayCardAction
 import com.aember.analyzer.domain.engine.model.GameState
-import com.aember.analyzer.domain.engine.model.InPlayCard
-import com.aember.analyzer.domain.model.CardType
-import com.aember.analyzer.domain.model.CatalogCard
 import com.aember.analyzer.domain.model.Deck
 import com.aember.analyzer.domain.model.DeckCard
 import com.aember.analyzer.domain.model.House
-import com.aember.analyzer.domain.model.Rarity
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 
@@ -446,5 +440,43 @@ class KeyCheatAITest {
         assertThat(o.oppAmberWasteBody).isEqualTo(0.1)
         assertThat(o.chotaHoldAsKeyCheat).isEqualTo(AISettings.DEFAULT.chotaHoldAsKeyCheat)
         org.junit.jupiter.api.assertThrows<IllegalArgumentException> { AISettings.DEFAULT.withOverrides("nope=1") }
+    }
+
+    @Test
+    fun `lost in the woods shuffles the creatures we miss least and spares enemy Play effects that hurt us`() {
+        val g = gameWith(0, emptyList(), House.UNTAMED)
+        val bear = EngineTestHelper.creature("ancient-bear", 0, owner = 0, power = 5, keywords = mapOf("assault" to 2))
+        val flaxia = EngineTestHelper.creature("flaxia", 1, owner = 0, power = 4)
+        val pixie = EngineTestHelper.creature("dust-pixie", 2, owner = 0, power = 1)
+        val shooler = EngineTestHelper.creature("shooler", 0, owner = 1, power = 3)
+        val gator = EngineTestHelper.creature("snufflegator", 1, owner = 1, power = 3)
+        val ai = TacticalAI(library, settings)
+        val (own, enemy) = ai.chooseShuffleTargets(g, g.activePlayer(), listOf(bear, flaxia, pixie), listOf(shooler, gator), 2, 1)!!
+        // the Play effect creature is replayed sooner and the vanilla pixie is the cheapest: the bear stays
+        assertThat(own).containsExactlyInAnyOrder(flaxia, pixie)
+        // Shooler would steal from us again when replayed; the vanilla one is the safe shuffle
+        assertThat(enemy).containsExactly(gator)
+        // ...unless amber sits on it
+        shooler.capturedAmber = 2
+        assertThat(ai.chooseShuffleTargets(g, g.activePlayer(), listOf(bear), listOf(shooler, gator), 1, 1)!!.second).containsExactly(shooler)
+    }
+
+    @Test
+    fun `lost in the woods waits for cheap creatures to shuffle, or goes first on an empty board`() {
+        fun game(board: List<Pair<String, Int>>): GameState {
+            val g = gameWith(0, listOf("lost-in-the-woods", "dust-pixie"), House.UNTAMED)
+            board.forEachIndexed { i, (id, power) ->
+                g.activePlayer().creatures.add(EngineTestHelper.creature(id, i, owner = 0, power = power,
+                    keywords = if (id == "ancient-bear") mapOf("assault" to 2) else emptyMap()))
+            }
+            repeat(2) { g.opponent().creatures.add(EngineTestHelper.creature("e-$it", 1, owner = 1, power = 2)) }
+            return g
+        }
+        fun first(s: AISettings, g: GameState) = (TacticalAI(library, s).choose(g, ActionGenerator(library).generate(g)) as? PlayCardAction)?.cardId
+        // two valuable creatures out and a cheap one in hand: play the cheap one first so it is the fodder
+        val loaded = listOf("ancient-bear" to 5, "niffle-ape" to 3)
+        assertThat(first(settings, game(loaded))).isEqualTo("dust-pixie")
+        // an empty board has nothing to lose: shuffle the enemy first, then play the creatures
+        assertThat(first(settings, game(emptyList()))).isEqualTo("lost-in-the-woods")
     }
 }

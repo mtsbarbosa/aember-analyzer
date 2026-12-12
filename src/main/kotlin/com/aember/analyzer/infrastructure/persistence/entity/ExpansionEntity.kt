@@ -10,6 +10,5 @@ class ExpansionEntity(
     @Id
     val id: Int = 0,
     val code: String = "",
-    val name: String = "",
-    val releaseDate: java.time.LocalDate? = null
+    val name: String = ""
 )

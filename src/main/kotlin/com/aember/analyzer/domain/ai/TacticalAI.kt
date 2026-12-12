@@ -70,6 +70,67 @@ class TacticalAI(
         return candidates.maxByOrNull { (house, ids) -> returnHouseWorth(player, house, ids) }?.key
     }
 
+    private val enemyPlayHarm = Regex("capture|steal|destroy|damage|stun|return|archive|lose|exhaust|discard", RegexOption.IGNORE_CASE)
+
+    private fun hasPlayEffect(id: String): Boolean {
+        val c = library.cardData(id) ?: return false
+        return c.text.contains("Play:") && Regex("capture|steal|gain|draw|destroy|damage|stun|ready|return", RegexOption.IGNORE_CASE).containsMatchIn(c.text)
+    }
+
+    /** What shuffling one of our creatures away costs (negative: it is a gain, because its Play: effect is replayed sooner). */
+    private fun keepOwn(c: InPlayCard): Double =
+        situational.creatureWorth(c) + 0.3 + c.capturedAmber * 0.5 - (if (hasPlayEffect(c.cardId)) settings.shuffleReplayValue else 0.0)
+
+    private fun keepOwnInHand(id: String): Double {
+        val c = library.cardData(id) ?: return 0.0
+        var worth = (c.power ?: 0) * 0.1 + 0.3
+        val t = c.text.lowercase()
+        if ("skirmish" in t) worth += 1.0
+        if ("hazardous" in t) worth += 1.0
+        if ("elusive" in t) worth += 0.5
+        if ("taunt" in t) worth += 0.5
+        if ("assault" in t) worth += 0.5
+        return worth - (if (hasPlayEffect(id)) settings.shuffleReplayValue else 0.0)
+    }
+
+    /** What shuffling an enemy creature away is worth to us: its board worth, its captured amber (released to us), minus a Play: effect that would hurt us when replayed. */
+    private fun shuffleEnemyScore(c: InPlayCard): Double {
+        val harm = library.cardData(c.cardId)?.let {
+            if (it.text.contains("Play:") && enemyPlayHarm.containsMatchIn(it.text.substringAfter("Play:"))) settings.shuffleEnemyPlayHarm else 0.0
+        } ?: 0.0
+        return situational.creatureWorth(c) + 0.5 + c.capturedAmber * 0.5 - harm
+    }
+
+    override fun chooseShuffleTargets(game: GameState, player: PlayerState, friendly: List<InPlayCard>, enemy: List<InPlayCard>,
+                                      friendlyCount: Int, enemyCount: Int): Pair<List<InPlayCard>, List<InPlayCard>>? {
+        if (!settings.shuffleSmart) return null
+        return friendly.sortedBy(::keepOwn).take(friendlyCount) to enemy.sortedByDescending(::shuffleEnemyScore).take(enemyCount)
+    }
+
+    private fun isShuffleCard(id: String): Boolean {
+        val effect = (library.scriptFor(id) as? com.aember.analyzer.domain.engine.dsl.DslCardScript)?.definition?.playEffect
+        return effect is com.aember.analyzer.domain.engine.dsl.ShuffleCreaturesIntoDeck
+    }
+
+    /**
+     * Lost in the Woods timing and value (owner): the mandatory friendly picks make it a card to play after cheap
+     * creatures (they become the fodder), or first when the board is empty (only the enemy is shuffled).
+     * Returns (adjustment, note).
+     */
+    private fun shuffleAdjust(game: GameState, player: PlayerState, opponent: PlayerState): Pair<Double, String> {
+        fun lowest(keeps: List<Double>) = keeps.sorted().take(2).sum()
+        val board = player.creatures.map(::keepOwn)
+        val inHand = player.hand.filter { id ->
+            library.cardData(id)?.let { it.type == CardType.CREATURE && it.house == player.activeHouse } == true
+        }.map(::keepOwnInHand)
+        val now = lowest(board)
+        val after = lowest(board + inHand)
+        val gain = opponent.creatures.map(::shuffleEnemyScore).sortedDescending().take(2).sum()
+        val raw = settings.shuffleWeight * (gain - now + (after - now))
+        val adj = raw.coerceIn(-settings.shuffleCap, settings.shuffleCap)
+        return adj to "shuffle[gain=${format(gain)} lossNow=${format(now)} lossAfterPlays=${format(after)}]"
+    }
+
     private fun creatureReplayValue(id: String): Double {
         val c = library.cardData(id) ?: return 0.0
         val playEffect = c.text.contains("Play:") && Regex("capture|steal|gain|draw|destroy|damage|stun|ready|return", RegexOption.IGNORE_CASE).containsMatchIn(c.text)
@@ -509,7 +570,13 @@ class TacticalAI(
             ban + grommidTimingPenalty(game, player, action.cardId)
         } else 0.0
 
-        val score = (base - selfBanPenalty - abductionPenalty - conditionalPenalty + keyCheatBonus + forgeBonus + chainBonus - opponentAmberPenalty - removalPenalty + placementBonus + bounceBonus - bankRisk - ariseEmpty - wipeWastePenalty - chotaHoldPenalty + sequencingBonus + drawBeforeCheat - abductionWaitsForDraw - halvingAdjust + jammerAdjust - selfCostPenalty) * settings.playCardWeight
+        val shuffleInfo = if (settings.shuffleSmart && catalog.type == CardType.ACTION && isShuffleCard(action.cardId))
+            shuffleAdjust(game, player, opponent) else null
+        val shuffleAdj = shuffleInfo?.first ?: 0.0
+
+        val avoidPenalty = if (settings.avoidPlays.isNotEmpty() && action.cardId in settings.avoidPlays.split('|')) 20.0 else 0.0
+
+        val score = (base + shuffleAdj - avoidPenalty - selfBanPenalty - abductionPenalty - conditionalPenalty + keyCheatBonus + forgeBonus + chainBonus - opponentAmberPenalty - removalPenalty + placementBonus + bounceBonus - bankRisk - ariseEmpty - wipeWastePenalty - chotaHoldPenalty + sequencingBonus + drawBeforeCheat - abductionWaitsForDraw - halvingAdjust + jammerAdjust - selfCostPenalty) * settings.playCardWeight
         val rationale = buildString {
             append("play ${catalog.name} (${catalog.type}, base=${format(base)}, forgeBonus=${format(forgeBonus)})")
             if (chotaHoldPenalty > 0) append(", chotaHeldAsKeyCheat(amber ${player.amber} < need $cheatNeed)")
@@ -531,6 +598,7 @@ class TacticalAI(
             }
             if (wipeWastePenalty > 0) append(", wipeWaste=${format(wipeWastePenalty)}")
             if (selfCostPenalty > 0) append(", selfAmberCost=${format(selfCostPenalty)}")
+            if (shuffleInfo != null) append(", ${shuffleInfo.second} adj=${format(shuffleAdj)}")
         }
         return ScoredAction(action, score, rationale)
     }

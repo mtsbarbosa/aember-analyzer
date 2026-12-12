@@ -25,7 +25,6 @@ data class InPlayCard(
     var capturedAmber: Int = 0,
     var stun: Boolean = false,
     var ward: Boolean = false,
-    var enrage: Boolean = false,
     var elusiveUsed: Boolean = false,
     var attackedThisTurn: Boolean = false,
     var immuneToDamageThisTurn: Boolean = false,

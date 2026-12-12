@@ -39,6 +39,18 @@ data class AISettings(
     val wipeChainAware: Boolean = true,
     val wipeChainUnit: Double = 0.4,
     val wipeCapturedWeight: Double = 1.0,
+    /**
+     * Lost in the Woods (owner): the mandatory friendly picks are the least valuable creatures (a great Play: effect
+     * counts as a reason to shuffle it, replayed sooner), enemy picks avoid creatures whose Play: effect would hurt us
+     * again unless they hold amber, and the card is played before or after our creatures depending on which loses less.
+     */
+    /** Ablation switch (card ids separated by '|'): these cards are never played, only discarded. */
+    val avoidPlays: String = "",
+    val shuffleSmart: Boolean = true,
+    val shuffleReplayValue: Double = 0.6,
+    val shuffleEnemyPlayHarm: Double = 0.6,
+    val shuffleWeight: Double = 0.5,
+    val shuffleCap: Double = 1.2,
     /** Bounce-all cards (Hysteria) credit our own creatures with a replayable Play: effect (human logs). */
     val replayBounce: Boolean = true,
     /** A fight that cannot kill alone counts when the other ready fighters finish the target (Ether Spider deals no damage). */

@@ -35,7 +35,6 @@ class EffectResolver(
         SelfHasFewerCreatures::class to { _, g, p -> p.creatures.size < g.opponent(p).creatures.size },
         SelfHasMoreCreatures::class to { _, g, p -> p.creatures.size > g.opponent(p).creatures.size },
         OpponentHasMoreCreatures::class to { _, g, p -> g.opponent(p).creatures.size > p.creatures.size },
-        TargetIsDamaged::class to { _, _, _ -> false },
         Always::class to { _, _, _ -> true },
         OpponentAmberAtLeast::class to { c, g, p -> g.opponent(p).amber >= (c as OpponentAmberAtLeast).amount },
         OpponentAmberAtMost::class to { c, g, p -> g.opponent(p).amber <= (c as OpponentAmberAtMost).amount },

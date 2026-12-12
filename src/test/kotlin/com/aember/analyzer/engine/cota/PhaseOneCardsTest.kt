@@ -22,9 +22,7 @@ import com.aember.analyzer.domain.model.Rarity
 import com.aember.analyzer.engine.EngineTestHelper
 import com.aember.analyzer.engine.EngineTestHelper.IncrementingIdGenerator
 import com.aember.analyzer.engine.EngineTestHelper.creature
-import com.aember.analyzer.engine.EngineTestHelper.emptyDeck
 import com.aember.analyzer.engine.EngineTestHelper.makeGame
-import com.aember.analyzer.domain.model.DeckCard
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 

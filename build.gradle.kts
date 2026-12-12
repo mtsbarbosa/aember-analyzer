@@ -63,3 +63,21 @@ tasks.register<Exec>("specDriftCheck") {
     description = "Fails if keyteki sources drifted since docs/fidelity/core-inventory.csv was generated."
     commandLine("python3", "tools/fidelity-inventory.py", "--check-drift")
 }
+
+// Deletes old simulation batches under .simulations/, keeping the newest batches that
+// produced a fidelity report (default 5; -PsimKeep=N to change). The pools/ directory
+// and the kept batches' files are never modified. -PsimDryRun=true only prints.
+tasks.register<Exec>("cleanSimulations") {
+    group = "maintenance"
+    description = "Deletes old .simulations/ batches, keeping the newest ones with a fidelity report."
+    doFirst {
+        val keep = (findProperty("simKeep") as String?) ?: "5"
+        val dryRun = (findProperty("simDryRun") as String?)?.toBooleanStrictOrNull() ?: false
+        commandLine(
+            "python3", "tools/clean-simulations.py",
+            "--keep", keep,
+            "--root", layout.projectDirectory.dir(".simulations").toString(),
+            *(if (dryRun) arrayOf("--dry-run") else emptyArray())
+        )
+    }
+}

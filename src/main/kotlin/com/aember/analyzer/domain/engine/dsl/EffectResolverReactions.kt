@@ -61,7 +61,7 @@ internal fun EffectResolver.registerReactionEffects() {
             p.creatures.toList().forEach { creature ->
                 // Removal is direct (the key phase has no state-check fixpoint) and
                 // mirrors the destroy path: upgrades fall off to their owner's discard.
-                leavePlay(game, creature, LeaveDestination.DISCARD, "${creature.cardId} is destroyed")
+                leavePlay(game, creature, LeaveDestination.DISCARD, "${creature.cardId} is destroyed (${game.player(creature.controllerIndex).name})")
             }
             p.artifacts.toList().forEach { destroyArtifact(game, it) }
         }
@@ -194,7 +194,7 @@ internal fun EffectResolver.returnArtifactOrFlankCreatureToHand(game: GameState,
     target.upgrades.clear()
     val owner = game.player(target.ownerIndex)
     owner.hand.add(target.cardId)
-    game.log("${target.cardId} returns to hand")
+    game.log("${target.cardId} returns to hand (${game.player(target.controllerIndex).name})")
     if (library != null) {
         val event = com.aember.analyzer.domain.engine.events.CardLeftPlay(target.instanceId, target.cardId, target.ownerIndex, target.controllerIndex)
         com.aember.analyzer.domain.engine.events.EventBus.deliver(library, game, controller, target, event)

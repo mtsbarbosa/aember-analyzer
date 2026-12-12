@@ -10,24 +10,7 @@ import com.aember.analyzer.domain.engine.fidelity.FidelityLevel
 import com.aember.analyzer.domain.engine.model.GameState
 import com.aember.analyzer.domain.engine.model.InPlayCard
 import com.aember.analyzer.domain.engine.model.PlayerState
-import com.aember.analyzer.domain.engine.model.randomWith
 import com.aember.analyzer.domain.model.House
-
-object GatewayToDis : CardScript {
-    override fun fidelity() = CardFidelity(
-        level = FidelityLevel.APPROXIMATED,
-        notes = "Destroys all creatures and gives chains, but bypasses normal destruction pipeline"
-    )
-
-    override fun onPlay(game: GameState, player: PlayerState, card: InPlayCard) {
-        game.log("Gateway to Dis destroys all creatures and gives ${player.name} 3 chains")
-        val allCreatures = game.players.flatMap { it.creatures }
-        allCreatures.forEach {
-            it.damage = Int.MAX_VALUE
-        }
-        player.chains += 3
-    }
-}
 
 object BadPenny : CardScript {
     override fun fidelity() = CardFidelity(

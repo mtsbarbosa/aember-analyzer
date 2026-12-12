@@ -1,7 +1,6 @@
 package com.aember.analyzer.simulation
 
 import com.aember.analyzer.IntegrationTest
-import com.aember.analyzer.application.DeckImportService
 import com.aember.analyzer.domain.model.Deck
 import com.aember.analyzer.domain.model.DeckCard
 import com.aember.analyzer.domain.model.House
@@ -26,9 +25,6 @@ class SimulationControllerWebTest : IntegrationTest() {
 
     @Autowired
     private lateinit var deckRepository: DeckRepository
-
-    @Autowired
-    private lateinit var deckImportService: DeckImportService
 
     @Autowired
     private lateinit var catalog: CardCatalogPort

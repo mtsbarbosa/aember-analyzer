@@ -23,7 +23,8 @@ def get(path, debug=False):
 
 
 def slug(n):
-    n = re.sub(r"\s*\(enters ready\)", "", n)
+    n = re.sub(r"\s*\((enters ready|enters stunned)\)", "", n)
+    n = re.sub(r"\s*\(player [ab] cannot forge.*", "", n, flags=re.I)
     return re.sub(r"[^a-z0-9]+", "-", n.lower()).strip("-")
 
 

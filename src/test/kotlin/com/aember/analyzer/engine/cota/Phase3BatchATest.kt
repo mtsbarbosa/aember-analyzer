@@ -1,7 +1,6 @@
 package com.aember.analyzer.engine.cota
 
 import com.aember.analyzer.domain.engine.action.ActionGenerator
-import com.aember.analyzer.domain.engine.action.ChooseHouseAction
 import com.aember.analyzer.domain.engine.action.DiscardAction
 import com.aember.analyzer.domain.engine.action.PlayCardAction
 import com.aember.analyzer.domain.engine.action.ReapUse

@@ -12,7 +12,6 @@ object SelfHasMoreCreatures : Condition
 
 /** The opponent controls more creatures than the resolving player (Numquid the Fair). */
 object OpponentHasMoreCreatures : Condition
-object TargetIsDamaged : Condition
 object Always : Condition
 
 data class OpponentAmberAtLeast(val amount: Int) : Condition

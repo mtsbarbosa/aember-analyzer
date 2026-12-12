@@ -323,8 +323,30 @@ Example:
 ### Test fixtures
 
 - `src/test/resources/decks/cota-deck.json` — a real Core set Master Vault deck response.
-- `src/test/resources/decks/cota-deck-2.json` — the same list with a different uuid/name for
-  simulation tests.
+
+---
+
+## Maintenance
+
+### Cleaning up simulation batches
+
+Every ladder or batch writes its results to `.simulations/` (10+ GB accumulates fast — each
+cota-pool run is ~200 MB of per-match files). To keep only the newest batches that produced a
+fidelity report (`fidelity-cards.json`, i.e. completed runs) and delete the rest:
+
+```bash
+./gradlew cleanSimulations -PsimDryRun=true   # preview what will be deleted
+./gradlew cleanSimulations                    # keep the newest 5 report-bearing batches
+./gradlew cleanSimulations -PsimKeep=10       # keep a different number
+```
+
+The newest batches are ranked by their `batch.json` completion timestamp. Stale `RUNNING`/`FAILED`
+batches that never produced a report are deleted too. The `pools/` directory (rating snapshots and
+pool history) is never touched, and the kept batches' files — including their fidelity reports —
+are left exactly as they are. The underlying logic lives in `tools/clean-simulations.py`
+(`--keep`, `--root`, `--dry-run` options), which the Gradle task wraps. Note: ladder comparisons
+against older runs (`tools/ladder-compare.py`, auto-detected baselines) need the deleted batches,
+so re-runnable ladders should be kept if you plan to compare later.
 
 ---
 

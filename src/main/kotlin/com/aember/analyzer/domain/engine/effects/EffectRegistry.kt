@@ -4,8 +4,6 @@ import com.aember.analyzer.domain.engine.CardLibrary
 import com.aember.analyzer.domain.engine.model.GameState
 import com.aember.analyzer.domain.engine.model.InPlayCard
 import com.aember.analyzer.domain.engine.model.PlayerState
-import com.aember.analyzer.domain.engine.model.hasKeyword
-
 
 /**
  * Collects and evaluates the persistent static effects of every card in play.
@@ -36,14 +34,13 @@ object EffectRegistry {
         game.players.forEach { it.amberCannotBeStolen = cannotBeStolenFrom(library, it) }
         game.players.forEach { player ->
             player.creatures.forEach { creature ->
-                applyTo(library, game, projected, creature)
-                creature.upgrades.forEach { applyTo(library, game, projected, it) }
+                applyTo(game, projected, creature)
+                creature.upgrades.forEach { applyTo(game, projected, it) }
             }
         }
     }
 
     private fun applyTo(
-        library: CardLibrary,
         game: GameState,
         projected: List<Pair<InPlayCard, StaticEffect>>,
         target: InPlayCard

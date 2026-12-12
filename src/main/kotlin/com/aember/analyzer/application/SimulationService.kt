@@ -13,7 +13,6 @@ import com.aember.analyzer.domain.model.Deck
 import com.aember.analyzer.domain.ports.DeckRepository
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.stereotype.Service
-import kotlin.random.Random
 
 @Service
 class SimulationService(

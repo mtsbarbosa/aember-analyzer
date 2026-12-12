@@ -646,7 +646,7 @@ class ActionExecutor(
                 player.discard.add(creature.cardId)
             }
         }
-        game.log("${creature.cardId} is destroyed")
+        game.log("${creature.cardId} is destroyed (${game.player(creature.controllerIndex).name})")
         emitLeavePlay(game, creature)
     }
 

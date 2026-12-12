@@ -1,8 +1,6 @@
 package com.aember.analyzer.engine.cota
 
 import com.aember.analyzer.domain.engine.action.ActionGenerator
-import com.aember.analyzer.domain.engine.action.PlayCardAction
-import com.aember.analyzer.domain.model.CardType
 import com.aember.analyzer.domain.model.House
 import com.aember.analyzer.engine.support.CoreCardLibrary
 import com.aember.analyzer.engine.support.scenario
@@ -212,9 +210,6 @@ class Phase3BatchETest {
             assertThat(uses.all { (it as com.aember.analyzer.domain.engine.action.UseCreatureAction).useType is com.aember.analyzer.domain.engine.action.FightUse }).isTrue()
         }
     }
-
-    private fun instanceIdOf(cardId: String): String =
-        "champion-anaphiel#0-1"
 
     @Test
     fun `Harland Mindlock takes an enemy flank creature and returns it when leaving play`() {

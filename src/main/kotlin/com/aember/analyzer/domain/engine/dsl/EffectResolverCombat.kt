@@ -256,7 +256,7 @@ internal fun EffectResolver.registerCombatEffects() {
     }
     register<DestroyCreatureNow> { game, player, sourceCard, _ ->
         val target = targetChooser.chooseCreature(game, EnemyCreature(), sourceCard).firstOrNull() ?: return@register
-        leavePlay(game, target, LeaveDestination.DISCARD, "${target.cardId} is destroyed")
+        leavePlay(game, target, LeaveDestination.DISCARD, "${target.cardId} is destroyed (${game.player(target.controllerIndex).name})")
     }
 }
 

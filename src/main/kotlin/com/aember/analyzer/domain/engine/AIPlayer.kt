@@ -21,4 +21,17 @@ interface AIPlayer {
     /** House whose discarded creatures [player]'s Arise-style effect returns; null = the resolver's most-creatures default. */
     fun chooseReturnHouse(game: GameState, player: com.aember.analyzer.domain.engine.model.PlayerState,
                           candidates: Map<com.aember.analyzer.domain.model.House, List<String>>): com.aember.analyzer.domain.model.House? = null
+
+    /**
+     * Lost in the Woods: which friendly and enemy creatures to shuffle away (at most [friendlyCount] / [enemyCount]);
+     * null = the resolver's default (cheapest friendly, strongest enemy).
+     */
+    fun chooseShuffleTargets(
+        game: com.aember.analyzer.domain.engine.model.GameState,
+        player: com.aember.analyzer.domain.engine.model.PlayerState,
+        friendly: List<com.aember.analyzer.domain.engine.model.InPlayCard>,
+        enemy: List<com.aember.analyzer.domain.engine.model.InPlayCard>,
+        friendlyCount: Int,
+        enemyCount: Int
+    ): Pair<List<com.aember.analyzer.domain.engine.model.InPlayCard>, List<com.aember.analyzer.domain.engine.model.InPlayCard>>? = null
 }

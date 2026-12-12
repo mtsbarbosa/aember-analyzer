@@ -3,7 +3,6 @@ package com.aember.analyzer.domain.engine.effects
 import com.aember.analyzer.domain.engine.model.GameState
 import com.aember.analyzer.domain.engine.model.InPlayCard
 import com.aember.analyzer.domain.engine.model.Keyword
-import com.aember.analyzer.domain.engine.model.PlayerState
 import com.aember.analyzer.domain.model.House
 
 /**

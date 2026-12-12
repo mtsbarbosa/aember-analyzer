@@ -217,7 +217,7 @@ internal fun EffectResolver.registerCardEffects() {
     register<ReturnUrchinToHand> { game, player, _, _ ->
         val urchin = player.creatures.find { it.cardId == "urchin" }
         if (urchin != null) {
-            leavePlay(game, urchin, LeaveDestination.HAND, "${urchin.cardId} returns to hand")
+            leavePlay(game, urchin, LeaveDestination.HAND, "${urchin.cardId} returns to hand (${game.player(urchin.controllerIndex).name})")
             return@register
         }
         if (player.discard.remove("urchin")) {
@@ -368,7 +368,7 @@ internal fun EffectResolver.registerCardEffects() {
             game.log("${player.name} has no ready ${effect.house.name.lowercase()} creature to return")
             return@register
         }
-        leavePlay(game, ready, LeaveDestination.HAND, "${ready.cardId} returns to hand")
+        leavePlay(game, ready, LeaveDestination.HAND, "${ready.cardId} returns to hand (${game.player(ready.controllerIndex).name})")
         player.hand.add(ready.cardId)
         // A different-named creature of that house enters play (real play path) and readies.
         val handMatch = player.hand.filter { cardId ->
@@ -576,7 +576,7 @@ private fun EffectResolver.bounce(game: GameState, target: InPlayCard) {
     target.upgrades.clear()
     val owner = game.player(target.ownerIndex)
     owner.hand.add(target.cardId)
-    game.log("${target.cardId} returns to hand")
+    game.log("${target.cardId} returns to hand (${game.player(target.controllerIndex).name})")
     val event = CardLeftPlay(target.instanceId, target.cardId, target.ownerIndex, target.controllerIndex)
     if (library != null) {
         EventBus.deliver(library, game, game.player(target.controllerIndex), target, event)
@@ -769,11 +769,19 @@ internal fun EffectResolver.shuffleCreaturesIntoDeck(
     effect: ShuffleCreaturesIntoDeck
 ) {
     val shuffled = mutableListOf<InPlayCard>()
-    shuffled += targetChooser.chooseCreature(game, FriendlyCreature(Scope.ALL), sourceCard)
-        .cheapestFirst().take(effect.friendlyCount)
-    shuffled += targetChooser.chooseCreature(game, EnemyCreature(Scope.ALL), sourceCard).take(effect.enemyCount)
+    val owner = game.player(sourceCard.controllerIndex)
+    val friendly = targetChooser.chooseCreature(game, FriendlyCreature(Scope.ALL), sourceCard)
+    val enemy = targetChooser.chooseCreature(game, EnemyCreature(Scope.ALL), sourceCard)
+    val picked = game.shuffleChooser?.invoke(owner, friendly, enemy, effect.friendlyCount, effect.enemyCount)
+    if (picked != null) {
+        shuffled += picked.first.filter { it in friendly }.take(effect.friendlyCount)
+        shuffled += picked.second.filter { it in enemy }.take(effect.enemyCount)
+    } else {
+        shuffled += friendly.cheapestFirst().take(effect.friendlyCount)
+        shuffled += enemy.take(effect.enemyCount)
+    }
     shuffled.forEach { target ->
-        leavePlay(game, target, LeaveDestination.SHUFFLE_INTO_DECK, "${target.cardId} shuffles into its owner's deck")
+        leavePlay(game, target, LeaveDestination.SHUFFLE_INTO_DECK, "${target.cardId} shuffles into its owner's deck (${game.player(target.controllerIndex).name})")
     }
 }
 

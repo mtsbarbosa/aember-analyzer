@@ -11,14 +11,12 @@ import com.aember.analyzer.domain.engine.cards.EtherSpider
 import com.aember.analyzer.domain.engine.model.GameState
 import com.aember.analyzer.domain.engine.model.InPlayCard
 import com.aember.analyzer.domain.engine.model.PlayerState
-import com.aember.analyzer.domain.engine.model.Zone
 import com.aember.analyzer.domain.model.CardType
 import com.aember.analyzer.domain.model.CatalogCard
 import com.aember.analyzer.domain.model.House
 import com.aember.analyzer.domain.model.Rarity
 import com.aember.analyzer.engine.EngineTestHelper.IncrementingIdGenerator
 import com.aember.analyzer.engine.EngineTestHelper.creature
-import com.aember.analyzer.engine.EngineTestHelper.emptyDeck
 import com.aember.analyzer.engine.EngineTestHelper.makeGame
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test

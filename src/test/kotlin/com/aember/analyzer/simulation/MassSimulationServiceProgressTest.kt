@@ -139,7 +139,6 @@ class MassSimulationServiceProgressTest {
 
         override fun save(deck: Deck): Deck = deck.also { decks[it.uuid] = it }
         override fun findByUuid(uuid: String): Deck? = decks[uuid]
-        override fun existsByUuid(uuid: String): Boolean = uuid in decks
         override fun search(criteria: com.aember.analyzer.domain.ports.DeckSearchCriteria): List<Deck> = decks.values.toList()
     }
 
