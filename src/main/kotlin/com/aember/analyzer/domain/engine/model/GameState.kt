@@ -80,6 +80,13 @@ data class GameState(
     @get:com.fasterxml.jackson.annotation.JsonIgnore
     var shuffleChooser: ((PlayerState, List<InPlayCard>, List<InPlayCard>, Int, Int) -> Pair<List<InPlayCard>, List<InPlayCard>>?)? = null
 
+    /** Mimicry copy target and discard-return picks per player (null answer = the resolver's default). Wired by GameEngine. */
+    @get:com.fasterxml.jackson.annotation.JsonIgnore
+    var copyChooser: ((PlayerState, List<String>) -> String?)? = null
+
+    @get:com.fasterxml.jackson.annotation.JsonIgnore
+    var discardReturnChooser: ((PlayerState, List<String>) -> String?)? = null
+
     @get:com.fasterxml.jackson.annotation.JsonIgnore
     var returnHouseChooser: ((PlayerState, Map<com.aember.analyzer.domain.model.House, List<String>>) -> com.aember.analyzer.domain.model.House?)? = null
 

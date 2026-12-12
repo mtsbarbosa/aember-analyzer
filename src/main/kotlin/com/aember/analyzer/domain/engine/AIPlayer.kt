@@ -34,4 +34,12 @@ interface AIPlayer {
         friendlyCount: Int,
         enemyCount: Int
     ): Pair<List<com.aember.analyzer.domain.engine.model.InPlayCard>, List<com.aember.analyzer.domain.engine.model.InPlayCard>>? = null
+
+    /** Mimicry: the action card in the opponent's discard to copy (one of [options]); null = the resolver's default (the latest). */
+    fun chooseCopyTarget(game: com.aember.analyzer.domain.engine.model.GameState,
+                         player: com.aember.analyzer.domain.engine.model.PlayerState, options: List<String>): String? = null
+
+    /** Nepenthe Seed-style return: the card of the discard pile [options] to take back; null = the resolver's default. */
+    fun chooseDiscardReturn(game: com.aember.analyzer.domain.engine.model.GameState,
+                            player: com.aember.analyzer.domain.engine.model.PlayerState, options: List<String>): String? = null
 }

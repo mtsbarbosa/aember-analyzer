@@ -1,0 +1,46 @@
+package com.aember.analyzer.engine.cota
+
+import com.aember.analyzer.domain.ai.DamageComboTags
+import com.aember.analyzer.engine.support.CoreCardLibrary
+import org.assertj.core.api.Assertions.assertThat
+import org.junit.jupiter.api.Test
+
+/** Every card that spreads damage or destroys damaged creatures is tagged in `ai/damage-combo.txt`, or reviewed here. */
+class DamageComboTagsTest {
+
+    private val tags = DamageComboTags()
+    private val spreadText = Regex("""deal \d+<d> to each""", RegexOption.IGNORE_CASE)
+    private val payoffText = Regex("""destroy (each|a) damaged creature""", RegexOption.IGNORE_CASE)
+
+    /** Reviewed: matched by the text, but not a spread source / payoff the AI can bind (yet). */
+    private val exempt = mapOf(
+        "bilgum-avalanche" to "after a forge, not a play/reap trigger",
+        "firespitter" to "Before Fight trigger",
+        "pingle-who-annoys" to "enters-play trigger",
+        "autocannon" to "enters-play trigger of other cards",
+        "lord-golgotha" to "Before Fight, neighbors only",
+        "irradiated-æmber" to "conditional on the opponent's amber, enemy creatures only",
+        "qyxxlyx-plague-master" to "Humans only",
+        "longfused-mines" to "Omni artifact, enemies not on a flank (trigger not supported)",
+        "charge" to "damage to a single enemy per played creature",
+        "cleansing-wave" to "heals",
+        "phoenix-heart" to "upgrade; damage on its host's destruction",
+        "irradiated-mber" to "conditional on the opponent's amber (sanitized id of irradiated-æmber)",
+        "word-of-returning" to "damages only creatures with amber"
+    )
+
+    @Test
+    fun `tagged ids exist in the catalog`() {
+        val ids = CoreCardLibrary.cards.map { it.id }.toSet()
+        assertThat(tags.ids() - ids).isEmpty()
+    }
+
+    @Test
+    fun `every spread damage and damaged-destruction card is tagged or reviewed`() {
+        val untagged = CoreCardLibrary.cards
+            .filter { spreadText.containsMatchIn(it.text) || payoffText.containsMatchIn(it.text) }
+            .map { it.id }.distinct()
+            .filter { tags.tagFor(it) == null && it !in exempt }
+        assertThat(untagged).describedAs("add to ai/damage-combo.txt or to the exempt list with a reason").isEmpty()
+    }
+}

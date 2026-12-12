@@ -33,6 +33,8 @@ class GameEngine(
         game.archiveCardChooser = { p, hand -> (if (p.index == 0) aiA else aiB).chooseArchiveCard(game, p, hand) }
         game.returnHouseChooser = { p, cands -> (if (p.index == 0) aiA else aiB).chooseReturnHouse(game, p, cands) }
         game.shuffleChooser = { p, f, e, fc, ec -> (if (p.index == 0) aiA else aiB).chooseShuffleTargets(game, p, f, e, fc, ec) }
+        game.copyChooser = { p, opts -> (if (p.index == 0) aiA else aiB).chooseCopyTarget(game, p, opts) }
+        game.discardReturnChooser = { p, opts -> (if (p.index == 0) aiA else aiB).chooseDiscardReturn(game, p, opts) }
         game.amberRedirector = { player, amount ->
             findAmberRedirector(game, player, amount)
         }

@@ -44,6 +44,28 @@ data class AISettings(
      * counts as a reason to shuffle it, replayed sooner), enemy picks avoid creatures whose Play: effect would hurt us
      * again unless they hold amber, and the card is played before or after our creatures depending on which loses less.
      */
+    /**
+     * Mimicry and Nepenthe Seed (owner): copy / return the card that is worth most right now (steal when the opponent has
+     * amber to take, a key cheat that forges, a wipe that pays, ...), hold Mimicry while nothing in the opponent's
+     * discard is worth copying, and use the Seed after the good card of the turn is played so it can come back.
+     */
+    val discardPickSmart: Boolean = true,
+    val mimicryHold: Boolean = true,
+    val mimicryMinValue: Double = 0.8,
+    val mimicryKeep: Double = 0.2,
+    val seedTiming: Boolean = true,
+    val seedMinValue: Double = 0.8,
+    val seedWaitMargin: Double = 0.3,
+    val pickValueWeight: Double = 0.4,
+    /**
+     * Piranha Monkeys + Save the Pack (owner): with an area-damage creature of the active house in hand, Save the Pack
+     * waits for it (the monkeys damage everything, the pack destroys the damaged) when the combined wipe pays on a
+     * board disadvantage; the monkeys are played first. A chain wipe that kills too little and has no combo is fodder.
+     */
+    val damagerCombo: Boolean = true,
+    val comboWaitPenalty: Double = 1.0,
+    val comboPlayBonus: Double = 0.4,
+    val deadChainWipeDiscard: Double = 0.15,
     /** Ablation switch (card ids separated by '|'): these cards are never played, only discarded. */
     val avoidPlays: String = "",
     val shuffleSmart: Boolean = true,

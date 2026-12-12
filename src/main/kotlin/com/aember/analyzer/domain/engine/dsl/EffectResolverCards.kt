@@ -233,12 +233,14 @@ internal fun EffectResolver.registerCardEffects() {
             return@register
         }
         val opponent = game.opponent(player)
-        val chosen = opponent.discard.lastOrNull { library?.cardData(it)?.type == CardType.ACTION }
+        val actions = opponent.discard.filter { library?.cardData(it)?.type == CardType.ACTION }
+        val chosen = game.copyChooser?.invoke(player, actions.distinct())?.takeIf { it in actions } ?: actions.lastOrNull()
         if (chosen == null) {
             game.log("${player.name} finds no action card in ${opponent.name}'s discard")
             return@register
         }
-        game.log("${player.name} plays Mimicry as a copy of ${cardName(chosen)}")
+        val options = opponent.discard.filter { library?.cardData(it)?.type == CardType.ACTION }.joinToString(", ")
+        game.log("${player.name} plays Mimicry as a copy of ${cardName(chosen)} [actions in discard: $options]")
         val copyCard = InPlayCard(
             instanceId = sourceCard.instanceId,
             cardId = chosen,
@@ -604,14 +606,18 @@ internal fun EffectResolver.returnUpToCreatures(game: GameState, player: PlayerS
 }
 
 internal fun returnFromDiscardToHand(game: GameState, player: PlayerState, amount: Int) {
+    val options = player.discard.joinToString(", ")
+    val returned = mutableListOf<String>()
     repeat(amount.coerceAtMost(player.discard.size)) {
         // Prefer the engine pieces of a burst turn over whatever was discarded last (human logs: Nepenthe Seed
         // returned Battle Fleet / a key cheat); otherwise the most recent discard as before.
-        val pick = player.discard.lastOrNull { it in DISCARD_PICK_PRIORITY } ?: player.discard.last()
+        val pick = game.discardReturnChooser?.invoke(player, player.discard.distinct())?.takeIf { it in player.discard }
+            ?: player.discard.lastOrNull { it in DISCARD_PICK_PRIORITY } ?: player.discard.last()
         player.discard.remove(pick)
         player.hand.add(pick)
+        returned += pick
     }
-    game.log("${player.name} returns $amount card(s) from discard to hand")
+    game.log("${player.name} returns $amount card(s) from discard to hand: ${returned.joinToString(", ")} [discard: $options]")
 }
 
 internal fun returnAllCreaturesOfHouseToHand(game: GameState, effect: ReturnAllCreaturesOfHouseToHand) {

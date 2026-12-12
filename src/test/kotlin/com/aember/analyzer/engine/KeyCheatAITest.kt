@@ -479,4 +479,93 @@ class KeyCheatAITest {
         // an empty board has nothing to lose: shuffle the enemy first, then play the creatures
         assertThat(first(settings, game(emptyList()))).isEqualTo("lost-in-the-woods")
     }
+
+    @Test
+    fun `mimicry copies and the seed returns what is worth most right now`() {
+        val ai = TacticalAI(library, settings)
+        fun game(oppAmber: Int, house: House = House.SHADOWS): GameState {
+            val g = gameWith(0, listOf("mimicry"), house)
+            g.opponent().amber = oppAmber
+            return g
+        }
+        // a steal is worth copying only while the opponent has amber to take
+        val rich = game(10)
+        assertThat(ai.chooseCopyTarget(rich, rich.activePlayer(), listOf("fogbank", "too-much-to-protect"))).isEqualTo("too-much-to-protect")
+        // a key cheat that cannot forge is a dud: the seed prefers the steal
+        assertThat(ai.chooseDiscardReturn(rich, rich.activePlayer(), listOf("too-much-to-protect", "key-charge"))).isEqualTo("too-much-to-protect")
+        val poor = game(0)
+        assertThat(ai.chooseDiscardReturn(poor, poor.activePlayer(), listOf("too-much-to-protect", "old-bruno"))).isEqualTo("old-bruno")
+        // a key cheat that forges right now is the best return
+        val forging = game(0).also { it.activePlayer().amber = 8; it.activePlayer().activeHouse = House.SHADOWS }
+        assertThat(ai.chooseDiscardReturn(forging, forging.activePlayer(), listOf("poison-wave", "key-charge", "nerve-blast"))).isEqualTo("key-charge")
+    }
+
+    @Test
+    fun `mimicry waits while the opponent discard has nothing to copy`() {
+        fun plays(opponentDiscard: List<String>, oppAmber: Int): Boolean {
+            val g = gameWith(0, listOf("mimicry"), House.UNTAMED)
+            g.opponent().discard.addAll(opponentDiscard)
+            g.opponent().amber = oppAmber
+            return TacticalAI(library, settings).choose(g, ActionGenerator(library).generate(g))
+                .let { it is PlayCardAction && it.cardId == "mimicry" }
+        }
+        assertThat(plays(emptyList(), 5)).isFalse()
+        assertThat(plays(listOf("too-much-to-protect"), 0)).isFalse()
+        assertThat(plays(listOf("too-much-to-protect"), 10)).isTrue()
+    }
+
+    @Test
+    fun `nepenthe seed waits for the good card of the hand and has nothing to do on a dull discard`() {
+        fun uses(discard: List<String>, hand: List<String>, oppAmber: Int): Boolean {
+            val g = gameWith(0, hand, House.SHADOWS)
+            g.activePlayer().artifacts.add(EngineTestHelper.artifact("nepenthe-seed", house = House.SHADOWS))
+            g.activePlayer().discard.addAll(discard)
+            g.opponent().amber = oppAmber
+            return TacticalAI(library, settings).choose(g, ActionGenerator(library).generate(g))
+                .let { it is com.aember.analyzer.domain.engine.action.UseArtifactAction }
+        }
+        // a worthwhile steal in the discard pile: use it
+        assertThat(uses(listOf("too-much-to-protect"), listOf("fogbank"), 10)).isTrue()
+        // nothing worth returning
+        assertThat(uses(listOf("mimicry"), listOf("fogbank"), 0)).isFalse()
+        // the steal in hand is better played first, then returned
+        assertThat(uses(listOf("fogbank"), listOf("too-much-to-protect"), 12)).isFalse()
+    }
+
+    @Test
+    fun `piranha monkeys come before save the pack on a board disadvantage, and a dead pack is fodder`() {
+        fun game(hand: List<String>, own: Int, enemy: Int): GameState {
+            val g = gameWith(0, hand, House.UNTAMED)
+            repeat(own) { g.activePlayer().creatures.add(EngineTestHelper.creature("own-$it", it, owner = 0, power = 3)) }
+            repeat(enemy) { g.opponent().creatures.add(EngineTestHelper.creature("e-$it", it, owner = 1, power = 5)) }
+            return g
+        }
+        fun first(g: GameState) = TacticalAI(library, settings).choose(g, ActionGenerator(library).generate(g))
+        // behind 1 vs 4: the monkeys damage everything, then the pack destroys it
+        assertThat(first(game(listOf("save-the-pack", "piranha-monkeys"), 1, 4))).isEqualTo(PlayCardAction("piranha-monkeys"))
+        // ahead with nothing damaged: the pack is fodder
+        assertThat(first(game(listOf("save-the-pack"), 3, 1))).isEqualTo(DiscardAction("save-the-pack"))
+        // with enemy creatures already damaged the pack is played
+        val hurt = game(listOf("save-the-pack"), 1, 4)
+        hurt.opponent().creatures.forEach { it.damage = 2 }
+        assertThat(first(hurt)).isEqualTo(PlayCardAction("save-the-pack"))
+    }
+
+    @Test
+    fun `a ready spread-damage creature reaps before its damage payoff is played`() {
+        val g = gameWith(0, listOf("save-the-pack"), House.UNTAMED)
+        g.activePlayer().creatures.add(EngineTestHelper.creature("piranha-monkeys", 0, owner = 0, power = 2).also {
+            it.house = House.UNTAMED; it.exhausted = false
+        })
+        repeat(4) { g.opponent().creatures.add(EngineTestHelper.creature("e-$it", it, owner = 1, power = 5)) }
+        val a = TacticalAI(library, settings).choose(g, ActionGenerator(library).generate(g))
+        assertThat(a).isInstanceOf(com.aember.analyzer.domain.engine.action.UseCreatureAction::class.java)
+        assertThat((a as com.aember.analyzer.domain.engine.action.UseCreatureAction).useType)
+            .isInstanceOf(com.aember.analyzer.domain.engine.action.ReapUse::class.java)
+        // the same board without the combo piece in hand does not make the pack wait: it is just fodder
+        val g2 = gameWith(0, listOf("save-the-pack"), House.UNTAMED)
+        repeat(3) { g2.activePlayer().creatures.add(EngineTestHelper.creature("own-$it", it, owner = 0, power = 3)) }
+        g2.opponent().creatures.add(EngineTestHelper.creature("e-0", 0, owner = 1, power = 5))
+        assertThat(TacticalAI(library, settings).choose(g2, ActionGenerator(library).generate(g2))).isEqualTo(DiscardAction("save-the-pack"))
+    }
 }

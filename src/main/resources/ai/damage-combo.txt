@@ -1,0 +1,21 @@
+# Spread damage and damage-based destruction, bound together by the AI (TacticalAI.comboAdjust):
+# a PAYOFF waits for a SPREAD source the player can use this turn, and the source is played/reaped first.
+# Loaded by DamageComboTags; reviewed-but-unsupported cards are listed in DamageComboTagsTest.
+#
+#   <card-id> SPREAD <scope> <damage> <triggers>
+#       scope     ALL    damages every creature (the source included when it is a creature in play)
+#                 OTHER  damages every creature except itself
+#       damage    amount dealt to each creature (armor at or above it prevents the damage)
+#       triggers  letters: P = Play, R = Reap (a ready creature on board can use R)
+#   <card-id> PAYOFF_EACH   destroys EVERY damaged creature (a wipe of what the spread damaged)
+#   <card-id> PAYOFF_ONE    destroys ONE damaged creature
+piranha-monkeys        SPREAD OTHER 2 PR
+poison-wave            SPREAD ALL   2 P
+ammonia-clouds         SPREAD ALL   3 P
+tendrils-of-pain       SPREAD ALL   1 P
+the-common-cold        SPREAD ALL   1 P
+hebe-the-huge          SPREAD OTHER 2 P
+horseman-of-pestilence SPREAD OTHER 1 PR
+save-the-pack          PAYOFF_EACH
+finishing-blow         PAYOFF_ONE
+anomaly-exploiter      PAYOFF_ONE
