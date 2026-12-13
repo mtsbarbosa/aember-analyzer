@@ -40,7 +40,6 @@ class JpaCardCatalogAdapter(
     @Transactional
     fun seed(cards: List<CatalogCard>) {
         val housesByName = houseRepository.findAll().associateBy { it.name.uppercase() }
-        val expansionsById = expansionRepository.findAll().associateBy { it.id }
 
         val entities = cards.map { card ->
             val houseId = housesByName[card.house.name]?.id

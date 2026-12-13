@@ -1,6 +1,10 @@
 package com.aember.analyzer.domain.engine.dsl
 
 import com.aember.analyzer.domain.engine.CardScript
+import com.aember.analyzer.domain.engine.effects.SelfRestriction
+import com.aember.analyzer.domain.engine.effects.StaticEffect
+import com.aember.analyzer.domain.engine.effects.UseRestriction
+import com.aember.analyzer.domain.engine.events.GameEvent
 import com.aember.analyzer.domain.engine.model.GameState
 import com.aember.analyzer.domain.engine.model.InPlayCard
 import com.aember.analyzer.domain.engine.model.PlayerState
@@ -8,11 +12,37 @@ import com.aember.analyzer.domain.engine.model.PlayerState
 import com.aember.analyzer.domain.engine.fidelity.CardFidelity
 
 class DslCardScript(
-    private val definition: CardDefinition,
+    internal val definition: CardDefinition,
     private val resolver: EffectResolver
 ) : CardScript {
 
     override fun fidelity(): CardFidelity = definition.fidelity
+
+    override fun staticEffects(): List<StaticEffect> = definition.staticEffects
+
+    override fun cardEntersStunned(): Boolean = definition.entersPlayStunned
+
+    override fun ignoresTauntAndElusiveWhenAttacking(): Boolean = definition.ignoresTauntElusive
+
+    override fun drawRefillBonus(): Int = definition.drawRefillBonusAmount
+
+    override fun drawRefillOpponentPenalty(): Int = definition.opponentRefillPenaltyAmount
+
+    override fun useRestrictions(): List<UseRestriction> = definition.useRestrictions
+
+    override fun selfRestrictions(): List<SelfRestriction> = definition.selfRestrictions
+
+    override fun onEvent(game: GameState, player: PlayerState, card: InPlayCard, event: GameEvent) {
+        definition.reactions
+            .filter { !it.subscription && it.matches(game, player, card, event) }
+            .forEach { reaction ->
+                game.log("${card.cardId} reacts: ${reaction.notes.ifEmpty { event::class.simpleName }}")
+                resolver.resolve(game, player, card, reaction.effect)
+            }
+    }
+
+    override fun subscriptionReactions(card: InPlayCard): List<Reaction> =
+        definition.reactions.filter { it.subscription }
 
     override fun onPlay(game: GameState, player: PlayerState, card: InPlayCard) {
         if (definition.playEffect != NoEffect) {

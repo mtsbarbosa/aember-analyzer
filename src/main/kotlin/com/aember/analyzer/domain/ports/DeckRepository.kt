@@ -12,6 +12,5 @@ data class DeckSearchCriteria(
 interface DeckRepository {
     fun save(deck: Deck): Deck
     fun findByUuid(uuid: String): Deck?
-    fun existsByUuid(uuid: String): Boolean
     fun search(criteria: DeckSearchCriteria): List<Deck>
 }

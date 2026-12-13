@@ -1,0 +1,24 @@
+# Burst-deck cards for the key-cheat hold rule (AISettings.burstHold).
+# Format: <card-id> <weight>   (# starts a comment). A deck's burst score is the sum of weight x copies.
+# A deck at or above AISettings.burstThreshold keeps Key Charge / Chota Hazri / Key of Darkness
+# from turn one: it can make a lot of amber or cards in one turn, so the cheat will be live soon.
+# Cards that depend on the opponent (Teliga) are deliberately not tagged.
+# Explosion (2): a lot of amber in one turn
+full-moon 2
+nature-s-call 2
+too-much-to-protect 2
+# Engine (1): amber per creature played, reuse of cards
+hunting-witch 1
+dust-pixie 1
+witch-of-the-eye 1
+nepenthe-seed 1
+pawn-sacrifice 1
+masterplan 1
+# Draw / refill (1)
+battle-fleet 1
+mother 1
+screaming-cave 1
+# Hide (1): archive a card so the cheat can wait safely
+labwork 1
+ganymede-archivist 1
+library-of-the-damned 1

@@ -53,3 +53,31 @@ tasks.withType<KotlinCompile> {
 tasks.withType<Test> {
     useJUnitPlatform()
 }
+
+// Phase 4 spec drift check: fails when keyteki card files / pack / overrides / spec
+// sources changed since the inventory was generated. Kept out of `check` because CI
+// environments may not carry the keyteki checkout; run it explicitly (or in CI jobs
+// that mount the repo).
+tasks.register<Exec>("specDriftCheck") {
+    group = "verification"
+    description = "Fails if keyteki sources drifted since docs/fidelity/core-inventory.csv was generated."
+    commandLine("python3", "tools/fidelity-inventory.py", "--check-drift")
+}
+
+// Deletes old simulation batches under .simulations/, keeping the newest batches that
+// produced a fidelity report (default 5; -PsimKeep=N to change). The pools/ directory
+// and the kept batches' files are never modified. -PsimDryRun=true only prints.
+tasks.register<Exec>("cleanSimulations") {
+    group = "maintenance"
+    description = "Deletes old .simulations/ batches, keeping the newest ones with a fidelity report."
+    doFirst {
+        val keep = (findProperty("simKeep") as String?) ?: "5"
+        val dryRun = (findProperty("simDryRun") as String?)?.toBooleanStrictOrNull() ?: false
+        commandLine(
+            "python3", "tools/clean-simulations.py",
+            "--keep", keep,
+            "--root", layout.projectDirectory.dir(".simulations").toString(),
+            *(if (dryRun) arrayOf("--dry-run") else emptyArray())
+        )
+    }
+}

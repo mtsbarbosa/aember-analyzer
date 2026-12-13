@@ -8,10 +8,7 @@ import com.aember.analyzer.domain.engine.action.UseCreatureAction
 import com.aember.analyzer.domain.engine.dsl.*
 import com.aember.analyzer.domain.engine.model.GameState
 import com.aember.analyzer.domain.engine.model.PlayerState
-import com.aember.analyzer.domain.model.CardType
-import com.aember.analyzer.domain.model.CatalogCard
 import com.aember.analyzer.domain.model.House
-import com.aember.analyzer.domain.model.Rarity
 import com.aember.analyzer.engine.EngineTestHelper.artifact
 import com.aember.analyzer.engine.EngineTestHelper.creature
 import com.aember.analyzer.engine.EngineTestHelper.dslCard
@@ -21,25 +18,6 @@ import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 
 class SixNameRuleTest {
-
-    private fun catalogFor(cardId: String, type: CardType, house: House = House.BROBNAR): CatalogCard {
-        return CatalogCard(
-            id = cardId,
-            name = cardId,
-            number = "000",
-            image = "",
-            expansion = 341,
-            house = house,
-            type = type,
-            rarity = Rarity.COMMON,
-            amber = 0,
-            armor = null,
-            power = if (type == CardType.CREATURE) 3 else null,
-            text = "",
-            keywords = emptyList(),
-            traits = emptyList()
-        )
-    }
 
     private fun makeGameWithPlayer(player: PlayerState, activePlayerIndex: Int = 0): GameState {
         val otherPlayer = PlayerState(

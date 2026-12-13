@@ -3,6 +3,7 @@
 Generates a Kotlin DSL file with Core set card definitions from keyteki's CotA.json.
 Cards whose text does not match a known pattern are left as vanilla (no definition).
 """
+import argparse
 import json
 import re
 import pathlib
@@ -56,20 +57,24 @@ def parse_effect(text: str) -> str | None:
     if m:
         return f'LoseAmber({to_int(m.group(1))}, OpponentPlayer)'
 
+    # Splash damage suffix, e.g. "Deal 4<D> to a creature with 2<D> splash."
+    splash_m = re.search(rf'with (\d+) *{D} splash', t)
+    splash_arg = f', splash = {splash_m.group(1)}' if splash_m else ''
+
     # Deal X damage to each enemy creature
     m = re.search(rf'deal (\d+) *{D} to each enemy creature', t)
     if m:
-        return f'DealDamage({m.group(1)}, EnemyCreature(Scope.ALL))'
+        return f'DealDamage({m.group(1)}, EnemyCreature(Scope.ALL){splash_arg})'
 
     # Deal X damage to each creature
     m = re.search(rf'deal (\d+) *{D} to each creature', t)
     if m:
-        return f'DealDamage({m.group(1)}, AnyCreature(Scope.ALL))'
+        return f'DealDamage({m.group(1)}, AnyCreature(Scope.ALL){splash_arg})'
 
     # Deal X damage to a creature
     m = re.search(rf'deal (\d+) *{D} to a creature', t)
     if m:
-        return f'DealDamage({m.group(1)}, AnyCreature())'
+        return f'DealDamage({m.group(1)}, AnyCreature(){splash_arg})'
 
     # Destroy a creature
     if re.search(r'destroy a creature', t):
@@ -359,7 +364,19 @@ def determine_fidelity(body: str, parsed_effects: int) -> tuple[str, str]:
 
 def build_card_definition(card: dict) -> str | None:
     text = card.get('text', '')
-    slug = slugify(card['name'])
+    # Must equal the catalog id (JsonCardCatalogLoader.sanitizeId of the pack id);
+    # slugify(name) drops typographic apostrophes and mismatches (Coward’s End, ...).
+    slug = re.sub(r'[^a-z0-9-]', '', card['id'].lower())
+
+    if slug in OVERRIDDEN_ELSEWHERE:
+        # Inert placeholder; the real implementation lives in an override list in
+        # CoreCards.kt and wins at registration. No trailing comma: main() joins
+        # definitions with ',\n'.
+        return (f'card("{slug}") {{\n'
+                '            // Implemented by an override list in CoreCards.kt; not generated.\n'
+                '            play(NoEffect)\n'
+                '            fidelity(FidelityLevel.PARTIAL, "Overridden: real implementation lives in an override list")\n'
+                '        }')
 
     play = None
     reap = None
@@ -438,7 +455,69 @@ def build_card_definition(card: dict) -> str | None:
     return 'card("%s") {\n        %s\n    }' % (slug, body)
 
 
+# Cards implemented by hand in CoreCards.kt (`dslCardOverrides`) and manual
+# CardScript objects. The generator emits an inert placeholder for them; the
+# override list wins at registration, so regenerating CoreSetDslCards.kt never
+# reverts them.
+OVERRIDDEN_ELSEWHERE = {
+    'full-moon', 'crystal-hive', 'grabber-jammer', 'charette', 'champion-tabris', 'raiding-knight', 'sequis', 'old-bruno', 'troll', 'commander-remiel', 'ulyq-megamouth', 'relentless-assault', 'lights-out', 'mighty-lance', 'sloppy-labwork', 'oubliette', 'the-harder-they-come', 'hand-of-dis', 'master-of-2', 'master-of-3', 'regrowth', 'horseman-of-death', 'lifeweb', 'stampede', 'take-that-smartypants', 'irradiated-mber', 'radiant-truth', 'mack-the-knife', 'dysania', 'feeding-pit', 'word-of-returning', 'creeping-oblivion', 'crazy-killing-machine',
+    'anger', 'longfused-mines', 'custom-virus', 'neutron-shark', 'giant-sloth', 'chuff-ape', 'spectral-tunneler', 'ozmo-martianologist', 'gongoozle', 'duma-the-martyr', 'master-of-1', 'vespilon-theorist', 'finishing-blow', 'spangler-box', 'glorious-few', 'knowledge-is-power', 'experimental-therapy', 'oath-of-poverty', 'troop-call', 'martians-make-bad-allies', 'total-recall', 'clear-mind', 'one-stood-against-many', 'key-hammer',
+    'routine-job', 'one-last-job', 'phylyx-the-disintegrator', 'psychic-network', 'mothership-support', 'orbital-bombardment', 'uxlyx-the-zookeeper', 'sample-collection', 'ganger-chieftain', 'research-smoko', 'arise',
+    'save-the-pack', 'coward-s-end', 'the-spirit-s-way', 'veemos-lightbringer', 'perilous-wild', 'guilty-hearts', 'curiosity', 'hecatomb', 'champion-s-challenge', 'dance-of-doom', 'begone', 'the-common-cold', 'piranha-monkeys',
+    'nature-s-call', 'truebaru', 'champion-anaphiel', 'snufflegator', 'macis-asp', 'ancient-bear', 'briar-grubbling',
+    'lupo-the-scarred', 'mighty-tiger', 'murmook', 'iron-obelisk', 'foggify', 'skippy-timehog',
+    'scrambler-storm', 'doorstep-to-heaven', 'timetraveller', 'lady-maxena', 'yo-mama-mastery',
+    'way-of-the-bear', 'way-of-the-wolf', 'chuff-ape',
+    'bait-and-switch', 'effervescent-principle', 'lost-in-the-woods', 'mother', 'succubus',
+    'niffle-ape', 'soft-landing', 'shield-of-justice', 'protectrix', 'vigor', 'twin-bolt-emission',
+    'pawn-sacrifice', 'seeker-needle', 'sergeant-zakiel', 'dextre', 'booby-trap',
+    'nocturnal-maneuver', 'terms-of-redress', 'duskrunner', 'tunk', 'nepenthe-seed',
+    'ritual-of-balance', 'fear',
+    'cleansing-wave', 'eater-of-the-dead', 'francus', 'gatekeeper', 'honorable-claim',
+    'martian-hounds', 'mindwarper', 'mothergun', 'mugwump', 'nexus', 'pandemonium', 'phase-shift',
+    'remote-access', 'snudge', 'take-hostages', 'unguarded-camp',
+    'anomaly-exploiter', 'blood-money', 'brain-eater', 'bulleteye', 'chaos-portal', 'charge',
+    'combat-pheromones', 'cooperative-hunting', 'customs-office', 'deep-probe', 'emp-blast',
+    'faygin', 'gorm-of-omm', 'the-warchest', 'treasure-map', 'a-fair-game', 'mighty-javelin', 'screechbomb', 'key-to-dis', 'longfused-mines', 'custom-virus', 'grasping-vines', 'guardian-demon', 'interdimensional-graft',
+    'lord-golgotha', 'lifeward', 'mating-season', 'masterplan', 'potion-of-invulnerability',
+    'positron-bolt', 'qyxxlyx-plague-master', 'red-hot-armor', 'red-planet-ray-gun',
+    'selwyn-the-fence', 'shatter-storm', 'sigil-of-brotherhood', 'silent-dagger', 'sound-the-horns',
+    'special-delivery', 'squawker', 'strange-gizmo', 'tentacus', 'veylan-analyst', 'vezyma-thinkdrone',
+    'virtuous-works', 'dust-pixie',
+    'autocannon', 'bear-flute', 'bigtwig', 'bilgum-avalanche', 'blypyp', 'brothers-in-battle',
+    'deipno-spymaster', 'dimension-door', 'evasion-sigil', 'follow-the-leader',
+    'gabos-longarms', 'hayyel-the-merchant', 'help-from-future-self',
+    'horseman-of-pestilence', 'horseman-of-war', 'incubation-chamber', 'jehu-the-bureaucrat',
+    'mass-abduction', 'mimicry', 'mobius-scroll', 'numquid-the-fair', 'overlord-greking',
+    'pingle-who-annoys', 'poltergeist', 'psychic-bug', 'replicator',
+    'rogue-ogre', 'sacrificial-altar', 'sanctum-guardian',
+    'scout', 'shaffles', 'stealer-of-souls', 'swap-widget', 'teliga',
+    'barehanded', 'hunting-witch', 'ritual-of-the-hunt', 'rock-hurling-giant',
+    'transposition-sandals', 'world-tree',
+    'whispering-reliquary', 'zorg',
+    'banner-of-battle', 'battle-fleet', 'blinding-light', 'blood-of-titans', 'bouncing-deathquark',
+    'brain-stem-antenna', 'bulwark', 'burn-the-stockpile', 'carlo-phantom', 'chota-hazri', 'commpod',
+    'control-the-weak', 'dr-escotera', 'ember-imp', 'epic-quest', 'flame-wreathed', 'flaxia',
+    'ghostly-hand', 'grey-monk', 'grommid', 'halacor', 'hebe-the-huge', 'hypnotic-command',
+    'invasion-portal', 'john-smyth', 'kelifi-dragon', 'key-abduction', 'key-charge',
+    'key-of-darkness', 'king-of-the-crag', 'krump', 'library-access', 'lomir-flamefist',
+    'loot-the-bodies', 'looter-goblin', 'magda-the-rat', 'mushroom-man', 'nerve-blast',
+    'neuro-syphon', 'neutron-shark', 'niffle-queen', 'phosphorus-stars', 'pile-of-skulls',
+    'pitlord', 'protect-the-weak', 'relentless-whispers', 'ring-of-invisibility', 'round-table',
+    'shadow-self', 'shooler', 'shoulder-armor', 'skeleton-key', 'smaaash', 'smiling-ruth', 'smith',
+    'soul-snatcher', 'staunch-knight', 'the-terror', 'the-vaultkeeper', 'tireless-crocag',
+    'titan-mechanic', 'tolas', 'tremor', 'warsong', 'witch-of-the-wilds', 'yxili-marauder',
+    'yxilo-bolter', 'zyzzix-the-many',
+}
+
+
 def main():
+    global OUT
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--out', default=None, help='write to this path instead of the live DSL file')
+    args = parser.parse_args()
+    if args.out:
+        OUT = pathlib.Path(args.out)
     with open(BASE / 'packs' / 'CotA.json') as f:
         data = json.load(f)
 

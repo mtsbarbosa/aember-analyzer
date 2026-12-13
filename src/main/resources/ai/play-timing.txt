@@ -1,0 +1,12 @@
+# When is the best moment to play a card? One "<card-id> <TAG>" per line (a card may have several lines).
+# Loaded by PlayTimingTags; consumed by TacticalAI.scorePlayCard. Each tag has its own AISettings switch/weight
+# and is meant to be A/B-measured on the ladder before a new card/tag is added (docs/fidelity/key-cheat-hold-investigation.md).
+#
+# BEFORE_CREATURES  pays for creatures played AFTER it this turn (bonus per other playable creature of the
+#                   active house in hand): play it first.   -> AISettings.creatureTriggerSequencing
+full-moon        BEFORE_CREATURES
+hunting-witch    BEFORE_CREATURES
+#
+# BEFORE_KEY_CHEAT  draw that raises the hand-size discount of a key cheat in hand (Key Abduction): play it first,
+#                   while the cheat cannot forge yet.   -> AISettings.drawBeforeCheat
+battle-fleet     BEFORE_KEY_CHEAT

@@ -2,29 +2,15 @@ package com.aember.analyzer.domain.engine.cards
 
 import com.aember.analyzer.domain.engine.CardScript
 import com.aember.analyzer.domain.engine.dsl.*
+import com.aember.analyzer.domain.engine.effects.PayerScope
+import com.aember.analyzer.domain.engine.effects.StaticEffect
+import com.aember.analyzer.domain.engine.effects.StaticEffectKind
 import com.aember.analyzer.domain.engine.fidelity.CardFidelity
 import com.aember.analyzer.domain.engine.fidelity.FidelityLevel
 import com.aember.analyzer.domain.engine.model.GameState
 import com.aember.analyzer.domain.engine.model.InPlayCard
 import com.aember.analyzer.domain.engine.model.PlayerState
-import com.aember.analyzer.domain.engine.model.randomWith
 import com.aember.analyzer.domain.model.House
-
-object GatewayToDis : CardScript {
-    override fun fidelity() = CardFidelity(
-        level = FidelityLevel.APPROXIMATED,
-        notes = "Destroys all creatures and gives chains, but bypasses normal destruction pipeline"
-    )
-
-    override fun onPlay(game: GameState, player: PlayerState, card: InPlayCard) {
-        game.log("Gateway to Dis destroys all creatures and gives ${player.name} 3 chains")
-        val allCreatures = game.players.flatMap { it.creatures }
-        allCreatures.forEach {
-            it.damage = Int.MAX_VALUE
-        }
-        player.chains += 3
-    }
-}
 
 object BadPenny : CardScript {
     override fun fidelity() = CardFidelity(
@@ -37,25 +23,6 @@ object BadPenny : CardScript {
         // Remove from discard and add to hand instead.
         player.discard.remove(card.cardId)
         player.hand.add(card.cardId)
-    }
-}
-
-object Anger : CardScript {
-    override fun fidelity() = CardFidelity(
-        level = FidelityLevel.PARTIAL,
-        notes = "Target selection and fight resolution are approximated"
-    )
-
-    override fun onPlay(game: GameState, player: PlayerState, card: InPlayCard) {
-        val target = player.creatures.firstOrNull() ?: return
-        game.log("Anger readies ${target.cardId} and makes it fight")
-        target.exhausted = false
-        val enemy = game.opponent().creatures.randomWith(game.rng) ?: return
-        target.attackedThisTurn = true
-        enemy.attackedThisTurn = true
-        // Simple fight exchange without re-triggering keyword handling for clarity.
-        enemy.damage += target.power
-        target.damage += enemy.power
     }
 }
 
@@ -82,7 +49,7 @@ object EtherSpider : CardScript {
         notes = "Redirects opponent amber gains to captured amber; deals no damage when fighting"
     )
 
-    override fun modifyFightDamage(isAttacker: Boolean, baseDamage: Int): Int = 0
+    override fun modifyFightDamage(isAttacker: Boolean, baseDamage: Int, game: GameState?, fightTarget: InPlayCard?): Int = 0
 
     override fun capturesOpponentAmberGains(): Boolean = true
 }
@@ -102,7 +69,7 @@ object ShadowSelf : CardScript {
         notes = "Deals no damage when fighting; damage to non-Specter neighbors is redirected here"
     )
 
-    override fun modifyFightDamage(isAttacker: Boolean, baseDamage: Int): Int =
+    override fun modifyFightDamage(isAttacker: Boolean, baseDamage: Int, game: GameState?, fightTarget: InPlayCard?): Int =
         if (isAttacker) 0 else baseDamage
 
     override fun redirectsNeighborDamage(): Boolean = true
@@ -113,17 +80,25 @@ object ShadowSelf : CardScript {
 object ControlTheWeak : CardScript {
     override fun fidelity() = CardFidelity(
         level = FidelityLevel.FULL,
-        notes = "Names the opponent's strongest house; opponent cannot choose it next turn"
+        notes = "Forces the opponent to choose the named house next turn; names the house where their board is weakest"
     )
 
     override fun onPlay(game: GameState, player: PlayerState, card: InPlayCard) {
         val opponent = game.opponent()
-        val housePriority = opponent.deck.houses.distinct().sortedByDescending { house ->
-            opponent.creatures.count { it.house == house }
+        // Hidden information is not read: the choice follows what the opponent can visibly do next
+        // turn. Each house is worth its creatures that will reap (1A each, stunned ones lose a turn),
+        // its artifacts, and a small prior from the cards of that house already seen in their discard.
+        fun worth(house: House): Double {
+            val creatures = opponent.creatures.filter { it.house == house }
+            val reapers = creatures.count { !it.stun }
+            return reapers * 1.0 + creatures.sumOf { it.power } * 0.02 +
+                opponent.artifacts.count { it.house == house } * 0.5 +
+                opponent.discard.count { id -> opponent.deck.cards.any { it.cardId == id && it.effectiveHouse == house } } * 0.05
         }
-        val chosen = housePriority.firstOrNull() ?: opponent.deck.houses.firstOrNull() ?: House.DIS
-        opponent.deniedHouseNextTurn = chosen
-        game.log("${player.name} names ${chosen.name} with Control the Weak; ${opponent.name} cannot choose it next turn")
+        // The named house is the one the opponent MUST choose: pick the one that helps them least.
+        val chosen = opponent.deck.houses.distinct().minByOrNull { worth(it) } ?: House.DIS
+        opponent.forcedHouseNextTurn = chosen
+        game.log("${player.name} names ${chosen.name} with Control the Weak; ${opponent.name} must choose it next turn")
     }
 }
 
@@ -157,41 +132,6 @@ object TendrilsOfPain : CardScript {
     }
 }
 
-object Arise : CardScript {
-    override fun fidelity() = CardFidelity(
-        level = FidelityLevel.PARTIAL,
-        notes = "Returns creatures of the house with the most creatures in discard; house choice is approximated"
-    )
-
-    override fun onPlay(game: GameState, player: PlayerState, card: InPlayCard) {
-        val creaturesInDiscard = player.discard.mapNotNull { cardId ->
-            player.deck.cards.find { it.cardId == cardId }?.effectiveHouse
-        }
-        val chosenHouse = creaturesInDiscard
-            .groupingBy { it }
-            .eachCount()
-            .maxByOrNull { it.value }
-            ?.key
-        if (chosenHouse == null) {
-            game.log("Arise returns no creatures (discard empty)")
-            return
-        }
-        val returned = mutableListOf<String>()
-        val iterator = player.discard.iterator()
-        while (iterator.hasNext()) {
-            val cardId = iterator.next()
-            val house = player.deck.cards.find { it.cardId == cardId }?.effectiveHouse
-            if (house == chosenHouse) {
-                iterator.remove()
-                player.hand.add(cardId)
-                returned.add(cardId)
-            }
-        }
-        player.chains += 1
-        game.log("Arise returns ${returned.size} ${chosenHouse.name.lowercase()} creature(s) to hand and gives ${player.name} 1 chain")
-    }
-}
-
 object Silvertooth : CardScript {
     override fun fidelity() = CardFidelity(
         level = FidelityLevel.FULL,
@@ -216,7 +156,13 @@ object JammerPack : CardScript {
         notes = "Opponent's keys cost +2 amber while attached"
     )
 
-    override fun opponentKeyCostModifier(): Int = 2
+    override fun staticEffects() = listOf(
+        StaticEffect(
+            StaticEffectKind.KEY_COST_MODIFIER,
+            amount = 2,
+            payer = PayerScope.OPPONENT_OF_CONTROLLER
+        )
+    )
 }
 
 object LashOfBrokenDreams : CardScript {
@@ -242,6 +188,10 @@ object TooMuchToProtect : CardScript {
 
     override fun onPlay(game: GameState, player: PlayerState, card: InPlayCard) {
         val opponent = game.opponent()
+        if (opponent.amberCannotBeStolen) {
+            game.log("${opponent.name}'s amber cannot be stolen (${opponent.name}: ${opponent.amber} -> ${opponent.amber})")
+            return
+        }
         val stolen = (opponent.amber - 6).coerceAtLeast(0)
         if (stolen <= 0) return
         opponent.amber -= stolen
@@ -266,6 +216,26 @@ object Fogbank : CardScript {
     }
 }
 
+object Valdr : CardScript {
+    override fun fidelity() = CardFidelity(
+        level = FidelityLevel.FULL,
+        notes = "Deals +2 damage while attacking an enemy creature on the flank"
+    )
+
+    override fun modifyFightDamage(
+        isAttacker: Boolean,
+        baseDamage: Int,
+        game: GameState?,
+        fightTarget: InPlayCard?
+    ): Int {
+        if (!isAttacker || game == null || fightTarget == null) return baseDamage
+        val battleline = game.player(fightTarget.controllerIndex).creatures
+        val onFlank = battleline.size == 1 || battleline.first().instanceId == fightTarget.instanceId ||
+            battleline.last().instanceId == fightTarget.instanceId
+        return if (onFlank) baseDamage + 2 else baseDamage
+    }
+}
+
 object BiomatrixBackup : CardScript {
     override fun fidelity() = CardFidelity(
         level = FidelityLevel.FULL,
@@ -273,6 +243,15 @@ object BiomatrixBackup : CardScript {
     )
 
     override fun archivesAttachedCreatureOnDestroyed(): Boolean = true
+}
+
+object AnnihilationRitual : CardScript {
+    override fun fidelity() = CardFidelity(
+        level = FidelityLevel.FULL,
+        notes = "Creatures destroyed while this is in play are purged instead of discarded"
+    )
+
+    override fun purgesDestroyedCreatures(): Boolean = true
 }
 
 /**
@@ -348,8 +327,22 @@ val marsEngineDslCardOverrides: List<Pair<String, CardDefinition>> = listOf(
         fidelity(FidelityLevel.FULL, "AI archives one creature from hand (if any) and adds three +1 power counters")
     },
     card("john-smyth") {
-        reap(Ready(OtherFriendlyCreatureWithHouse(House.MARS)))
-        fight(Ready(OtherFriendlyCreatureWithHouse(House.MARS)))
-        fidelity(FidelityLevel.PARTIAL, "Readies another friendly Mars creature; non-Agent restriction not enforced")
+        reap(Ready(FriendlyCreatureWithHouse(House.MARS, excludeTrait = "agent")))
+        fight(Ready(FriendlyCreatureWithHouse(House.MARS, excludeTrait = "agent")))
+        fidelity(FidelityLevel.FULL, "Fight/Reap: ready a non-Agent Mars creature (friendly only; the AI never readies an enemy)")
     }
 )
+
+/**
+ * Handwritten DSL definitions for cards whose behavior is too specific for
+ * generator rules (Phase 2 static/reaction/restriction cards, Phase 3 batches
+ * and earlier hand patches). The generated file keeps `NoEffect` placeholders
+ * for these ids; this list wins at registration (see buildCoreCardLibrary), so
+ * regenerating CoreSetDslCards.kt is safe. Ids also present in the
+ * marsEngine/keyCheat lists below are intentionally NOT repeated here.
+ */
+val dslCardOverrides: List<Pair<String, CardDefinition>> =
+    dslCardOverridesStatic + dslCardOverridesRestrictions + dslCardOverridesReactions +
+    dslCardOverridesArtifacts + dslCardOverridesAmber + dslCardOverridesCombat +
+    dslCardOverridesCardFlow + dslCardOverridesControl + dslCardOverridesAnomaly + dslCardOverridesAudit
+

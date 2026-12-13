@@ -1,11 +1,7 @@
 package com.aember.analyzer.domain.engine.model
 
 import com.aember.analyzer.domain.engine.fidelity.FidelityLevel
-import com.aember.analyzer.domain.model.Deck
 
-/**
- * Mutable root state for a single KeyForge match.
- */
 data class GameState(
     val players: List<PlayerState>,
     var activePlayerIndex: Int = 0,
@@ -19,11 +15,45 @@ data class GameState(
     var maxRounds: Int = 40,
     var done: Boolean = false,
     var actionsThisPhase: Int = 0,
+    /**
+     * First-turn rule (keyteki SetupPhase.firstPlayerEffects): during the first player's first
+     * turn, once a card has been played, used or discarded, the active house no longer allows
+     * playing or discarding. Set by the engine at setup, cleared at the end of that main phase.
+     */
+    var firstTurnRule: Boolean = false,
     var endPhaseRightNow: Boolean = false,
     // Temporary state used inside a single effect resolution.
     var lastStealAmount: Int = 0,
     var lastDamageDestroyed: Boolean = false,
     var lastDamagedTargetId: String? = null,
+    var lastHealAmount: Int = 0,
+    var lastHealedTargetId: String? = null,
+    var lastSacrificeSucceeded: Boolean = false,
+    var lastPurgedFromDiscard: Int = 0,
+
+    /** The creature currently being fought (Before Fight triggers read it: Lord Golgotha, Zorg). */
+    var currentFightTargetId: String? = null,
+
+    /**
+     * Gabos Longarms: when set during a fight, the attacker's damage goes to this
+     * creature instead of the fight target.
+     */
+    var fightDamageRedirectId: String? = null,
+
+    /** Evasion Sigil: cancel the fight currently being resolved. */
+    var cancelCurrentFight: Boolean = false,
+
+    /** Mimicry: recursion guard for chained play-as-copy resolutions. */
+    var playCopyDepth: Int = 0,
+
+    /** The event currently being dispatched by the EventBus, for event-aware effects. */
+    var currentEvent: com.aember.analyzer.domain.engine.events.GameEvent? = null,
+
+    /**
+     * Turn-scoped event subscriptions (Phase 2.2, e.g. Looter Goblin / Loot the
+     * Bodies); fired by the EventBus until the end of the activating turn.
+     */
+    val turnScopedReactions: MutableList<com.aember.analyzer.domain.engine.dsl.TurnScopedReaction> = mutableListOf(),
 
     // Tracks creatures temporarily controlled by an effect (instanceId -> original controller index).
     val temporaryControllers: MutableMap<String, Int> = mutableMapOf(),
@@ -35,6 +65,34 @@ data class GameState(
      */
     var rng: java.util.Random = java.util.Random()
 ) {
+    /**
+     * Per-match hook through which the seat's AI picks the card Masterplan tucks away
+     * (null answer = the resolver's default pick). Wired by GameEngine; not part of the state.
+     */
+    @get:com.fasterxml.jackson.annotation.JsonIgnore
+    var beneathChooser: ((PlayerState, List<String>) -> String?)? = null
+
+    /** Arise-style house choice per player (null answer = the resolver's default). Wired by GameEngine; not part of the state. */
+    @get:com.fasterxml.jackson.annotation.JsonIgnore
+    var archiveCardChooser: ((PlayerState, List<String>) -> String?)? = null
+
+    /** Lost in the Woods picks per player (null answer = the resolver's default). Wired by GameEngine; not part of the state. */
+    @get:com.fasterxml.jackson.annotation.JsonIgnore
+    var shuffleChooser: ((PlayerState, List<InPlayCard>, List<InPlayCard>, Int, Int) -> Pair<List<InPlayCard>, List<InPlayCard>>?)? = null
+
+    /** Mimicry copy target and discard-return picks per player (null answer = the resolver's default). Wired by GameEngine. */
+    @get:com.fasterxml.jackson.annotation.JsonIgnore
+    var copyChooser: ((PlayerState, List<String>) -> String?)? = null
+
+    @get:com.fasterxml.jackson.annotation.JsonIgnore
+    var discardReturnChooser: ((PlayerState, List<String>) -> String?)? = null
+
+    @get:com.fasterxml.jackson.annotation.JsonIgnore
+    var returnHouseChooser: ((PlayerState, Map<com.aember.analyzer.domain.model.House, List<String>>) -> com.aember.analyzer.domain.model.House?)? = null
+
+    /** Per-match bridge to the real play/use path (the card library and its resolver are shared across concurrent matches). */
+    @get:com.fasterxml.jackson.annotation.JsonIgnore internal var playBridge: com.aember.analyzer.domain.engine.dsl.CardPlayBridge? = null
+
 
     fun activePlayer(): PlayerState = players[activePlayerIndex]
 
@@ -73,12 +131,23 @@ data class GameState(
             log("$logMessage (${player.name}: $before -> ${player.amber})")
         }
     }
+
+    /**
+     * A creature leaving play gives the amber captured on it to the opponent of its controller
+     * (keyteki `Card.onLeavesPlay`). Call right after removing the creature from play.
+     */
+    fun releaseCapturedAmber(card: InPlayCard) {
+        if (card.type != com.aember.analyzer.domain.model.CardType.CREATURE || card.capturedAmber <= 0) return
+        val amount = card.capturedAmber
+        card.capturedAmber = 0
+        val receiver = players[1 - card.controllerIndex]
+        gainAmber(receiver, amount, "${receiver.name} gains $amount captured amber from ${card.cardId} leaving play")
+    }
 }
 
 enum class EndCause {
     KEYS,
     TIMEOUT,
-    DRAW
 }
 
 /**

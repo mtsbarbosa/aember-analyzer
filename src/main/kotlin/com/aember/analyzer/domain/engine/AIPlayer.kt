@@ -5,4 +5,41 @@ import com.aember.analyzer.domain.engine.model.GameState
 
 interface AIPlayer {
     fun choose(game: GameState, actions: List<Action>): Action
+
+    /** Archived cards to take into hand this turn (picking up is optional); default: all of them. */
+    fun chooseArchivePickup(game: GameState): List<String> = game.activePlayer().archives.toList()
+
+    /** Whether [player] takes the mulligan on their starting hand (default: keep). */
+    fun chooseMulligan(game: GameState, player: com.aember.analyzer.domain.engine.model.PlayerState): Boolean = false
+
+    /** Card of [hand] that Masterplan should tuck away; null = let the engine pick. */
+    fun chooseBeneathCard(game: GameState, hand: List<String>): String? = null
+
+    /** Card of [hand] that an archive-from-hand effect hides; null = the resolver's default (key cheat first, else random). */
+    fun chooseArchiveCard(game: GameState, player: com.aember.analyzer.domain.engine.model.PlayerState, hand: List<String>): String? = null
+
+    /** House whose discarded creatures [player]'s Arise-style effect returns; null = the resolver's most-creatures default. */
+    fun chooseReturnHouse(game: GameState, player: com.aember.analyzer.domain.engine.model.PlayerState,
+                          candidates: Map<com.aember.analyzer.domain.model.House, List<String>>): com.aember.analyzer.domain.model.House? = null
+
+    /**
+     * Lost in the Woods: which friendly and enemy creatures to shuffle away (at most [friendlyCount] / [enemyCount]);
+     * null = the resolver's default (cheapest friendly, strongest enemy).
+     */
+    fun chooseShuffleTargets(
+        game: com.aember.analyzer.domain.engine.model.GameState,
+        player: com.aember.analyzer.domain.engine.model.PlayerState,
+        friendly: List<com.aember.analyzer.domain.engine.model.InPlayCard>,
+        enemy: List<com.aember.analyzer.domain.engine.model.InPlayCard>,
+        friendlyCount: Int,
+        enemyCount: Int
+    ): Pair<List<com.aember.analyzer.domain.engine.model.InPlayCard>, List<com.aember.analyzer.domain.engine.model.InPlayCard>>? = null
+
+    /** Mimicry: the action card in the opponent's discard to copy (one of [options]); null = the resolver's default (the latest). */
+    fun chooseCopyTarget(game: com.aember.analyzer.domain.engine.model.GameState,
+                         player: com.aember.analyzer.domain.engine.model.PlayerState, options: List<String>): String? = null
+
+    /** Nepenthe Seed-style return: the card of the discard pile [options] to take back; null = the resolver's default. */
+    fun chooseDiscardReturn(game: com.aember.analyzer.domain.engine.model.GameState,
+                            player: com.aember.analyzer.domain.engine.model.PlayerState, options: List<String>): String? = null
 }

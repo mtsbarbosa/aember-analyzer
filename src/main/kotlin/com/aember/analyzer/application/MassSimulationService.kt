@@ -1,5 +1,9 @@
 package com.aember.analyzer.application
 
+import com.aember.analyzer.domain.engine.fidelity.CardFidelityAggregator
+import com.aember.analyzer.domain.engine.fidelity.CardFidelityStats
+import com.aember.analyzer.domain.engine.fidelity.FidelityLevel
+import com.aember.analyzer.domain.engine.model.FidelityEntry
 import com.aember.analyzer.domain.model.Deck
 import com.aember.analyzer.domain.model.DeckRef
 import com.aember.analyzer.domain.model.MassSimulationBatch
@@ -11,8 +15,11 @@ import com.aember.analyzer.domain.model.MassSimulationStatus
 import com.aember.analyzer.domain.model.MatchTask
 import com.aember.analyzer.domain.model.MultiDeckSimulationRequest
 import com.aember.analyzer.domain.model.RoundRobinScheduleGenerator
+import com.aember.analyzer.domain.rating.AemberScale
 import com.aember.analyzer.domain.rating.DeckRating
 import com.aember.analyzer.domain.rating.RatingAggregator
+import com.aember.analyzer.domain.rating.TierValidation
+import com.aember.analyzer.domain.rating.TierValidator
 import com.aember.analyzer.domain.ports.DeckRepository
 import com.aember.analyzer.domain.ports.MassSimulationRepository
 import com.aember.analyzer.domain.ports.MassSimulationRunner
@@ -33,6 +40,10 @@ class MassSimulationService(
 ) {
 
     private val logger = LoggerFactory.getLogger(MassSimulationService::class.java)
+
+    private companion object {
+        const val BOOTSTRAP_ITERATIONS = 200
+    }
 
     fun runMassSimulation(request: MassSimulationRequest): MassSimulationBatch {
         val deckA = deckRepository.findByUuid(request.deckUuidA)
@@ -119,6 +130,16 @@ class MassSimulationService(
             ?: throw IllegalArgumentException("Batch not found: $uuid")
     }
 
+    /** Teardown: deletes a finished batch and all its on-disk artifacts. Running batches are refused. */
+    fun deleteBatch(uuid: String) {
+        val batch = getBatch(uuid)
+        require(batch.status != com.aember.analyzer.domain.model.MassSimulationStatus.RUNNING &&
+            batch.status != com.aember.analyzer.domain.model.MassSimulationStatus.PENDING) {
+            "Batch $uuid is ${batch.status}; wait for it to finish before deleting"
+        }
+        repository.delete(uuid)
+    }
+
     fun listBatches(): List<MassSimulationBatch> {
         return repository.findAll()
     }
@@ -140,13 +161,26 @@ class MassSimulationService(
         if (batch.batchType != MassSimulationBatchType.MULTI_DECK) {
             throw IllegalArgumentException("Ratings are only available for multi-deck batches")
         }
-        repository.findRatings(batchUuid)?.let { return it }
+        repository.findRatings(batchUuid)
+            ?.takeIf { stored -> stored.all { it.scaleVersion == AemberScale.VERSION } }
+            ?.let { return it }
         val results = repository.findResultsByBatchUuid(batchUuid)
-        val ratings = RatingAggregator.ratings(batch.deckPool, results)
+        val ratings = RatingAggregator.ratings(batch.deckPool, results, bootstrapIterations = BOOTSTRAP_ITERATIONS)
         if (batch.status == MassSimulationStatus.COMPLETED) {
             repository.saveRatings(batchUuid, ratings)
         }
         return ratings
+    }
+
+    /** Spearman check of a batch's ratings against external tier labels (higher = better). */
+    fun validateTiers(batchUuid: String, tiers: Map<String, Double>): TierValidation =
+        TierValidator.validate(getRatings(batchUuid), tiers)
+
+    /** Per-card fidelity aggregate (weighted by plays) for a batch; empty for batches that predate the aggregate. */
+    fun getCardFidelity(batchUuid: String): List<CardFidelityStats> {
+        repository.findByUuid(batchUuid)
+            ?: throw IllegalArgumentException("Batch not found: $batchUuid")
+        return repository.findCardFidelity(batchUuid) ?: emptyList()
     }
 
     private fun executeBatch(batchUuid: String, request: MassSimulationRequest) {
@@ -160,6 +194,7 @@ class MassSimulationService(
 
             repository.save(batch.copy(status = MassSimulationStatus.RUNNING))
             val results = mutableListOf<MassSimulationMatchResult>()
+            val fidelityCounts = CardFidelityAccumulator()
 
             for (i in 1..request.matchCount) {
                 val seed = request.baseSeed + (i - 1)
@@ -172,6 +207,7 @@ class MassSimulationService(
                     request.aiA,
                     request.aiB
                 )
+                fidelityCounts.add(result.gameState.fidelityLog)
 
                 val matchResult = MassSimulationMatchResult(
                     id = i,
@@ -214,6 +250,7 @@ class MassSimulationService(
                 completedAt = Instant.now()
             )
             repository.save(completedBatch)
+            repository.saveCardFidelity(batchUuid, fidelityCounts.toStats())
             logger.info("Completed mass simulation batch {}", batchUuid)
         } catch (e: Exception) {
             logger.error("Mass simulation batch {} failed", batchUuid, e)
@@ -259,11 +296,13 @@ class MassSimulationService(
                 concurrency,
                 Thread.ofVirtual().name("multi-sim-", 0).factory()
             )
+            val fidelityCounts = CardFidelityAccumulator()
             try {
                 val futures = tasks.map { task ->
                     executor.submit(Callable {
                         try {
-                            simulateMultiDeckMatch(batchUuid, task, decksByUuid, request.ai, recordLogs)
+                            val outcome = simulateMultiDeckMatch(batchUuid, task, decksByUuid, request.ai, recordLogs)
+                            fidelityCounts.add(outcome.gameState.fidelityLog)
                         } catch (e: Exception) {
                             logger.error("Multi-deck batch {} match {} failed", batchUuid, task.taskId, e)
                             return@Callable
@@ -303,7 +342,8 @@ class MassSimulationService(
                     completedAt = Instant.now()
                 )
             )
-            repository.saveRatings(batchUuid, RatingAggregator.ratings(completedBatch.deckPool, results))
+            repository.saveRatings(batchUuid, RatingAggregator.ratings(completedBatch.deckPool, results, bootstrapIterations = BOOTSTRAP_ITERATIONS))
+            repository.saveCardFidelity(batchUuid, fidelityCounts.toStats())
             logger.info("Completed multi-deck simulation batch {}", batchUuid)
         } catch (e: Exception) {
             logger.error("Multi-deck mass simulation batch {} failed", batchUuid, e)
@@ -317,7 +357,7 @@ class MassSimulationService(
         decksByUuid: Map<String, Deck>,
         ai: String,
         recordLogs: Boolean
-    ) {
+    ): SimulationOutcome {
         val deckA = decksByUuid.getValue(task.deckUuidA)
         val deckB = decksByUuid.getValue(task.deckUuidB)
         val result = simulationService.simulate(deckA, deckB, task.seed, ai, ai)
@@ -349,6 +389,7 @@ class MassSimulationService(
                 )
             )
         }
+        return result
     }
 
     private fun markBatchFailed(batchUuid: String, e: Exception) {
@@ -368,4 +409,26 @@ class MassSimulationService(
         if (values.isEmpty()) return null
         return values.sum() / values.size
     }
+}
+
+/**
+ * Thread-safe per-card fidelity counter fed from every match of a batch and converted
+ * into play-weighted [CardFidelityStats] once the batch completes.
+ */
+internal class CardFidelityAccumulator {
+
+    private val counts = java.util.concurrent.ConcurrentHashMap<String, java.util.concurrent.ConcurrentMap<FidelityLevel, Int>>()
+
+    fun add(entries: List<FidelityEntry>) {
+        entries.groupBy { it.cardId }.forEach { (cardId, cardEntries) ->
+            counts.compute(cardId) { _, existing ->
+                val map = existing ?: java.util.concurrent.ConcurrentHashMap()
+                cardEntries.forEach { map.merge(it.level, 1, Int::plus) }
+                map
+            }
+        }
+    }
+
+    fun toStats(): List<CardFidelityStats> =
+        counts.map { (cardId, levelCounts) -> CardFidelityAggregator.fromCounts(cardId, levelCounts) }
 }

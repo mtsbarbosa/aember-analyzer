@@ -1,0 +1,6 @@
+# Phase 4 known-gaps allowlist (CoverageRatchetTest): cards with ability text that are
+# currently inert (registered with NoEffect / no effects). Implementing a card means
+# deleting its line; new inert cards must be added here deliberately.
+# Source of the original 81: structural check over the production library (2026-11-23).
+# Found by the recursive inert check (batch (d) review): cards whose only content is an
+# Action/Omni ability with a NoEffect payload — all deferred to the next batch.

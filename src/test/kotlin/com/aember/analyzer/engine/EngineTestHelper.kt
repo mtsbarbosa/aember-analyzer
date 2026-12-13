@@ -9,7 +9,6 @@ import com.aember.analyzer.domain.engine.model.*
 import com.aember.analyzer.domain.model.CardType
 import com.aember.analyzer.domain.model.CatalogCard
 import com.aember.analyzer.domain.model.Deck
-import com.aember.analyzer.domain.model.DeckCard
 import com.aember.analyzer.domain.model.House
 import com.aember.analyzer.domain.model.Rarity
 

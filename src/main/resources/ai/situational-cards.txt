@@ -1,0 +1,27 @@
+# Situational card tags for TacticalAI (Phase 6a).
+# Format: <card-id> <TAG>   (# starts a comment)
+# WIPE_FULL: unconditionally resets the whole board (Gateway to Dis, Hysteria): hold/keep logic applies.
+# Filtered wipes (damaged/undamaged/power/elusive/house/trait/amber, fixed in the wipe audit) are SOFT.
+# WIPE_SOFT: partial/partial-scoped board reset (house/keyword filter, damage-everything, bounce).
+# Only play-action wipes are wired; Omni/artifact wipes (key-to-dis, custom-virus) are not.
+gateway-to-dis WIPE_FULL
+coward-s-end WIPE_SOFT
+the-spirit-s-way WIPE_SOFT
+earthshaker WIPE_SOFT
+guilty-hearts WIPE_SOFT
+save-the-pack WIPE_SOFT
+dance-of-doom WIPE_SOFT
+hecatomb WIPE_SOFT
+begone WIPE_SOFT
+curiosity WIPE_SOFT
+perilous-wild WIPE_SOFT
+veemos-lightbringer WIPE_SOFT
+champion-s-challenge WIPE_SOFT
+hysteria WIPE_SOFT
+lost-in-the-woods WIPE_SOFT
+blinding-light WIPE_SOFT
+ammonia-clouds WIPE_SOFT
+poison-wave WIPE_SOFT
+tendrils-of-pain WIPE_SOFT
+the-common-cold WIPE_SOFT
+three-fates WIPE_SOFT

@@ -5,7 +5,6 @@ import com.aember.analyzer.domain.ai.RandomAI
 import com.aember.analyzer.domain.ai.TacticalAI
 import com.aember.analyzer.domain.engine.CardLibrary
 import com.aember.analyzer.domain.engine.GameEngine
-import com.aember.analyzer.domain.engine.model.EndCause
 import com.aember.analyzer.domain.ports.CardCatalogPort
 import com.aember.analyzer.infrastructure.persistence.JsonCardCatalogLoader
 import com.aember.analyzer.infrastructure.rest.MasterVaultDeckParser

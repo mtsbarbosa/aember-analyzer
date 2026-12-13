@@ -64,9 +64,6 @@ class JpaDeckRepository(
     }
 
     @Transactional(readOnly = true)
-    override fun existsByUuid(uuid: String): Boolean = deckJpaRepository.existsByUuid(uuid)
-
-    @Transactional(readOnly = true)
     override fun search(criteria: DeckSearchCriteria): List<Deck> {
         val houseByName = houseJpaRepository.findAll().associateBy { it.name.uppercase() }
         val houseId = criteria.house?.let { houseByName[it.name.uppercase()]?.id }

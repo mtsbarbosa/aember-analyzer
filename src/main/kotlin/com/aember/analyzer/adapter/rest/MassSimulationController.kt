@@ -1,9 +1,11 @@
 package com.aember.analyzer.adapter.rest
 
 import com.aember.analyzer.application.MassSimulationService
+import com.aember.analyzer.domain.rating.TierValidation
 import com.aember.analyzer.domain.model.MassSimulationRequest
 import com.aember.analyzer.domain.model.MultiDeckSimulationRequest
 import org.springframework.http.ResponseEntity
+import org.springframework.web.bind.annotation.DeleteMapping
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
@@ -41,12 +43,29 @@ class MassSimulationController(
 
     @GetMapping("/{uuid}")
     fun getBatch(@PathVariable uuid: String): ResponseEntity<MassSimulationBatchDto> {
-        return ResponseEntity.ok(massSimulationService.getBatch(uuid).toDto())
+        val batch = massSimulationService.getBatch(uuid)
+        val fidelityCards = massSimulationService.getCardFidelity(uuid)
+        return ResponseEntity.ok(batch.toDto(fidelityCards))
+    }
+
+    @DeleteMapping("/{uuid}")
+    fun deleteBatch(@PathVariable uuid: String): ResponseEntity<Void> {
+        massSimulationService.deleteBatch(uuid)
+        return ResponseEntity.noContent().build()
     }
 
     @GetMapping("/{uuid}/ratings")
     fun getRatings(@PathVariable uuid: String): ResponseEntity<List<DeckRatingDto>> {
         return ResponseEntity.ok(massSimulationService.getRatings(uuid).map { it.toDto() })
+    }
+
+    /** Body: `{ "tiers": { "<deckUuid>": 6.0, ... } }` — higher is better (e.g. S+=6 ... Z=0). */
+    @PostMapping("/{uuid}/tier-validation")
+    fun validateTiers(
+        @PathVariable uuid: String,
+        @RequestBody request: TierValidationRequest
+    ): ResponseEntity<TierValidation> {
+        return ResponseEntity.ok(massSimulationService.validateTiers(uuid, request.tiers))
     }
 
     @GetMapping("/{uuid}/matches")
@@ -64,3 +83,5 @@ class MassSimulationController(
         return ResponseEntity.ok(massSimulationService.getMatchLog(uuid, id).toDto())
     }
 }
+
+data class TierValidationRequest(val tiers: Map<String, Double>)

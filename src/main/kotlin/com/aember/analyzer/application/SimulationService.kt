@@ -13,7 +13,6 @@ import com.aember.analyzer.domain.model.Deck
 import com.aember.analyzer.domain.ports.DeckRepository
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.stereotype.Service
-import kotlin.random.Random
 
 @Service
 class SimulationService(
@@ -65,6 +64,10 @@ class SimulationService(
     }
 
     private fun createAI(type: String): AIPlayer {
+        // "tactical:burstHold=true,..." = default tactical profile with setting overrides (A/B experiments)
+        if (type.startsWith("tactical:", ignoreCase = true)) {
+            return TacticalAI(cardLibrary, AISettings.DEFAULT.withOverrides(type.substringAfter(':')))
+        }
         return when (type.lowercase()) {
             "greedy" -> GreedyAI()
             "random" -> RandomAI()
