@@ -122,6 +122,8 @@ Small, reusable probes — run these instead of writing one-off scripts (app + P
 
 - `tools/probe-deck.py "<name substr>" [--matches 84] [--vs <opponent substr>] [--seed N] [--save DIR] [--card <id>]` — plays N verbose matches of one deck against the cota pool (seat-alternating) and prints record, avg rounds, keys forged per game (me/opp), house choices, amber income by source (bonus icons / reaps / card effects / steals) and amber taken, record per opponent, actions per game for both sides (plays/reaps/fights/discards = tempo and board profile) and a per-card table (games, win% when played, plays, discards, reaps, fights). `--card` prints the AI rationale lines mentioning a card; `--save` keeps the raw logs for ad-hoc greps.
 - `tools/board-presence.py "<deck>"... [--matches 60]` / `--all [--by ratio|win|life|diff|removed]` — board presence from the parseable `board:` trace lines the engine writes into every match log (`EventBus.traceBoard`: creature enter / leave / destroyed / fight results, plus an end-of-turn snapshot of creature count and power per side). Every match is credited to both decks. Per deck: creatures played per game; lifetime in own turns after the turn played (mean, p50, p70, p90, p95), `dead0` = share that died before acting, share alive at the end; enemy creatures removed on its own turns (fight / effect / other) and its own creatures lost (to the opponent's turns / on its own turns = self-inflicted); removal ratio; board and power difference at the end of its own turns and the share of turns with more creatures; with `--all` also the Spearman correlation of each measure with win rate and hand tier. First full-pool run (50 matches per deck, 2026-12-12): none of the board measures tracks win rate (|Spearman| <= 0.13; removal ratio -0.10, board difference +0.09) and the hand tier correlates negatively with board / power difference (-0.29 / -0.42): the top decks (Seraphina 86%, Fignor, Porthos, Giulia) win with a small board, so the sim is an amber race, not a board race.
+- `tools/ai-ab.py --decks <name,name> --b "tactical:<setting>=<value>" [--b ...] [--games N] [--workers N]` — paired A/B of `AISettings` variants (A defaults to plain `tactical`). Repeat `--b` to compare several variants against one shared A run. About 1,100 matches/s on 16 threads (one worker per CPU; `SimulationService` memoizes decks by uuid, so any future deck update or delete must clear that map), so 12,000 matches take ~11 s; results do not depend on the worker count. It only toggles AI settings, not engine changes.
+- Speed: `build.gradle.kts` turns off `bootRun`'s optimized launch (it adds `-XX:TieredStopAtLevel=1`, which disables the C2 compiler and halved simulation throughput).
 - `tools/deck-cards.py "<name substr>"` — card list by house with type/power/amber/text from the pack.
 - Cards that are not declared FULL in a batch: `fidelity-cards.json` of the batch dir (`declaredLevel` per card, `plays` = batch-wide) — PARTIAL/APPROXIMATED cards that gain amber or deal damage are the first suspects for an over-ranked deck.
 
@@ -220,7 +222,7 @@ podman-compose up -d      # or docker compose up -d
 # Smoke-test the running app (~5 s, ~30 checks, tears down its own data; see "Smoke test" below)
 python3 tools/smoke-test.py
 
-# Rerun the cota ladder in one call (blocking ~4-5 min; writes nothing itself)
+# Rerun the cota ladder in one call (blocking ~40 s; writes nothing itself)
 tools/rerun-ladder.sh | jq
 
 # generate the reports from new ladder
@@ -299,7 +301,7 @@ Results and logs are stored on disk under `.simulations/` (gitignored), not in P
 
 ### Ladder Rerun (one call)
 
-- `POST /api/ladder/rerun` — **synchronous** one-call ladder rerun (blocks until the batch completes; ~4–5 min for the full cota pool at the documented defaults). Starts a round-robin batch over a named pool, waits for it, and returns health stats, ratings, a comparison against the previous completed ladder over the same pool, and tier validation in one response. All parameters optional (defaults shown):
+- `POST /api/ladder/rerun` — **synchronous** one-call ladder rerun (blocks until the batch completes; ~40 s for the full cota pool at the documented defaults). Starts a round-robin batch over a named pool, waits for it, and returns health stats, ratings, a comparison against the previous completed ladder over the same pool, and tier validation in one response. All parameters optional (defaults shown):
   - `{ "pool": "cota", "matchesPerPairing": 30, "baseSeed": 12345, "ai": "tactical", "seatAlternation": true, "concurrency": null, "tiers": null, "tiersFile": null, "timeoutSeconds": 1800 }`
   - Tier labels resolve in order: explicit `tiers` map → `tiersFile` path (must stay under `docs/deck-pool/`) → `docs/deck-pool/{pool}-tiers.json` when it exists; missing labels skip the validation silently, but a **broken** label source (malformed file, fewer than 3 labeled decks) is surfaced as `tierValidationError` instead of vanishing.
   - `comparison` finds the latest completed multi-deck batch with the **same pool and the same configuration** (`matchesPerPairing`, `ai`, `seatAlternation`) and reports rank correlation, pairwise agreement, the previous run's config, and the 6 biggest Aember-Score movers (±3). A smoke run with different parameters can therefore never become the baseline of a full ladder.

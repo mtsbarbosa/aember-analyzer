@@ -13,6 +13,7 @@ import com.aember.analyzer.domain.model.Deck
 import com.aember.analyzer.domain.ports.DeckRepository
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.stereotype.Service
+import java.util.concurrent.ConcurrentHashMap
 
 @Service
 class SimulationService(
@@ -23,6 +24,15 @@ class SimulationService(
 
     private val logger = LoggerFactory.getLogger(SimulationService::class.java)
 
+    // Memoized: each A/B or probe match is its own request, and an imported deck never changes.
+    // A missing deck throws inside the lambda, which stores nothing, so a later import is picked up.
+    private val decks = ConcurrentHashMap<String, Deck>()
+
+    private fun deck(uuid: String): Deck =
+        decks.computeIfAbsent(uuid) {
+            deckRepository.findByUuid(it) ?: throw IllegalArgumentException("Deck not found: $it")
+        }
+
     fun simulate(
         deckUuidA: String,
         deckUuidB: String,
@@ -30,11 +40,7 @@ class SimulationService(
         aiA: String = "tactical",
         aiB: String = "tactical"
     ): SimulationOutcome {
-        val deckA = deckRepository.findByUuid(deckUuidA)
-            ?: throw IllegalArgumentException("Deck not found: $deckUuidA")
-        val deckB = deckRepository.findByUuid(deckUuidB)
-            ?: throw IllegalArgumentException("Deck not found: $deckUuidB")
-        return simulate(deckA, deckB, seed, aiA, aiB)
+        return simulate(deck(deckUuidA), deck(deckUuidB), seed, aiA, aiB)
     }
 
     fun simulate(

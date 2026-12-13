@@ -4,6 +4,10 @@ with variant B, against the same opponents, seats and seeds; the opponent always
 
   tools/ai-ab.py --top-burst 6 --b "tactical:burstHold=true" --games 300
   tools/ai-ab.py --decks Everlasting,Benedora --a "tactical" --b "tactical:chotaHoldAsKeyCheat=false"
+  tools/ai-ab.py --decks Franca --b "tactical:vezymaSelective=false" --b "tactical:useCountTiming=false"
+
+Repeat --b to compare several variants in one run: variant A is played once and shared by all of them.
+Matches run in parallel (--workers, default one per CPU); results do not depend on the worker count.
 
 Variants use the `aiA`/`aiB` simulate parameter; `tactical:key=value,...` overrides AISettings fields
 (AISettings.withOverrides). Output per deck: win% A vs B, paired difference with a 95% CI (paired
@@ -47,10 +51,11 @@ def main():
     ap.add_argument("--decks", help="comma-separated name substrings")
     ap.add_argument("--top-burst", type=int, help="the N pool decks with the highest burst score")
     ap.add_argument("--a", default="tactical")
-    ap.add_argument("--b", required=True)
+    ap.add_argument("--b", action="append", required=True, help="variant to compare with A; repeatable")
     ap.add_argument("--games", type=int, default=300)
     ap.add_argument("--seed", type=int, default=5000)
     ap.add_argument("--pool", default="cota")
+    ap.add_argument("--workers", type=int, default=os.cpu_count() or 4)
     a = ap.parse_args()
     decks = get("/api/decks")
     pj = get(f"/api/pools/{a.pool}")
@@ -74,26 +79,31 @@ def main():
         r = get(f"/api/simulate/{x['uuid']}/{y['uuid']}?{q}")
         return (r["winnerIndex"] == (0 if meA else 1)), r["rounds"]
 
-    total_d = []
-    for t in targets:
-        opps = [d for d in pdecks if d["uuid"] != t["uuid"]]
-        jobs = [(i, opps[i % len(opps)]) for i in range(a.games)]
-        with ThreadPoolExecutor(4) as ex:
+    total_d = [[] for _ in a.b]
+    with ThreadPoolExecutor(a.workers) as ex:
+        for t in targets:
+            opps = [d for d in pdecks if d["uuid"] != t["uuid"]]
+            jobs = [(i, opps[i % len(opps)]) for i in range(a.games)]
             ra = list(ex.map(lambda j: play(t, j[1], j[0], a.a), jobs))
-            rb = list(ex.map(lambda j: play(t, j[1], j[0], a.b), jobs))
-        wa = [int(x[0]) for x in ra]; wb = [int(x[0]) for x in rb]
-        d = [y - x for x, y in zip(wa, wb)]
-        m, h = paired_ci(d)
-        med = statistics.median(x[1] for x in ra)
-        def split(sel):
-            idx = [k for k in range(a.games) if sel(ra[k][1])]
-            if len(idx) < 20: return "n/a"
-            mm, hh = paired_ci([d[k] for k in idx]); return f"{100*mm:+.1f}% ±{100*hh:.1f} (n={len(idx)})"
-        total_d += d
-        print(f"{t['name'][:30]:30} A {100*sum(wa)/len(wa):4.1f}%  B {100*sum(wb)/len(wb):4.1f}%  diff {100*m:+5.1f}% ±{100*h:.1f}"
-              f"   short(<= {med:.0f}r) {split(lambda r: r <= med)}  long {split(lambda r: r > med)}")
-    m, h = paired_ci(total_d)
-    print(f"\nall {len(targets)} decks, {len(total_d)} paired games: B - A = {100*m:+.2f}% ±{100*h:.2f} (95% CI)")
-
+            wa = [int(x[0]) for x in ra]
+            med = statistics.median(x[1] for x in ra)
+            for v, variant in enumerate(a.b):
+                rb = list(ex.map(lambda j: play(t, j[1], j[0], variant), jobs))
+                wb = [int(x[0]) for x in rb]
+                d = [y - x for x, y in zip(wa, wb)]
+                m, h = paired_ci(d)
+                def split(sel):
+                    idx = [k for k in range(a.games) if sel(ra[k][1])]
+                    if len(idx) < 20: return "n/a"
+                    mm, hh = paired_ci([d[k] for k in idx]); return f"{100*mm:+.1f}% ±{100*hh:.1f} (n={len(idx)})"
+                total_d[v] += d
+                tag = f" [B{v + 1}]" if len(a.b) > 1 else ""
+                print(f"{t['name'][:30]:30}{tag} A {100*sum(wa)/len(wa):4.1f}%  B {100*sum(wb)/len(wb):4.1f}%  diff {100*m:+5.1f}% ±{100*h:.1f}"
+                      f"   short(<= {med:.0f}r) {split(lambda r: r <= med)}  long {split(lambda r: r > med)}", flush=True)
+    print()
+    for v, variant in enumerate(a.b):
+        m, h = paired_ci(total_d[v])
+        tag = f"[B{v + 1}] {variant}: " if len(a.b) > 1 else ""
+        print(f"{tag}all {len(targets)} decks, {len(total_d[v])} paired games: B - A = {100*m:+.2f}% ±{100*h:.2f} (95% CI)")
 
 main()
