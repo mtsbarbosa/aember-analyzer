@@ -33,6 +33,8 @@ data class AISettings(
     val wipeFullMinDelta: Double = 0.3,
     /** Full wipes judged by creature counts (human Gateway logs) instead of worth alone. */
     val wipeByCount: Boolean = true,
+    /** Three Fates ("destroy the 3 most powerful creatures", both sides) is valued as a soft wipe by its real victims (batch 50). */
+    val mostPowerfulWipe: Boolean = true,
     val wipeFullMinEnemy: Int = 2,
     val wipeCountSlack: Int = 1,
     /** Chain wipes (Gateway to Dis, Coward's End, Save the Pack) must beat their chain cost and count captured amber as a full swing (owner). */
@@ -66,6 +68,15 @@ data class AISettings(
     val comboWaitPenalty: Double = 1.0,
     val comboPlayBonus: Double = 0.4,
     val deadChainWipeDiscard: Double = 0.15,
+    /**
+     * Magda the Rat (owner): a creature whose Play steals N but whose Leaves Play lets the opponent steal N back is not
+     * worth playing unless the opponent leads by at least N amber; otherwise it is discarded.
+     */
+    val leaveStealGate: Boolean = true,
+    /** true: the opponent must LEAD by the tax; false: the opponent only needs that much amber to steal. */
+    val leaveStealNeedsLead: Boolean = false,
+    val leaveStealPenalty: Double = 1.5,
+    val leaveStealDiscard: Double = 0.2,
     /** Ablation switch (card ids separated by '|'): these cards are never played, only discarded. */
     val avoidPlays: String = "",
     val shuffleSmart: Boolean = true,

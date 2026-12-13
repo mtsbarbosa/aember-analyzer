@@ -106,6 +106,8 @@ class SituationalValuation(
                 })
                 is Destroy -> if ((e.target as? AnyCreature)?.scope == Scope.ALL) hit(all)
                 is DestroyWeakCreatures -> hit(all.filter { it.power <= e.powerThreshold })
+                // Three Fates: the N most powerful creatures of BOTH sides (same order as the resolver).
+                is DestroyMostPowerful -> if (settings.mostPowerfulWipe) hit(all.sortedByDescending { it.power + it.damage }.take(e.amount))
                 is DealDamage -> if ((e.target as? AnyCreature)?.scope == Scope.ALL) {
                     hit(all.filter { it.power - it.damage <= (e.amount - it.armor).coerceAtLeast(0) })
                 }

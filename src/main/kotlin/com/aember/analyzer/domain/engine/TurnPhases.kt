@@ -139,6 +139,9 @@ internal object TurnPhases {
         val player = game.activePlayer()
         // End-of-turn triggers fire before anything is cleared (Shaffles, Rogue Ogre).
         EventBus.emit(library, game, TurnEnded(player.index))
+        game.log("board: snapshot " + game.players.joinToString(" ") { p ->
+            "P${p.index}=${p.creatures.size}/${p.creatures.sumOf { it.power }}/${p.creatures.count { !it.exhausted }}"
+        })
         player.activeHouse = null
         game.turnScopedReactions.clear()
         // Turn-scoped may-use/fight allowances (Sigil of Brotherhood, Combat Pheromones,

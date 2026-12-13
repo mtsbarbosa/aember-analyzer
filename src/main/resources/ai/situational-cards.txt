@@ -24,3 +24,4 @@ ammonia-clouds WIPE_SOFT
 poison-wave WIPE_SOFT
 tendrils-of-pain WIPE_SOFT
 the-common-cold WIPE_SOFT
+three-fates WIPE_SOFT

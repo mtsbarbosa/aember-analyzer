@@ -202,6 +202,24 @@ class TacticalAI(
         return if (one) settings.comboPlayBonus * 0.75 else null
     }
 
+    private val leaveSteal = Regex("leaves play: your opponent steals (\\d+)", RegexOption.IGNORE_CASE)
+    private val playSteal = Regex("play: steal (\\d+)", RegexOption.IGNORE_CASE)
+
+    /** Amber the opponent steals back when this creature leaves play, for cards that also steal when played (Magda the Rat); else null. */
+    private fun leaveStealTax(id: String): Int? {
+        val text = library.cardData(id)?.text ?: return null
+        if (!playSteal.containsMatchIn(text)) return null
+        return leaveSteal.find(text)?.groupValues?.get(1)?.toInt()
+    }
+
+    /** Penalty when the play does not pay: the opponent must lead by at least the tax. */
+    private fun leaveStealPenalty(game: GameState, player: PlayerState, id: String): Double {
+        val tax = leaveStealTax(id) ?: return 0.0
+        val opp = game.opponent(player).amber
+        val ok = if (settings.leaveStealNeedsLead) opp - player.amber >= tax else opp >= tax
+        return if (ok) 0.0 else settings.leaveStealPenalty
+    }
+
     private val enemyPlayHarm = Regex("capture|steal|destroy|damage|stun|return|archive|lose|exhaust|discard", RegexOption.IGNORE_CASE)
 
     private fun hasPlayEffect(id: String): Boolean {
@@ -708,9 +726,10 @@ class TacticalAI(
 
         val mimicryInfo = if (settings.mimicryHold && action.cardId == "mimicry") mimicryAdjust(game, player) else null
         val comboInfo = if (settings.damagerCombo) comboAdjust(game, player, action.cardId) else null
+        val leaveStealCost = if (settings.leaveStealGate) leaveStealPenalty(game, player, action.cardId) else 0.0
         val avoidPenalty = if (settings.avoidPlays.isNotEmpty() && action.cardId in settings.avoidPlays.split('|')) 20.0 else 0.0
 
-        val score = (base + shuffleAdj + (mimicryInfo?.first ?: 0.0) + (comboInfo?.first ?: 0.0) - avoidPenalty - selfBanPenalty - abductionPenalty - conditionalPenalty + keyCheatBonus + forgeBonus + chainBonus - opponentAmberPenalty - removalPenalty + placementBonus + bounceBonus - bankRisk - ariseEmpty - wipeWastePenalty - chotaHoldPenalty + sequencingBonus + drawBeforeCheat - abductionWaitsForDraw - halvingAdjust + jammerAdjust - selfCostPenalty) * settings.playCardWeight
+        val score = (base + shuffleAdj + (mimicryInfo?.first ?: 0.0) + (comboInfo?.first ?: 0.0) - leaveStealCost - avoidPenalty - selfBanPenalty - abductionPenalty - conditionalPenalty + keyCheatBonus + forgeBonus + chainBonus - opponentAmberPenalty - removalPenalty + placementBonus + bounceBonus - bankRisk - ariseEmpty - wipeWastePenalty - chotaHoldPenalty + sequencingBonus + drawBeforeCheat - abductionWaitsForDraw - halvingAdjust + jammerAdjust - selfCostPenalty) * settings.playCardWeight
         val rationale = buildString {
             append("play ${catalog.name} (${catalog.type}, base=${format(base)}, forgeBonus=${format(forgeBonus)})")
             if (chotaHoldPenalty > 0) append(", chotaHeldAsKeyCheat(amber ${player.amber} < need $cheatNeed)")
@@ -732,6 +751,7 @@ class TacticalAI(
             }
             if (wipeWastePenalty > 0) append(", wipeWaste=${format(wipeWastePenalty)}")
             if (selfCostPenalty > 0) append(", selfAmberCost=${format(selfCostPenalty)}")
+            if (leaveStealCost > 0) append(", leaveStealTax(opponent lead ${opponent.amber - player.amber} < ${leaveStealTax(action.cardId)}) -${format(leaveStealCost)}")
             if (comboInfo != null) append(", ${comboInfo.second} adj=${format(comboInfo.first)}")
             if (mimicryInfo != null) append(", ${mimicryInfo.second} adj=${format(mimicryInfo.first)}")
             if (shuffleInfo != null) append(", ${shuffleInfo.second} adj=${format(shuffleAdj)}")
@@ -762,6 +782,7 @@ class TacticalAI(
             keepValue += cheatHold
         }
         if (settings.mimicryHold && action.cardId == "mimicry") keepValue += settings.mimicryKeep
+        if (settings.leaveStealGate && leaveStealPenalty(game, me, action.cardId) > 0) keepValue -= settings.leaveStealDiscard
         if (settings.damagerCombo && settings.situationalValuation && situational.wipeChainCost(action.cardId) > 0 &&
             situational.tagFor(action.cardId) == SituationalTag.WIPE_SOFT) {
             val comboNet = if (damageCombo.isPayoffEach(action.cardId)) bestComboNet(game, me, action.cardId) else null

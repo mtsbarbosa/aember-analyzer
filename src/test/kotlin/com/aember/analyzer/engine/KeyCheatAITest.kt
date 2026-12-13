@@ -248,6 +248,24 @@ class KeyCheatAITest {
     }
 
     @Test
+    fun `three fates is held when it would only kill our own creatures`() {
+        fun board(own: List<Int>, enemy: List<Int>): GameState {
+            val g = gameWith(0, listOf("three-fates"), House.DIS)
+            own.forEachIndexed { i, pw -> g.activePlayer().creatures.add(EngineTestHelper.creature("o-$i", i, owner = 0, power = pw, exhausted = true)) }
+            enemy.forEachIndexed { i, pw -> g.opponent().creatures.add(EngineTestHelper.creature("e-$i", i, owner = 1, power = pw)) }
+            return g
+        }
+        fun plays(s: AISettings, g: GameState) = TacticalAI(library, s).choose(g, ActionGenerator(library).generate(g))
+            .let { it is PlayCardAction && it.cardId == "three-fates" }
+        // empty enemy board: the three biggest are ours
+        assertThat(plays(settings, board(listOf(6, 5, 4), emptyList()))).isFalse()
+        // the enemy owns the three biggest creatures
+        assertThat(plays(settings, board(listOf(2), listOf(9, 8, 7)))).isTrue()
+        // switch off: the old behaviour plays it into our own board
+        assertThat(plays(settings.copy(mostPowerfulWipe = false), board(listOf(6, 5, 4), emptyList()))).isTrue()
+    }
+
+    @Test
     fun `hysteria is a replay engine when our bounced creatures have Play effects`() {
         fun board(ownCard: String): GameState {
             val g = gameWith(0, listOf("hysteria"), House.DIS)
@@ -567,5 +585,27 @@ class KeyCheatAITest {
         repeat(3) { g2.activePlayer().creatures.add(EngineTestHelper.creature("own-$it", it, owner = 0, power = 3)) }
         g2.opponent().creatures.add(EngineTestHelper.creature("e-0", 0, owner = 1, power = 5))
         assertThat(TacticalAI(library, settings).choose(g2, ActionGenerator(library).generate(g2))).isEqualTo(DiscardAction("save-the-pack"))
+    }
+
+    @Test
+    fun `magda is played only when the opponent leads by the amber it gives back`() {
+        fun best(own: Int, opp: Int): Action {
+            val g = gameWith(own, listOf("magda-the-rat"), House.SHADOWS)
+            g.opponent().amber = opp
+            return TacticalAI(library, settings).choose(g, ActionGenerator(library).generate(g))
+        }
+        assertThat(best(0, 1)).isEqualTo(DiscardAction("magda-the-rat"))
+        assertThat(best(0, 3)).isEqualTo(PlayCardAction("magda-the-rat"))
+        // strict reading: the opponent must lead by the amber it gives back (measured -3.6%, so off by default)
+        fun strict(own: Int, opp: Int): Action {
+            val g = gameWith(own, listOf("magda-the-rat"), House.SHADOWS)
+            g.opponent().amber = opp
+            return TacticalAI(library, settings.copy(leaveStealNeedsLead = true)).choose(g, ActionGenerator(library).generate(g))
+        }
+        assertThat(strict(3, 4)).isEqualTo(DiscardAction("magda-the-rat"))
+        assertThat(strict(0, 3)).isEqualTo(PlayCardAction("magda-the-rat"))
+        assertThat(TacticalAI(library, settings.copy(leaveStealGate = false)).choose(
+            gameWith(0, listOf("magda-the-rat"), House.SHADOWS).also { it.opponent().amber = 1 },
+            ActionGenerator(library).generate(gameWith(0, listOf("magda-the-rat"), House.SHADOWS)))).isEqualTo(PlayCardAction("magda-the-rat"))
     }
 }

@@ -15,6 +15,7 @@ import com.aember.analyzer.domain.engine.model.PlayerState
 object EventBus {
 
     fun emit(library: CardLibrary, game: GameState, event: GameEvent) {
+        traceBoard(library, game, event)
         game.players.forEach { player ->
             player.cardsInPlay().forEach { dispatch(library, game, player, it, event) }
             player.creatures.forEach { creature ->
@@ -33,6 +34,23 @@ object EventBus {
                     game.currentEvent = previous
                 }
             }
+        }
+    }
+
+    /**
+     * Parseable board-presence trace in the match log (`tools/board-presence.py`): creatures entering and leaving play,
+     * destructions and fight outcomes. Lines start with "board:" so the readable log parsers ignore them.
+     */
+    private fun traceBoard(library: CardLibrary, game: GameState, event: GameEvent) {
+        fun tag(id: String) = id.take(8)
+        when (event) {
+            is CreatureEnteredPlay -> game.log("board: enter ${event.cardId} #${tag(event.instanceId)} P${event.playerIndex}")
+            is CardLeftPlay -> if (library.cardData(event.cardId)?.type == com.aember.analyzer.domain.model.CardType.CREATURE)
+                game.log("board: leave ${event.cardId} #${tag(event.instanceId)} P${event.controllerIndex}")
+            is CreatureDestroyed -> game.log("board: destroyed ${event.cardId} #${tag(event.instanceId)} P${event.controllerIndex}")
+            is FightResolved -> game.log("board: fight ${event.attackerCardId} P${event.attackerController} dies=${event.attackerDestroyed} " +
+                "vs ${event.defenderCardId} P${event.defenderController} dies=${event.defenderDestroyed}")
+            else -> Unit
         }
     }
 
