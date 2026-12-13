@@ -1,6 +1,47 @@
 # Agent Handoff — aember-analyzer
 
-Last updated: 2026-11-22
+Last updated: 2026-12-13
+
+## Start here
+
+Read this section first. The rest of the file is reference and history; where they disagree, this section wins.
+
+### State (2026-12-13)
+
+- Branch `feature/fidelity-measurement`. Check `git status` for uncommitted work.
+- Pool `cota`: 52 decks (`cota-pool.txt` seed, tiers in `docs/deck-pool/cota-tiers.json`, tracker `docs/deck-pool/cota.md`). The live pool is `.simulations/pools/cota.json` (gitignored).
+- Reference ladder: `f93f9250` (52 decks, 39,780 matches, seed 12345, 30 per pairing, 0 failures/draws; declared fidelity 98.8%, verified 62.5%; tier Spearman 0.689 / agreement 80.1%). Standings: `docs/deck-pool/cota-ladder.md`. It is not comparable with earlier ladders, which used 42 decks.
+- Latest anomaly-fix batch: 51 (table below).
+
+### How the owner wants the work done
+
+- Do **not** commit unless explicitly asked.
+- The goal is realism and keyteki fidelity. Do not tune or judge a change by agreement with the SAS-based tiers.
+- When a human result differs from the sim, rule out engine, card and AI causes against keyteki before putting it down to human play.
+
+### Workflow for one change (an "anomaly-fix batch")
+
+1. Measure first: reproduce or count the behaviour (`tools/probe-deck.py`, `tools/play-order-audit.py`, verbose logs).
+2. Check the rule or card text against keyteki (`~/work/keyteki/server`).
+3. Fix in a small batch with tests. AI behaviour goes behind an `AISettings` switch.
+4. `./gradlew test`. For an AI change, run a paired A/B (`tools/ai-ab.py`).
+5. Start the app (`./gradlew bootRun`; `podman start aember-postgres` if needed), run `tools/rerun-ladder.sh`, then publish.
+6. Add one row to the anomaly-fix table, before the "Key-cheat hold:" line, including results that were neutral or negative.
+
+Publishing: `tools/ladder-publish.sh` needs a previous ladder over the same pool and settings. Without one (first run after the pool changes) it fails; use `python3 tools/ladder-report.py <batch> --tiers docs/deck-pool/cota-tiers.json --out docs/deck-pool/cota-ladder.md` and check the batch id in the file header. `rerun-ladder.sh` prints a status line before the JSON if stderr is merged into the output.
+
+### Open items
+
+- 10 decks added on 2026-12-13 because they hold cards the earlier pool tracked poorly. Not yet audited. Largest gaps between hand tier and ladder: Franca (S+, #43 of 52), Trapper No Dapker (S, #28), The Braggart that Mortifies Carnivals (C, #52).
+- Cards not declared `FULL` in `f93f9250`: `inka-the-spider`, `spectral-tunneler`, `spangler-box`, `fertility-chant`, `brain-stem-antenna`, `fuzzy-gruen` (all `PARTIAL`; `dust-pixie` is vanilla). Not yet mapped to the new decks.
+- `docs/deck-pool/cota-pool-coverage.md` and the "Reference ladder runs" table in `cota.md` do not include the 52-deck pool yet.
+- Ideas left open in individual table rows are marked "Not done" or "Open".
+
+### Where the evidence lives
+
+- Human game logs (outside the repo): `~/everlastin_ezra_logs`, `~/torsen_smitheson_logs`, `~/Downloads/keyteki-companion`. Batches 20, 32, 33, 36 and 50 describe what was read from them.
+- Investigations: `docs/fidelity/key-cheat-hold-investigation.md`, `docs/fidelity/tmtp-hold-investigation.md`.
+- Plans: `PLAN.md` (fidelity), `AOA_PLAN.md` (next set).
 
 ## Fidelity Plan Progress (PLAN.md)
 
@@ -21,7 +62,7 @@ Last updated: 2026-11-22
 - **Phase 6a (situational wipe valuation) — implemented, A/B-measured NEGATIVE, reverted to flag-off.** Infrastructure kept behind `AISettings.situationalValuation` (default false): `SituationalValuation` (`domain/ai/SituationalValuation.kt`, owns `creatureWorth`/`amberControlThreat` now shared with `TacticalAI`'s fight scoring), tag file `src/main/resources/ai/situational-cards.txt` (6 WIPE_FULL + 14 WIPE_SOFT play-action wipes; Omni/artifact wipes like key-to-dis are not wired), waste-avoidance in `scorePlayCard` (penalty = max(0, −delta) + 0.5 into an empty enemy board; delta = enemy board worth − own board worth in amber-comparable units) and a keep-value in `scoreDiscard` (wipes are kept over fodder while another card of their house is in hand). 6 tests in `SituationalWipeAITest`. **The A/B ladder runs found a real engine bug first: `CaptureEach.maxTargets` went negative (Unguarded Camp's excess-creature lambda through a `playableIf`-bypassing play path) → `take(-1)` crashed a match in the first 6a batch (`873b0b44`, 1 failure); `coerceAtLeast(0)` fixes it.** Four flag-on variants all measured worse than the eager-wipe baseline: full hold/forced/decay design (`873b0b44`: tier 0.487/69.6%), delta-scaled play score (`bb612fe8`: 0.486/69.5%), decisive-third-key threat + delta-gated keep (`0cef3cb5`: 0.464/68.8%), waste-avoidance + keep-value (`c888b516`: **0.424/66.5%**, diff `docs/fidelity/20261125__02_29_07-ladder-6a-flagon-vs-reference.txt`), waste-avoidance alone (`7af8c9bf`: 0.430/66.8%). The pattern is stable across variants: any restraint on wiping boosts low-tier wipe-heavy decks (Gideon de La Mare up to +9.8, Boxmon +6.3, Ulysses +6.1) and drops S-tier decks (Galilee el Obtuso −4.6, Benedora −3.4), avg rounds 13.2 → 12.7 — in this AI-vs-AI key race, eager board resets track the external SAS labels better than "smart" wipe timing, so per the plan's own criterion (a large global shift means the design is wrong) the flag stays off. Flag-off restores the reference bit-identically (`5eed4343` = `fd50eede`, max |Δ| 0.0, tier 0.537/72.0%). Treat wipe-heavy low-tier decks as a candidate label-staleness cluster (same caveat as the Phase 2.2 dip); do not re-tune the flag against the hand tiers.
 - **Wipe-card audit (after Phase 6a) — 12 miscoded cards fixed.** Keyteki-source comparison of the 20 tagged wipes found that the generator dropped the filter of "destroy each *X* creature" and emitted destroy-everything, declared FULL: Save the Pack (damaged), Coward's End (undamaged), The Spirit's Way (power >= 3), Veemos Lightbringer / Perilous Wild (elusive), Guilty Hearts (carries amber), Curiosity (Scientist), plus Hecatomb (Dis + amber per own destroyed), Champion's Challenge (each side keeps its strongest), Dance of Doom (greedy power choice), Begone (destroy Dis when favorable else gain 1A), The Common Cold (optional Mars destroy, taken when favorable) and Piranha Monkeys (hit themselves). New DSL: `CreatureFilter` + `DestroyEach(filter, onlyIfFavorable, elseGainAmber, amberPerDestroyed)`, `DestroyAllButStrongestEachSide`, `DestroyEqualPowerBest`, `DealDamageToEachOther` (`EffectResolverWipes.kt`); blocks in `DslOverridesCombat.kt` + generator skip-list; 10 tests in `WipeFidelityTest`. Known gap: the same generator flaw may affect other "each X" effects outside the wipe family (only Scope.ALL destroy/damage/return/stun/heal/exhaust were scanned) — a text-qualifier lint in `CoverageRatchetTest` is still to do. **6a AI follow-up:** wipes are now classified by what they really hit — `SituationalValuation.wipeImpact` walks the card's play effect and sums worth of the actual victims per side; only Gateway to Dis stays WIPE_FULL (hold/keep-value logic), all filtered wipes are WIPE_SOFT (never held, penalised only for a net own-worth loss; discard keep-value is FULL-only). Ladders (flag still **off** by default): A `40764ba4` (cards fixed, flag off) rank corr 0.976 vs previous, tier 0.515/70.6%, 0 failures; B `08314c7b` (flag on, soft/full logic) rank corr 0.931 vs A, tier 0.438/67.2%, avg rounds 12.8 -> 12.4. B's movers (Gideon +9.4, Boxmon +6.9, Ulysses +5.2, Lazzaro +4.5) all run Gateway to Dis, so the effect is concentrated on how that one card is played, not on soft wipes — same pattern as before the card fixes, so mis-implemented cards were not its cause. **Ablation (flag on, same seed):** waste-avoidance only (`0281e762`, keep-value 0) is bit-for-bit the same ladder as B (rank corr 0.9998) — the discard keep-value does nothing. Gateway-to-Dis-only tags (`99370685`) reproduce most of the movement (vs A: Boxmon +7.1, Ulysses +4.0, Lazzaro +4.9, Galilee -3.0; Gideon only +3.8 — the other +5.6 of his rise comes from soft wipes such as Begone / The Spirit's Way), tier 0.461/68.3%. Conclusion: the lever is the waste penalty on Gateway to Dis (playing it into own-ahead or empty boards wastes the card and eats 3 chains), soft wipes add a smaller second-order effect. **Adopted (owner decision: the tiers are not the project's success metric — realism is):** `situationalValuation` is now **on** by default with `wipeKeepValue = 0.0` (config identical to ablation `0281e762`, the new reference ladder); the keep-value path stays available behind the setting. (new `AISettings.wipeWasteAvoidance` ablation switch, default true); `QualifierLintTest` (new) flags FULL DSL cards whose text qualifies an "each creature" set while the effect uses an unfiltered `Scope.ALL` selector (4 reviewed exceptions).
 - **Gateway decision review (realism check, verbose logs).** The tactical AI now prints `wipe[creatures own=N enemy=M, hitsEnemy=x hitsOwn=y]` in the rationale of every tagged wipe play. Over 60 Gateway-deck matches the first (penalty-only) version still played Gateway 70 times, 20 of them into an empty or own-ahead board — the penalty was too small to beat the flat discard score, so it played a 3-chain wipe that cost more than it took. Fix: a wipe that does not pay for itself is worth less than discarding — a full wipe must net more than `AISettings.wipeFullMinDelta` (0.3, its chain cost), a soft wipe must not only hurt our own board. Re-run on the same seeds: 41 Gateway plays, all favorable. **Chang follow-up:** Chang (no Gateway, +5.4 vs the Gateway-only ablation) owns three soft wipes; in 40 verbose matches Coward's End was still played into own-ahead boards 19 times (e.g. hitsEnemy 0.2 vs hitsOwn 1.3, chosen over discarding) because the soft "unworthy" rule only fired when the enemy lost nothing. Fixed: a soft wipe must take out more enemy worth than own worth, and the penalty removes only the card's *effect* value (ACTION: 1.0) so amber icons and creature bodies (Poison Wave's pip, Earthshaker's body) still count. Re-run: Coward's End 18/18 favorable plays. Reference ladder `68d1a329` (0 failures, 0 draws, avg rounds 12.3, rank corr 0.994 vs `63b07cf4`; Chang 65.3 vs 61.1 flag-off — a genuine gain from its own wipes being played well; Gideon +12 / Boxmon +9 vs flag-off from Gateway + soft-wipe discipline). Earthshaker (a creature) is still played as a body 28 times with own-worth >= enemy worth, penalised only by the net loss; revisit if that looks wrong in logs. Open question: Gateway is discarded as the leftover card after the useful plays (about as often as it is played); that is defensible cycling but a human may keep it for a worse board — keep-value (`wipeKeepValue`) is the lever if that should change. Tier agreement is deliberately not a criterion (see project memory). **Favorable-wipe bonus:** a verbose check of 40 Gateway-deck matches found 5 discards on boards where Gateway would have won (a favorable wipe earned no bonus, so filler plays outranked it and it was left over). `scorePlayCard` now subtracts `favor = min(wipeFavorCap 1.5, net * wipeFavorBonus 0.4)` for wipes that pay for themselves (net = delta for full wipes, enemy minus own worth for soft); discard rationales of tagged wipes now log the board too. Same-seed re-check: Gateway plays 31 -> 49, favorable discards 5 -> 0. Ladder `87a740b5` (0 failures, 0 draws, avg rounds 12.4, rank corr 0.991 vs `68d1a329`, max mover |2.3|). Earthshaker (power 7, survives its own wipe) reviewed: 15/30 plays kill more enemy worth, 10 kill nothing, 5 net-lose own worth but keep a 7-power body — left as is.
-- **Phase 5 — ladder measured after each phase.** Each run: 42 decks, 30 matches/pairing, seed 12345, tactical AI.
+- **Phase 5 — ladder measured after each phase.** Each run in this table used the 42-deck pool of the time, 30 matches/pairing, seed 12345, tactical AI.
 
   | Ladder run                                        | Batch                                                                                                                                                                                                                                                                                                                                                            | Rank corr. vs prev. | Pairwise agr. | Tier Spearman | Tier agreement |
   |---------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|--------------------:|--------------:|--------------:|---------------:|
@@ -470,7 +511,7 @@ src/main/kotlin/com/aember/analyzer/
   return an empty list.
 - Default threshold is **70%** (`aember.simulation.fidelity-threshold`) on the declared score.
   Simulations below it log a warning.
-- Recent sample matches report ~75–76% fidelity; after the card-improvement pass the Mehitabel vs Galilee matchup averages ~91.3%.
+- Current batch-wide figures are in "Start here".
 
 ### Parity Harness (Phase 1)
 
@@ -746,7 +787,7 @@ Open an issue or fix directly if you see:
 4. **Precise targeting**: choose by house, trait, flank, neighbor, or specific creature. Currently, many cards use broad selectors (Booby Trap's "not on a flank" restriction is downgraded to PARTIAL for this reason).
 5. **Omni / Action timing**: Omni is implemented as a once-per-turn action ability, but the “as if active house” rule only works for artifacts/creatures with Omni; cross-house action abilities on non-Omni cards are not supported.
 6. **Deploy**: only flank placement is enforced; no in-battleline placement yet.
-7. **Upgrades**: can be attached, but continuous upgrade effects are not processed.
+7. **Upgrades**: attached upgrades project static effects through `EffectRegistry` and receive events; check a card's own implementation for anything beyond that.
 8. **Reference ladder**: ratings are pool-relative; no curated cross-set ladder exists yet.
 9. **More sets** beyond Core (`CotA`) are not seeded.
 10. **Effect-driven fights bypass keyword handling**: `ReadyAndFight` now uses the real fight resolution (batch 28); the plain `Fight` effect still swaps raw power damage without elusive/skirmish/assault/hazardous.
@@ -815,7 +856,7 @@ Never edit pack files; keyteki corrects bad data in `master-vault-data/overrides
    pattern repeats; hand-write a `CardScript` (in a `<Set>Cards.kt`) for one-offs.
 3. **Do not run the generator blindly over hand-curated files**: regenerating `CoreSetDslCards.kt`
    once clobbered hand patches. Generate into the new set's file, diff, and keep manual overrides in
-   separate lists (see *Known Gaps* #11).
+   separate lists (see *Known Gaps* #12).
 4. Unimplemented text must be `PARTIAL`/`APPROXIMATED`, never silently `FULL`/vanilla.
 
 ### 4. Measure coverage

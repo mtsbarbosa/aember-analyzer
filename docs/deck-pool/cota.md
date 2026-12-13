@@ -17,7 +17,7 @@ Simulator ladder standings live in exactly one place, `cota-ladder.md`, which is
 `./gradlew bootRun --args "mass-simulate-decks cota-pool.txt 30 tactical 12345"`. Results
 from older engine versions are not comparable; the run table below says which batch is current.
 
-Pool last updated: 2026-12-05 — **all 42 pool decks imported** (SAS data for all of them).
+Pool last updated: 2026-12-13 — **all 52 pool decks imported** (10 added 2026-12-13 for cards the ladder tracked poorly; Franca has no SAS figure) (SAS data for all of them).
 Note: Master Vault imports are rate-limited (~429 after ~15 rapid requests);
 space imports with several seconds of delay when adding new decks.
 
@@ -25,13 +25,13 @@ space imports with several seconds of delay when adding new decks.
 
 | Tier      | Decks  | Imported | Pending |
 |-----------|--------|----------|---------|
-| S+        | 8      | 8        | 0       |
-| S         | 8      | 8        | 0       |
-| A         | 8      | 8        | 0       |
-| B         | 7      | 7        | 0       |
-| C         | 8      | 8        | 0       |
+| S+        | 10     | 10       | 0       |
+| S         | 10     | 10       | 0       |
+| A         | 10     | 10       | 0       |
+| B         | 9      | 9        | 0       |
+| C         | 10     | 10       | 0       |
 | Z         | 3      | 3        | 0       |
-| **Total** | **42** | **42**   | **0**   |
+| **Total** | **52** | **52**   | **0**   |
 
 Note: "Galilee el Obtuso" (S+) and "Galilee, o Engenhoso" (S) are different decks.
 
@@ -47,6 +47,8 @@ Note: "Galilee el Obtuso" (S+) and "Galilee, o Engenhoso" (S) are different deck
 | Fignor, the Crook of Carnivals              | 106 | 85        | 20s / 1wp / 0kc   | `2ccde333-7fa5-4b47-a76f-2f7f07e44594` | imported |
 | Accomplished Porthos of the Bar             | 103 | 73        | 20s / 0wp / 1kc   | `6c644ff8-8054-4543-92d1-4705700be093` | imported |
 | Gold la Magnifique                          | 94  | 75        | -0.8s / 0wp / 1kc | `28688598-1918-4af2-9ed6-c71ef33cae8a` | imported |
+| Riddle the Aqueous | 97 | 77 | | `0b8ddfd4-0b4b-4ce2-9eff-983ca70d1365` | imported |
+| Die elektrische „Ratte“ Franca | — | 64 | | `1bdb5832-1338-44f7-be3c-1e3b956f71ed` | imported |
 
 ## S (SAS 79–90)
 
@@ -60,6 +62,8 @@ Note: "Galilee el Obtuso" (S+) and "Galilee, o Engenhoso" (S) are different deck
 | The Quick Sycophant of Claybourne         | 81  | 63        | -0.5s / 0wp / 1kc | `d14ba742-4ffb-40bc-8b13-06ed872ff204` | imported |
 | “Procione”, Scriba di Missilespezzato     | 79  | 64        | -0.3s / 1wp / 0kc | `7830c85f-3e4b-4fe7-ad11-b92fa6780db2` | imported |
 | Jules Y. Laserson, Junior                 | 79  | 62        | 10s / 0wp / 1kc   | `51b55467-dc80-4cdb-beda-7b2a17e07ef8` | imported |
+| K. A. Queen, Diablotin de l'Incision | 90 | 75 | | `069881f5-5a09-4003-a9e4-763e4880cbfa` | imported |
+| Trapper No Dapker | 76 | 63 | | `1d437aa0-c9e3-459d-b0ca-09d20b53ac91` | imported |
 
 ## A (SAS 67–76)
 
@@ -73,6 +77,8 @@ Note: "Galilee el Obtuso" (S+) and "Galilee, o Engenhoso" (S) are different deck
 | Benedict, Oldhell's Eunuch                  | 76  | 65        | 3.6s / 2wp / 0kc  | `6904e891-70f9-4b34-9a49-95116d1b46d5` | imported |
 | Lazzaro “Ascia” lo Scaltro                  | 76  | 71        | 14s / 1wp / 0kc   | `fc981f5d-5879-4c2a-b7df-787690c0d17f` | imported |
 | The Boy who Basically Headbutts Heaven      | 74  | 67        | 9s / 1wp / 0kc    | `b07cf199-c24e-417a-9549-369d2d34ec68` | imported |
+| Lady Wioletta „Sakwa” Hue | 72 | 57 | | `8ba00cec-47a3-44f4-af01-6c5c60ef714a` | imported |
+| Rivero, the Jeweler of Stars | 73 | 64 | | `0d6928b2-d0fd-4025-9a02-22752f4084ad` | imported |
 
 ## B (SAS 66–70)
 
@@ -85,6 +91,8 @@ Note: "Galilee el Obtuso" (S+) and "Galilee, o Engenhoso" (S) are different deck
 | González the Swiftly Secret      | 66  | 54        | 9.8s / 0wp / 2kc | `b66e669d-7e08-48d4-a8b2-22c6e641416f` | imported |
 | Boxmon, the Raving Tower Butcher | 70  | 59        | -2s / 2wp / 0kc  | `ffbc7c65-012e-4ec3-a981-3ccd2985e1be` | imported |
 | U. Smitheson, the Square Bard    | 69  | 62        | 3s / 0wp / 0kc   | `aa93b110-a27e-4761-b89a-1a4de5211f10` | imported |
+| Khan "Whirlwind" Helswarn | 72 | 60 | | `0be4e4b2-8853-4b10-8937-647b50a9dbdd` | imported |
+| Candleholder of Westworth | 73 | 64 | | `ae624611-cafe-4f40-92c4-95897e69dced` | imported |
 
 ## C (SAS 63–66)
 
@@ -98,6 +106,8 @@ Note: "Galilee el Obtuso" (S+) and "Galilee, o Engenhoso" (S) are different deck
 | Gideon "Dreaded Hellfire" de La Mare     | 64  | 61        | 0.6s / 2wp / 0kc  | `4b165a22-d4d5-4ad7-8eca-8a235c370488` | imported |
 | D. Ewing, the Canyon Rogue               | 63  | 56        | 1.3s / 0wp / 1kc  | `747023ab-d6ad-49dc-a655-50efc936bd43` | imported |
 | Vitositus, the Enchantress Traveller     | 64  | 57        | 6.2s / 0wp / 1kc  | `05bb2699-8fe8-4db5-b3b5-c265f941ee19` | imported |
+| Comaraven, the Thief Rookie | 69 | 58 | | `60449f2d-aea4-4015-ad03-6fdeaadf8a5b` | imported |
+| The Braggart that Mortifies Carnivals | 66 | 59 | | `08201ef0-1fa6-4ad4-9e14-1da7672d8428` | imported |
 
 ## Z (SAS not tracked — weak pool / baseline)
 
