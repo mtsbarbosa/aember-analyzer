@@ -124,7 +124,7 @@ class EffectResolver(
     internal fun targetPlayer(game: GameState, sourcePlayer: PlayerState, player: TargetPlayer): PlayerState {
         return when (player) {
             is SelfPlayer -> sourcePlayer
-            is OpponentPlayer -> game.opponent()
+            is OpponentPlayer -> game.opponent(sourcePlayer)
         }
     }
 

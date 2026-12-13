@@ -95,16 +95,13 @@ internal fun EffectResolver.registerCombatEffects() {
         }
     }
     register<HealThenDamageOther> { game, _, sourceCard, effect ->
-        val healTarget = targetChooser.chooseCreature(game, FriendlyCreature(), sourceCard)
-            .maxByOrNull { it.damage } ?: return@register
+        val (healTarget, damageTarget) = chooseHealAndDamage(game, sourceCard, effect.upTo) ?: return@register
         val healed = min(effect.upTo, healTarget.damage)
-        if (healed <= 0) return@register
         healTarget.damage -= healed
         game.lastHealAmount = healed
         game.lastHealedTargetId = healTarget.instanceId
         game.log("${sourceCard.cardId} heals $healed damage from ${healTarget.cardId}")
-        val damageTarget = targetChooser.chooseCreature(game, CreatureOtherThanLastHealed, sourceCard).firstOrNull()
-            ?: return@register
+        if (damageTarget == null) return@register
         applyDamage(game, damageTarget, healed)
         game.log("${sourceCard.cardId} deals $healed damage to ${damageTarget.cardId}")
     }
@@ -297,7 +294,10 @@ internal fun EffectResolver.applyDamage(game: GameState, card: InPlayCard, amoun
     }
     val armor = if (ignoreArmor) 0 else (actualTarget.armor - actualTarget.armorStrippedThisTurn).coerceAtLeast(0)
     val wasAlive = actualTarget.damage < actualTarget.power
-    actualTarget.damage += (amount - armor).coerceAtLeast(0)
+    val total = amount + actualTarget.bonusDamageThisTurn
+    actualTarget.damage += (total - armor).coerceAtLeast(0)
+    val prevented = minOf(total, armor)
+    if (prevented > 0) library?.scriptOf(actualTarget)?.onArmorPrevented(game, actualTarget, prevented)
     game.lastDamagedTargetId = actualTarget.instanceId
     if (wasAlive && actualTarget.damage >= actualTarget.power) {
         game.lastDamageDestroyed = true
@@ -316,7 +316,7 @@ internal fun EffectResolver.resolveDamageTarget(game: GameState, card: InPlayCar
     if (idx == -1) return card
     val left = controller.creatures.getOrNull(idx - 1)
     val right = controller.creatures.getOrNull(idx + 1)
-    val redirector = listOfNotNull(left, right).find { library?.scriptFor(it.cardId)?.redirectsNeighborDamage() == true }
+    val redirector = listOfNotNull(left, right).find { library?.scriptOf(it)?.redirectsNeighborDamage() == true }
     return redirector ?: card
 }
 
@@ -407,9 +407,9 @@ private fun EffectResolver.approximatedReadyAndFight(game: GameState, sourcePlay
     val attackers = targetChooser.chooseCreature(game, effect.target, sourceCard)
     val attacker = attackers.firstOrNull() ?: return
     attacker.exhausted = false
-    val defender = game.opponent().creatures.randomWith(game.rng) ?: return
-    val attackerDamage = library?.scriptFor(attacker.cardId)?.modifyFightDamage(true, attacker.power) ?: attacker.power
-    val defenderDamage = library?.scriptFor(defender.cardId)?.modifyFightDamage(false, defender.power) ?: defender.power
+    val defender = game.opponent(sourcePlayer).creatures.randomWith(game.rng) ?: return
+    val attackerDamage = library?.scriptOf(attacker)?.modifyFightDamage(true, attacker.power) ?: attacker.power
+    val defenderDamage = library?.scriptOf(defender)?.modifyFightDamage(false, defender.power) ?: defender.power
     defender.damage += attackerDamage
     attacker.damage += defenderDamage
     attacker.exhausted = true
@@ -537,6 +537,36 @@ internal fun EffectResolver.addPowerCounters(game: GameState, sourceCard: InPlay
     targets.forEach { target ->
         target.power += amount
         target.basePower += amount
+        target.powerCounters += amount
         game.log("${target.cardId} gets $amount +1 power counter(s) (power: ${target.power})")
+    }
+}
+
+/**
+ * Guardian Demon: heal any damaged creature, then deal that much to another one (mandatory when one exists).
+ * Greedy: move our own damage onto an enemy; with none of ours damaged, only move enemy damage when it kills;
+ * never heal when the damage would have to hit our own side.
+ */
+private fun chooseHealAndDamage(
+    game: GameState,
+    source: com.aember.analyzer.domain.engine.model.InPlayCard,
+    upTo: Int
+): Pair<com.aember.analyzer.domain.engine.model.InPlayCard, com.aember.analyzer.domain.engine.model.InPlayCard?>? {
+    val own = game.player(source.controllerIndex).creatures
+    val enemy = game.players[1 - source.controllerIndex].creatures
+    fun amount(c: com.aember.analyzer.domain.engine.model.InPlayCard) = min(upTo, c.damage)
+    fun kills(c: com.aember.analyzer.domain.engine.model.InPlayCard, dmg: Int) = c.damage + (dmg - c.armor) >= c.power
+    fun best(targets: List<com.aember.analyzer.domain.engine.model.InPlayCard>, dmg: Int) =
+        targets.maxByOrNull { (if (kills(it, dmg)) 1000 else 0) + it.power }
+
+    val mine = own.filter { it.damage > 0 }.maxByOrNull { amount(it) * 100 + it.power }
+    if (mine != null) {
+        best(enemy, amount(mine))?.let { return mine to it }
+        // No enemy: the damage would have to go to another of ours, so only heal when there is no other creature.
+        return if (own.size == 1) mine to null else null
+    }
+    return enemy.filter { it.damage > 0 }.firstNotNullOfOrNull { healed ->
+        enemy.filter { it !== healed && kills(it, amount(healed)) }.maxByOrNull { it.power }
+            ?.takeIf { it.power >= healed.power }?.let { healed to it }
     }
 }

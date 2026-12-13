@@ -20,6 +20,23 @@ class JsonCardCatalogLoader(
 
     fun loadCoreSet(): List<CatalogCard> = loadPack("CotA.json")
 
+    /**
+     * Every supported set, one row per card id. A reprint keeps the printing of the first set that
+     * has it (release order), so Core rows never move to a later expansion.
+     */
+    fun loadSupportedSets(): List<CatalogCard> =
+        loadExpansions().flatMap { loadPack(it.pack) }.distinctBy { it.id }
+
+    /** The supported expansions of keyteki's `expansions.json`, in release order. */
+    fun loadExpansions(): List<ExpansionInfo> {
+        val root = objectMapper.readTree(Path.of(basePath, "expansions.json").toFile())
+        val byId = root.associateBy { it.get("id").asInt() }
+        return SUPPORTED_EXPANSIONS.map { id ->
+            val node = byId[id] ?: error("Expansion $id is missing from expansions.json")
+            ExpansionInfo(id, node.get("code").asText(), node.get("name").asText(), node.get("pack").asText())
+        }
+    }
+
     fun loadPack(fileName: String): List<CatalogCard> {
         val path = Path.of(basePath, "packs", fileName)
         logger.info("Loading card catalog from $path")
@@ -30,19 +47,22 @@ class JsonCardCatalogLoader(
 
     private fun parseCard(node: JsonNode): CatalogCard? {
         val id = node.get("id")?.asText() ?: return null
+        val expansion = node.get("expansion")?.asInt() ?: 0
+        val text = node.get("text")?.asText() ?: ""
         return CatalogCard(
             id = sanitizeId(id),
             name = node.get("name")?.asText() ?: id,
             number = node.get("number")?.asText() ?: "",
             image = node.get("image")?.asText() ?: "",
-            expansion = node.get("expansion")?.asInt() ?: 0,
+            expansion = expansion,
             house = parseHouse(node.get("house")?.asText() ?: return null),
             type = parseType(node.get("type")?.asText() ?: return null),
             rarity = parseRarity(node.get("rarity")?.asText() ?: "Common"),
             amber = node.get("amber")?.asInt() ?: 0,
             armor = node.get("armor")?.takeIf { !it.isNull }?.asInt(),
             power = node.get("power")?.takeIf { !it.isNull }?.asInt(),
-            text = node.get("text")?.asText() ?: "",
+            // Core text is left exactly as printed in the pack.
+            text = if (expansion == CORE_EXPANSION) text else CardText.normalize(text),
             keywords = node.get("keywords")?.map { it.asText() } ?: emptyList(),
             traits = node.get("traits")?.map { it.asText() } ?: emptyList()
         )
@@ -73,4 +93,32 @@ class JsonCardCatalogLoader(
 
     private fun sanitizeId(id: String): String =
         id.lowercase().replace("[^a-z0-9\\-]".toRegex(), "")
+
+    companion object {
+        const val CORE_EXPANSION = 341
+
+        /** Call of the Archons, Age of Ascension. */
+        val SUPPORTED_EXPANSIONS = listOf(CORE_EXPANSION, 435)
+    }
+}
+
+data class ExpansionInfo(val id: Int, val code: String, val name: String, val pack: String)
+
+/**
+ * Rewrites later packs' card text into the Core conventions the AI and the lint tests read: amber and
+ * damage as `<A>` / `<D>` (AoA writes bare `1A` / `2D` / "your A") and plain spaces for line breaks.
+ */
+object CardText {
+    private val whitespace = Regex("[\\s\\u000b\\u00a0\\u202f]+")
+    private val counted = Regex("""(?<![\w<])(\d+|X) ?([AD])(?![\w>])""")
+
+    /** A capital A in mid-sentence is amber; the article "a" is only capitalised after punctuation. */
+    private val bareAmber = Regex("""(?<=[a-z’,] )A(?![\w’'>-])""")
+
+    fun normalize(text: String): String =
+        text.replace(whitespace, " ").trim()
+            .replace(counted, "$1<$2>")
+            .replace(bareAmber, "<A>")
+            // Po's Pixies opens a sentence with amber, where the article "a" would look the same.
+            .replace("A stolen or captured", "<A> stolen or captured")
 }

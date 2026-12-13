@@ -62,10 +62,13 @@ class KeyCheatAITest {
     fun `archived key charge stays archived while the key is far and is taken when close`() {
         val far = gameWith(amber = 1, hand = listOf("fogbank"))
         far.activePlayer().archives.add("key-charge"); far.activePlayer().archives.add("fogbank")
-        assertThat(TacticalAI(library, settings).chooseArchivePickup(far)).containsExactly("fogbank")
+        // Taking is all or nothing: a wanted card brings the held cheat along, a lone held cheat stays.
+        assertThat(TacticalAI(library, settings).chooseArchivePickup(far)).isTrue()
+        far.activePlayer().archives.remove("fogbank")
+        assertThat(TacticalAI(library, settings).chooseArchivePickup(far)).isFalse()
         val near = gameWith(amber = 5, hand = listOf())
         near.activePlayer().archives.add("key-charge")
-        assertThat(TacticalAI(library, settings).chooseArchivePickup(near)).containsExactly("key-charge")
+        assertThat(TacticalAI(library, settings).chooseArchivePickup(near)).isTrue()
     }
 
     @Test

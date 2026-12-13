@@ -1,5 +1,6 @@
 package com.aember.analyzer.domain.engine.cards
 
+import com.aember.analyzer.domain.ai.RemovalSides
 import com.aember.analyzer.domain.engine.dsl.*
 import com.aember.analyzer.domain.engine.effects.PayerScope
 import com.aember.analyzer.domain.engine.fidelity.FidelityLevel
@@ -35,14 +36,21 @@ private fun destroyNow(g: GameState, p: PlayerState, target: InPlayCard) {
     g.log("${p.name} destroys ${target.cardId}")
 }
 
+/** Sides [removalTarget] could hit; an own creature only counts when the removal is mandatory. */
+private fun removalSides(mandatory: Boolean, filter: (PlayerState, InPlayCard) -> Boolean): (GameState, PlayerState) -> RemovalSides =
+    { g, p ->
+        val opp = g.opponent(p)
+        RemovalSides(opp.creatures.any { filter(opp, it) }, mandatory && p.creatures.any { filter(p, it) })
+    }
+
 private fun destroyTarget(notes: String, mandatory: Boolean, filter: (PlayerState, InPlayCard) -> Boolean) =
-    CustomEffect(notes) { _, g, p, _ ->
+    CustomEffect(notes, removalSides(mandatory, filter)) { _, g, p, _ ->
         val target = removalTarget(g, p, mandatory, filter) ?: return@CustomEffect g.log("${p.name} has no creature to destroy")
         destroyNow(g, p, target)
     }
 
 private fun purgeTarget(notes: String, filter: (InPlayCard) -> Boolean) =
-    CustomEffect(notes) { r, g, p, _ ->
+    CustomEffect(notes, removalSides(true) { _, c -> filter(c) }) { r, g, p, _ ->
         val target = removalTarget(g, p, mandatory = true) { _, c -> filter(c) } ?: return@CustomEffect g.log("${p.name} has no creature to purge")
         r.leavePlay(g, target, LeaveDestination.PURGED, "${target.cardId} is purged")
     }

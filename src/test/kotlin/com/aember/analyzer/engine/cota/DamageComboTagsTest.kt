@@ -26,7 +26,14 @@ class DamageComboTagsTest {
         "cleansing-wave" to "heals",
         "phoenix-heart" to "upgrade; damage on its host's destruction",
         "irradiated-mber" to "conditional on the opponent's amber (sanitized id of irradiated-æmber)",
-        "word-of-returning" to "damages only creatures with amber"
+        "word-of-returning" to "damages only creatures with amber",
+        "bingle-bangbang" to "Before Fight, neighbors only",
+        "cowfyne" to "Before Fight, neighbors only",
+        "brammo" to "enemy flank creatures only",
+        "pain-reaction" to "neighbors of a creature it destroys",
+        "carpet-phloxem" to "only with no friendly creatures",
+        "whistling-darts" to "enemy creatures only",
+        "they-re-everywhere" to "enemy creatures only"
     )
 
     @Test

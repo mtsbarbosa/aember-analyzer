@@ -27,9 +27,11 @@ object EffectRegistry {
     }
 
     fun recalculate(library: CardLibrary, game: GameState) {
+        game.players.forEach { p -> p.creatures.forEach { it.blanked = p.creaturesBlanked } }
         val projected = sources(game)
-            .flatMap { source -> library.scriptFor(source.cardId).staticEffects().map { source to it } }
+            .flatMap { source -> library.scriptOf(source).staticEffects().map { source to it } }
             .filter { (source, effect) -> !effect.requireFlank || isFlank(game, source) }
+            .filter { (source, effect) -> effect.onlyIf?.invoke(game, source) != false }
 
         game.players.forEach { it.amberCannotBeStolen = cannotBeStolenFrom(library, it) }
         game.players.forEach { player ->
@@ -46,13 +48,15 @@ object EffectRegistry {
         target: InPlayCard
     ) {
         var power = target.basePower
-        var armor = target.baseArmor
-        val keywords = target.baseKeywords.toMutableMap()
+        var armor = target.baseArmor + target.armorBonusThisTurn
+        val keywords = if (target.blanked) mutableMapOf<String, Int>() else target.baseKeywords.toMutableMap()
         // Turn-scoped keyword grants/removals (Scout's skirmish, Sniffer's elusive loss).
         target.grantedKeywordsThisTurn.forEach { (kw, amount) ->
             keywords[kw] = maxOf(keywords[kw] ?: 0, amount)
         }
-        target.removedKeywordsThisTurn.forEach { kw -> keywords.remove(kw) }
+        if (game.player(target.controllerIndex).creaturesElusiveUntilNextTurn && target.type == com.aember.analyzer.domain.model.CardType.CREATURE) {
+            keywords.putIfAbsent("elusive", 1)
+        }
         projected.forEach { (source, effect) ->
             if (effect.scope == null) return@forEach
             if (!matchesTarget(game, source, effect.scope!!, target)) return@forEach
@@ -67,6 +71,7 @@ object EffectRegistry {
                 StaticEffectKind.KEY_COST_MODIFIER -> Unit
             }
         }
+        target.removedKeywordsThisTurn.forEach { kw -> keywords.remove(kw) }
         target.power = power
         target.armor = armor
         target.keywords = keywords
@@ -81,27 +86,27 @@ object EffectRegistry {
         game: GameState
     ): List<Pair<InPlayCard, UseRestriction>> {
         return sources(game).flatMap { source ->
-            library.scriptFor(source.cardId).useRestrictions().map { source to it }
+            library.scriptOf(source).useRestrictions().map { source to it }
         }
     }
 
     /** True when `owner` (the prospective victim) has a no-steal restriction in play. */
     fun cannotBeStolenFrom(library: CardLibrary, owner: PlayerState): Boolean {
         val cards = owner.cardsInPlay() + owner.creatures.flatMap { it.upgrades }
-        return cards.any { library.scriptFor(it.cardId).useRestrictions().contains(UseRestriction.NoSteal) }
+        return cards.any { library.scriptOf(it).useRestrictions().contains(UseRestriction.NoSteal) }
     }
 
     fun skipsForgeStep(library: CardLibrary, game: GameState, player: PlayerState): Boolean =
         sources(game).any { source ->
             source.controllerIndex == player.index &&
-                library.scriptFor(source.cardId).staticBehaviors().contains(SkipOwnForgeStep)
+                library.scriptOf(source).staticBehaviors().contains(SkipOwnForgeStep)
         }
 
     /** The player that receives the opponent's forge amber (The Sting), or null. */
     fun forgeAmberRedirectTarget(library: CardLibrary, game: GameState, forgingPlayer: PlayerState): PlayerState? =
         sources(game).firstOrNull { source ->
             source.controllerIndex != forgingPlayer.index &&
-                library.scriptFor(source.cardId).staticBehaviors().contains(RedirectOpponentForgeAmber)
+                library.scriptOf(source).staticBehaviors().contains(RedirectOpponentForgeAmber)
         }?.let { game.player(it.controllerIndex) }
 
     /**
@@ -111,13 +116,13 @@ object EffectRegistry {
     fun keyForgeAmberOnCards(library: CardLibrary, game: GameState, player: PlayerState): List<Pair<InPlayCard, Int>> =
         sources(game).filter { source ->
             source.controllerIndex == player.index && source.capturedAmber > 0 &&
-                library.scriptFor(source.cardId).staticBehaviors().contains(SpendCapturedAmberOnKeys)
+                library.scriptOf(source).staticBehaviors().contains(SpendCapturedAmberOnKeys)
         }.map { it to it.capturedAmber }
 
     /** Houses the opponent bans for `player`'s house choice (Restringuntus). */
     fun bannedHouseChoices(library: CardLibrary, game: GameState, player: PlayerState): Set<com.aember.analyzer.domain.model.House> =
         sources(game).filter { it.controllerIndex != player.index }
-            .mapNotNull { library.scriptFor(it.cardId).bansHouseChoice(it) }
+            .mapNotNull { library.scriptOf(it).bansHouseChoice(it) }
             .toSet()
 
     /**
@@ -126,8 +131,8 @@ object EffectRegistry {
     fun keyCostModifier(library: CardLibrary, game: GameState, payer: PlayerState): Int {
         var modifier = 0
         sources(game).forEach { source ->
-            library.scriptFor(source.cardId).staticEffects()
-                .filter { it.kind == StaticEffectKind.KEY_COST_MODIFIER }
+            library.scriptOf(source).staticEffects()
+                .filter { it.kind == StaticEffectKind.KEY_COST_MODIFIER && it.onlyIf?.invoke(game, source) != false }
                 .forEach { effect ->
                     if (effect.requireFlank && !isFlank(game, source)) return@forEach
                     // "Your opponent" on an upgrade refers to the host creature's
@@ -169,8 +174,18 @@ object EffectRegistry {
             is EnemyOfHouseScope -> !friendly && target.house == scope.house
             is FriendlyWithTraitScope -> friendly && target.traits.contains(scope.trait)
             is HostCreatureScope -> target.instanceId == self.instanceId
+            is RightOfSelfScope -> friendly && indexIn(game, target) > indexIn(game, self)
+            is LeftOfSelfScope -> friendly && indexIn(game, target) in 0 until indexIn(game, self)
+            is AllOtherWithTraitScope -> target.instanceId != self.instanceId && target.traits.contains(scope.trait)
         }
     }
+
+    private fun indexIn(game: GameState, card: InPlayCard): Int =
+        game.player(card.controllerIndex).creatures.indexOfFirst { it.instanceId == card.instanceId }
+
+    /** True when some card in play stops `payer` from forging (the key imps, Heart of the Forest). */
+    fun forgeForbidden(library: CardLibrary, game: GameState, payer: PlayerState): Boolean =
+        sources(game).any { library.scriptOf(it).forbidsForge(game, it, payer) }
 
     /** For upgrades the effective "self" is the host creature. */
     private fun selfOf(game: GameState, source: InPlayCard): InPlayCard? {

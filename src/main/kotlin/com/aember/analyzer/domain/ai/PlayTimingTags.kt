@@ -8,7 +8,9 @@ enum class PlayTiming {
     /** Pays per creature played after it (Full Moon, Hunting Witch): play it before the creatures. */
     BEFORE_CREATURES,
     /** Draws that grow the hand (Battle Fleet): play before a hand-size-discounted key cheat (Key Abduction). */
-    BEFORE_KEY_CHEAT
+    BEFORE_KEY_CHEAT,
+    /** Counts ready friendly creatures of its house: play it before reaping or fighting with them. */
+    BEFORE_USE
 }
 
 class PlayTimingTags(private val tags: Map<String, Set<PlayTiming>> = load()) {

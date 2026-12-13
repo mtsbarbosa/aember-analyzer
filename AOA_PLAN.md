@@ -1,99 +1,145 @@
 # Plan — Add Age of Ascension (AoA) + per-set and all-sets ladders
 
-## Context
+Revised 2026-12-13 against AGENTS.md, the code and the keyteki checkout.
 
-Only Core (CotA, 341) is wired. Goal: import AoA (435), simulate AoA decks, and when the
-user imports a new deck, rate it against **(a) its own set's pool** and **(b) an all-sets
-pool**, giving two Aember Scores. AGENTS.md already has a generic "Importing Cards from a New
-Set" checklist; this plan applies it and adds the cross-set layer.
+## Goal
 
-Findings from inspection:
-- `packs/AoA.json`: 370 cards, 7 Core houses only (no new houses), types creature/action/artifact/upgrade only
-  (no token/prophecy), keywords all already in the engine (elusive, skirmish, alpha, omega, taunt,
-  deploy, hazardous, assault, poison). **No house/type/keyword code changes needed.**
-- **166 of 370 are reprints of Core ids** (same slug) → already scripted/verified; only **204 new cards** need scripts.
-- Hard-coded Core spots: `JpaCardCatalogAdapter.seedHousesAndExpansion` (expansion 341 only),
-  `CatalogSeedConfig` (seeds only when catalog empty), `JsonCardCatalogLoader.loadCoreSet`,
-  `MasterVaultDeckParser` ("Expansion N is not supported" via `catalog.loadByExpansion`),
-  `CardLibraryConfig.buildCoreCardLibrary`, `tools/generate-core-cards.py` (CotA path/out file),
-  `tools/port-keyteki-specs.mjs` (`SPEC_DIR` = 01-Core), `tools/fidelity-inventory.py`,
-  test `CoreCardLibrary`.
-- Pools are already set-agnostic (`DeckPool`, `DeckPoolService`, `LadderService` take any pool key,
-  tiers from `docs/deck-pool/{pool}-tiers.json`). Matches between decks of different sets work as
-  long as the card library holds both sets (scripts keyed by id). So the "all sets" ladder is
-  just a pool named `all` containing the union — no new rating math.
+Import AoA (expansion 435), simulate AoA decks, and rate a newly imported deck against **(a) its own set's pool**
+and **(b) an all-sets pool**, giving two Aember Scores. AGENTS.md "Importing Cards from a New Set" is the base
+checklist; this plan overrides it where they differ.
 
-## Prerequisite — AoA tier decks (owner, before execution starts)
+Project rules apply (AGENTS.md "Start here"): realism and keyteki fidelity decide, not agreement with tiers; do not
+commit unless asked.
 
-The owner collects the AoA pool **before** this plan is executed: ~40 AoA deck UUIDs spanning S+ … Z, with tiers
-(S+=6 … Z=0). Expected hand-off: `aoa-pool.txt` (one UUID per line) and `docs/deck-pool/aoa-tiers.json`
-(`{deckUuid: tier}`). Consequences for the plan:
-- Phase C no longer waits on deck selection; it only imports the decks (with delays to avoid Master Vault 429s) and
-  seeds the pool/tier files.
-- The decks' card lists feed Phase B directly: the inventory's pool-impact priority can be computed from day one.
-- Phase A's AoA import test can use one of these decks as its fixture.
+## Facts checked (2026-12-13)
 
-## Phase A — Catalog + import (small, unblocks everything)
+| Fact | Consequence |
+|---|---|
+| `AoA.json`: 370 cards, the 7 Core houses, types creature/action/artifact/upgrade | No new house or card type |
+| 166 ids are reprints of Core; house, type, power, armor, pips, keywords and traits are equivalent; text differs only in symbols, punctuation and line breaks | Reprints reuse the Core scripts and catalog row |
+| 204 new cards; keyteki has 198 AoA card files and 198 specs; 5 new cards have keyword text only | Parity tests can be ported from the start |
+| AoA text writes amber and damage as bare `1A` / `2D` (44 and 37 new cards); Core writes `<A>` / `<D>` | AI text checks and lint tests would silently miss AoA cards (A2) |
+| `Z.Y.X. Researcher`, `Director of Z.Y.X.`, `Project Z.Y.X.`: deck import slug `z-y-x-…`, catalog id `zyx-…` | Those decks fail to import (A3) |
+| 5 AoA creatures have `deploy`; no Core card does; `Keyword.DEPLOY` has no behaviour | New engine work (B) |
+| `cardLibrary` bean reads the catalog before the `CommandLineRunner` seeds it | After seeding, new cards have no catalog data until a restart (A1) |
+| `findAnchorBatch` accepts any ladder that **contains** the opponents | Once an `all` ladder exists, a `cota` rating would anchor on it (E2) |
+| `clean-simulations.py` keeps the newest 5 batches overall | It would delete other pools' anchors and baselines (E4) |
+| `fidelity-inventory.py` writes one `keyteki-sources.sha` | An AoA run would overwrite the Core drift digest (C1) |
+| No `aoa-pool.txt` or `aoa-tiers.json` yet | Owner hand-off still pending |
 
-1. `JsonCardCatalogLoader`: add `loadPackFor(expansionId)` using `expansions.json` (id→pack code); keep
-   `loadCoreSet()`. De-duplicate ids inside a pack; for ids already in the catalog keep the existing row
-   (reprint keeps first-seen expansion; decks resolve cards by id so imports still work).
-2. `JpaCardCatalogAdapter`/`CatalogSeedConfig`: make seeding **incremental** (insert missing ids, insert
-   expansion rows 341 + 435 from `expansions.json`) instead of "only when empty". Flyway migration only if
-   an expansion table constraint requires it.
-3. `MasterVaultDeckParser`: the "supported expansion" check passes for 435 once expansion rows/cards exist
-   (verify reprint-heavy AoA decks resolve every card id).
-4. Test: extend catalog seeding integration test (AoA count, reprint not duplicated); import one AoA deck from a
-   saved JSON fixture (`src/test/resources/decks/`).
+## Owner input
 
-## Phase B — Card scripts for the 204 new AoA cards
+1. **AoA pool** (needed for priorities in C and for E): about 40 AoA deck UUIDs spanning S+ … Z in `aoa-pool.txt`
+   (one per line) and `docs/deck-pool/aoa-tiers.json` (`{deckUuid: tier}`, S+=6 … Z=0). Any one of them also serves
+   as the import test fixture. Phases A and B do not wait for it.
 
-1. Parametrise `tools/generate-core-cards.py` → `--pack AoA --out AoaSetDslCards.kt --skip-existing` (skip ids already in
-   Core). Output a **separate file** so Core hand-patches (Known Gap #12) are never clobbered; register in
-   `buildCoreCardLibrary` after Core and before manual scripts.
-2. Anything the generator can't express → `PARTIAL`/`APPROXIMATED`, never silent `FULL`.
-3. Extend `tools/fidelity-inventory.py` with `--pack AoA --keyteki-cards .../02-AoA` → `docs/fidelity/aoa-inventory.csv`.
-   Priority = pool impact × cluster size, once the AoA pool exists (Phase C).
-4. Engine mechanics AoA needs that Core lacks are discovered by the inventory (expected: capture / "for each" /
-   power counters / "may", already Known Gaps) — schedule them as Phase-2-style engine work per cluster, not per card.
-5. Port specs: parametrise `SPEC_DIR` in `port-keyteki-specs.mjs` (`--set 02-AoA`); parity tests under
-   `engine/cards/aoa/`; add ids to `verified-cards.txt` only when all portable specs pass. Make
-   `CardScriptRegistrationTest`/`VerifiedCardRegistryTest` load Core+AoA (`CoreCardLibrary` → multi-pack).
+## Progress (2026-12-13)
 
-## Phase C — Pools and the three ladders
+- Phase A done. Phases B and C written: 204 cards, see `docs/fidelity/aoa-mechanics.md`. Phase C's exit is met for "no inert card"; per-card tests and tooling (C1) are not done.
+- The CotA ladder with the AoA code was bit-identical to `59ca7cb3`; batch 55 has since moved the reference to `9f76e138`.
+- Next: Phase D, then E once the decks are supplied.
 
-- `cota` pool (existing), `aoa` pool (new: ~40 AoA decks with tier labels in `docs/deck-pool/aoa-tiers.json`,
-  seed file `aoa-pool.txt`, tracker `docs/deck-pool/aoa.md`) — decks and tiers are supplied by the owner beforehand (see *Prerequisite*).
-- `all` pool = `cota ∪ aoa`, implemented as a **derived pool**: `DeckPoolService.getPool("all")` computes the union
-  of member set pools instead of storing a separate list (adding a deck to `aoa` updates `all` automatically).
-  Config: `aember.pools.composite.all: [cota, aoa]`. `LadderService` already matches baselines by deck-uuid set.
-- Ladder cost: ~84 decks → ~3,500 pairings × 30 = ~105k matches (vs 25.8k now, ~4–5 min). Default
-  `matchesPerPairing` for `all` = 10 (≈35k matches), overridable.
-  Tiers for `all`: `all-tiers.json` merge of the set files (labels are set-relative; cross-set tier validation is
-  indicative only, per Known Gap #7).
-- `tools/rerun-ladder.sh POOL=aoa|all`; `ladder-report.py` already takes tiers/out paths.
+## Phase 0 — Clean baseline
 
-## Phase D — "Rate my new deck" flow (main deliverable)
+- Finish and land the uncommitted duplicate-copy zone fix (`InPlayCard.relocated`, `DuplicateCardZoneTest`).
+- Rerun the `cota` ladder and record it in AGENTS.md as the reference. All later "CotA unchanged" checks use it.
+- **Regression gate for every later phase:** work meant only for AoA leaves the `cota` ladder bit-identical
+  (same seed). A change in CotA results is either a found Core bug (log it as an anomaly-fix row) or a mistake.
 
-New endpoint `POST /api/decks/{uuid}/rate` (or extend `DeckPoolController`): runs
-`DeckPoolService.rateDeckAgainstPool` twice — against the deck's **own-set pool** (resolved from `deck.expansion` →
-pool key via config map `341→cota, 435→aoa`) and against `all` — and returns both anchored Aember Scores
-(+ bootstrap bounds, percentile) side by side. Optional `matchesPerPairing`, `ai`, `seed`, `addToPool`.
-Reuse `rateDeckAgainstPool` / `findAnchorBatch` (anchors on a completed ladder over the same pool; `all` needs its own
-completed ladder first) and `PoolDeckRating` snapshots. CLI: `rate-deck <uuid>` in `AemberCliRunner`.
-Edge: if a pool has no ladder yet, return raw stats plus a note instead of failing.
+## Phase A — Catalog and import
+
+- **A1. Seeding.** Make it incremental: insert expansion rows from `expansions.json` and only the missing card ids
+  (never `saveAll` over existing rows, which would move reprints to 435). Run it before `cardLibrary` is built.
+  `loadByExpansion(435)` then returns the 204 new cards, which is enough for the parser's "supported" check.
+- **A2. Text normalisation** in `JsonCardCatalogLoader`: bare `nA` / `nD` become `n<A>` / `n<D>`, `\r`, `\x0b` and
+  ` ` become plain whitespace. Cards with amber written without a number ("your A", "on A") need the same
+  treatment; list them and test them. Core rows are not rewritten.
+- **A3. Deck import slugs.** Resolve a card title to the catalog id by the catalog's `name` first, slug second.
+  Test all titles of both packs.
+- **A4. Multi-pack loading** for app and tests: `loadPacks(341, 435)`, first-seen printing wins.
+- Tests: card counts, reprints not duplicated or moved, second start is a no-op, one AoA deck imported from a saved
+  fixture in `src/test/resources/decks/` (include a legacy or maverick card if one of the decks has it).
+
+## Phase B — Engine mechanics AoA needs
+
+First write `docs/fidelity/aoa-mechanics.md`: read the keyteki file of each of the 198 new cards and list every
+engine ability missing, with its cards. Candidates from the text scan, to be confirmed there:
+
+- `deploy`: placement anywhere in the battleline (also AI placement).
+- Abilities granted to other cards (Archimedes, Backup Copy, Cybergiant Rig, Into the Fray, Soulkeeper).
+- Cards placed beneath or attached to other cards (Jargogle, Scowly Caper).
+- Battleline position effects (flank, centre, neighbors, moving creatures).
+- One-offs: redistributing amber (Equalize), `[REDACTED]`, forge restrictions and key-cost changes.
+- Known Gaps that AoA may hit: effect-played cards skip use restrictions (#3), plain `Fight` ignores keywords
+  (#10), armor per damage event (#11).
+
+No ward, exalt, enrage, tokens or deck enhancements in AoA. Implement by mechanic before the cards that need it.
+
+## Phase C — The 204 new cards
+
+**Decided (owner, 2026-12-13): no generator.** Every AoA card is written by hand from its keyteki file;
+`generate-core-cards.py` stays Core-only. Generated Core code caused many issues (batch 28 and the wipe audit:
+`FULL` cards with dropped filters, flat amounts for "for each", inert uses).
+
+- **C1. Tooling.** `fidelity-inventory.py --pack AoA` → `docs/fidelity/aoa-inventory.csv`, reading the AoA DSL files,
+  with its own sources digest; `specDriftCheck` covers both sets. `port-keyteki-specs.mjs --set 02-AoA` with a
+  per-set output directory and package. `deck-cards.py` reads both packs.
+- **C2. Files.** `AoaCards*.kt`, grouped by mechanic, registered in `buildCardLibrary` (renamed from
+  `buildCoreCardLibrary`). A card id is implemented once, in whichever set saw it first.
+- **C3. Tests.** `CoreCardLibrary` → multi-set library. Registration, verified-registry, coverage ratchet and the
+  three lint tests (`QualifierLint`, `PlayTimingTags`, `DamageComboTags`) cover AoA. The AoA inert allowlist starts
+  full and only shrinks.
+- **C4. Batches of about 40**, ordered by pool impact × cluster size. Each card: read the keyteki file, implement,
+  port its spec (or write a scenario test). `FULL` only when all sentences are done; add to `verified-cards.txt` when
+  all portable specs pass.
+- **Exit:** no card in the `aoa` pool is inert or unregistered. Remaining `PARTIAL` cards are listed with reasons.
+  A ladder before this point is a smoke run and is not published.
+
+## Phase D — AI coverage for AoA
+
+The AI has about 50 batches of CotA tuning; untouched AoA cards get generic scoring, which would understate AoA
+decks in the `all` pool.
+
+- Tag AoA cards in `ai/situational-cards.txt`, `play-timing.txt`, `damage-combo.txt` and `burst-cards.txt`.
+- Check the card-id lists in `TacticalAI`, `SituationalValuation`, `MulliganEvaluator` and `EffectResolver*`
+  (key cheats, discard picks, artifact picks) for AoA equivalents.
+- Add `--pool` to `probe-deck.py`, `play-order-audit.py`, `board-presence.py` (`ai-ab.py` has it), then audit the
+  AoA decks and the AoA steal/wipe/draw families.
+
+## Phase E — Pools and ladders
+
+- **E1. Pools.** `cota` (52 decks), `aoa` (new, plus `docs/deck-pool/aoa.md`), `all` = derived union
+  (`aember.pools.composite.all: [cota, aoa]`). Add, remove and delete on `all` are rejected. Its tiers are merged
+  from the member files (set-relative labels, so indicative only).
+- **E2. Anchor fix (before any `all` ladder).** `findAnchorBatch` takes only a ladder whose deck set equals the
+  pool (the rated deck excepted). Test: with both ladders on disk, each pool anchors on its own.
+- **E3. Sizes** (30 matches per pairing; the 39,780-match reference took about 100 s):
+  `aoa` 40 decks = 23,400, `all` 92 decks = 125,580 (about 5 min, roughly 600 MB on disk). Keep 30.
+- **E4. Retention.** `cleanSimulations` keeps the newest N **per pool** (deck set).
+- **E5. Publishing.** `POOL=aoa|all` through `rerun-ladder.sh`, `ladder-publish.sh`, `ladder-report.py`,
+  `ladder-compare.py`; no CotA default tiers or header text in the AoA and `all` outputs.
+
+## Phase F — "Rate my new deck" (main deliverable)
+
+`POST /api/decks/{uuid}/rate` and CLI `rate-deck <uuid>`:
+
+- Imports the deck if missing, resolves its set pool from `deck.expansion` (`341 → cota`, `435 → aoa`), runs
+  `rateDeckAgainstPool` on that pool and on `all`, returns both scores side by side with bounds and percentile.
+- Options: `matchesPerPairing`, `ai`, `seed`, `addToPool`.
+- Reports the deck's fidelity and its non-`FULL` cards, so a score with gaps is visible.
+- A pool without a matching ladder returns raw stats and a note.
+- The two scores have different medians. Compare decks across sets only on the `all` score.
+
+Phases E2, E4 and F need no AoA cards and can be built early against `cota`.
 
 ## Verification
 
-1. `./gradlew test` (new seeding, import, registration, AoA parity tests).
-2. Generator diff review; inventory CSV shows no ability-text card left as unlisted `NoEffect`.
-3. Import an AoA and a CotA deck; extend `tools/smoke-test.py` with an AoA-deck check and a composite-pool check.
-4. `POST /api/ladder/rerun {"pool":"aoa"}`, then `{"pool":"all","matchesPerPairing":10}`; check health
-   (0 failures, avg rounds ≈ 11–14) and tier validation per set.
-5. `POST /api/decks/{uuid}/rate` on one deck of each set → two scores; CotA decks' `all` ordering must be consistent
-   with their `cota` ordering.
-
-## Notes
-- AoA fidelity will start low (many new cards `PARTIAL`); the first ladder is a baseline, not a quality claim. Raise
-  via ~40-card batches by priority, re-running the `aoa` ladder per batch.
-- Do not commit unless asked (AGENTS.md).
+1. `./gradlew test` (seeding, import, registration, AoA parity, anchor selection, composite pool).
+2. `aoa-inventory.csv` and `aoa-mechanics.md` have no unexplained gaps; `specDriftCheck` passes for both sets.
+3. `cota` ladder bit-identical to the Phase 0 reference.
+4. `aoa` ladder, then `all`: 0 failures; look into draws, round-limit games or average rounds far from CotA's (about
+   11). Read verbose logs of a sample of AoA matches (AGENTS.md "How to Analyze a Gameplay Log").
+5. `rate` on one deck of each set returns two scores. Explain large `cota` versus `all` ordering changes among CotA
+   decks; they are a diagnostic, not a failure.
+6. Extend `tools/smoke-test.py` with an AoA deck and a composite-pool check.
+7. Update AGENTS.md (state, DSL coverage, tests, Known Gaps, new-set checklist).

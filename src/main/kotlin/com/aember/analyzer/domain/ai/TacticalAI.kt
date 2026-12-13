@@ -1,5 +1,9 @@
 package com.aember.analyzer.domain.ai
 
+import com.aember.analyzer.domain.engine.dsl.Sequence
+import com.aember.analyzer.domain.engine.dsl.ReapStealsInstead
+import com.aember.analyzer.domain.engine.dsl.Effect
+import com.aember.analyzer.domain.engine.dsl.DslCardScript
 import com.aember.analyzer.domain.engine.AIPlayer
 import com.aember.analyzer.domain.engine.CardLibrary
 import com.aember.analyzer.domain.engine.ForgeRules
@@ -33,17 +37,55 @@ class TacticalAI(
      * Key cheats stay archived (safe from discards and fodder cycling) until the amber on hand is
      * within the hold window of what they need; everything else is taken right away.
      */
-    override fun chooseArchivePickup(game: GameState): List<String> {
+    override fun chooseArchivePickup(game: GameState): Boolean {
         val player = game.activePlayer()
-        return player.archives.filter { id ->
-            if (settings.archiveDeadArise && isAriseCard(id)) {
-                // an archived Arise! waits until the discard pile has something worth returning
-                val raw = player.discard.mapNotNull { library.cardData(it) }.filter { it.type == CardType.CREATURE }
-                    .groupBy { it.house }.maxOfOrNull { (_, cs) -> cs.sumOf { creatureReplayValue(it.id) } } ?: 0.0
-                return@filter raw >= settings.ariseMinValue
-            }
-            val need = situational.keyCheatNeed(id, game, player)
-            need == null || player.amber >= need - settings.keyCheatHoldWindow
+        val abducted = player.abductedCardIds.toMutableList()
+        // Taking is all or nothing: worth it when some card of ours there is wanted. Abducted creatures alone stay
+        // (taking them hands them back).
+        return player.archives.filterNot { abducted.remove(it) }.any { !keptInArchives(it, game, player) }
+    }
+
+    private fun keptInArchives(id: String, game: GameState, player: PlayerState): Boolean {
+        if (settings.archiveDeadArise && isAriseCard(id)) {
+            // an archived Arise! waits until the discard pile has something worth returning
+            val raw = player.discard.mapNotNull { library.cardData(it) }.filter { it.type == CardType.CREATURE }
+                .groupBy { it.house }.maxOfOrNull { (_, cs) -> cs.sumOf { creatureReplayValue(it.id) } } ?: 0.0
+            return raw < settings.ariseMinValue
+        }
+        val need = situational.keyCheatNeed(id, game, player) ?: return false
+        return player.amber < need - settings.keyCheatHoldWindow
+    }
+
+    /** Vezyma Thinkdrone: archive only when replaying (or healing) the card beats losing it from the board. */
+    override fun chooseArchiveFromPlay(game: GameState, player: PlayerState, candidates: List<InPlayCard>): InPlayCard? {
+        if (!settings.vezymaSelective) return super.chooseArchiveFromPlay(game, player, candidates)
+        return candidates.map { it to archiveFromPlayValue(game, player, it) }
+            .filter { it.second > 0.0 }.maxByOrNull { it.second }?.first
+    }
+
+    private fun archiveFromPlayValue(game: GameState, player: PlayerState, card: InPlayCard): Double {
+        val c = library.cardData(card.cardId) ?: return 0.0
+        val capture = Regex("""Play:[^.]*Capture (\d+)""").find(c.text)?.groupValues?.get(1)?.toInt()
+        val replay = when {
+            capture != null -> 0.7 * minOf(capture, game.opponent(player).amber)
+            hasPlayEffect(card.cardId) -> 1.0
+            else -> 0.0
+        }
+        val heal = if (card.power > 0) 1.5 * card.damage / card.power else 0.0
+        val usable = !card.exhausted && !card.stun && card.house == player.activeHouse
+        val cost = 0.8 + card.capturedAmber + (if (usable) 1.0 else 0.0) +
+            (if (library.scriptFor(card.cardId).cardEntersStunned()) 1.0 else 0.0) + 0.8 * card.upgrades.size
+        return replay + c.amber + heal - cost
+    }
+
+    /** Psychic Network / Yxili Marauder count ready creatures: ahead of the reaps when that pays, else not wasted. */
+    private fun readyCountAdjust(player: PlayerState, opponent: PlayerState, catalog: CatalogCard): Double {
+        val ready = player.creatures.count { !it.exhausted && it.house == catalog.house }
+        val gain = minOf(ready, opponent.amber)
+        return when {
+            gain > 0 -> settings.readyCountBonus + 0.5 * gain
+            catalog.type == CardType.ACTION -> -settings.readyCountWastePenalty
+            else -> 0.0
         }
     }
 
@@ -599,6 +641,20 @@ class TacticalAI(
         return maxOf(0.0, lost - gained)
     }
 
+    private fun opensReapSteal(effect: Effect): Boolean =
+        effect == ReapStealsInstead || (effect is Sequence && effect.effects.any(::opensReapSteal))
+
+    /**
+     * Dimension Door turns the reaps still to come into steals, so it is worth playing only once the opponent's
+     * bank covers every creature left to reap (before that, reap normally first: a reap past their bank pays
+     * nothing). It then jumps ahead of reaping; with nothing to gain it is left as discard fodder.
+     */
+    private fun reapStealAdjust(game: GameState, player: PlayerState): Double {
+        val reapers = player.creatures.count { !it.exhausted && !it.stun && it.house == player.activeHouse }
+        val worthIt = !player.reapAmberStolenFromOpponent && reapers > 0 && game.opponent(player).amber >= reapers
+        return if (worthIt) settings.reapStealBonus + 0.5 * reapers else -settings.reapStealWastePenalty
+    }
+
     private fun scorePlayCard(game: GameState, action: PlayCardAction): ScoredAction {
         val player = game.activePlayer()
         val opponent = game.opponent()
@@ -774,9 +830,18 @@ class TacticalAI(
 
         val upgradeAdj = if (settings.upgradeTargeting && catalog.type == CardType.UPGRADE) upgradeTargetAdjust(player, catalog, action.targetCreatureId) else 0.0
 
+        val playEffect = (library.scriptFor(action.cardId) as? DslCardScript)?.definition?.playEffect
+        val ownOnly = settings.ownRemovalGuard && playEffect != null && RemovalTargets.onlyOwn(playEffect, game, player)
+        val ownOnlyPenalty = if (ownOnly) settings.ownRemovalPenalty else 0.0
+        val reapSteal = if (settings.reapStealTiming && playEffect != null && opensReapSteal(playEffect))
+            reapStealAdjust(game, player) else null
+
+        val readyCount = if (settings.useCountTiming && playTiming.has(action.cardId, PlayTiming.BEFORE_USE))
+            readyCountAdjust(player, opponent, catalog) else 0.0
+
         val purgeOwn = if (settings.purgeOwnCreatures && purgeOwnApplies(player)) purgeOwnPenalty(game, player, action.cardId) else 0.0
 
-        val score = (base - purgeOwn + upgradeAdj + shuffleAdj + (mimicryInfo?.first ?: 0.0) + (comboInfo?.first ?: 0.0) - leaveStealCost - avoidPenalty - selfBanPenalty - abductionPenalty - conditionalPenalty + keyCheatBonus + forgeBonus + chainBonus - opponentAmberPenalty - removalPenalty + placementBonus + bounceBonus - bankRisk - ariseEmpty - wipeWastePenalty - chotaHoldPenalty + sequencingBonus + drawBeforeCheat - abductionWaitsForDraw - halvingAdjust + jammerAdjust - selfCostPenalty) * settings.playCardWeight
+        val score = (base - purgeOwn + upgradeAdj + shuffleAdj + (mimicryInfo?.first ?: 0.0) + (comboInfo?.first ?: 0.0) - leaveStealCost - avoidPenalty - selfBanPenalty - abductionPenalty - conditionalPenalty + keyCheatBonus + forgeBonus + chainBonus - opponentAmberPenalty - removalPenalty + placementBonus + bounceBonus - bankRisk - ariseEmpty - wipeWastePenalty - chotaHoldPenalty + sequencingBonus + drawBeforeCheat - abductionWaitsForDraw - halvingAdjust + jammerAdjust - selfCostPenalty - ownOnlyPenalty + (reapSteal ?: 0.0) + readyCount) * settings.playCardWeight
         val rationale = buildString {
             append("play ${catalog.name} (${catalog.type}, base=${format(base)}, forgeBonus=${format(forgeBonus)})")
             if (chotaHoldPenalty > 0) append(", chotaHeldAsKeyCheat(amber ${player.amber} < need $cheatNeed)")
@@ -802,6 +867,9 @@ class TacticalAI(
             if (comboInfo != null) append(", ${comboInfo.second} adj=${format(comboInfo.first)}")
             if (mimicryInfo != null) append(", ${mimicryInfo.second} adj=${format(mimicryInfo.first)}")
             if (shuffleInfo != null) append(", ${shuffleInfo.second} adj=${format(shuffleAdj)}")
+            if (ownOnly) append(", onlyOwnTargets -${format(ownOnlyPenalty)}")
+            if (readyCount != 0.0) append(", readyCount ${format(readyCount)}")
+            if (reapSteal != null) append(", reapSteal ${format(reapSteal)}")
             if (purgeOwn > 0) append(", purgesOwn -${format(purgeOwn)}")
             if (upgradeAdj != 0.0) append(", upgradeTarget ${format(upgradeAdj)}")
         }
@@ -830,6 +898,9 @@ class TacticalAI(
             cheatHold = settings.keyCheatKeepValue
             keepValue += cheatHold
         }
+        // A ready-count card waits for the creatures already on board to ready again instead of being thrown away.
+        if (settings.useCountTiming && playTiming.has(action.cardId, PlayTiming.BEFORE_USE) &&
+            me.creatures.any { it.house == library.cardData(action.cardId)?.house }) keepValue += settings.readyCountKeep
         if (settings.mimicryHold && action.cardId == "mimicry") keepValue += settings.mimicryKeep
         if (settings.leaveStealGate && leaveStealPenalty(game, me, action.cardId) > 0) keepValue -= settings.leaveStealDiscard
         if (settings.damagerCombo && settings.situationalValuation && situational.wipeChainCost(action.cardId) > 0 &&
@@ -931,9 +1002,11 @@ class TacticalAI(
         // An opposing Ether Spider captures the amber of every reap: it is stored on the spider, not gained.
         val captured = settings.captureAwareReap &&
             game.opponent().creatures.any { library.scriptFor(it.cardId).capturesOpponentAmberGains() }
-        val amberValue = if (captured) settings.capturedReapValue else 1.0
+        // While Dimension Door is up a reap only takes from the opponent: with an empty bank it pays nothing.
+        val nothingToSteal = settings.reapStealTiming && player.reapAmberStolenFromOpponent && game.opponent().amber == 0
+        val amberValue = if (nothingToSteal) 0.0 else if (captured) settings.capturedReapValue else 1.0
 
-        val forgeUrgency = if (captured) 0.0 else when {
+        val forgeUrgency = if (captured || nothingToSteal) 0.0 else when {
             player.amber >= 6 -> 0.0 // already forging this turn, extra amber less urgent
             player.amber >= settings.forgeUrgencyThreshold -> settings.forgeUrgencyBonus
             player.amber >= settings.forgeUrgencyThreshold - 1 -> settings.secondKeyUrgencyBonus
@@ -1107,12 +1180,17 @@ class TacticalAI(
             wipesHand -> 0.1
             else -> 1.0
         }
+        val ownOnly = settings.ownRemovalGuard && artifact != null &&
+            (library.scriptFor(artifact.cardId) as? DslCardScript)?.definition
+                ?.actionAbilities?.find { it.first == action.abilityId }?.second
+                ?.let { RemovalTargets.onlyOwn(it, game, player) } == true
         val seedInfo = if (settings.seedTiming && artifact?.cardId == "nepenthe-seed") seedAdjust(game, player, artifact) else null
-        val score = (base + (seedInfo?.first ?: 0.0)) * settings.actionAbilityWeight
+        val score = (base + (seedInfo?.first ?: 0.0) - if (ownOnly) settings.ownRemovalPenalty else 0.0) * settings.actionAbilityWeight
         val rationale = buildString {
             if (seedInfo != null) append("seed adj=${format(seedInfo.first)}${seedInfo.second}; ")
             append("use artifact ${artifact?.cardId ?: action.instanceId}'s ${action.abilityId}")
             if (beneathCheat != null) append(", beneath ${beneathCheat.first} needs ${beneathCheat.second} (amber ${player.amber})")
+            if (ownOnly) append(", onlyOwnTargets")
             if (wipesHand) append(", handWipe with ${player.hand.size} cards in hand")
         }
         return ScoredAction(action, score, rationale)

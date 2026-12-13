@@ -234,6 +234,8 @@ data class AbductEnemyCreatures(val count: (GameState, PlayerState) -> Int) : Ef
 /** Escape hatch for one-off card logic (greedy AI choices inline). */
 data class CustomEffect(
     val notes: String,
+    /** For removal effects: which sides could be hit now (read by the AI, not by the resolver). */
+    val removal: ((GameState, PlayerState) -> com.aember.analyzer.domain.ai.RemovalSides)? = null,
     val run: (EffectResolver, GameState, PlayerState, InPlayCard) -> Unit
 ) : Effect
 

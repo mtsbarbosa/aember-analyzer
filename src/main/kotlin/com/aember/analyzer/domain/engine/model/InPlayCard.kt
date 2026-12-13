@@ -48,6 +48,18 @@ data class InPlayCard(
     var baseKeywords: Map<String, Int> = keywords
     /** Printed house; temporary house changes (Brain Stem Antenna) restore this at turn start. */
     var baseHouse: House = house
+    /** Set once a script moved this card out of play itself, so destroy/discard paths do not move it again. */
+    var relocated: Boolean = false
+
+    /** +1 power counters (already included in [basePower]), so effects can remove them. */
+    var powerCounters: Int = 0
+    var doomCounter: Boolean = false
+    var blanked: Boolean = false
+    /** Lethal Distraction: extra damage each time this creature takes damage this turn. */
+    var bonusDamageThisTurn: Int = 0
+    var armorBonusThisTurn: Int = 0
+    /** Into the Fray: "Fight: Ready this creature" for the rest of the turn. */
+    var readiesAfterFightThisTurn: Boolean = false
 }
 
 fun InPlayCard.hasKeyword(keyword: Keyword): Boolean = keywordValue(keyword) > 0

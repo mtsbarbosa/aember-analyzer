@@ -34,6 +34,12 @@ data class GameState(
     /** The creature currently being fought (Before Fight triggers read it: Lord Golgotha, Zorg). */
     var currentFightTargetId: String? = null,
 
+    /** Neighbors of the last declared defender, taken before the fight resolved (Smite). */
+    var lastFightDefenderNeighbors: List<String> = emptyList(),
+
+    /** Creature reaps so far this turn (Æmber Conduction Unit). */
+    var creatureReapsThisTurn: Int = 0,
+
     /**
      * Gabos Longarms: when set during a fight, the attacker's damage goes to this
      * creature instead of the fight target.
@@ -45,6 +51,9 @@ data class GameState(
 
     /** Mimicry: recursion guard for chained play-as-copy resolutions. */
     var playCopyDepth: Int = 0,
+
+    /** Guards Replicators triggering each other's reap forever. */
+    var reapCopyDepth: Int = 0,
 
     /** The event currently being dispatched by the EventBus, for event-aware effects. */
     var currentEvent: com.aember.analyzer.domain.engine.events.GameEvent? = null,
@@ -75,6 +84,10 @@ data class GameState(
     /** Arise-style house choice per player (null answer = the resolver's default). Wired by GameEngine; not part of the state. */
     @get:com.fasterxml.jackson.annotation.JsonIgnore
     var archiveCardChooser: ((PlayerState, List<String>) -> String?)? = null
+
+    /** "You may archive a friendly card" picks per player (null answer = decline; unset = the resolver's default). */
+    @get:com.fasterxml.jackson.annotation.JsonIgnore
+    var archiveFromPlayChooser: ((PlayerState, List<InPlayCard>) -> InPlayCard?)? = null
 
     /** Lost in the Woods picks per player (null answer = the resolver's default). Wired by GameEngine; not part of the state. */
     @get:com.fasterxml.jackson.annotation.JsonIgnore

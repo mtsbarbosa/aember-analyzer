@@ -22,6 +22,10 @@ class CardLibrary(
 
     fun scriptFor(cardId: String): CardScript = scripts[cardId] ?: VanillaCardScript
 
+    /** The script of a card in play; a creature whose text box is blank (Shadow of Dis) behaves as vanilla. */
+    fun scriptOf(card: com.aember.analyzer.domain.engine.model.InPlayCard): CardScript =
+        if (card.blanked) VanillaCardScript else scriptFor(card.cardId)
+
     fun registeredIds(): Set<String> = scripts.keys.toSet()
 
     fun cardData(cardId: String): CatalogCard? = catalog[cardId]

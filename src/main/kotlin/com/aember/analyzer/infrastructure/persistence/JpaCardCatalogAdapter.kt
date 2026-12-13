@@ -75,6 +75,22 @@ class JpaCardCatalogAdapter(
         }
     }
 
+    /** Adds the expansion rows that are not there yet. */
+    @Transactional
+    fun seedExpansions(expansions: List<ExpansionInfo>) {
+        expansions.filterNot { expansionRepository.existsById(it.id) }
+            .forEach { expansionRepository.save(ExpansionEntity(id = it.id, code = it.code, name = it.name)) }
+    }
+
+    /** Inserts the cards whose id is not in the catalog; existing rows are never rewritten. */
+    @Transactional
+    fun seedMissing(cards: List<CatalogCard>): Int {
+        val existing = catalogCardRepository.findAll().map { it.id }.toSet()
+        val missing = cards.filterNot { it.id in existing }
+        seed(missing)
+        return missing.size
+    }
+
     private fun toDomain(entity: CatalogCardEntity, houses: Map<Int, HouseEntity>): CatalogCard {
         val houseName = houses[entity.houseId]?.name ?: "brobnar"
         return CatalogCard(

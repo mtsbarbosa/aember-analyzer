@@ -228,7 +228,21 @@ data class AISettings(
     // Burst decks (Full Moon, Nature's Call, Battle Fleet, archives, ...; see ai/burst-cards.txt) hold
     // key cheats from turn one instead of only while the amber on hand is close.
     val burstHold: Boolean = false,
-    val burstThreshold: Int = 4
+    val burstThreshold: Int = 4,
+    /** Dimension Door waits until the opponent's bank covers the creatures left to reap, then goes before them. */
+    val reapStealTiming: Boolean = true,
+    val reapStealBonus: Double = 3.0,
+    val reapStealWastePenalty: Double = 1.0,
+    /** A removal whose only legal targets are our own creatures is not played or used. */
+    val ownRemovalGuard: Boolean = true,
+    val ownRemovalPenalty: Double = 2.0,
+    /** Vezyma Thinkdrone archives only when replaying or healing the card beats losing it from the board. */
+    val vezymaSelective: Boolean = true,
+    /** Cards counting ready creatures (play-timing BEFORE_USE) are played before those creatures are used. */
+    val useCountTiming: Boolean = true,
+    val readyCountBonus: Double = 2.0,
+    val readyCountWastePenalty: Double = 1.0,
+    val readyCountKeep: Double = 0.2
 ) {
     /**
      * Copy with overrides from a "key=value,key=value" spec (Boolean / Int / Double / String fields),

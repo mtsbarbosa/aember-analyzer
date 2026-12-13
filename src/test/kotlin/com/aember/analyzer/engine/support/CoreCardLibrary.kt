@@ -20,10 +20,10 @@ object CoreCardLibrary {
     val keytekiDataPath: String =
         System.getenv("KEYTEKI_DATA_PATH") ?: "/home/mateus/work/keyteki/master-vault-data"
 
-    /** Full Core-set catalog, shared by the library and by tests that audit card coverage. */
+    /** Catalog of every supported set, shared by the library and by tests that audit card coverage. */
     val cards: List<CatalogCard> by lazy {
         val loader = JsonCardCatalogLoader(ObjectMapper(), keytekiDataPath)
-        loader.loadCoreSet()
+        loader.loadSupportedSets()
     }
 
     private val catalog: Map<String, CatalogCard> by lazy {

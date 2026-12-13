@@ -4,6 +4,7 @@ import com.aember.analyzer.domain.engine.CardLibrary
 import com.aember.analyzer.domain.engine.dsl.TurnTrigger
 import com.aember.analyzer.domain.engine.effects.EffectRegistry
 import com.aember.analyzer.domain.engine.effects.SelfRestriction
+import com.aember.analyzer.domain.engine.events.CreatureUsed
 import com.aember.analyzer.domain.engine.events.CardLeftPlay
 import com.aember.analyzer.domain.engine.events.CardPlayed
 import com.aember.analyzer.domain.engine.events.CreatureDestroyed
@@ -42,6 +43,13 @@ class ActionExecutor(
             game.log("${player.name} cannot pay to play $cardId; it is discarded")
             return
         }
+        // An Alpha card can only be the first thing done in a turn, however it would be played.
+        if (game.actionsThisPhase > 0 && library.cardData(cardId)?.keywords?.any { it.startsWith("alpha") } == true) {
+            player.hand.remove(cardId)
+            player.discard.add(cardId)
+            game.log("${player.name} cannot play $cardId after other actions (Alpha); it is discarded")
+            return
+        }
         playCard(game, PlayCardAction(cardId, targetCreatureId = targetCreatureId))
     }
 
@@ -63,7 +71,7 @@ class ActionExecutor(
     /** Legal uses of a creature used by an effect ("use / ready and use / ready and fight a friendly creature"). */
     private fun effectUseOptions(game: GameState, player: PlayerState, creature: InPlayCard, fightOnly: Boolean): List<Pair<UseCreatureAction, Double>> {
         if (creature.exhausted || player.cannotUseCardsNextTurn) return emptyList()
-        val script = library.scriptFor(creature.cardId)
+        val script = library.scriptOf(creature)
         var uses = effectUseGenerator.generateCreatureUses(game, creature, script, fightOnly)
         if (player.cannotFightNextTurn) uses = uses.filter { (it as UseCreatureAction).useType !is FightUse }
         return uses.map { it as UseCreatureAction }.map { it to effectUseScore(game, player, creature, it) }
@@ -159,10 +167,13 @@ class ActionExecutor(
         val isFirstCreatureThisTurn = player.creaturesPlayedThisTurn == 0
         val globalEntersReady = catalog.type == CardType.CREATURE && isFirstCreatureThisTurn &&
             game.players.any { p ->
-                p.cardsInPlay().any { library.scriptFor(it.cardId).readiesFirstCreatureEachTurn() }
+                p.cardsInPlay().any { library.scriptOf(it).readiesFirstCreatureEachTurn() }
             }
         val selfEntersReady = catalog.type == CardType.CREATURE && library.scriptFor(cardId).cardEntersReady()
-        var entersReady = selfEntersReady || globalEntersReady
+        val grantedReady = game.players.any { p ->
+            p.cardsInPlay().any { library.scriptOf(it).grantsEntersReady(it, player, catalog.type) }
+        }
+        var entersReady = selfEntersReady || globalEntersReady || grantedReady
         // Blypyp: the next creature of the marked house enters play ready.
         val houseEntersReady = catalog.type == CardType.CREATURE && player.nextCreatureOfHouseEntersReady == catalog.house
         if (houseEntersReady) {
@@ -193,6 +204,11 @@ class ActionExecutor(
             stun = entersStunned
         )
 
+        if (catalog.type == CardType.CREATURE && player.creaturesBlanked) {
+            inPlay.blanked = true
+            inPlay.keywords = emptyMap()
+        }
+
         // Resolve bonus amber pips before card text.
         if (catalog.amber > 0) {
             game.gainAmber(player, catalog.amber, "${player.name} gains ${catalog.amber} amber from bonus icons")
@@ -211,7 +227,7 @@ class ActionExecutor(
                 (player.turnTriggerAmber[TurnTrigger.FRIENDLY_CREATURE_PLAYED] ?: 0).takeIf { it > 0 }?.let {
                     game.gainAmber(player, it, "${player.name} gains $it amber from playing a creature (Full Moon)")
                 }
-                library.scriptFor(cardId).onPlay(game, player, inPlay)
+                library.scriptOf(inPlay).onPlay(game, player, inPlay)
             }
             CardType.ARTIFACT -> {
                 player.artifacts.add(inPlay)
@@ -221,7 +237,7 @@ class ActionExecutor(
             CardType.ACTION -> {
                 game.log("${player.name} plays ${catalog.name}")
                 library.scriptFor(cardId).onPlay(game, player, inPlay)
-                player.discard.add(cardId)
+                if (!inPlay.relocated) player.discard.add(cardId)
             }
             CardType.UPGRADE -> {
                 val targetId = action.targetCreatureId
@@ -237,6 +253,7 @@ class ActionExecutor(
             else -> throw IllegalStateException("Cannot play card type ${catalog.type}")
         }
 
+        spendOffHouse(player, catalog.house)
         player.cardNamesPlayedOrUsedThisRound[cardId] = (player.cardNamesPlayedOrUsedThisRound[cardId] ?: 0) + 1
         player.cardsPlayedThisTurnByHouse[catalog.house] = (player.cardsPlayedThisTurnByHouse[catalog.house] ?: 0) + 1
         player.statistics.cardsPlayed++
@@ -269,10 +286,11 @@ class ActionExecutor(
         val creature = player.creatures.find { it.instanceId == action.instanceId }
             ?: throw IllegalStateException("Creature not found")
         logCardFidelity(game, creature.cardId, "use-creature")
+        spendOffHouse(player, creature.house)
 
         when (action.useType) {
             is ReapUse -> {
-                library.scriptFor(creature.cardId).onBeforeReap(game, player, creature)
+                library.scriptOf(creature).onBeforeReap(game, player, creature)
                 creature.exhausted = true
                 creature.usedThisTurn++
                 // Dimension Door: reap amber is taken from the opponent instead of the supply.
@@ -291,11 +309,12 @@ class ActionExecutor(
                 (player.turnTriggerAmber[TurnTrigger.CREATURE_REAPS] ?: 0).takeIf { it > 0 }?.let {
                     game.gainAmber(player, it, "${player.name} gains $it amber from a creature reaping (Crystal Hive)")
                 }
-                library.scriptFor(creature.cardId).onReap(game, player, creature)
+                library.scriptOf(creature).onReap(game, player, creature)
                 if (creature.instanceId in player.reapDrawCreatureIds) {
                     com.aember.analyzer.domain.engine.dsl.drawCards(game, player, 1)
                 }
-                library.scriptFor(creature.cardId).onAfterReap(game, player, creature)
+                library.scriptOf(creature).onAfterReap(game, player, creature)
+                game.creatureReapsThisTurn++
                 EventBus.emit(library, game, CreatureReaped(player.index, creature.instanceId, creature.cardId))
                 player.cardNamesPlayedOrUsedThisRound[creature.cardId] = (player.cardNamesPlayedOrUsedThisRound[creature.cardId] ?: 0) + 1
                 player.statistics.reaps++
@@ -315,7 +334,7 @@ class ActionExecutor(
                 creature.exhausted = true
                 creature.usedThisTurn++
                 game.log("${player.name} uses ${creature.cardId}'s ${action.useType.abilityId}")
-                library.scriptFor(creature.cardId).resolveActionAbility(
+                library.scriptOf(creature).resolveActionAbility(
                     action.useType.abilityId, game, player, creature
                 )
                 player.cardNamesPlayedOrUsedThisRound[creature.cardId] = (player.cardNamesPlayedOrUsedThisRound[creature.cardId] ?: 0) + 1
@@ -331,6 +350,12 @@ class ActionExecutor(
                 game.actionsThisPhase++
             }
         }
+        EventBus.emit(library, game, CreatureUsed(player.index, creature.instanceId, creature.cardId, action.useType is FightUse))
+    }
+
+    private fun spendOffHouse(player: PlayerState, house: House) {
+        val left = player.offHouseAllowance[house] ?: return
+        if (house != player.activeHouse && left > 0) player.offHouseAllowance[house] = left - 1
     }
 
     private fun useArtifact(game: GameState, action: UseArtifactAction) {
@@ -344,8 +369,9 @@ class ActionExecutor(
         require(player.amber >= charge) { "Cannot pay artifact use cost ($charge amber)" }
         payArtifactCost(game, player, charge)
         artifact.exhausted = true
+        spendOffHouse(player, artifact.house)
         game.log("${player.name} uses ${artifact.cardId}'s ${action.abilityId}")
-        library.scriptFor(artifact.cardId).resolveActionAbility(action.abilityId, game, player, artifact)
+        library.scriptOf(artifact).resolveActionAbility(action.abilityId, game, player, artifact)
         player.cardNamesPlayedOrUsedThisRound[artifact.cardId] = (player.cardNamesPlayedOrUsedThisRound[artifact.cardId] ?: 0) + 1
         trackAbilityUse(game, action.abilityId)
         game.actionsThisPhase++
@@ -421,6 +447,10 @@ class ActionExecutor(
         attacker.attackedThisTurn = true
         defender.attackedThisTurn = true
         attacker.exhausted = true
+        val battleline = game.player(defender.controllerIndex).creatures
+        val at = battleline.indexOf(defender)
+        game.lastFightDefenderNeighbors =
+            listOfNotNull(battleline.getOrNull(at - 1), battleline.getOrNull(at + 1)).map { it.instanceId }
 
         // Evasion Sigil reacts to the fight being declared and may cancel it.
         EventBus.emit(
@@ -441,7 +471,7 @@ class ActionExecutor(
         // Before Fight triggers resolve before Assault/Hazardous. The fight
         // target is exposed for Before Fight effects (Lord Golgotha, Zorg).
         game.currentFightTargetId = defender.instanceId
-        library.scriptFor(attacker.cardId).onBeforeFight(game, player, attacker, defender)
+        library.scriptOf(attacker).onBeforeFight(game, player, attacker, defender)
         game.currentFightTargetId = null
 
         // Assault and Hazardous resolve before normal fight damage.
@@ -466,7 +496,7 @@ class ActionExecutor(
         // Elusive: first time this creature is attacked each turn, it is dealt no damage.
         // Niffle Ape-style attackers ignore elusive.
         val elusive = defender.hasKeyword(Keyword.ELUSIVE) && !defender.elusiveUsed &&
-            !library.scriptFor(attacker.cardId).ignoresTauntAndElusiveWhenAttacking()
+            !library.scriptOf(attacker).ignoresTauntAndElusiveWhenAttacking()
         if (elusive) {
             defender.elusiveUsed = true
             game.log("${defender.cardId} uses elusive")
@@ -476,8 +506,8 @@ class ActionExecutor(
         val skirmish = attacker.hasKeyword(Keyword.SKIRMISH)
 
         // Normal fight damage. Cards may modify the damage they deal when fighting.
-        val attackerDamage = library.scriptFor(attacker.cardId).modifyFightDamage(true, attacker.power, game, defender)
-        val defenderDamage = library.scriptFor(defender.cardId).modifyFightDamage(false, if (skirmish) 0 else defender.power, game, attacker)
+        val attackerDamage = library.scriptOf(attacker).modifyFightDamage(true, attacker.power, game, defender)
+        val defenderDamage = library.scriptOf(defender).modifyFightDamage(false, if (skirmish) 0 else defender.power, game, attacker)
 
         // Elusive (keyteki ResolveFightAction): no fight damage is dealt either way; only an
         // attacker whose damage was redirected away from the defender (Gabos Longarms) still deals it.
@@ -496,7 +526,9 @@ class ActionExecutor(
 
         // Poison: any damage dealt by this creature's power during a fight destroys the
         // damaged creature, even if it survives the damage itself.
-        if (!elusive && attackerDamage > 0 && attacker.hasKeyword(Keyword.POISON)) {
+        val attackerPoison = attacker.hasKeyword(Keyword.POISON) ||
+            library.scriptOf(attacker).poisonWhenAttacking(game, defender)
+        if (!elusive && attackerDamage > 0 && attackerPoison) {
             game.log("${defender.cardId} is destroyed by ${attacker.cardId}'s poison")
             defender.damage = Int.MAX_VALUE
         }
@@ -509,8 +541,13 @@ class ActionExecutor(
         // triggers (keyteki: destroyed fighting creatures are moribund).
         val attackerDestroyed = attacker.damage >= attacker.power
         if (!attackerDestroyed) {
-            library.scriptFor(attacker.cardId).onFight(game, player, attacker, defender)
-            library.scriptFor(attacker.cardId).onAfterFight(game, player, attacker, defender)
+            library.scriptOf(attacker).onFight(game, player, attacker, defender)
+            library.scriptOf(attacker).onAfterFight(game, player, attacker, defender)
+            attacker.upgrades.toList().forEach { library.scriptOf(it).onHostFight(game, player, it, attacker) }
+            if (attacker.readiesAfterFightThisTurn) {
+                attacker.exhausted = false
+                game.log("${attacker.cardId} readies after fighting")
+            }
         }
 
         // The Warchest bookkeeping: credit each side for enemy creatures destroyed in this fight.
@@ -549,8 +586,10 @@ class ActionExecutor(
             game.log("${actualTarget.cardId}'s ward prevents $amount damage")
             return
         }
-        val effective = (amount - actualTarget.armor).coerceAtLeast(0)
+        val total = amount + actualTarget.bonusDamageThisTurn
+        val effective = (total - actualTarget.armor).coerceAtLeast(0)
         actualTarget.damage += effective
+        if (total > effective) library.scriptOf(actualTarget).onArmorPrevented(game, actualTarget, total - effective)
         if (actualTarget.instanceId != card.instanceId) {
             game.log("$amount damage redirected from ${card.cardId} to ${actualTarget.cardId}")
         }
@@ -563,7 +602,7 @@ class ActionExecutor(
         if (idx == -1) return card
         val left = controller.creatures.getOrNull(idx - 1)
         val right = controller.creatures.getOrNull(idx + 1)
-        val redirector = listOfNotNull(left, right).find { library.scriptFor(it.cardId).redirectsNeighborDamage() }
+        val redirector = listOfNotNull(left, right).find { library.scriptOf(it).redirectsNeighborDamage() }
         return redirector ?: card
     }
 
@@ -579,7 +618,7 @@ class ActionExecutor(
             // Self-destruct conditions (Phase 2.3, e.g. Tireless Crocag with no enemy creatures).
             game.players.forEach { player ->
                 player.creatures.forEach { creature ->
-                    library.scriptFor(creature.cardId).selfRestrictions().forEach { restriction ->
+                    library.scriptOf(creature).selfRestrictions().forEach { restriction ->
                         if (restriction is SelfRestriction.SelfDestruct &&
                             restriction.condition(game, player, creature) &&
                             dead.none { it.second.instanceId == creature.instanceId }
@@ -598,52 +637,56 @@ class ActionExecutor(
         logCardFidelity(game, creature.cardId, "destroyed")
         // Upgrade destruction replacements (Armageddon Cloak, Phoenix Heart).
         for (upgrade in creature.upgrades.toList()) {
-            if (library.scriptFor(upgrade.cardId).onHostWouldBeDestroyed(game, player, upgrade, creature)) {
+            if (library.scriptOf(upgrade).onHostWouldBeDestroyed(game, player, upgrade, creature)) {
                 creature.upgrades.remove(upgrade)
-                player.discard.add(upgrade.cardId)
+                game.player(upgrade.ownerIndex).discard.add(upgrade.cardId)
                 emitLeavePlayForUpgrade(game, player, upgrade)
                 return
             }
         }
-        val archivesInstead = creature.upgrades.any { library.scriptFor(it.cardId).archivesAttachedCreatureOnDestroyed() }
+        val archivesInstead = creature.upgrades.any { library.scriptOf(it).archivesAttachedCreatureOnDestroyed() }
         if (archivesInstead) {
             // The creature is archived; upgrades fall off and are discarded.
             creature.upgrades.forEach { upgrade ->
-                player.discard.add(upgrade.cardId)
-                game.log("${upgrade.cardId} goes to ${player.name}'s discard")
+                game.player(upgrade.ownerIndex).discard.add(upgrade.cardId)
+                game.log("${upgrade.cardId} goes to ${game.player(upgrade.ownerIndex).name}'s discard")
                 emitLeavePlayForUpgrade(game, player, upgrade)
             }
             player.creatures.remove(creature)
             game.releaseCapturedAmber(creature)
-            player.archives.add(creature.cardId)
-            game.log("${creature.cardId} goes to ${player.name}'s archives instead of being destroyed")
+            game.player(creature.ownerIndex).archives.add(creature.cardId)
+            game.log("${creature.cardId} goes to ${game.player(creature.ownerIndex).name}'s archives instead of being destroyed")
             // Destruction was replaced: it left play but was not destroyed.
             emitLeavePlay(game, creature, destroyed = false)
             return
         }
-        library.scriptFor(creature.cardId).onDestroyed(game, player, creature)
+        library.scriptOf(creature).onDestroyed(game, player, creature)
+        // "Destroyed:" abilities granted by upgrades and neighbors.
+        creature.upgrades.toList().forEach { library.scriptOf(it).onHostDestroyed(game, player, it, creature) }
+        val index = player.creatures.indexOf(creature)
+        listOfNotNull(player.creatures.getOrNull(index - 1), player.creatures.getOrNull(index + 1))
+            .forEach { library.scriptOf(it).onNeighborDestroyed(game, player, it, creature) }
+        player.creaturesDestroyedThisTurn++
         // Move upgrades to discard
         creature.upgrades.forEach { upgrade ->
-            player.discard.add(upgrade.cardId)
+            game.player(upgrade.ownerIndex).discard.add(upgrade.cardId)
             emitLeavePlayForUpgrade(game, player, upgrade)
         }
         player.creatures.remove(creature)
         game.releaseCapturedAmber(creature)
         // If a script moved the card (e.g. Bad Penny to hand, Dextre to deck), do not also discard it.
-        val alreadyMoved = player.hand.contains(creature.cardId)
-                || player.archives.contains(creature.cardId)
-                || player.purged.contains(creature.cardId)
-                || player.library.contains(creature.cardId)
-        if (!alreadyMoved) {
+        // Tracked per instance: another copy of the same card may sit in the hand or deck.
+        if (!creature.relocated) {
+            val recipient = game.player(creature.ownerIndex)
             // Annihilation Ritual: creatures leaving play are purged instead of discarded.
             val purgedInstead = game.players.any { p ->
-                p.cardsInPlay().any { library.scriptFor(it.cardId).purgesDestroyedCreatures() }
+                p.cardsInPlay().any { library.scriptOf(it).purgesDestroyedCreatures() }
             }
             if (purgedInstead) {
-                player.purged.add(creature.cardId)
+                recipient.purged.add(creature.cardId)
                 game.log("${creature.cardId} is purged instead of discarded")
             } else {
-                player.discard.add(creature.cardId)
+                recipient.discard.add(creature.cardId)
             }
         }
         game.log("${creature.cardId} is destroyed (${game.player(creature.controllerIndex).name})")

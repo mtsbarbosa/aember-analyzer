@@ -1,6 +1,7 @@
 package com.aember.analyzer.deck
 
 import com.aember.analyzer.IntegrationTest
+import com.aember.analyzer.domain.engine.cards.aoaCards
 import com.aember.analyzer.domain.engine.cards.coreSetCards
 import com.aember.analyzer.domain.engine.cards.dslCardOverrides
 import com.aember.analyzer.domain.engine.cards.keyCheatDslCardOverrides
@@ -51,5 +52,12 @@ class CardScriptRegistrationTest : IntegrationTest() {
         assertThat(placeholders.filter { it !in overridden })
             .describedAs("generated stubs whose override is missing (dropped from an override list?)")
             .isEmpty()
+    }
+
+    @Test
+    fun `every new Age of Ascension card has exactly one hand-written script`() {
+        val core = loader.loadCoreSet().map { it.id }.toSet()
+        val new = loader.loadSupportedSets().map { it.id }.filter { it !in core }
+        assertThat(aoaCards.map { it.first }).containsExactlyInAnyOrderElementsOf(new)
     }
 }
