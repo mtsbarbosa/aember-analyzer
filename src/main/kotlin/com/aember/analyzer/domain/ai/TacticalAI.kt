@@ -77,7 +77,7 @@ class TacticalAI(
     private fun cardPlayValue(id: String, game: GameState, me: PlayerState, asCopy: Boolean): Double {
         val c = library.cardData(id) ?: return 0.0
         val opp = game.opponent(me)
-        val houseFactor = if (asCopy || c.house == me.activeHouse) 1.0 else 0.6
+        val houseFactor = if (asCopy || c.house == me.activeHouse) 1.0 else settings.pickOffHouseFactor
         if (c.type == CardType.CREATURE) return creatureReplayValue(id) * houseFactor
         if (c.type == CardType.ARTIFACT) return 0.6 * houseFactor + c.amber
         if (c.type == CardType.UPGRADE) return 0.4 * houseFactor + c.amber
@@ -89,8 +89,10 @@ class TacticalAI(
             v = if (me.amber + pip >= need) 6.0 else if (me.amber >= need - settings.keyCheatHoldWindow) 1.0 else 0.2
             return v * houseFactor + pip
         }
+        // A steal that only follows a condition ("if this damage destroys that creature, steal 1") is worth a fraction.
+        val stealShare = if (Regex("""if [^.]*,\s*steal""").containsMatchIn(text)) settings.pickConditionalStealShare else 1.0
         Regex("""steal all but (\d+)""").find(text)?.let { v += maxOf(0, opp.amber - it.groupValues[1].toInt()) }
-            ?: Regex("""steal (\d+)""").find(text)?.let { v += minOf(it.groupValues[1].toInt(), opp.amber) }
+            ?: Regex("""steal (\d+)""").find(text)?.let { v += minOf(it.groupValues[1].toInt(), opp.amber) * stealShare }
         Regex("""capture (\d+)""").find(text)?.let { v += 0.8 * minOf(it.groupValues[1].toInt(), opp.amber) }
         Regex("""opponent loses (\d+)""").find(text)?.let { v += minOf(it.groupValues[1].toInt(), opp.amber) }
         if (text.contains("opponent skips the") && text.contains("forge")) {
@@ -556,6 +558,47 @@ class TacticalAI(
         }
     }
 
+    /**
+     * Where an upgrade goes (owner, Jammer Pack: it must sit on an elusive / powerful creature, the aura dies with the host).
+     * Static upgrades value the host's expected lifetime (elusive, power, armor, not stunned); upgrades granting a Reap:
+     * ability also want a creature that can reap this turn. Relative to the mean of our creatures, so the play level
+     * against discarding is unchanged.
+     */
+    private fun upgradeTargetAdjust(player: PlayerState, catalog: CatalogCard, targetId: String?): Double {
+        val target = player.creatures.firstOrNull { it.instanceId == targetId } ?: return 0.0
+        val reapUpgrade = Regex("gains,?\\s*[\u201c\"]?\\s*(Reap|Fight/Reap)", RegexOption.IGNORE_CASE).containsMatchIn(catalog.text)
+        fun score(c: InPlayCard): Double {
+            val survival = (if (c.hasKeyword(Keyword.ELUSIVE)) 1.5 else 0.0) + minOf(c.power, 9) * 0.15 +
+                c.armor * 0.3 + (if (c.stun) -0.4 else 0.0) - c.damage * 0.1
+            val ready = if (!c.exhausted && !c.stun) settings.upgradeReadyBonus else 0.0
+            return if (reapUpgrade) ready + 0.5 * survival * settings.upgradeSurvivalWeight
+            else survival * settings.upgradeSurvivalWeight
+        }
+        return score(target) - player.creatures.map(::score).average()
+    }
+
+    /**
+     * "Purge each friendly <house> creature, steal 1 per creature" (One Last Job): the owner never plays it with those
+     * creatures on board, they are worth more than the one-off steal. Penalty = what is given up minus what is stolen.
+     */
+    private fun purgeOwnApplies(player: PlayerState): Boolean =
+        settings.purgeOwnDecks == "*" || settings.purgeOwnDecks.split('|').any { it.isNotBlank() && player.deck.name.contains(it, ignoreCase = true) }
+
+    private fun purgeOwnPenalty(game: GameState, player: PlayerState, cardId: String): Double {
+        val effect = (library.scriptFor(cardId) as? com.aember.analyzer.domain.engine.dsl.DslCardScript)?.definition?.playEffect ?: return 0.0
+        fun find(e: com.aember.analyzer.domain.engine.dsl.Effect): com.aember.analyzer.domain.engine.dsl.PurgeFriendlyHouseCreaturesAndSteal? = when (e) {
+            is com.aember.analyzer.domain.engine.dsl.PurgeFriendlyHouseCreaturesAndSteal -> e
+            is com.aember.analyzer.domain.engine.dsl.Sequence -> e.effects.firstNotNullOfOrNull(::find)
+            else -> null
+        }
+        val purge = find(effect) ?: return 0.0
+        val victims = player.creatures.filter { it.house == purge.house }
+        if (victims.isEmpty()) return 0.0
+        val lost = victims.sumOf { settings.purgeOwnCreatureValue + situational.creatureWorth(it) }
+        val gained = minOf(victims.size, game.opponent().amber).toDouble()
+        return maxOf(0.0, lost - gained)
+    }
+
     private fun scorePlayCard(game: GameState, action: PlayCardAction): ScoredAction {
         val player = game.activePlayer()
         val opponent = game.opponent()
@@ -729,7 +772,11 @@ class TacticalAI(
         val leaveStealCost = if (settings.leaveStealGate) leaveStealPenalty(game, player, action.cardId) else 0.0
         val avoidPenalty = if (settings.avoidPlays.isNotEmpty() && action.cardId in settings.avoidPlays.split('|')) 20.0 else 0.0
 
-        val score = (base + shuffleAdj + (mimicryInfo?.first ?: 0.0) + (comboInfo?.first ?: 0.0) - leaveStealCost - avoidPenalty - selfBanPenalty - abductionPenalty - conditionalPenalty + keyCheatBonus + forgeBonus + chainBonus - opponentAmberPenalty - removalPenalty + placementBonus + bounceBonus - bankRisk - ariseEmpty - wipeWastePenalty - chotaHoldPenalty + sequencingBonus + drawBeforeCheat - abductionWaitsForDraw - halvingAdjust + jammerAdjust - selfCostPenalty) * settings.playCardWeight
+        val upgradeAdj = if (settings.upgradeTargeting && catalog.type == CardType.UPGRADE) upgradeTargetAdjust(player, catalog, action.targetCreatureId) else 0.0
+
+        val purgeOwn = if (settings.purgeOwnCreatures && purgeOwnApplies(player)) purgeOwnPenalty(game, player, action.cardId) else 0.0
+
+        val score = (base - purgeOwn + upgradeAdj + shuffleAdj + (mimicryInfo?.first ?: 0.0) + (comboInfo?.first ?: 0.0) - leaveStealCost - avoidPenalty - selfBanPenalty - abductionPenalty - conditionalPenalty + keyCheatBonus + forgeBonus + chainBonus - opponentAmberPenalty - removalPenalty + placementBonus + bounceBonus - bankRisk - ariseEmpty - wipeWastePenalty - chotaHoldPenalty + sequencingBonus + drawBeforeCheat - abductionWaitsForDraw - halvingAdjust + jammerAdjust - selfCostPenalty) * settings.playCardWeight
         val rationale = buildString {
             append("play ${catalog.name} (${catalog.type}, base=${format(base)}, forgeBonus=${format(forgeBonus)})")
             if (chotaHoldPenalty > 0) append(", chotaHeldAsKeyCheat(amber ${player.amber} < need $cheatNeed)")
@@ -755,6 +802,8 @@ class TacticalAI(
             if (comboInfo != null) append(", ${comboInfo.second} adj=${format(comboInfo.first)}")
             if (mimicryInfo != null) append(", ${mimicryInfo.second} adj=${format(mimicryInfo.first)}")
             if (shuffleInfo != null) append(", ${shuffleInfo.second} adj=${format(shuffleAdj)}")
+            if (purgeOwn > 0) append(", purgesOwn -${format(purgeOwn)}")
+            if (upgradeAdj != 0.0) append(", upgradeTarget ${format(upgradeAdj)}")
         }
         return ScoredAction(action, score, rationale)
     }

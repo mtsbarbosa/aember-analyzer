@@ -117,11 +117,11 @@ internal fun EffectResolver.registerCardEffects() {
     }
     register<DiscardEnemyHandCreaturesOfChosenHouse> { game, player, _, _ ->
         val opponent = game.opponent(player)
-        val counts = opponent.hand.mapNotNull { library?.cardData(it) }
-            .filter { it.type == CardType.CREATURE }
-            .groupingBy { it.house }
-            .eachCount()
-        val chosen = counts.maxByOrNull { it.value }?.key
+        // The house is named BEFORE the hand is revealed (batch 51: the resolver used to read the hidden hand). A player
+        // only knows the decklist and what is visible (discard pile, board, purged): the house with the most creatures
+        // not yet seen is the likeliest to sit in hand, compared with a coarse margin (a glance at the discard pile,
+        // not an exact count), ties going to the house with more creatures in the deck.
+        val chosen = deepProbeHouse(game, opponent)
         if (chosen == null) {
             game.log("${player.name} reveals no creatures in ${opponent.name}'s hand")
             return@register
@@ -953,3 +953,27 @@ internal fun EffectResolver.abduct(game: GameState, player: PlayerState, creatur
 }
 
 private val DISCARD_PICK_PRIORITY = setOf("key-charge", "chota-hazri", "key-abduction", "battle-fleet", "full-moon", "library-access")
+
+/**
+ * Deep Probe's house guess from public information: unseen creatures per house (decklist minus discard pile, board and
+ * purged cards), bucketed in steps of two so that near-equal houses count as equal; the bigger deck share breaks ties.
+ */
+internal fun EffectResolver.deepProbeHouse(game: GameState, opponent: PlayerState): com.aember.analyzer.domain.model.House? {
+    val lib = library ?: return null
+    val total = mutableMapOf<com.aember.analyzer.domain.model.House, Int>()
+    opponent.deck.cards.forEach { dc ->
+        val data = lib.cardData(dc.cardId) ?: return@forEach
+        if (data.type == CardType.CREATURE) total.merge(dc.effectiveHouse, dc.count, Int::plus)
+    }
+    if (total.isEmpty()) return null
+    val seen = mutableMapOf<com.aember.analyzer.domain.model.House, Int>()
+    (opponent.discard + opponent.purged).forEach { id ->
+        val data = lib.cardData(id)
+        if (data?.type == CardType.CREATURE) seen.merge(data.house, 1, Int::plus)
+    }
+    opponent.creatures.forEach { seen.merge(it.house, 1, Int::plus) }
+    return total.keys.maxWithOrNull(
+        compareBy<com.aember.analyzer.domain.model.House> { Math.round(((total[it] ?: 0) - (seen[it] ?: 0)) / 2.0) }
+            .thenBy { total[it] ?: 0 }
+    )
+}

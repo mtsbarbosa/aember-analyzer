@@ -266,6 +266,46 @@ class KeyCheatAITest {
     }
 
     @Test
+    fun `jammer pack goes on the elusive powerful creature and a reap upgrade on a ready one`() {
+        fun game(card: String, vararg own: Triple<String, Int, Boolean>): GameState {
+            val g = gameWith(0, listOf(card), if (card == "silent-dagger") House.SHADOWS else House.MARS)
+            own.forEachIndexed { i, (id, pw, exhausted) ->
+                g.activePlayer().creatures.add(EngineTestHelper.creature(id, i, owner = 0, power = pw, exhausted = exhausted).also { c ->
+                    c.house = House.MARS
+                    if (id == "john-smyth") c.keywords = mapOf("elusive" to 1)
+                })
+            }
+            return g
+        }
+        fun target(g: GameState) = (TacticalAI(library, settings).choose(g, ActionGenerator(library).generate(g).filterIsInstance<PlayCardAction>()) as PlayCardAction).targetCreatureId
+        val jammer = game("jammer-pack", Triple("dust-pixie", 1, false), Triple("john-smyth", 2, false), Triple("bigtwig", 7, false))
+        val jammerHost = jammer.activePlayer().creatures.first { it.cardId == "john-smyth" }.instanceId
+        assertThat(target(jammer)).isEqualTo(jammerHost)
+        assertThat(target(jammer)).isNotEqualTo(jammer.activePlayer().creatures.first { it.cardId == "dust-pixie" }.instanceId)
+        // a Reap: upgrade wants a creature that can reap this turn
+        val dagger = game("silent-dagger", Triple("john-smyth", 2, true), Triple("bigtwig", 7, false))
+        assertThat(target(dagger)).isEqualTo(dagger.activePlayer().creatures.first { it.cardId == "bigtwig" }.instanceId)
+    }
+
+    @Test
+    fun `one last job is not played over our own shadows creatures`() {
+        fun game(withShadows: Boolean): GameState {
+            val g = gameWith(0, listOf("one-last-job"), House.SHADOWS)
+            g.opponent().amber = 5
+            if (withShadows) g.activePlayer().creatures.add(EngineTestHelper.creature("old-bruno", 0, owner = 0, power = 3, exhausted = true).also { it.house = House.SHADOWS })
+            return g
+        }
+        val everyDeck = settings.copy(purgeOwnDecks = "*")
+        fun bestFor(s: AISettings, g: GameState) = TacticalAI(library, s).choose(g, ActionGenerator(library).generate(g))
+        assertThat(bestFor(everyDeck, game(true))).isEqualTo(DiscardAction("one-last-job"))
+        assertThat(bestFor(everyDeck, game(false))).isEqualTo(PlayCardAction("one-last-job"))
+        // only the decks named in purgeOwnDecks (Procione) follow the rule; the test deck is called "deck"
+        assertThat(bestFor(settings, game(true))).isEqualTo(PlayCardAction("one-last-job"))
+        assertThat(TacticalAI(library, settings.copy(purgeOwnCreatures = false, purgeOwnDecks = "*")).choose(game(true), ActionGenerator(library).generate(game(true))))
+            .isEqualTo(PlayCardAction("one-last-job"))
+    }
+
+    @Test
     fun `hysteria is a replay engine when our bounced creatures have Play effects`() {
         fun board(ownCard: String): GameState {
             val g = gameWith(0, listOf("hysteria"), House.DIS)

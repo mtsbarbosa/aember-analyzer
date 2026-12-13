@@ -165,6 +165,18 @@ data class AISettings(
     val jammerTiming: Boolean = true,
     val jammerDenyBonus: Double = 1.0,
     val jammerEarlyPenalty: Double = 0.3,
+    /** Upgrade target choice (batch 51): static auras go to the creature that lives longest (elusive, powerful, armored), reap upgrades to a ready, surviving creature. */
+    val upgradeTargeting: Boolean = true,
+    /** Discard-pick value of a card outside the active house (batch 51: Seed returned off-house Whispers 56% of the time) and of a steal that only follows a condition. */
+    val pickOffHouseFactor: Double = 0.4,
+    val pickConditionalStealShare: Double = 0.4,
+    /** Cards that purge our own creatures for amber (One Last Job): every creature given up costs [purgeOwnCreatureValue] plus its worth, against 1A per steal (batch 51). */
+    val purgeOwnCreatures: Boolean = true,
+    val purgeOwnCreatureValue: Double = 2.0,
+    /** Decks (name substrings separated by '|', '*' = every deck) that follow the rule: it is the owner's opinion for the Procione deck; in Urchin decks One Last Job is worth playing (paired A/B: Curtius -3.1, Public Butcher -4.5, Porthos -2.0). */
+    val purgeOwnDecks: String = "Procione",
+    val upgradeSurvivalWeight: Double = 1.0,
+    val upgradeReadyBonus: Double = 0.8,
     val jammerEarlyAmber: Int = 3,
     val halvingMinSwing: Int = 2,
     val halvingPenaltyPerPoint: Double = 0.5,

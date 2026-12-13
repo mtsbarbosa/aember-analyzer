@@ -496,8 +496,27 @@ internal fun healEach(game: GameState, player: PlayerState, effect: HealEach) {
 }
 
 internal fun EffectResolver.ready(game: GameState, sourcePlayer: PlayerState, sourceCard: InPlayCard, effect: Ready) {
-    val targets = targetChooser.chooseCreature(game, effect.target, sourceCard)
-    targets.forEach { it.exhausted = false }
+    // Readying is only worth something on an exhausted creature (batch 51, found auditing John Smyth: the greedy
+    // single pick was the strongest Mars creature whether or not it was exhausted, so most readies did nothing).
+    val widened = when (val t = effect.target) {
+        is FriendlyCreatureWithHouse -> t.copy(scope = Scope.ALL)
+        is OtherFriendlyCreatureWithHouse -> t.copy(scope = Scope.ALL)
+        is FriendlyCreatureWithTrait -> t.copy(scope = Scope.ALL)
+        else -> t.allScope()
+    }
+    val oneOnly = widened != effect.target
+    val pool = targetChooser.chooseCreature(game, widened, sourceCard)
+    val exhausted = pool.filter { it.exhausted }
+    val targets = when {
+        !oneOnly -> exhausted
+        else -> exhausted.filter { it.controllerIndex == sourceCard.controllerIndex }
+            .sortedWith(compareBy<InPlayCard> { it.stun }.thenByDescending { it.power }).take(1)
+    }
+    targets.forEach {
+        it.exhausted = false
+        game.log("${sourceCard.cardId} readies ${it.cardId}")
+    }
+    if (targets.isEmpty()) game.log("${sourceCard.cardId}: no exhausted creature to ready")
 }
 
 internal fun EffectResolver.exhaust(game: GameState, sourcePlayer: PlayerState, sourceCard: InPlayCard, effect: Exhaust) {
