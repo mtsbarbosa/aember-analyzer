@@ -1,5 +1,10 @@
 package com.aember.analyzer.domain.ai
 
+import com.aember.analyzer.domain.engine.dsl.RepeatCount
+import com.aember.analyzer.domain.engine.dsl.LoseAmberOpponent
+import com.aember.analyzer.domain.engine.dsl.CaptureEach
+import com.aember.analyzer.domain.engine.dsl.StealAmber
+import com.aember.analyzer.domain.engine.dsl.GainAmber
 import com.aember.analyzer.domain.engine.dsl.Sequence
 import com.aember.analyzer.domain.engine.dsl.ReapStealsInstead
 import com.aember.analyzer.domain.engine.dsl.Effect
@@ -651,7 +656,8 @@ class TacticalAI(
      */
     private fun reapStealAdjust(game: GameState, player: PlayerState): Double {
         val reapers = player.creatures.count { !it.exhausted && !it.stun && it.house == player.activeHouse }
-        val worthIt = !player.reapAmberStolenFromOpponent && reapers > 0 && game.opponent(player).amber >= reapers
+        val worthIt = !player.reapAmberStolenFromOpponent && reapers > 0 &&
+            game.opponent(player).amber >= reapers && !game.opponent(player).amberCannotBeStolen
         return if (worthIt) settings.reapStealBonus + 0.5 * reapers else -settings.reapStealWastePenalty
     }
 
@@ -992,7 +998,7 @@ class TacticalAI(
         return when (action.useType) {
             is ReapUse -> scoreReap(game, action)
             is FightUse -> scoreFight(game, action)
-            is ActionAbilityUse -> scoreCreatureAbility(action)
+            is ActionAbilityUse -> scoreCreatureAbility(game, action)
             is RemoveStunUse -> ScoredAction(action, 0.3, "remove stun")
         }
     }
@@ -1003,15 +1009,11 @@ class TacticalAI(
         val captured = settings.captureAwareReap &&
             game.opponent().creatures.any { library.scriptFor(it.cardId).capturesOpponentAmberGains() }
         // While Dimension Door is up a reap only takes from the opponent: with an empty bank it pays nothing.
-        val nothingToSteal = settings.reapStealTiming && player.reapAmberStolenFromOpponent && game.opponent().amber == 0
+        val nothingToSteal = settings.reapStealTiming && player.reapAmberStolenFromOpponent &&
+            (game.opponent().amber == 0 || game.opponent().amberCannotBeStolen)
         val amberValue = if (nothingToSteal) 0.0 else if (captured) settings.capturedReapValue else 1.0
 
-        val forgeUrgency = if (captured || nothingToSteal) 0.0 else when {
-            player.amber >= 6 -> 0.0 // already forging this turn, extra amber less urgent
-            player.amber >= settings.forgeUrgencyThreshold -> settings.forgeUrgencyBonus
-            player.amber >= settings.forgeUrgencyThreshold - 1 -> settings.secondKeyUrgencyBonus
-            else -> 0.0
-        }
+        val forgeUrgency = if (captured || nothingToSteal) 0.0 else forgeUrgency(player)
 
         val bankRisk = if (settings.bankRestraint && !captured) situational.bankExposurePenalty(game, player, 1) else 0.0
         val reaper = if (settings.damagerCombo) player.creatures.firstOrNull { it.instanceId == action.instanceId } else null
@@ -1154,8 +1156,64 @@ class TacticalAI(
             .filter { it.player == com.aember.analyzer.domain.engine.dsl.SelfPlayer }.sumOf { it.amount }
     }
 
-    private fun scoreCreatureAbility(action: UseCreatureAction): ScoredAction {
+    /** Amber an action moves: what we gain and what the opponent loses (steal, capture, loss). */
+    private data class AmberSwing(val gained: Int, val taken: Int)
+
+    private fun amberSwing(effect: Effect, game: GameState, player: PlayerState): AmberSwing? {
+        val opponent = game.opponent(player)
+        return when (effect) {
+            is GainAmber -> AmberSwing(effect.amount, 0)
+            is StealAmber -> {
+                val stolen = if (opponent.amberCannotBeStolen) 0 else minOf(effect.amount, opponent.amber)
+                AmberSwing(stolen, stolen)
+            }
+            // "Choose an enemy creature: it captures from its own side."
+            is CaptureEach -> AmberSwing(
+                0, if (opponent.creatures.isEmpty()) 0 else minOf(effect.amountPerEach, opponent.amber)
+            )
+            is LoseAmberOpponent -> AmberSwing(0, minOf(effect.amount, opponent.amber))
+            is RepeatCount -> (effect.effect as? LoseAmberOpponent)?.let {
+                AmberSwing(0, minOf(it.amount * effect.count(game, player), opponent.amber))
+            }
+            else -> null
+        }
+    }
+
+    /** The action's value on the reap scale, or null when its effect does not move amber. */
+    private fun creatureActionValue(game: GameState, action: UseCreatureAction, abilityId: String): ScoredAction? {
+        val player = game.activePlayer()
+        val opponent = game.opponent()
+        val creature = player.creatures.firstOrNull { it.instanceId == action.instanceId } ?: return null
+        val effect = (library.scriptFor(creature.cardId) as? DslCardScript)?.definition
+            ?.actionAbilities?.find { it.first == abilityId }?.second ?: return null
+        val swing = amberSwing(effect, game, player) ?: return null
+        if (swing.gained == 0 && swing.taken == 0) {
+            return ScoredAction(action, 0.1, "use ${creature.cardId}'s action, nothing to gain or take")
+        }
+        val captured = settings.captureAwareReap &&
+            opponent.creatures.any { library.scriptFor(it.cardId).capturesOpponentAmberGains() }
+        val gained = swing.gained * (if (captured) settings.capturedReapValue else 1.0)
+        val urgency = if (captured || swing.gained == 0) 0.0 else forgeUrgency(player)
+        val cost = ForgeRules.keyCost(library, game, opponent)
+        val denies = swing.taken > 0 && opponent.amber >= cost && opponent.amber - swing.taken < cost
+        val score = (gained + settings.actionDenyShare * swing.taken + urgency +
+            (if (denies) settings.actionForgeDenyBonus else 0.0)) * settings.reapWeight
+        return ScoredAction(
+            action, score,
+            "use ${creature.cardId}'s action (gain ${swing.gained}, take ${swing.taken}${if (denies) ", stops a forge" else ""})"
+        )
+    }
+
+    private fun forgeUrgency(player: PlayerState): Double = when {
+        player.amber >= 6 -> 0.0 // already forging this turn, extra amber less urgent
+        player.amber >= settings.forgeUrgencyThreshold -> settings.forgeUrgencyBonus
+        player.amber >= settings.forgeUrgencyThreshold - 1 -> settings.secondKeyUrgencyBonus
+        else -> 0.0
+    }
+
+    private fun scoreCreatureAbility(game: GameState, action: UseCreatureAction): ScoredAction {
         val use = action.useType as ActionAbilityUse
+        if (settings.creatureActionByEffect) creatureActionValue(game, action, use.abilityId)?.let { return it }
         // Omni is often powerful; generic action abilities get a moderate tactical score
         val abilityBase = if (use.abilityId == "Omni") 1.2 else 0.9
         val score = abilityBase * settings.actionAbilityWeight

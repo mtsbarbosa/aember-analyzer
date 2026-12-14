@@ -209,6 +209,8 @@ class ActionExecutor(
             inPlay.keywords = emptyMap()
         }
 
+        val drawEffects = player.drawOnCardPlayHouses
+
         // Resolve bonus amber pips before card text.
         if (catalog.amber > 0) {
             game.gainAmber(player, catalog.amber, "${player.name} gains ${catalog.amber} amber from bonus icons")
@@ -259,13 +261,10 @@ class ActionExecutor(
         player.statistics.cardsPlayed++
         game.actionsThisPhase++
 
-        // Library Access-style effect: draw when playing another card.
-        if (player.drawOnCardPlayActive) {
-            val drawHouse = player.drawOnCardPlayHouse
-            if (drawHouse == null || drawHouse == catalog.house) {
-                drawCards(game, player, 1)
-                game.log("${player.name} draws 1 card from effect")
-            }
+        // Library Access-style effects: draw when playing another card (the ones active before this play).
+        drawEffects.filter { it == null || it == catalog.house }.forEach { _ ->
+            drawCards(game, player, 1)
+            game.log("${player.name} draws 1 card from effect")
         }
 
         if (catalog.keywords.any { it.startsWith("omega") }) {
@@ -296,7 +295,8 @@ class ActionExecutor(
                 // Dimension Door: reap amber is taken from the opponent instead of the supply.
                 if (player.reapAmberStolenFromOpponent) {
                     val opponent = game.opponent()
-                    val stolen = minOf(1, opponent.amber)
+                    val blocked = EffectRegistry.cannotBeStolenFrom(library, opponent)
+                    val stolen = if (blocked) 0 else minOf(1, opponent.amber)
                     opponent.amber -= stolen
                     player.amber += stolen
                     game.log(

@@ -115,6 +115,9 @@ def main():
     s.check("rate deck vs pool", "POST", f"/api/pools/{pool_key}/ratings/{d[0]}?matchesPerPairing=2&baseSeed=0")
     s.check("rating history", "GET", f"/api/pools/{pool_key}/ratings/{d[0]}", verify=lambda h: len(h) >= 1)
     s.check("remove deck from pool", "DELETE", f"/api/pools/{pool_key}/decks/{d[2]}", verify=lambda p: p["deckCount"] == 2)
+    s.check("composite pool 'all'", "GET", "/api/pools/all", verify=lambda p: p["deckCount"] > 0)
+    s.check("add to 'all' -> 400", "POST", "/api/pools/all/decks", expect=400, body={"deckUuid": d[0]})
+    s.check("delete 'all' -> 400", "DELETE", "/api/pools/all", expect=400)
 
     if not a.skip_ladder:
         print("[ladder]")

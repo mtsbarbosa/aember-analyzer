@@ -52,6 +52,10 @@ data class GameState(
     /** Mimicry: recursion guard for chained play-as-copy resolutions. */
     var playCopyDepth: Int = 0,
 
+    /** Mimicry: the card physically being played while it resolves another card's play effect. */
+    @get:com.fasterxml.jackson.annotation.JsonIgnore
+    var copyingCard: InPlayCard? = null,
+
     /** Guards Replicators triggering each other's reap forever. */
     var reapCopyDepth: Int = 0,
 

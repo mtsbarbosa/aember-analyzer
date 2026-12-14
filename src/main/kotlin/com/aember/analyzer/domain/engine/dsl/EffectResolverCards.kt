@@ -48,6 +48,15 @@ internal fun EffectResolver.registerCardEffects() {
         effect.amount
     ) }
     register<ShuffleSelfIntoDeck> { game, _, sourceCard, _ -> shuffleSelfIntoDeck(game, sourceCard) }
+    register<PurgeSelf> { game, _, sourceCard, _ ->
+        // A copy (Mimicry) purges the card that was physically played, not the card it copies.
+        val card = game.copyingCard?.takeIf { it.instanceId == sourceCard.instanceId } ?: sourceCard
+        if (!card.relocated) {
+            card.relocated = true
+            game.players[card.ownerIndex].purged.add(card.cardId)
+            game.log("${cardName(card.cardId)} is purged")
+        }
+    }
     register<ShuffleHandAndDiscardIntoDeck> { game, player, _, effect -> shuffleHandAndDiscardIntoDeck(
         game,
         targetPlayer(game, player, effect.player)
@@ -245,7 +254,10 @@ internal fun EffectResolver.registerCardEffects() {
             type = CardType.ACTION
         )
         game.playCopyDepth++
+        val previousCopying = game.copyingCard
+        if (previousCopying?.instanceId != sourceCard.instanceId) game.copyingCard = sourceCard
         library?.scriptFor(chosen)?.onPlay(game, player, copyCard)
+        game.copyingCard = previousCopying
         game.playCopyDepth--
     }
     register<SearchForCreatureToHand> { game, player, _, effect ->

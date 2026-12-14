@@ -52,8 +52,7 @@ internal fun EffectResolver.registerControlEffects() {
         target.chains = (target.chains - effect.amount).coerceAtLeast(0)
     }
     register<DrawOnCardPlayThisTurn> { _, player, _, effect ->
-        player.drawOnCardPlayActive = true
-        player.drawOnCardPlayHouse = effect.house
+        player.drawOnCardPlayHouses = player.drawOnCardPlayHouses + effect.house
     }
     register<PlayTopCardIfChosenHouse> { game, player, _, _ ->
         ensureLibraryNotEmpty(game, player)

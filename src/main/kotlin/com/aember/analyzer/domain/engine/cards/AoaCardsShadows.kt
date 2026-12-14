@@ -53,7 +53,7 @@ internal val aoaShadowsCards: List<Pair<String, CardDefinition>> = listOf(
     card("life-for-a-life") {
         play(removal("Sacrifice a creature to deal 6D", { _, p -> RemovalSides(false, p.creatures.isNotEmpty()) }) {
             val victim = mine.cheapestFirst().firstOrNull() ?: return@removal
-            remove(victim, LeaveDestination.DISCARD, "is sacrificed")
+            destroy(victim)
             damageTarget(6)?.let { damage(it, 6) }
         })
         full()

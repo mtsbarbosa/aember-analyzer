@@ -42,21 +42,28 @@ class DeckPoolService(
     private val poolRepository: DeckPoolRepository,
     private val massSimulationRepository: MassSimulationRepository,
     private val simulationService: SimulationService,
-    @Value("\${aember.pools.seed-dir:.}") private val seedDir: String
+    @Value("\${aember.pools.seed-dir:.}") private val seedDir: String,
+    @Value("\${aember.pools.all-members:cota,aoa}") allMembers: String = "cota,aoa"
 ) {
+
+    /** Member pools of the composite `all` pool, which holds every member's decks and is never stored. */
+    private val allMembers = allMembers.split(',').map { it.trim() }.filter { it.isNotEmpty() }
 
     private val logger = LoggerFactory.getLogger(DeckPoolService::class.java)
 
     fun getPool(key: String): DeckPool {
+        if (key == ALL_POOL) return compositePool()
         return poolRepository.findByKey(key) ?: seedPool(key)
     }
 
     /** Teardown: deletes the pool file and its stored rating snapshots. Seeded pools re-seed lazily on next read. */
     fun deletePool(key: String) {
+        requireStored(key)
         require(poolRepository.delete(key)) { "Pool not found: $key" }
     }
 
     fun addToPool(key: String, deckUuid: String): DeckPool {
+        requireStored(key)
         val deck = deckRepository.findByUuid(deckUuid)
             ?: throw IllegalArgumentException("Deck not found: $deckUuid (import it first)")
         // Unknown pools seed from the seed file when one exists (so the documented
@@ -73,6 +80,7 @@ class DeckPoolService(
     }
 
     fun removeFromPool(key: String, deckUuid: String): DeckPool {
+        requireStored(key)
         val pool = getPool(key)
         if (deckUuid !in pool.deckUuids) return pool
         val updated = pool.copy(deckUuids = pool.deckUuids - deckUuid, updatedAt = Instant.now())
@@ -104,7 +112,7 @@ class DeckPoolService(
                 ?: throw IllegalArgumentException("Pool deck not imported: $uuid")
         }
 
-        val anchor = findAnchorBatch(opponentUuids, ai)
+        val anchor = findAnchorBatch(opponentUuids, deckUuid, ai)
 
         val tasks = opponentUuids.flatMapIndexed { pairIndex, opponent ->
             (0 until matchesPerPairing).map { m ->
@@ -258,13 +266,28 @@ class DeckPoolService(
         return poolRepository.findRatingHistory(poolKey, deckUuid)
     }
 
+    private fun requireStored(key: String) {
+        require(key != ALL_POOL) { "Pool '$ALL_POOL' is the union of $allMembers and cannot be changed; edit those pools" }
+    }
+
+    private fun compositePool(): DeckPool {
+        val members = allMembers.mapNotNull { poolRepository.findByKey(it) ?: seedPoolIfAvailable(it) }
+        require(members.isNotEmpty()) { "Pool '$ALL_POOL' is empty: none of $allMembers exists" }
+        return DeckPool(
+            key = ALL_POOL,
+            deckUuids = members.flatMap { it.deckUuids }.distinct(),
+            updatedAt = members.maxOf { it.updatedAt }
+        )
+    }
+
     /**
-     * Most recent completed pool ladder (multi-deck batch) whose deck pool
-     * covers all opponents, whose results are stored on disk, and whose AI /
+     * Most recent completed pool ladder (multi-deck batch) over exactly this pool's
+     * decks (the rated deck may or may not be among them), whose results are stored on disk, and whose AI /
      * seat configuration matches the requested rating run, or null when none
      * exists (rating then reports raw stats only).
      */
-    private fun findAnchorBatch(opponentUuids: List<String>, ai: String): AnchorLadder? {
+    private fun findAnchorBatch(opponentUuids: List<String>, ratedUuid: String, ai: String): AnchorLadder? {
+        val opponents = opponentUuids.toSet()
         val batches = massSimulationRepository.findAll()
             .filter {
                 it.batchType == MassSimulationBatchType.MULTI_DECK &&
@@ -274,8 +297,8 @@ class DeckPoolService(
             }
             .sortedByDescending { it.completedAt }
         for (batch in batches) {
-            val covers = opponentUuids.all { opp -> batch.deckPool.any { it.uuid == opp } }
-            if (!covers) continue
+            // A ladder over a bigger set (e.g. `all`) must not anchor a member pool's score.
+            if (batch.deckPool.map { it.uuid }.toSet() - ratedUuid != opponents) continue
             val results = massSimulationRepository.findResultsByBatchUuid(batch.uuid)
             if (results.isEmpty()) continue
             logger.info("Anchoring pool rating on ladder batch {} ({} decks, {} stored matches)", batch.uuid, batch.deckPool.size, results.size)
@@ -345,6 +368,10 @@ class DeckPoolService(
     }
 
     private fun seedFile(key: String) = Path.of(seedDir, "$key-pool.txt")
+
+    companion object {
+        const val ALL_POOL = "all"
+    }
 
     private fun median(values: List<Double>): Double {
         if (values.isEmpty()) return 1.0

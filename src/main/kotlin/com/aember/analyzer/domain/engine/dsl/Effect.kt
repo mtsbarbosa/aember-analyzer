@@ -157,6 +157,9 @@ data class ReduceAmberTo(val threshold: Int, val cap: Int) : Effect
 
 data object ShuffleSelfIntoDeck : Effect
 
+/** "Purge {this card}" after it is played (Library Access). */
+data object PurgeSelf : Effect
+
 /**
  * Amber movement tied to the creature referenced by the event currently being
  * dispatched (Phase 2.2 reactions, e.g. Soul Snatcher / Tolas / Krump).

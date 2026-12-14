@@ -32,8 +32,8 @@ data class PlayerState(
     var deniedHouseNextTurn: House? = null,
     /** Control the Weak: this player must choose this house as their active house next turn (if able). */
     var forcedHouseNextTurn: House? = null,
-    var drawOnCardPlayActive: Boolean = false,
-    var drawOnCardPlayHouse: House? = null,
+    /** One entry per "draw when you play another card" effect in play this turn; null = any house. */
+    var drawOnCardPlayHouses: List<House?> = emptyList(),
     var forgedKeyThisTurn: Boolean = false,
     var forgedKeyLastTurn: Boolean = false,
     var skipsForgeNextTurn: Boolean = false,

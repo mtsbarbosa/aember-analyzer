@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Clean up stored simulation batches under .simulations/.
 
-Keeps the newest N batches that produced a fidelity report (``fidelity-cards.json``
+Keeps, for each ladder deck pool, the newest N batches that produced a fidelity report (``fidelity-cards.json``
 next to ``batch.json`` — i.e. completed ladder/measure runs) and deletes every
 other batch directory, including stale ``RUNNING``/``FAILED`` leftovers that never
 produced a report. The ``pools/`` directory (rating snapshots and pool history)
@@ -29,9 +29,19 @@ def batch_key(path):
     return batch.get("completedAt") or batch.get("createdAt") or ""
 
 
+def deck_set(path):
+    """The ladder's deck pool; batches without one (two-deck runs) share a single group."""
+    try:
+        with open(os.path.join(path, "batch.json")) as f:
+            batch = json.load(f)
+    except (OSError, json.JSONDecodeError):
+        return frozenset()
+    return frozenset(d["uuid"] for d in (batch.get("deckPool") or []))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--keep", type=int, default=5, help="number of report-bearing batches to keep (default 5)")
+    parser.add_argument("--keep", type=int, default=5, help="report-bearing batches to keep per deck pool (default 5)")
     parser.add_argument("--root", default=".simulations", help="simulations directory (default .simulations)")
     parser.add_argument("--dry-run", action="store_true", help="only print what would be deleted")
     args = parser.parse_args()
@@ -47,7 +57,14 @@ def main():
 
     with_report = [e for e in entries if os.path.exists(os.path.join(args.root, e, "fidelity-cards.json"))]
     with_report.sort(key=lambda e: batch_key(os.path.join(args.root, e)), reverse=True)
-    keep = set(with_report[: args.keep])
+    # The newest N per ladder pool (deck set), so reruns of one pool never drop another pool's baseline.
+    keep = set()
+    kept_per_set = {}
+    for name in with_report:
+        key = deck_set(os.path.join(args.root, name))
+        if kept_per_set.get(key, 0) < args.keep:
+            kept_per_set[key] = kept_per_set.get(key, 0) + 1
+            keep.add(name)
 
     delete = [e for e in entries if e not in keep]
 

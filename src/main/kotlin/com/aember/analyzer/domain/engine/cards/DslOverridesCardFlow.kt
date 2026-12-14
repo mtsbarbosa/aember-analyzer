@@ -45,7 +45,7 @@ val dslCardOverridesCardFlow: List<Pair<String, CardDefinition>> = listOf(
     },
     card("library-access") {
 
-        play(DrawOnCardPlayThisTurn())
+        play(Sequence(listOf(DrawOnCardPlayThisTurn(), PurgeSelf)))
         fidelity(FidelityLevel.FULL, "All effect sentences mapped")
     
     },

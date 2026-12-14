@@ -240,6 +240,12 @@ data class AISettings(
     val vezymaSelective: Boolean = true,
     /** Cards counting ready creatures (play-timing BEFORE_USE) are played before those creatures are used. */
     val useCountTiming: Boolean = true,
+    /** A creature "Action:" that moves amber is weighed against reaping by its effect, not a flat score. */
+    val creatureActionByEffect: Boolean = true,
+    /** Value of each amber the action takes from the opponent, on top of what we gain. */
+    val actionDenyShare: Double = 0.5,
+    /** Extra value when taking that amber stops the opponent's next forge. */
+    val actionForgeDenyBonus: Double = 1.0,
     val readyCountBonus: Double = 2.0,
     val readyCountWastePenalty: Double = 1.0,
     val readyCountKeep: Double = 0.2

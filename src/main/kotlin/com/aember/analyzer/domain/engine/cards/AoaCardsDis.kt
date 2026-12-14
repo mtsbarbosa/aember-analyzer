@@ -199,7 +199,8 @@ internal val aoaDisCards: List<Pair<String, CardDefinition>> = listOf(
     card("skullion") {
         play(removal("Sacrifice a friendly creature", { _, p -> RemovalSides(false, p.creatures.isNotEmpty()) }) {
             val chosen = mine.filter { it !== c }.cheapestFirst().firstOrNull() ?: c
-            remove(chosen, LeaveDestination.DISCARD, "is sacrificed")
+            // keyteki destroys it, so its "Destroyed:" abilities resolve.
+            destroy(chosen)
         })
         full()
     },
@@ -228,7 +229,10 @@ internal val aoaDisCards: List<Pair<String, CardDefinition>> = listOf(
     card("soulkeeper") {
         hooks {
             hostDestroyed = { r, g, p, upgrade, _ ->
-                Ctx(r, g, p, upgrade).run { theirs.maxByOrNull { it.power }?.let { destroy(it) } }
+                // Among the most powerful, one that is not already dying.
+                Ctx(r, g, p, upgrade).run {
+                    theirs.maxWithOrNull(compareBy<InPlayCard> { it.power }.thenBy { it.damage < it.power })?.let { destroy(it) }
+                }
             }
         }
         full()

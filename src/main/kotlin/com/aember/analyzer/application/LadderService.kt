@@ -25,7 +25,9 @@ import kotlin.io.path.exists
 class LadderService(
     private val massSimulationService: MassSimulationService,
     private val deckPoolService: DeckPoolService,
-    private val objectMapper: ObjectMapper
+    private val objectMapper: ObjectMapper,
+    @org.springframework.beans.factory.annotation.Value("\${aember.pools.all-members:cota,aoa}")
+    private val allMembers: String = "cota,aoa"
 ) {
 
     private val logger = LoggerFactory.getLogger(LadderService::class.java)
@@ -247,6 +249,13 @@ class LadderService(
     /** Tier labels: explicit in the request, else `tiersFile`, else `docs/deck-pool/{pool}-tiers.json` if present. */
     internal fun resolveTiers(request: LadderRerunRequest): Map<String, Double>? {
         request.tiers?.let { return it }
+        // The composite pool has no label file of its own: merge the member pools' files.
+        if (request.pool == DeckPoolService.ALL_POOL && request.tiersFile == null) {
+            val merged = allMembers.split(',')
+                .mapNotNull { resolveTiers(request.copy(pool = it.trim())) }
+                .fold(emptyMap<String, Double>()) { all, next -> all + next }
+            return merged.ifEmpty { null }
+        }
         val defaultPath = "${LadderService.DEFAULT_TIERS_DIR}/${request.pool}-tiers.json"
         val path: Path = Path.of(request.tiersFile ?: defaultPath)
         if (request.tiersFile != null) {

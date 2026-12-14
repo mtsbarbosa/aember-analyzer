@@ -2,6 +2,7 @@ package com.aember.analyzer.domain.engine.cards
 
 import com.aember.analyzer.domain.ai.RemovalSides
 import com.aember.analyzer.domain.engine.dsl.*
+import com.aember.analyzer.domain.engine.effects.EffectRegistry
 import com.aember.analyzer.domain.engine.effects.PayerScope
 import com.aember.analyzer.domain.engine.events.CreatureEnteredPlay
 import com.aember.analyzer.domain.engine.events.FightResolved
@@ -48,6 +49,8 @@ internal val aoaBrobnarCards: List<Pair<String, CardDefinition>> = listOf(
     card("might-makes-right") {
         play(custom("Sacrifice creatures with total power 25+ to forge a key at no cost") {
             if (mine.sumOf { it.power } < 25) return@custom
+            // The sacrifice is optional ("may"): decline it when a card forbids forging.
+            if (r.library?.let { EffectRegistry.forgeForbidden(it, g, p) } == true) return@custom
             val chosen = mutableListOf<InPlayCard>()
             for (creature in mine.sortedByDescending { it.power }) {
                 if (chosen.sumOf { it.power } >= 25) break

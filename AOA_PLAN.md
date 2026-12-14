@@ -37,7 +37,9 @@ commit unless asked.
 
 - Phase A done. Phases B and C written: 204 cards, see `docs/fidelity/aoa-mechanics.md`. Phase C's exit is met for "no inert card"; per-card tests and tooling (C1) are not done.
 - The CotA ladder with the AoA code was bit-identical to `59ca7cb3`; batch 55 has since moved the reference to `9f76e138`.
-- Next: Phase D, then E once the decks are supplied.
+- The `aoa` pool is in with 23 decks (`aoa-pool.txt`, tiers in `docs/deck-pool/aoa-tiers.json`).
+- Phases E and F done, built ahead of D: `all` pool, exact-deck-set anchoring, per-pool retention, `rate` endpoint and `rate-deck` CLI. First ladders `aoa` `169237d9` (7,590 matches) and `all` `ab8cce4d` (75 decks, 83,250 matches), 0 failures and draws.
+- Next: Phase D, then rerun the `aoa` and `all` ladders.
 
 ## Phase 0 — Clean baseline
 

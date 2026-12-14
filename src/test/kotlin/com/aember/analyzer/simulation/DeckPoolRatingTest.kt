@@ -78,8 +78,7 @@ class DeckPoolRatingTest : IntegrationTest() {
         val challenger = saveDeck("Challenger Deck")
 
         // Seed a stored ladder: poolA and poolB split their matches evenly.
-        // A third deck in the ladder pool is not played by the challenger; the
-        // anchor refit must still resolve its name from the ladder's deck pool.
+        // The ladder covers exactly the pool's decks, a third one without stored results included.
         val ladderOnly = saveDeck("Ladder Only Deck")
         val batch = MassSimulationBatch(
             uuid = UUID.randomUUID().toString(),
@@ -127,6 +126,7 @@ class DeckPoolRatingTest : IntegrationTest() {
 
         service.addToPool("testpool", poolA.uuid)
         service.addToPool("testpool", poolB.uuid)
+        service.addToPool("testpool", ladderOnly.uuid)
 
         val rating = service.rateDeckAgainstPool(
             poolKey = "testpool",
@@ -138,12 +138,12 @@ class DeckPoolRatingTest : IntegrationTest() {
 
         assertThat(rating.poolKey).isEqualTo("testpool")
         assertThat(rating.deckUuid).isEqualTo(challenger.uuid)
-        assertThat(rating.matches).isEqualTo(4) // 2 opponents x 2 matches
+        assertThat(rating.matches).isEqualTo(6) // 3 opponents x 2 matches
         assertThat(rating.failedMatches).isEqualTo(0)
-        assertThat(rating.opponents).hasSize(2)
+        assertThat(rating.opponents).hasSize(3)
         rating.opponents.forEach { assertThat(it.matches).isEqualTo(2) }
         // Every opponent played the challenger: totals add up.
-        assertThat(rating.opponents.sumOf { it.matches }).isEqualTo(4)
+        assertThat(rating.opponents.sumOf { it.matches }).isEqualTo(6)
         assertThat(rating.anchorBatchUuid).isEqualTo(batch.uuid)
         assertThat(rating.bradleyTerry).isNotNull()
         assertThat(rating.aemberScore).isNotNull()
@@ -157,7 +157,7 @@ class DeckPoolRatingTest : IntegrationTest() {
 
         // The pool was persisted too.
         assertThat(poolRepo.findByKey("testpool")!!.deckUuids)
-            .containsExactlyInAnyOrder(poolA.uuid, poolB.uuid)
+            .containsExactlyInAnyOrder(poolA.uuid, poolB.uuid, ladderOnly.uuid)
     }
 
     @Test
@@ -432,6 +432,62 @@ class DeckPoolRatingTest : IntegrationTest() {
         percentile = 50.0,
         lowConfidence = false
     )
+
+    @Test
+    fun `all is the union of the member pools and cannot be edited`() {
+        poolRepo.save(DeckPool("cota", listOf("a", "b"), Instant.now()))
+        poolRepo.save(DeckPool("aoa", listOf("b", "c"), Instant.now()))
+
+        assertThat(service.getPool("all").deckUuids).containsExactly("a", "b", "c")
+        assertThatThrownBy { service.removeFromPool("all", "a") }.hasMessageContaining("cannot be changed")
+        assertThatThrownBy { service.deletePool("all") }.hasMessageContaining("cannot be changed")
+    }
+
+    @Test
+    fun `a ladder over a bigger deck set does not anchor a member pool`() {
+        val mine = saveDeck("Set Deck A").uuid
+        val other = saveDeck("Set Deck B").uuid
+        val foreign = saveDeck("Other Set Deck").uuid
+        val challenger = saveDeck("Challenger").uuid
+        poolRepo.save(DeckPool("cota", listOf(mine, other), Instant.now()))
+        saveLadder(listOf(mine, other, foreign))
+
+        val rating = service.rateDeckAgainstPool("cota", challenger, matchesPerPairing = 2)
+
+        assertThat(rating.anchorBatchUuid).isNull()
+        assertThat(rating.aemberScore).isNull()
+    }
+
+    private fun saveLadder(deckUuids: List<String>) {
+        val batch = MassSimulationBatch(
+            uuid = UUID.randomUUID().toString(),
+            status = MassSimulationStatus.COMPLETED,
+            batchType = MassSimulationBatchType.MULTI_DECK,
+            aiA = "tactical",
+            aiB = "tactical",
+            matchCount = 1,
+            deckPool = deckUuids.map { DeckRef(it, it) },
+            ai = "tactical",
+            seatAlternation = true,
+            completedAt = Instant.now()
+        )
+        massSimRepo.save(batch)
+        massSimRepo.saveResult(
+            com.aember.analyzer.domain.model.MassSimulationMatchResult(
+                id = 1,
+                batchUuid = batch.uuid,
+                seed = 1,
+                winnerIndex = 0,
+                endCause = com.aember.analyzer.domain.engine.model.EndCause.KEYS,
+                turns = 10,
+                rounds = 10,
+                fidelityScore = 90.0,
+                statistics = emptyList(),
+                deckUuidA = deckUuids[0],
+                deckUuidB = deckUuids[1]
+            )
+        )
+    }
 
     private fun saveDeck(name: String): Deck {
         val deck = Deck(

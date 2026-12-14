@@ -36,8 +36,7 @@ internal object TurnPhases {
             p.turnTriggerAmber.clear()
             if (p.index != game.activePlayerIndex) p.creaturesPlayedPreviousTurn = p.creaturesPlayedThisTurn
             p.creaturesPlayedThisTurn = 0
-            p.drawOnCardPlayActive = false
-            p.drawOnCardPlayHouse = null
+            p.drawOnCardPlayHouses = emptyList()
             p.forgedKeyThisTurn = false
             p.cardsPlayedThisTurnByHouse.clear()
             p.discardedHousesThisTurn.clear()
