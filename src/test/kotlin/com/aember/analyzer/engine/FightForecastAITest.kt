@@ -33,7 +33,7 @@ class FightForecastAITest {
         }
         assertThat(isFight(best(s.game))).isFalse()
         // The old raw-power scoring took the "kill".
-        assertThat(isFight(best(s.game, AISettings.DEFAULT.copy(fightForecast = false)))).isTrue()
+        assertThat(isFight(best(s.game, AISettings.DEFAULT.withOverrides("fightForecast=false")))).isTrue()
     }
 
     @Test

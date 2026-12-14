@@ -47,7 +47,7 @@ class SituationalValuation(
         if (creature.hasKeyword(Keyword.ELUSIVE)) worth += 0.5
         if (creature.hasKeyword(Keyword.TAUNT)) worth += 0.5
         if (creature.hasKeyword(Keyword.ASSAULT)) worth += 0.5
-        worth += amberControlThreat(library.cardData(creature.cardId)) * settings.amberControlThreatWeight
+        worth += amberControlThreat(library.cardData(creature.cardId)) * settings.core.amberControlThreatWeight
         return worth
     }
 
@@ -63,16 +63,16 @@ class SituationalValuation(
         val impact = cardId?.let { wipeImpact(it, game) }
         val enemy = impact?.first ?: opponent.creatures.sumOf { creatureWorth(it) }
         val own = impact?.second ?: player.creatures.sumOf { creatureWorth(it) }
-        val factor = if (tag == SituationalTag.WIPE_FULL) 1.0 else settings.wipeSoftFactor
+        val factor = if (tag == SituationalTag.WIPE_FULL) 1.0 else settings.wipes.wipeSoftFactor
         return (enemy - own) * factor
     }
 
     /** Cost of the chains a wipe gains (Gateway to Dis and Coward's End: 3, Save the Pack: 1), in the same worth units. */
     fun wipeChainCost(cardId: String): Double {
-        if (!settings.wipeChainAware) return 0.0
+        if (!settings.wipes.wipeChainAware) return 0.0
         val text = library.cardData(cardId)?.text ?: return 0.0
         val n = Regex("gain (\\d+) chains?", RegexOption.IGNORE_CASE).find(text)?.groupValues?.get(1)?.toIntOrNull() ?: return 0.0
-        return n * settings.wipeChainUnit
+        return n * settings.wipes.wipeChainUnit
     }
 
     /**
@@ -91,7 +91,7 @@ class SituationalValuation(
             victims.forEach {
                 // Captured amber on a dying creature goes to the other side: a full point of swing, not the half point
                 // creatureWorth carries (chain wipes: "with a lot of amber captured it is definitely not worth it").
-                val capturedSwing = if (settings.wipeChainAware) it.capturedAmber * (settings.wipeCapturedWeight - 0.5) else 0.0
+                val capturedSwing = if (settings.wipes.wipeChainAware) it.capturedAmber * (settings.wipes.wipeCapturedWeight - 0.5) else 0.0
                 val worth = (creatureWorth(it) + capturedSwing) * weight
                 if (it.controllerIndex == me) own += worth else enemy += worth
             }
@@ -107,15 +107,15 @@ class SituationalValuation(
                 is Destroy -> if ((e.target as? AnyCreature)?.scope == Scope.ALL) hit(all)
                 is DestroyWeakCreatures -> hit(all.filter { it.power <= e.powerThreshold })
                 // Three Fates: the N most powerful creatures of BOTH sides (same order as the resolver).
-                is DestroyMostPowerful -> if (settings.mostPowerfulWipe) hit(all.sortedByDescending { it.power + it.damage }.take(e.amount))
+                is DestroyMostPowerful -> if (settings.wipes.mostPowerfulWipe) hit(all.sortedByDescending { it.power + it.damage }.take(e.amount))
                 is DealDamage -> if ((e.target as? AnyCreature)?.scope == Scope.ALL) {
                     hit(all.filter { it.power - it.damage <= (e.amount - it.armor).coerceAtLeast(0) })
                 }
                 is ReturnToHand -> if ((e.target as? AnyCreature)?.scope == Scope.ALL) {
                     hit(all, 0.5)
-                    if (settings.replayBounce) own -= replayCredit(game, all.filter { it.controllerIndex == me })
+                    if (settings.wipes.replayBounce) own -= replayCredit(game, all.filter { it.controllerIndex == me })
                 }
-                is CustomEffect -> if (settings.aoaWipes) e.victims?.let { hit(it(game, game.activePlayer())) }
+                is CustomEffect -> if (settings.wipes.aoaWipes) e.victims?.let { hit(it(game, game.activePlayer())) }
                 else -> Unit
             }
         }
@@ -141,7 +141,7 @@ class SituationalValuation(
             .sortedByDescending { it.power + it.capturedAmber * 2 + it.upgrades.size * 2 }.take(max)
         val released = picks.sumOf { it.capturedAmber }
         val engines = picks.count { library.scriptFor(it.cardId).capturesOpponentAmberGains() }
-        return minOf(settings.bounceCapturedCap, released * settings.bounceCapturedWeight + engines * settings.bounceEngineBonus)
+        return minOf(settings.wipes.bounceCapturedCap, released * settings.wipes.bounceCapturedWeight + engines * settings.wipes.bounceEngineBonus)
     }
 
     /**
@@ -172,7 +172,7 @@ class SituationalValuation(
         if (unseen == 0 || risk == 0.0) return 0.0
         val pInHand = minOf(1.0, risk * opp.hand.size.coerceAtLeast(1) / unseen)
         val exposed = (player.amber + gain - keep).coerceAtLeast(0) - (player.amber - keep).coerceAtLeast(0)
-        return settings.bankRestraintWeight * pInHand * exposed
+        return settings.keys.bankRestraintWeight * pInHand * exposed
     }
 
     /**
@@ -185,7 +185,7 @@ class SituationalValuation(
         return creatures.sumOf { c ->
             val text = library.cardData(c.cardId)?.text ?: return@sumOf 0.0
             if (!text.contains("Play:")) 0.0
-            else if (house == null || c.house == house) settings.replayValue else settings.replayValue / 3
+            else if (house == null || c.house == house) settings.wipes.replayValue else settings.wipes.replayValue / 3
         }
     }
 
@@ -202,7 +202,7 @@ class SituationalValuation(
             // +9 cost reduced by 1 per card left in hand; its own amber icon pays 1 before the forge.
             "key-abduction" -> {
                 // our Mars creatures return to hand first, so they shrink the cost as well
-                val returned = if (settings.abductionCountsReturned)
+                val returned = if (settings.keys.abductionCountsReturned)
                     player.creatures.count { it.house == House.MARS } else 0
                 (cost + 9 - (player.hand.size - 1).coerceAtLeast(0) - returned - 1).coerceAtLeast(1)
             }
@@ -223,16 +223,16 @@ class SituationalValuation(
         return when (cardId) {
             "too-much-to-protect" -> {
                 val steal = (opp.amber - 6).coerceAtLeast(0)
-                val combo = settings.tmtpComboDeny && steal >= 1 && steal < settings.tmtpMinSteal &&
+                val combo = settings.keys.tmtpComboDeny && steal >= 1 && steal < settings.keys.tmtpMinSteal &&
                     tmtpComboDeniesForge(game, player)
                 ConditionalCard(
-                    useful = !settings.tmtpHold || steal >= settings.tmtpMinSteal || combo,
+                    useful = !settings.keys.tmtpHold || steal >= settings.keys.tmtpMinSteal || combo,
                     worthHolding = true,
                     note = "opp amber ${opp.amber}, steals $steal" + if (combo) ", hand denies the forge" else "",
-                    playBonus = if (combo) settings.tmtpComboBonus else 0.0
+                    playBonus = if (combo) settings.keys.tmtpComboBonus else 0.0
                 )
             }
-            "fogbank" -> if (!settings.fogbankHold) null else ConditionalCard(
+            "fogbank" -> if (!settings.keys.fogbankHold) null else ConditionalCard(
                 useful = opp.creatures.size >= 2 && player.creatures.isNotEmpty(),
                 worthHolding = opp.creatures.isNotEmpty() || player.creatures.isNotEmpty(),
                 note = "creatures own ${player.creatures.size} enemy ${opp.creatures.size}"
@@ -291,7 +291,7 @@ class SituationalValuation(
 
     /** True when this deck is a burst deck and the burst-hold rule is on: key cheats are kept from turn one. */
     fun holdsKeyCheatsAlways(player: PlayerState): Boolean =
-        settings.burstHold && burstScore(player) >= settings.burstThreshold
+        settings.keys.burstHold && burstScore(player) >= settings.keys.burstThreshold
 
     /** True when another card of [house] is in hand (the wipe's house is coming back). */
     fun houseComesBack(player: PlayerState, house: House, excludeCardId: String?): Boolean {
@@ -299,7 +299,7 @@ class SituationalValuation(
     }
 
     private fun load(): Map<String, SituationalTag> =
-        load("/ai/situational-cards.txt") + if (settings.aoaWipes) load("/ai/situational-cards-aoa.txt") else emptyMap()
+        load("/ai/situational-cards.txt") + if (settings.wipes.aoaWipes) load("/ai/situational-cards-aoa.txt") else emptyMap()
 
     private fun load(resource: String): Map<String, SituationalTag> {
         val stream = javaClass.getResourceAsStream(resource) ?: return emptyMap()

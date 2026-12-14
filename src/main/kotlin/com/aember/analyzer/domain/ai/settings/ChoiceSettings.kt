@@ -1,0 +1,48 @@
+package com.aember.analyzer.domain.ai.settings
+
+/** Which card to take, return, copy, shuffle, archive or target. */
+data class ChoiceSettings(
+    /**
+     * Mimicry and Nepenthe Seed (owner): copy / return the card that is worth most right now (steal when the opponent has
+     * amber to take, a key cheat that forges, a wipe that pays, ...), hold Mimicry while nothing in the opponent's
+     * discard is worth copying, and use the Seed after the good card of the turn is played so it can come back.
+     */
+    val discardPickSmart: Boolean = true,
+    val mimicryHold: Boolean = true,
+    val mimicryMinValue: Double = 0.8,
+    val mimicryKeep: Double = 0.2,
+    val seedTiming: Boolean = true,
+    val seedMinValue: Double = 0.8,
+    val seedWaitMargin: Double = 0.3,
+    val pickValueWeight: Double = 0.4,
+    /**
+     * Lost in the Woods (owner): the mandatory friendly picks are the least valuable creatures (a great Play: effect
+     * counts as a reason to shuffle it, replayed sooner), enemy picks avoid creatures whose Play: effect would hurt us
+     * again unless they hold amber, and the card is played before or after our creatures depending on which loses less.
+     */
+    val shuffleSmart: Boolean = true,
+    val shuffleReplayValue: Double = 0.6,
+    val shuffleEnemyPlayHarm: Double = 0.6,
+    val shuffleWeight: Double = 0.5,
+    val shuffleCap: Double = 1.2,
+    /** Arise! returns the house worth replaying most (active house creatures can be replayed at once). */
+    val ariseSmartHouse: Boolean = true,
+    /** Arise! without a good discard (or a Gateway to Dis that will feed it) is only a chain: discard it instead (owner habit). */
+    val ariseDiscardWhenDead: Boolean = true,
+    val ariseMinValue: Double = 1.2,
+    /** Archive-from-hand effects hide a dead Arise! (after key cheats and scalable amber controllers); it is picked up once the discard is rich. */
+    val archiveDeadArise: Boolean = true,
+    val ariseWaitPenalty: Double = 0.8,
+    val ariseEmptyPenalty: Double = 1.2,
+    val ariseReplayValue: Double = 0.8,
+    val ariseOffHouseShare: Double = 0.5,
+    /** Upgrade target choice (batch 51): static auras go to the creature that lives longest (elusive, powerful, armored), reap upgrades to a ready, surviving creature. */
+    val upgradeTargeting: Boolean = true,
+    /** Discard-pick value of a card outside the active house (batch 51: Seed returned off-house Whispers 56% of the time) and of a steal that only follows a condition. */
+    val pickOffHouseFactor: Double = 0.4,
+    val pickConditionalStealShare: Double = 0.4,
+    val upgradeSurvivalWeight: Double = 1.0,
+    val upgradeReadyBonus: Double = 0.8,
+    /** Vezyma Thinkdrone archives only when replaying or healing the card beats losing it from the board. */
+    val vezymaSelective: Boolean = true
+)

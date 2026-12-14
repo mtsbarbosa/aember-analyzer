@@ -1,0 +1,55 @@
+package com.aember.analyzer.domain.ai.settings
+
+/** Single-card and play-order rules, and the mulligan. */
+data class CardRuleSettings(
+    /**
+     * Magda the Rat (owner): a creature whose Play steals N but whose Leaves Play lets the opponent steal N back is not
+     * worth playing unless the opponent leads by at least N amber; otherwise it is discarded.
+     */
+    val leaveStealGate: Boolean = true,
+    /** true: the opponent must LEAD by the tax; false: the opponent only needs that much amber to steal. */
+    val leaveStealNeedsLead: Boolean = false,
+    val leaveStealPenalty: Double = 1.5,
+    val leaveStealDiscard: Double = 0.2,
+    /** Ablation switch (card ids separated by '|'): these cards are never played, only discarded. */
+    val avoidPlays: String = "",
+    /**
+     * Alpha/Omega ordering (keywords that only AoA cards have, so CotA games are unaffected): a worthwhile
+     * Alpha card is played first, an Omega card only when nothing else useful is left, and a card with both
+     * (Swindle) replaces the turn only when its steal is worth more than the actions given up.
+     */
+    val alphaOmegaOrder: Boolean = true,
+    val alphaFirstBonus: Double = 3.0,
+    /** Grommid's ban ends when it dies: its death counts as a gain while creatures are stuck in hand, Squawker shortens the ban. */
+    val grommidExit: Boolean = true,
+    val grommidStuckValue: Double = 0.2,
+    /** Grommid is played after our other creatures and discarded on a weak or losing board (owner rule). */
+    val grommidTiming: Boolean = true,
+    val grommidPlayLastPenalty: Double = 0.3,
+    val grommidDiscardPenalty: Double = 1.0,
+    val grommidMinMars: Int = 2,
+    val grommidBehindMargin: Double = 1.0,
+    val grommidSquawkerShare: Double = 0.5,
+    /** Cards that purge our own creatures for amber (One Last Job): every creature given up costs [purgeOwnCreatureValue] plus its worth, against 1A per steal (batch 51). */
+    val purgeOwnCreatures: Boolean = true,
+    val purgeOwnCreatureValue: Double = 2.0,
+    /** Decks (name substrings separated by '|', '*' = every deck) that follow the rule: it is the owner's opinion for the Procione deck; in Urchin decks One Last Job is worth playing (paired A/B: Curtius -3.1, Public Butcher -4.5, Porthos -2.0). */
+    val purgeOwnDecks: String = "Procione",
+    /** Mulligan a starting hand that scores below the deck's average one-card-smaller hand ([MulliganEvaluator]). */
+    val mulligan: Boolean = true,
+    /** How far below that average the hand must be before it is thrown back. */
+    val mulliganMargin: Double = 0.25,
+    // "Each time you play a creature, gain 1A" cards (Full Moon, Hunting Witch) are played before the
+    // creatures they pay for: bonus per other creature of the active house in hand (capped).
+    val creatureTriggerSequencing: Boolean = true,
+    val creatureTriggerBonus: Double = 0.3,
+    val creatureTriggerBonusCap: Double = 1.2,
+    /** A removal whose only legal targets are our own creatures is not played or used. */
+    val ownRemovalGuard: Boolean = true,
+    val ownRemovalPenalty: Double = 2.0,
+    /** Cards counting ready creatures (play-timing BEFORE_USE) are played before those creatures are used. */
+    val useCountTiming: Boolean = true,
+    val readyCountBonus: Double = 2.0,
+    val readyCountWastePenalty: Double = 1.0,
+    val readyCountKeep: Double = 0.2
+)

@@ -1,0 +1,62 @@
+package com.aember.analyzer.domain.ai.settings
+
+/** Key cheats, forge timing and the amber race. */
+data class KeyRaceSettings(
+    /** Amber gains above a "steal all but N" card's threshold cost risk-weighted points (bank restraint). */
+    val bankRestraint: Boolean = false,
+    val bankRestraintWeight: Double = 1.0,
+    // Key cheats (Key Charge, Chota Hazri, Key of Darkness) are held, not discarded as fodder,
+    // while the amber on hand is within `keyCheatHoldWindow` of what they need.
+    val keyCheatKeepValue: Double = 0.3,
+    val keyCheatHoldWindow: Int = 4,
+    // Playing a key cheat that forges right now.
+    val keyCheatPlayBonus: Double = 1.5,
+    // Chota Hazri is a creature, but it is treated like Key Charge: it is only played while its
+    // forge is affordable (amber >= need); below that it waits in hand / archives or is discarded.
+    val chotaHoldAsKeyCheat: Boolean = true,
+    /** Key Abduction returns our Mars creatures to hand before it forges, so they count as hand-size discount. */
+    val abductionCountsReturned: Boolean = true,
+    /** Battle Fleet (BEFORE_KEY_CHEAT) is played before a Key Abduction that cannot forge yet; Abduction waits for it. */
+    val drawBeforeCheat: Boolean = true,
+    /** Effervescent Principle only pays when the opponent loses clearly more amber than we do (human logs: 7/7 plays at +3 or more). */
+    val halvingGate: Boolean = true,
+    /** Jammer Pack (+2 key cost) is a timing card: best when the opponent is at the door of a forge (human logs: 6-7 amber vs cost 8). */
+    val jammerTiming: Boolean = true,
+    val jammerDenyBonus: Double = 1.0,
+    val jammerEarlyPenalty: Double = 0.3,
+    val jammerEarlyAmber: Int = 3,
+    val halvingMinSwing: Int = 2,
+    val halvingPenaltyPerPoint: Double = 0.5,
+    val halvingBonusPerPoint: Double = 0.3,
+    val halvingBonusCap: Double = 1.0,
+    val drawBeforeCheatBonus: Double = 0.8,
+    /** Masterplan tucks a key cheat and its Omni waits until the cheat forges (human Torsen games). */
+    val masterplanKeyCheat: Boolean = true,
+    /** Cards whose play costs our own amber (Truebaru) are charged for it. */
+    val selfAmberCost: Boolean = true,
+    val selfAmberCostPerAmber: Double = 0.3,
+    val selfAmberCostForgePenalty: Double = 1.0,
+    // Play-score penalty for a steal/capture/"opponent loses" card played into an opponent with 0 amber:
+    // actions are wasted (but for their pip), bodies and artifacts keep their board value.
+    val oppAmberWasteAction: Double = 0.5,
+    val oppAmberWasteBody: Double = 0.25,
+    // Control cards whose effect is wasted unless a condition holds (Too Much to Protect, Lash of
+    // Broken Dreams, Fogbank): held instead of played/discarded while the condition is not met.
+    val conditionalHold: Boolean = false,
+    val conditionalHoldKeep: Double = 0.3,
+    // Too Much to Protect counts as useful once it steals at least this much (opponent amber >= 6 + n).
+    val tmtpMinSteal: Int = 3,
+    // Fogbank takes part in the conditional hold (switch to test the Too Much to Protect hold alone).
+    val fogbankHold: Boolean = true,
+    // Too Much to Protect is also useful below tmtpMinSteal when the other steal/capture/Doorstep cards
+    // playable this turn take the opponent below their key cost after it (human Kadence rule); it then
+    // gets tmtpComboBonus so it is played before those cards (they would shrink its steal).
+    val tmtpComboDeny: Boolean = false,
+    val tmtpComboBonus: Double = 0.5,
+    // false: never hold Too Much to Protect (only the combo ordering bonus applies).
+    val tmtpHold: Boolean = true,
+    // Burst decks (Full Moon, Nature's Call, Battle Fleet, archives, ...; see ai/burst-cards.txt) hold
+    // key cheats from turn one instead of only while the amber on hand is close.
+    val burstHold: Boolean = false,
+    val burstThreshold: Int = 4
+)
