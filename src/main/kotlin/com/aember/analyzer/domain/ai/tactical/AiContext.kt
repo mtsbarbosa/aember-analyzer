@@ -4,6 +4,10 @@ import com.aember.analyzer.domain.ai.AISettings
 import com.aember.analyzer.domain.ai.AiKnowledge
 import com.aember.analyzer.domain.ai.SituationalValuation
 import com.aember.analyzer.domain.engine.CardLibrary
+import com.aember.analyzer.domain.engine.model.GameState
+import com.aember.analyzer.domain.engine.model.PlayerState
+import com.aember.analyzer.domain.model.CatalogCard
+import com.aember.analyzer.domain.model.House
 
 /** What every part of the tactical AI reads: cards, settings and tags. None of it changes during a match. */
 class AiContext(
@@ -16,3 +20,12 @@ class AiContext(
 }
 
 internal fun format(value: Double): String = String.format("%.2f", value)
+
+/** Cards in hand that belong to [house] for this deck (mavericks included). */
+internal fun PlayerState.handCountOfHouse(house: House): Int = hand.count { effectiveHouseOf(it) == house }
+
+internal fun PlayerState.effectiveHouseOf(cardId: String): House? =
+    deck.cards.find { it.cardId == cardId }?.effectiveHouse
+
+internal fun removalPenalty(catalog: CatalogCard, game: GameState): Double =
+    ScoringFormulas.removalTargetPenalty(catalog, game.players.sumOf { it.creatures.size }, game.opponent().creatures.size)

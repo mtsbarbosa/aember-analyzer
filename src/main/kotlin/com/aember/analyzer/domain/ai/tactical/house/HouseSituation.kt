@@ -1,0 +1,154 @@
+package com.aember.analyzer.domain.ai.tactical.house
+
+import com.aember.analyzer.domain.ai.SituationalTag
+import com.aember.analyzer.domain.ai.tactical.AiContext
+import com.aember.analyzer.domain.ai.tactical.CardTraits
+import com.aember.analyzer.domain.ai.tactical.ScoringFormulas
+import com.aember.analyzer.domain.ai.tactical.effectiveHouseOf
+import com.aember.analyzer.domain.ai.tactical.format
+import com.aember.analyzer.domain.ai.tactical.removalPenalty
+import com.aember.analyzer.domain.engine.ForgeRules
+import com.aember.analyzer.domain.engine.model.GameState
+import com.aember.analyzer.domain.engine.model.PlayerState
+import com.aember.analyzer.domain.model.CatalogCard
+import com.aember.analyzer.domain.model.House
+
+/**
+ * Reads the board and the key race for a house: reach a key, deny when behind, answer a threatening board,
+ * and discount cards that cannot do anything right now.
+ */
+class HouseSituation(private val context: AiContext) {
+    private val library = context.library
+    private val situational = context.situational
+    private val settings = context.settings.house
+    private val wipes = context.settings.wipes
+
+    private data class Turn(
+        val game: GameState,
+        val house: House,
+        val player: PlayerState,
+        val opponent: PlayerState,
+        val keyCost: Int,
+        val hand: List<Pair<String, CatalogCard>>
+    )
+
+    private data class Term(val value: Double, val note: String)
+
+    /** The score adjustment and a short explanation for the log. */
+    fun read(game: GameState, house: House): Pair<Double, String> {
+        if (!settings.houseSituational) return 0.0 to ""
+        val turn = turn(game, house)
+        val terms = listOfNotNull(keyProximity(turn), race(turn), stealAllBut(turn), threat(turn), deadCards(turn))
+        return terms.fold(0.0) { total, term -> total + term.value } to terms.joinToString(" ") { it.note }
+    }
+
+    private fun turn(game: GameState, house: House): Turn {
+        val player = game.activePlayer()
+        val hand = player.hand.mapNotNull { id ->
+            val card = library.cardData(id)
+            if (player.effectiveHouseOf(id) == house && card != null) id to card else null
+        }
+        return Turn(game, house, player, game.opponent(), ForgeRules.keyCost(library, game, player), hand)
+    }
+
+    /** Ready reapers + amber icons that can fund a key. */
+    private fun keyProximity(turn: Turn): Term? {
+        val player = turn.player
+        val reapers = player.creatures.count { !it.exhausted && !it.stun && it.house == turn.house }
+        val pips = turn.hand.sumOf { it.second.amber }
+        val expected = reapers + pips
+        if (expected <= 0 || player.amber >= turn.keyCost) return null
+        var bonus = expected * settings.houseAmberWeight * (player.amber.toDouble() / turn.keyCost)
+        if (player.amber + expected >= turn.keyCost) bonus += settings.houseKeyBonus
+        return if (bonus > 0) Term(bonus, "key+${format(bonus)}(reap $reapers pips $pips)") else null
+    }
+
+    /** Steal / capture / denial when the opponent leads or threatens a key. */
+    private fun race(turn: Turn): Term? {
+        val opponent = turn.opponent
+        val threatensKey = opponent.amber >= turn.keyCost - 2
+        val behind = opponent.keys > turn.player.keys || opponent.amber > turn.player.amber + 2
+        if (!(threatensKey || behind) || opponent.amber <= 0) return null
+        val denial = turn.hand.count { (_, card) -> isDenial(card) }
+        if (denial <= 0) return null
+        val bonus = denial * settings.houseDenialBonus * (if (threatensKey) 1.0 else 0.5)
+        return Term(bonus, "deny+${format(bonus)}($denial)")
+    }
+
+    private fun isDenial(card: CatalogCard): Boolean {
+        val text = card.text.lowercase()
+        return situational.amberControlThreat(card) > 0 ||
+            (settings.houseDenialSymbol && CardTraits.symbolAmberDenial(text)) ||
+            LOCKOUT.containsMatchIn(text)
+    }
+
+    /**
+     * "Steal all but N" cards (Too Much to Protect) are worth what they would take: a house choice that lets the
+     * opponent keep a 10+ bank while the card sits in hand is a missed turn.
+     */
+    private fun stealAllBut(turn: Turn): Term? {
+        if (!settings.houseStealAware) return null
+        val stealable = turn.hand.sumOf { (_, card) ->
+            val keep = STEAL_ALL_BUT.find(card.text.lowercase())?.groupValues?.get(1)?.toIntOrNull()
+            if (keep == null) 0 else (turn.opponent.amber - keep).coerceAtLeast(0)
+        }
+        if (stealable <= 0) return null
+        val bonus = minOf(settings.houseStealCap, stealable * settings.houseStealWeight)
+        return Term(bonus, "steal+${format(bonus)}($stealable)")
+    }
+
+    /** Removal and favorable wipes when the enemy board outweighs ours. */
+    private fun threat(turn: Turn): Term? {
+        val enemyWorth = turn.opponent.creatures.sumOf { situational.creatureWorth(it) }
+        val ownWorth = turn.player.creatures.sumOf { situational.creatureWorth(it) }
+        val pressure = (enemyWorth - ownWorth).coerceAtLeast(0.0)
+        var threat = 0.0
+        turn.hand.forEach { (id, card) -> threat += cardThreat(turn, id, card, pressure) }
+        if (wipes.bounceCaptured) {
+            val bounce = turn.hand.sumOf { (id, _) -> situational.bounceValue(id, turn.game) }
+            if (bounce > 0) threat += bounce
+        }
+        return if (threat > 0) Term(threat, "threat+${format(threat)}") else null
+    }
+
+    private fun cardThreat(turn: Turn, id: String, card: CatalogCard, pressure: Double): Double {
+        val tag = situational.tagFor(card)
+        if (tag != null && wipes.situationalValuation) {
+            val net = wipeNet(turn.game, tag, id) - situational.wipeChainCost(id)
+            return if (net > 0) minOf(wipes.wipeFavorCap, net * wipes.wipeFavorBonus) else 0.0
+        }
+        if (!isRemoval(card.text.lowercase()) || turn.opponent.creatures.isEmpty()) return 0.0
+        return minOf(settings.houseThreatCap, pressure * settings.houseThreatWeight)
+    }
+
+    private fun isRemoval(text: String): Boolean =
+        text.contains("destroy a creature") || DAMAGE.containsMatchIn(text) ||
+            text.contains("return an enemy creature") || text.contains("stun")
+
+    /** Effects that cannot do anything right now do not count as a playable card. */
+    private fun deadCards(turn: Turn): Term? {
+        var dead = 0.0
+        turn.hand.forEach { (id, card) -> dead += deadness(turn, id, card) }
+        if (dead <= 0) return null
+        val penalty = dead * context.settings.core.playCardWeight
+        return Term(-penalty, "dead-${format(penalty)}")
+    }
+
+    private fun deadness(turn: Turn, id: String, card: CatalogCard): Double {
+        var d = ScoringFormulas.opponentAmberPenalty(card, turn.opponent.amber, context.settings.keys) +
+            removalPenalty(card, turn.game)
+        val tag = situational.tagFor(card)
+        if (tag != null && wipes.situationalValuation && wipeNet(turn.game, tag, id) <= 0) d += 0.5
+        return d
+    }
+
+    private fun wipeNet(game: GameState, tag: SituationalTag, id: String): Double =
+        if (tag == SituationalTag.WIPE_FULL) situational.wipeDelta(game, tag, id)
+        else situational.wipeImpact(id, game)?.let { it.first - it.second } ?: 0.0
+
+    private companion object {
+        val LOCKOUT = Regex("cannot (fight|use|play|choose|forge)|must choose|skip")
+        val STEAL_ALL_BUT = Regex("steal all but (\\d+)")
+        val DAMAGE = Regex("deal \\d+<d>")
+    }
+}

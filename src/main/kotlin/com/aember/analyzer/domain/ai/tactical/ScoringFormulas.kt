@@ -98,6 +98,13 @@ object ScoringFormulas {
         return if (text.contains("destroy a creature") && enemyCreatures == 0) 0.4 else 0.0
     }
 
+    /** A card that also hands the steal back when it leaves play only pays when the opponent has that much. */
+    fun leaveStealPenalty(tax: Int?, opponentAmber: Int, ownAmber: Int, cards: CardRuleSettings): Double {
+        if (tax == null) return 0.0
+        val pays = if (cards.leaveStealNeedsLead) opponentAmber - ownAmber >= tax else opponentAmber >= tax
+        return if (pays) 0.0 else cards.leaveStealPenalty
+    }
+
     /** Cards that reward playing many cards of their house this turn (Library Access, Wild Wormhole). */
     fun chainSynergyBonus(catalog: CatalogCard, sameHouseInHand: Int): Double {
         val text = catalog.text.lowercase()
