@@ -28,7 +28,7 @@ from datetime import datetime, timezone
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from ratings_io import load_names, load_ratings  # noqa: E402
+from ratings_io import load_names, load_ratings, load_sets  # noqa: E402
 
 TIER_LABELS = {6: "S+", 5: "S", 4: "A", 3: "B", 2: "C", 1: "D", 0: "Z"}
 
@@ -127,6 +127,7 @@ def main():
 
     old, new = load_ratings(args.old_batch), load_ratings(args.new_batch)
     names = {**load_names(args.old_batch), **load_names(args.new_batch)}
+    sets = load_sets()
     old_r, new_r = ranks_from_ratings(old), ranks_from_ratings(new)
     old_by_uuid = {r["deckUuid"]: r for r in old}
     new_by_uuid = {r["deckUuid"]: r for r in new}
@@ -138,6 +139,7 @@ def main():
         rows.append({
             "uuid": uuid,
             "name": names.get(uuid, uuid),
+            "set": sets.get(uuid, ""),
             "tier": TIER_LABELS.get(int(tiers[uuid]), "?") if uuid in tiers else "",
             "oldRank": old_r.get(uuid),
             "newRank": new_r[uuid],
@@ -154,13 +156,13 @@ def main():
     lines.append(stamp_line(args.old_batch, args.new_batch))
     lines.append(f"rank correlation between ladders: {corr:.3f} | pairwise agreement: {agreement * 100:.1f}%")
     lines.append("")
-    lines.append(f"{'rank':>4} {'tier':>4} {'deck':44} {'old':>4} {'new':>4} {'drk':>4} {'old':>6} {'new':>6} {'dA':>6} {'win%':>6}")
+    lines.append(f"{'rank':>4} {'set':>4} {'tier':>4} {'deck':44} {'old':>4} {'new':>4} {'drk':>4} {'old':>6} {'new':>6} {'dA':>6} {'win%':>6}")
     for r in rows:
         delta_rank = "" if r["oldRank"] is None else r["oldRank"] - r["newRank"]
         delta_score = "" if r["oldScore"] is None else f"{r['newScore'] - r['oldScore']:+.1f}"
         old_score = "-" if r["oldScore"] is None else f"{r['oldScore']:.1f}"
         lines.append(
-            f"{r['newRank']:>4} {r['tier']:>4} {r['name'][:44]:44} "
+            f"{r['newRank']:>4} {r['set']:>4} {r['tier']:>4} {r['name'][:44]:44} "
             f"{r['oldRank'] if r['oldRank'] else '-':>4} {r['newRank']:>4} {delta_rank if delta_rank != '' else '-':>4} "
             f"{old_score:>6} {r['newScore']:>6.1f} {delta_score:>6} {r['winRate'] * 100:>6.1f}"
         )

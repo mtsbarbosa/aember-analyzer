@@ -7,7 +7,7 @@ Usage:
 
 Reads `.simulations/<uuid>/{ratings,batch}.json` (legacy-scale ratings are converted, see
 ratings_io.py) and writes: header, standings (rank, deck, hand tier, Aember Score ± 95%
-bootstrap, W-L, win%, SOS) and tier validation of the ladder against the hand tiers.
+bootstrap, W-L, win%, SOS; plus the deck's set) and tier validation of the ladder against the hand tiers.
 Nothing here is typed by hand — regenerate instead of editing the output.
 """
 import argparse
@@ -16,7 +16,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import json  # noqa: E402
-from ratings_io import ROOT, load_batch, load_names, load_ratings  # noqa: E402
+from ratings_io import ROOT, load_batch, load_names, load_ratings, load_sets  # noqa: E402
 
 TIER_LABELS = {6: "S+", 5: "S", 4: "A", 3: "B", 2: "C", 1: "D", 0: "Z"}
 
@@ -77,6 +77,7 @@ def main():
     names = load_names(args.batch)
     batch = load_batch(args.batch)
     tiers = load_tiers(args.tiers)
+    sets = load_sets()
     # The set name and tier file named in the report follow the --tiers file (<set>-tiers.json).
     pool = os.path.basename(args.tiers).removesuffix("-tiers.json")
     title = {"cota": "CotA", "aoa": "AoA", "all": "All sets"}.get(pool, pool)
@@ -93,15 +94,15 @@ def main():
         "± is the 95% stratified-bootstrap interval. `SOS` = strength of schedule. Hand tiers come from "
         + ("`cota-tiers.json` and `aoa-tiers.json`." if pool == "all" else f"`{pool}-tiers.json`."),
         "",
-        "| Rank | Deck | Tier | Aember Score | ±95% | W-L | Win% | SOS |",
-        "|-----:|------|:----:|-------------:|:----:|:----|-----:|----:|",
+        "| Rank | Deck | Set | Tier | Aember Score | ±95% | W-L | Win% | SOS |",
+        "|-----:|------|:----:|:----:|-------------:|:----:|:----|-----:|----:|",
     ]
     for i, r in enumerate(ratings, 1):
         tier = TIER_LABELS.get(int(tiers[r["deckUuid"]]), "") if r["deckUuid"] in tiers else ""
         lo, hi = r.get("aemberScoreLow"), r.get("aemberScoreHigh")
         half = f"±{(hi - lo) / 2:.1f}" if lo is not None and hi is not None else ""
         out.append(
-            f"| {i} | {names.get(r['deckUuid'], r['deckName'])} | {tier} | {r['aemberScore']:.1f} | {half} | "
+            f"| {i} | {names.get(r['deckUuid'], r['deckName'])} | {sets.get(r['deckUuid'], '')} | {tier} | {r['aemberScore']:.1f} | {half} | "
             f"{r['wins']}-{r['losses']} | {r['winRate'] * 100:.1f} | {r['sos']:.3f} |"
         )
     low = [r for r in ratings if r["lowConfidence"]]
