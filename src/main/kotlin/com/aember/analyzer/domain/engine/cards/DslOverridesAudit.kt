@@ -1,5 +1,6 @@
 package com.aember.analyzer.domain.engine.cards
 
+import com.aember.analyzer.domain.ai.RemovalSides
 import com.aember.analyzer.domain.engine.dsl.*
 import com.aember.analyzer.domain.engine.effects.PayerScope
 import com.aember.analyzer.domain.engine.fidelity.FidelityLevel
@@ -35,14 +36,21 @@ private fun destroyNow(g: GameState, p: PlayerState, target: InPlayCard) {
     g.log("${p.name} destroys ${target.cardId}")
 }
 
+/** Sides [removalTarget] could hit; an own creature only counts when the removal is mandatory. */
+private fun removalSides(mandatory: Boolean, filter: (PlayerState, InPlayCard) -> Boolean): (GameState, PlayerState) -> RemovalSides =
+    { g, p ->
+        val opp = g.opponent(p)
+        RemovalSides(opp.creatures.any { filter(opp, it) }, mandatory && p.creatures.any { filter(p, it) })
+    }
+
 private fun destroyTarget(notes: String, mandatory: Boolean, filter: (PlayerState, InPlayCard) -> Boolean) =
-    CustomEffect(notes) { _, g, p, _ ->
+    CustomEffect(notes, removalSides(mandatory, filter)) { _, g, p, _ ->
         val target = removalTarget(g, p, mandatory, filter) ?: return@CustomEffect g.log("${p.name} has no creature to destroy")
         destroyNow(g, p, target)
     }
 
 private fun purgeTarget(notes: String, filter: (InPlayCard) -> Boolean) =
-    CustomEffect(notes) { r, g, p, _ ->
+    CustomEffect(notes, removalSides(true) { _, c -> filter(c) }) { r, g, p, _ ->
         val target = removalTarget(g, p, mandatory = true) { _, c -> filter(c) } ?: return@CustomEffect g.log("${p.name} has no creature to purge")
         r.leavePlay(g, target, LeaveDestination.PURGED, "${target.cardId} is purged")
     }
@@ -138,8 +146,8 @@ val dslCardOverridesAudit: List<Pair<String, CardDefinition>> = listOf(
             CustomEffect("discard a card") { r, g, p, _ ->
                 // Discard the card least likely to be played soon: from the house with the fewest cards in hand.
                 val lib = r.library
-                val byHouse = p.hand.groupingBy { lib?.cardData(it)?.house }.eachCount()
-                val pick = p.hand.minByOrNull { byHouse[lib?.cardData(it)?.house] ?: 0 } ?: return@CustomEffect
+                val byHouse = p.hand.groupingBy { lib?.cardData(it, p.deck)?.house }.eachCount()
+                val pick = p.hand.minByOrNull { byHouse[lib?.cardData(it, p.deck)?.house] ?: 0 } ?: return@CustomEffect
                 p.hand.remove(pick)
                 p.discard.add(pick)
                 g.log("${p.name} discards ${r.cardName(pick)}")
@@ -271,12 +279,13 @@ val dslCardOverridesAudit: List<Pair<String, CardDefinition>> = listOf(
     card("crazy-killing-machine") {
         action("Discard the top card of each player's deck", CustomEffect("discard each top card; destroy a creature or artifact of each card's house") { r, g, p, source ->
             val lib = r.library ?: return@CustomEffect
-            val tops = g.players.mapNotNull { pl -> pl.library.removeFirstOrNull()?.also { pl.discard.add(it) } }
+            val drawn = g.players.mapNotNull { pl -> pl.library.removeFirstOrNull()?.also { pl.discard.add(it) }?.let { it to pl } }
+            val tops = drawn.map { it.first }
             g.log("${p.name} discards ${tops.joinToString(", ") { r.cardName(it) }} from the top of the decks")
             var destroyed = 0
             val hit = mutableSetOf<String>()
-            tops.forEach { id ->
-                val house = lib.cardData(id)?.house ?: return@forEach
+            drawn.forEach { (id, from) ->
+                val house = lib.cardData(id, from.deck)?.house ?: return@forEach
                 val opp = g.opponent(p)
                 // Enemy cards first (strongest creature, then artifact), our own cheapest only when nothing else.
                 val pick = opp.creatures.filter { it.house == house && !it.gone() && it.instanceId !in hit }.maxByOrNull { it.power }

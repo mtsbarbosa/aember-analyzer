@@ -106,6 +106,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("deck", help="case-insensitive substring of the deck name")
     ap.add_argument("--matches", type=int, default=40)
+    ap.add_argument("--pool", default="cota", help="deck pool to play against (cota, aoa, all)")
     ap.add_argument("--vs", help="restrict opponents to names containing this")
     ap.add_argument("--seed", type=int, default=1000)
     ap.add_argument("--save")
@@ -119,7 +120,7 @@ def main():
     if len(me) != 1:
         sys.exit("deck match: " + str([d["name"] for d in me]))
     me = me[0]
-    pj = get("/api/pools/cota")
+    pj = get(f"/api/pools/{a.pool}")
     members = pj.get("deckUuids", [])
     pool = [(m.get("deckUuid") or m.get("uuid")) if isinstance(m, dict) else m for m in members]
     opps = [d for d in decks if d["uuid"] in pool and d["uuid"] != me["uuid"]]

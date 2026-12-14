@@ -1,0 +1,32 @@
+ladder comparison: 1c8e1b3a-4602-4ff4-8662-9ca7b9309fea -> 169237d9-b9c6-41b4-9624-69a49a2bd23e
+generated: 2026-12-14 01:50:56 UTC | old batch completed: 2026-12-13T15:30:27.562999618Z | new batch completed: 2026-12-14T01:49:21.857240661Z
+rank correlation between ladders: 1.000 | pairwise agreement: 100.0%
+
+rank tier deck                                          old  new  drk    old    new     dA   win%
+   1   S+ Castipar, Citadel Musician                      1    1    0   64.9   65.2   +0.3   75.5
+   2    A Pobożna Teresa z Odludzia                       2    2    0   64.6   64.6   -0.0   74.5
+   3   S+ F. L. Pan, Vagabondo della Crudeltà             3    3    0   61.5   62.9   +1.4   72.0
+   4   S+ Bertrand, inventeur de la jungle ardente        4    4    0   60.3   60.5   +0.2   68.2
+   5    A She who Furiously Conceives Fashion             5    5    0   59.1   59.6   +0.5   66.7
+   6    B Clyde Finn, Incantatore di Sodiofacile          6    6    0   58.0   58.5   +0.4   64.7
+   7   S+ Chopibro, the Combatant of Gold                 7    7    0   57.6   57.8   +0.2   63.5
+   8    B Destructive Malinda of the Alleyway             8    8    0   55.6   55.8   +0.2   60.0
+   9    S Wilhelmina, Władczyni Siedziby                  9    9    0   53.8   53.8   +0.0   56.4
+  10    A Dejeeye, the Hierophant Crook                  10   10    0   53.2   53.0   -0.2   55.0
+  11    C Purportedly Bitter Macarius                    11   11    0   51.9   52.1   +0.2   53.2
+  12    C Juror Golightly                                12   12    0   50.0   50.0   +0.0   49.4
+  13    S Señor “Rignoche” Griffin                       13   13    0   48.3   49.2   +0.9   47.9
+  14    C Heartly, the Watcher of Traffic                14   14    0   47.3   47.7   +0.4   45.2
+  15    B Katia Crowe, espionne de Beecanyon             15   15    0   46.0   46.9   +0.8   43.6
+  16    C Xzx. Z. Halfpalm                               16   16    0   44.7   45.3   +0.6   40.8
+  17    B V. N. Kudo-egg of the Unhinged Mansion         17   17    0   43.8   43.7   -0.1   38.0
+  18    S O. U. Trapfold of the Nihilistic Township      18   18    0   42.9   42.9   -0.0   36.5
+  19    S Zetadrive, the Editor Designer                 19   19    0   41.9   42.1   +0.1   35.2
+  20    Z Naomi Smash, Musicista di Cenerebrutta         20   20    0   41.4   41.3   -0.1   33.9
+  21    A Grimolfr, Armorer of the Unstoppable Rock      21   21    0   40.3   40.1   -0.2   31.8
+  22    Z Dr. B. Skinspider                              22   22    0   33.4   33.4   -0.0   21.8
+  23    Z The Dreadful Arrowsmith of Giantpath           23   23    0   29.0   28.9   -0.1   16.4
+
+tier validation (old, 23 labelled decks): Spearman 0.59, pairwise agreement 74.5%
+
+tier validation (new, 23 labelled decks): Spearman 0.59, pairwise agreement 74.5%

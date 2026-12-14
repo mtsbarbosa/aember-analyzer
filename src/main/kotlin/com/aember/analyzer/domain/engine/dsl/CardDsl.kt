@@ -16,6 +16,8 @@ class CardDefinition(
     var playEffect: Effect = NoEffect,
     var playCondition: Condition? = null,
     var reapEffect: Effect = NoEffect,
+    /** Upgrade whose reaction is a "Reap:" ability gained by the host. */
+    var grantsReap: Boolean = false,
     var fightEffect: Effect = NoEffect,
     var destroyedEffect: Effect = NoEffect,
     var beforeFightEffect: Effect = NoEffect,
@@ -33,7 +35,9 @@ class CardDefinition(
     var opponentRefillPenaltyAmount: Int = 0,
     var reactions: List<Reaction> = emptyList(),
     var fidelity: CardFidelity = CardFidelity(level = FidelityLevel.VANILLA, notes = "")
-)
+) {
+    val hooks = ScriptHooks()
+}
 
 /**
  * An event reaction ("Each time ...", "After ...") declared on a card. The
@@ -77,6 +81,10 @@ fun card(cardId: String, block: CardDefinition.() -> Unit): Pair<String, CardDef
     val def = CardDefinition(cardId)
     def.block()
     return cardId to def
+}
+
+fun CardDefinition.hooks(block: ScriptHooks.() -> Unit) {
+    hooks.block()
 }
 
 fun CardDefinition.play(effect: Effect) {

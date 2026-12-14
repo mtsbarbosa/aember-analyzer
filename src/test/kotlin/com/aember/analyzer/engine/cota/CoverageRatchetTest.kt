@@ -113,7 +113,8 @@ class CoverageRatchetTest {
             !d.entersPlayStunned &&
             !d.ignoresTauntElusive &&
             d.drawRefillBonusAmount == 0 &&
-            d.opponentRefillPenaltyAmount == 0
+            d.opponentRefillPenaltyAmount == 0 &&
+            !d.hooks.any
     }
 
     /**

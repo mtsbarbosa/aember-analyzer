@@ -32,7 +32,7 @@ class ConditionalCardsAITest {
     }
 
     private fun best(g: GameState): Action =
-        TacticalAI(library, AISettings.DEFAULT.copy(conditionalHold = true)).choose(g, ActionGenerator(library).generate(g))
+        TacticalAI(library, AISettings.DEFAULT.withOverrides("conditionalHold=true")).choose(g, ActionGenerator(library).generate(g))
 
     @Test
     fun `Too Much to Protect is held when it would steal little`() {
@@ -58,7 +58,7 @@ class ConditionalCardsAITest {
     }
 
     private fun comboAi() =
-        TacticalAI(library, AISettings.DEFAULT.copy(conditionalHold = true, tmtpComboDeny = true, fogbankHold = false))
+        TacticalAI(library, AISettings.DEFAULT.withOverrides("conditionalHold=true,tmtpComboDeny=true,fogbankHold=false"))
 
     @Test
     fun `Too Much to Protect at 7 is held without a combo and played first with Nerve Blast in hand`() {
@@ -128,8 +128,8 @@ class ConditionalCardsAITest {
             g.opponent().amber = 5
             return g
         }
-        val off = chosenHouse(game(), AISettings.DEFAULT.copy(houseDenialSymbol = false))
-        val on = chosenHouse(game(), AISettings.DEFAULT.copy(houseDenialSymbol = true, houseDenialBonus = 3.0))
+        val off = chosenHouse(game(), AISettings.DEFAULT.withOverrides("houseDenialSymbol=false"))
+        val on = chosenHouse(game(), AISettings.DEFAULT.withOverrides("houseDenialSymbol=true,houseDenialBonus=3.0"))
         assertThat(on).isEqualTo(House.SHADOWS)
         assertThat(off).isNotEqualTo(House.SHADOWS)
     }

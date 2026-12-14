@@ -8,10 +8,14 @@ Read this section first. The rest of the file is reference and history; where th
 
 ### State (2026-12-13)
 
-- Branch `feature/fidelity-measurement`. Check `git status` for uncommitted work.
+- Branch `feature/fidelity-deck-audits`. Check `git status` for uncommitted work.
 - Pool `cota`: 52 decks (`cota-pool.txt` seed, tiers in `docs/deck-pool/cota-tiers.json`, tracker `docs/deck-pool/cota.md`). The live pool is `.simulations/pools/cota.json` (gitignored).
-- Reference ladder: `f93f9250` (52 decks, 39,780 matches, seed 12345, 30 per pairing, 0 failures/draws; declared fidelity 98.8%, verified 62.5%; tier Spearman 0.689 / agreement 80.1%). Standings: `docs/deck-pool/cota-ladder.md`. It is not comparable with earlier ladders, which used 42 decks.
-- Latest anomaly-fix batch: 51 (table below).
+- Reference ladder: `7536ccbc` (52 decks, 39,780 matches, seed 12345, 30 per pairing, 0 failures/draws; tier Spearman 0.671 / agreement 78.5%). Standings: `docs/deck-pool/cota-ladder.md`. It is not comparable with earlier ladders, which used 42 decks.
+- Latest anomaly-fix batch: 62 (table below).
+- Age of Ascension (`AOA_PLAN.md`): catalog, import and all 204 new cards are in (hand-written, `cards/AoaCards*.kt`; mechanics and known gaps in `docs/fidelity/aoa-mechanics.md`). Tests pass; adding AoA left the CotA ladder bit-identical (`59ca7cb3`, before batch 55). Still open: card-level tests and keyteki specs, AI coverage (Phase D), pools and ladders (Phase E), rate-a-deck (Phase F). The `aoa` pool (23 decks, `aoa-pool.txt`, tiers and tracker in `docs/deck-pool/`) has a first ladder `1c8e1b3a` (standings `aoa-ladder.md`, provisional until Phase D).
+- Pools and rating (`AOA_PLAN.md` E and F, done): `all` = derived union of `cota` and `aoa` (75 decks); ladders `aoa` `6a82c62f` (23 decks) and `all` `aa197c49` (83,250 matches, 0 failures; `docs/deck-pool/all-ladder.md`), provisional until Phase D is complete. A pool's score anchors only on a ladder over exactly its decks, so rerun that ladder after changing a pool. `POST /api/decks/{uuid}/rate` scores a deck against its set and against `all`.
+
+- **AI layout changed (2026-12-13, no behaviour change).** `TacticalAI` is now a ~150-line facade over `domain/ai/tactical/`; see "The tactical AI" below before touching AI code. `AISettings` is grouped (`settings.core / house / wipes / keys / combat / picks / cards`, classes in `domain/ai/settings/`) because the flat class had hit the JVM's 255-slot limit; `withOverrides("name=value")` keys stay flat. `SituationalValuation` no longer exists: it is `CreatureValuation`, `WipeValuation`, `KeyCheatValuation` and `ControlCardValuation` in `tactical/valuation/`. Older rows and notes below still use the old names.
 
 ### How the owner wants the work done
 
@@ -33,7 +37,7 @@ Publishing: `tools/ladder-publish.sh` needs a previous ladder over the same pool
 ### Open items
 
 - 10 decks added on 2026-12-13 because they hold cards the earlier pool tracked poorly. Not yet audited. Largest gaps between hand tier and ladder: Franca (S+, #43 of 52), Trapper No Dapker (S, #28), The Braggart that Mortifies Carnivals (C, #52).
-- Cards not declared `FULL` in `f93f9250`: `inka-the-spider`, `spectral-tunneler`, `spangler-box`, `fertility-chant`, `brain-stem-antenna`, `fuzzy-gruen` (all `PARTIAL`; `dust-pixie` is vanilla). Not yet mapped to the new decks.
+- Cards not declared `FULL` in `f93f9250` (not rechecked since): `inka-the-spider`, `spectral-tunneler`, `spangler-box`, `fertility-chant`, `brain-stem-antenna`, `fuzzy-gruen` (all `PARTIAL`; `dust-pixie` is vanilla). Not yet mapped to the new decks.
 - `docs/deck-pool/cota-pool-coverage.md` and the "Reference ladder runs" table in `cota.md` do not include the 52-deck pool yet.
 - Ideas left open in individual table rows are marked "Not done" or "Open".
 
@@ -115,12 +119,41 @@ Publishing: `tools/ladder-publish.sh` needs a previous ladder over the same pool
   Diffs: `docs/fidelity/20261123__02_11_20-ladder-phi1-vs-baseline.txt`, `20261123__02_52_50-ladder-phi21-vs-phi1.txt`,
   `20261123__03_19_30-ladder-phi22-vs-phi21.txt`; standings: `docs/deck-pool/cota-ladder.md`. Batch (c) diff: `docs/fidelity/20261123__22_27_55-ladder-batchc-vs-override.txt`; standings: `docs/deck-pool/cota-ladder.md`. Batch (d) diff: `docs/fidelity/20261124__00_24_42-ladder-batchd-vs-batchc.txt`; batch (e) diff: `docs/fidelity/20261124__23_30_37-ladder-batche-vs-batchd.txt` (pre-fix) and `docs/fidelity/20261125__00_05_44-ladder-batche-fixed-vs-batche.txt`; standings: `docs/deck-pool/cota-ladder.md`.
 
+## The tactical AI
+
+```text
+domain/ai/TacticalAI.kt        AIPlayer port: wires the parts, delegates, writes the decision log
+domain/ai/AiKnowledge.kt       card tags from src/main/resources/ai/, loaded once
+domain/ai/tactical/
+  AiContext.kt                 library, settings, tags, traits and the four valuations
+  CardTraits.kt                pure card text / effect queries
+  ScoringFormulas.kt, WipeJudge.kt   pure arithmetic (unit tests: ScoringFormulasTest)
+  play/                        PlayCardScorer: base value + ordered list of PlayRule
+  DiscardScorer.kt, TurnOrderPolicy.kt (Alpha / Omega)
+  house/                       HouseScorer (hand and board) + HouseSituation (key race, threats)
+  use/                         reap, fight (previewed by engine/action/FightRules), creature action, artifact scorers
+  choices/                     resolver choices (archive, copy, return, shuffle, beneath)
+  valuation/                   worth of creatures, wipes, key cheats, control cards, card plays
+```
+
+To add a heuristic for playing a card: write a `PlayRule` in the matching `play/*Rules.kt` file, give it its settings
+switch and log note, and add it to `PlayCardScorer.rules`. Penalties are negative deltas; set `wastesCard` when the
+rule finds the play pointless (it stops the Alpha-first bonus). New settings go into the matching group class.
+
+For a refactor that must not change behaviour, `tools/ai-trace.py record|compare <label>` replays 1,725 verbose matches
+over the `all` pool with several AI profiles and compares the logs (app running; `BASE_URL` to pick the port,
+`--ignore-note-order` when only the order of rationale notes moved). The log holds only the chosen action, so when
+scoring of rejected actions matters, log every candidate temporarily on both sides. Baselines are kept in
+`.simulations/ai-trace/`.
+
 ## Analysis Scripts (anomaly investigation)
 
 Small, reusable probes — run these instead of writing one-off scripts (app + Postgres must be up; `podman start aember-postgres` if "Connection refused" on 54320):
 
 - `tools/probe-deck.py "<name substr>" [--matches 84] [--vs <opponent substr>] [--seed N] [--save DIR] [--card <id>]` — plays N verbose matches of one deck against the cota pool (seat-alternating) and prints record, avg rounds, keys forged per game (me/opp), house choices, amber income by source (bonus icons / reaps / card effects / steals) and amber taken, record per opponent, actions per game for both sides (plays/reaps/fights/discards = tempo and board profile) and a per-card table (games, win% when played, plays, discards, reaps, fights). `--card` prints the AI rationale lines mentioning a card; `--save` keeps the raw logs for ad-hoc greps.
 - `tools/board-presence.py "<deck>"... [--matches 60]` / `--all [--by ratio|win|life|diff|removed]` — board presence from the parseable `board:` trace lines the engine writes into every match log (`EventBus.traceBoard`: creature enter / leave / destroyed / fight results, plus an end-of-turn snapshot of creature count and power per side). Every match is credited to both decks. Per deck: creatures played per game; lifetime in own turns after the turn played (mean, p50, p70, p90, p95), `dead0` = share that died before acting, share alive at the end; enemy creatures removed on its own turns (fight / effect / other) and its own creatures lost (to the opponent's turns / on its own turns = self-inflicted); removal ratio; board and power difference at the end of its own turns and the share of turns with more creatures; with `--all` also the Spearman correlation of each measure with win rate and hand tier. First full-pool run (50 matches per deck, 2026-12-12): none of the board measures tracks win rate (|Spearman| <= 0.13; removal ratio -0.10, board difference +0.09) and the hand tier correlates negatively with board / power difference (-0.29 / -0.42): the top decks (Seraphina 86%, Fignor, Porthos, Giulia) win with a small board, so the sim is an amber race, not a board race.
+- `tools/ai-ab.py --decks <name,name> --b "tactical:<setting>=<value>" [--b ...] [--games N] [--workers N]` — paired A/B of `AISettings` variants (A defaults to plain `tactical`). Repeat `--b` to compare several variants against one shared A run. About 1,100 matches/s on 16 threads (one worker per CPU; `SimulationService` memoizes decks by uuid, so any future deck update or delete must clear that map), so 12,000 matches take ~11 s; results do not depend on the worker count. It only toggles AI settings, not engine changes.
+- Speed: `build.gradle.kts` turns off `bootRun`'s optimized launch (it adds `-XX:TieredStopAtLevel=1`, which disables the C2 compiler and halved simulation throughput).
 - `tools/deck-cards.py "<name substr>"` — card list by house with type/power/amber/text from the pack.
 - Cards that are not declared FULL in a batch: `fidelity-cards.json` of the batch dir (`declaredLevel` per card, `plays` = batch-wide) — PARTIAL/APPROXIMATED cards that gain amber or deal damage are the first suspects for an over-ranked deck.
 
@@ -180,6 +213,19 @@ Small, reusable probes — run these instead of writing one-off scripts (app + P
 | 49 | **Magda the Rat: play it only when the steal pays** (owner: not worth playing without a 2-amber advantage from the opponent, discard it instead; Magda steals 2 when played and the opponent steals 2 back when it leaves play). `AISettings.leaveStealGate` (default **on**, `leaveStealPenalty` 1.5, `leaveStealDiscard` 0.2; generic from card text: a Play steal paired with a Leaves Play opponent steal): below the gate the play is penalised and the card becomes preferred fodder. Two readings measured, paired A/B on the 4 decks with Magda (González, Lazzaro, Quick Sycophant, Smitheson), 800 games: **strict lead** (`leaveStealNeedsLead=true`: opponent amber - ours >= 2) **-3.62% ±1.10** (González -7.6 ±2.4, Quick Sycophant -3.2, Smitheson -3.0), so it stays off; **opponent bank** (`leaveStealNeedsLead=false`, default: the opponent has at least 2 amber to steal) **-0.28% ±0.68** (neutral, kept as realism). The strict reading loses because the 4-power elusive body and the early steal are worth more than the 2 amber it may give back in this AI-vs-AI race; if the owner meant the strict lead, flip the switch and expect about -3.6%. Test in `KeyCheatAITest`; full suite green | `6ee85f7d` (vs batch 48) | 0.999 / 99.4% | 0.736 / 81.7% | Quick Sycophant -0.6, Smitheson -0.5, Lazzaro -0.4, González -0.3. 0 failures/draws |
 | 50 | **Three Fates is a wipe, valued by its real victims** (human Quick Sycophant vs Boxmon, 10 games in `~/Downloads/keyteki-companion`, QS won 7-3 against a sim rate of 29%; the owner's QS plan: no fights, speed up the deck with Seed/Mimicry and board control, Mars creatures enter stunned and die). Audit of what kills Yxilx Dominator: human 61% of plays destroyed (Three Fates 4 of 11 deaths) vs sim 37%; Three Fates was in no AI tag file and was played as soon as drawn: 132 plays in 200 sim games, 49% killed no QS creature, 23% killed only the owner's own creatures, 30% into an empty QS board (human: 8 plays, 1.25 QS creatures killed per play, none wasted). `DestroyMostPowerful` (the N most powerful creatures of both sides) is now understood by `SituationalValuation.wipeImpact` and tagged WIPE_SOFT (`three-fates`); `AISettings.mostPowerfulWipe` (default **on**). Behaviour (QS vs Boxmon, 200 games): Three Fates plays 132 -> 95, QS creatures killed per play 0.64 -> 1.08, plays that kill none 49% -> 17%, discards 39. Paired A/B on the 5 decks with the card, 600 games each: **+1.93% ±1.13** (Violet +3.7, Galilee Obtuso +2.8, Boxmon +2.7, Fignor +1.7, D. Ewing -1.2). Other findings of the human comparison, not changed: the sim's QS fights 3.1x per game (1.75 free kills) against 1.1 by the owner, Boxmon reaps 0.63 per round in the human games against 1.1 in the sim, Seed/Mimicry plays are about twice as frequent in the human games (2.1/1.9 vs 1.05/0.85 per game). Test in `KeyCheatAITest`; full suite green | `02e30906` (`docs/fidelity/20261213__03_12_27-ladder-cota-vs-6ee85f7d.txt`, vs batch 49) | 0.998 / 98.5% | see ladder doc | Galilee Obtuso +1.8, Boxmon +1.1, Violet +0.6. 0 failures/draws |
 | 51 | **"Procione" audit** (owner checklist, 300 sim games). (1) **Upgrade targets:** the AI had no target logic (first creature in the list); `AISettings.upgradeTargeting` (default **on**): static upgrades (Jammer Pack) go to the creature expected to live longest (elusive +1.5, power, armor, not stunned), Reap: upgrades also want a ready creature; relative to the mean of our creatures. Jammer Pack on a 1-power Dust Pixie 11 -> 3, on Old Bruno 8 -> 33, Bigtwig 17 -> 27. (2) **John Smyth:** triggers 1.6 times per game, but "ready a non-Agent Mars creature" has a legal target only 12% of the time (John Smyth is an Agent, so are the other two; Qyxxlyx is the only non-Agent Mars creature in the deck). Engine bug: `Ready` readied the strongest candidate even when it was not exhausted (and was silent); it now readies an exhausted creature (non-stunned first) and logs "X readies Y" / "no exhausted creature to ready". (3) **Deep Probe read the hidden hand** (greedy = the house with most creatures in the opponent's hand); `deepProbeHouse` now guesses from public information: decklist creatures minus discard / purged / board, bucketed by 2 (near-equal houses tie, deck share breaks ties). Creatures discarded per play 1.70 -> 1.25, plays that hit nothing 5% -> 26%. (4) **One Last Job** (`AISettings.purgeOwnCreatures`, `purgeOwnCreatureValue` 2.0, **`purgeOwnDecks` = "Procione"**): penalty = (2.0 + worth) per own purged creature minus the steal; plays with Shadows creatures on board 56 -> 2. Deck-scoped on purpose: the paired A/B on 4 OLJ decks, 800 games each: Procione +0.4 ±1.5 (neutral), Curtius -3.1 ±2.0, Public Butcher -4.5 ±2.1, Porthos -2.0 ±1.7 (their Urchin boards make the purge profitable), so only the owner's deck follows the rule. (5) **Nepenthe Seed:** not held (92% of Seeds played are used on the next turn, artifacts enter exhausted; 16% never used because they are destroyed or the game ends); picks were the problem: Relentless Whispers was returned 45% of the time and played the same turn only 44% (off-house, and its conditional steal was valued as a full steal). `pickOffHouseFactor` 0.6 -> 0.4 and `pickConditionalStealShare` 0.4 (Whispers returns 158 -> 129, Full Moon 9 -> 17). Paired A/B on 6 Seed/Mimicry decks, 600 games: **+0.69% ±0.48** (Procione +1.5, Quick Sycophant +1.0). (6) **Untamed explosion:** 14.8% of Untamed turns gain 5+ amber (Shadows 12.4%, Mars 4.1%), mean 2.6 per turn, max 22; Full Moon gains 1.35 per play (0.0 with no creature in hand, 0.6 with one, 1.7 with two, 2.7 with three; 43% of plays have at most one creature), no change. Upgrade targeting + purge rule paired A/B on 6 decks: +0.19% ±0.75 (neutral). Tests in `KeyCheatAITest` and `Batch51Test`; full suite green | `34537fa0` (`docs/fidelity/20261213__03_36_46-ladder-cota-vs-02e30906.txt`, vs batch 50) | 0.996 / 98.3% | 0.745 / 82.3% | Gold +1.6, Galilee Engenhoso +1.2, Fignor +0.6; Procione unchanged (37%). 0 failures/draws |
+| 52 | **Comaraven audit** (all 33 cards vs keyteki). **Engine bug, all decks:** the destroy and discard paths decided "the script already moved this card" by card **id** (`hand/archives/purged/library.contains`), so a destroyed card with another copy in any of those zones vanished from the game; Bad Penny also removed the wrong copy. Now tracked per instance (`InPlayCard.relocated`), tests `DuplicateCardZoneTest`; full suite green (632). **Open AI findings (408 probe games, not changed):** Dimension Door has no reap after it in 518/518 turns it is played (ablation +0.2% ±0.3: inert); Anomaly Exploiter destroys an own creature in 125/753 uses; Oubliette purges an own creature in 151/518 plays. All three weaken the deck. Ablations (600 games): Hunting Witch -18.8 ±3.8, Nature's Call -6.2 ±3.2, Dextre -3.7 ±3.3, Miasma -2.8, Oubliette -2.5, Deathquark and Exploiter 0 | `965c5f6b` (`docs/fidelity/20261213__14_00_28-ladder-cota-vs-f93f9250.txt`, vs `f93f9250`) | 0.993 / 98.1% | 0.678 / 79.6% | Gideon +2.5, Public Butcher +1.8, Chang +0.8, Boxmon -0.8; Comaraven 49.3 -> 49.6 (#30). 0 failures/draws |
+| 53 | **AI fixes from the Comaraven audit** (both default on). `AISettings.reapStealTiming`: Dimension Door is played once the opponent's bank covers the creatures left to reap, then goes before them (`reapStealBonus` 3.0); before that the AI reaps normally, with nothing to gain the card is fodder, and an active Door makes a reap into an empty bank worth 0. `AISettings.ownRemovalGuard` (`ownRemovalPenalty` 2.0): a destroy/purge whose only legal targets are our own creatures is not played or used; derived from the effect data (`ai/RemovalTargets.kt`, new `CustomEffect.removal`), so it covers Oubliette, Anomaly Exploiter, Bouncing Deathquark, The Harder They Come, Hand of Dis. Paired A/B: Door **+2.00% ±0.84** (3 decks, 3000 games), removal **+0.81% ±0.34** (17 decks, 10200 games). Same 408 Comaraven seeds: own-creature purges 146 -> 0, own destroys by Exploiter 113 -> 0, reaps under Door 0 -> 228, win rate 43% -> 48%. Tests `ReapStealAITest`, `ReapStealAndOwnRemovalAITest`; full suite green | `c5f9ccd9` (`docs/fidelity/20261213__14_10_30-ladder-cota-vs-965c5f6b.txt`, vs batch 52) | 0.996 / 98.3% | 0.672 / 79.4% | Comaraven +2.1 (#30 -> #24), Chang -1.4, Gold -1.3, Riddle -1.3. 0 failures/draws |
+| 54 | **Franca audit** (all 32 cards vs keyteki). **Engine:** Replicator triggers only a creature with a reap ability, own or granted by an upgrade (`CardScript.hasReapAbility/grantsReapAbility`; before: strongest other creature, >= 60 of 109 triggers did nothing); Guardian Demon may heal any creature (before: only if its strongest friendly was damaged, `Scope.ONE`); archive pickup is all or nothing (keyteki `HousePhase`; before: a subset, so key cheats and abducted creatures could be split). `AISettings.vezymaSelective`: Vezyma's "may archive" is declined unless replay + heal beat the lost body (before: always, itself in 154 of 535 reaps). `AISettings.useCountTiming` (play-timing `BEFORE_USE`: psychic-network, yxili-marauder): played before the ready creatures are used, held rather than discarded. Paired A/B: Vezyma **+3.63% ±1.02** (3 decks, 3000 games), timing **+1.76% ±0.57** (11 decks, 6600 games). Franca probe 35% -> 47%; Vezyma archives 535/535 -> 86/589 reaps, Psychic Network amber 24 -> 322, Yxili Marauder 56 -> 308. Tests `FrancaAuditTest`. Open: Library Access still does not purge itself. The build also held another session's in-progress AoA code; 840 matches between the 8 decks without affected cards are bit-identical to `c5f9ccd9` | `59ca7cb3` (`docs/fidelity/20261213__14_24_16-ladder-cota-vs-c5f9ccd9.txt`, vs batch 53) | 0.988 / 97.6% | 0.704 / 80.3% | Franca +6.0 (#43 -> #28), Ingrid -1.7, Public Butcher -1.6. 0 failures/draws |
+| 55 | **Owner and opponent direction** (engine, found by the AoA session, all confirmed by failing tests first). (1) "Your opponent" resolved against the *active* player in `targetPlayer`, `stealAmber`, `gainAmberOpponent` and the manual scripts: on the other player's turn Grenade Snib made its own controller lose 2A. Now relative to the ability's controller. (2) Cards leaving play went to their controller's zones: destroyed taken-control creatures (discard), their upgrades, Vezyma / Biomatrix archives, bounced or returned upgrades. keyteki sends all of these to the **owner** (`Player.moveCard`, `ArchiveAction`); only abduction differs. Purge / archive of a creature now removes it from its controller's battleline (before: a taken creature stayed on board and was also purged). Replaces the AoA `discardToOwner` flag. (3) Swap Widget put the returned creature into hand twice. Tests `OwnerZoneTest` (5) | `9f76e138` (`docs/fidelity/20261213__14_37_24-ladder-cota-vs-59ca7cb3.txt`, vs batch 54) | 0.998 / 99.0% | 0.701 / 80.0% | K.A. Queen +3.6, Braggart +3.1, Public Butcher +2.5 (all run Grenade Snib); nothing else above ±0.5. 0 failures/draws |
+| 56 | **Library Access and Dimension Door** (card rules vs keyteki). Library Access was never purged, drew a card for its own play, and a second copy did not add a second draw; it now purges itself (`PurgeSelf`; a Mimicry copy purges the Mimicry), draws only for other cards and stacks. Dimension Door's reap-steal ignored no-steal effects (The Vaultkeeper); the reaper now gets nothing, and `reapStealTiming` knows it. Tests `SelfPurgeAndReapStealTest` | `7b15475f` (`docs/fidelity/20261213__17_40_39-ladder-cota-vs-9f76e138.txt`, vs batch 55) | 0.992 / 97.6% | 0.686 / 79.2% | Fast Benedora -2.5, Eraz-Toth -2.1, Lazzaro -1.7, Franca -1.5, Obtuso -1.4, Chang -1.4 (all run Library Access). 0 failures/draws |
+| 57 | **Creature "Action:" abilities were almost never used** (found auditing Trapper No Dapker: Noddy the Thief reaped 351 times and used "Steal 1" 6 times). Every non-Omni creature Action scored a flat 0.72 against 1.0+ for a reap. `AISettings.creatureActionByEffect` (default **on**) scores an amber-moving Action from its effect data on the reap scale: gain + `actionDenyShare` 0.5 per amber taken + forge urgency + `actionForgeDenyBonus` 1.0 when it stops a forge (Noddy, Pit Demon, Mindwarper, Phylyx, Giant Sloth; other Actions unchanged). Paired A/B, 25 decks, 15000 games: **+2.83% ±0.39** (Benedict +14.0, D. Ewing +6.5, Trapper and Ingrid +5.8, none negative beyond noise); deny share 0.2 -0.11 ±0.11, 1.0 +0.17 ±0.15, kept 0.5. Tests `CreatureActionAITest` | `45827faf` (`docs/fidelity/20261213__18_11_58-ladder-cota-vs-7b15475f.txt`, vs batch 56) | 0.982 / 96.3% | 0.680 / 78.9% | Benedict +5.8 (#36 -> #21), Violet +3.1, Seraphina +2.0, Kadence +1.9; Trapper 48.6 (#30: its opponents gained too). 0 failures/draws |
+| D1 (AoA) | **First AoA AI coverage** (`AOA_PLAN.md` Phase D). Measured by forbidding one card at a time (`avoidPlays`): Swindle, Glimmer, Binate Rupture and other Alpha cards contributed nothing because the AI had no Alpha/Omega handling (it acted first, which makes Alpha cards illegal). `AISettings.alphaOmegaOrder` (default on): a worthwhile Alpha card goes first, an Omega card waits until nothing else is useful, Swindle replaces the turn only when the steal beats the actions given up. Paired A/B on 21 `aoa` decks, 600 games: **+4.79% ±0.64**, every deck up. `AISettings.aoaWipes` (default on, `ai/situational-cards-aoa.txt`): AoA wipes declare their victims (`wipe(...)`, `CustomEffect.victims`) and are valued like CotA wipes; 15 decks, 800 games: **+2.84% ±0.67**. Both only touch AoA cards and keywords. Tests `AlphaOmegaAITest` | `6a82c62f` (`aoa`), `aa197c49` (`all`); `cota` `c6306bec` is bit-identical to `45827faf` | `aoa` 0.966 / 93.3% | 0.59 -> 0.61 (`aoa`) | Trapfold +4.7, Castipar -4.0, Chopibro +3.6, Grimolfr +1.0. 0 failures/draws. Measured without the unfinished fight-timing work |
+| 58 | **Fight cards** (found auditing The Braggart). **Engine:** Follow the Leader / Brothers in Battle let off-house creatures reap and use actions; keyteki `canFight` grants fighting only. **AI:** they and Warsong were played after the creatures had already reaped (Follow the Leader 81% and Warsong 95% of plays had no fight after). `AISettings.fightTiming` (default **on**, play-timing `BEFORE_FIGHT`, also Loot the Bodies / Take Hostages): played before the fights they open or pay for, not without a worthwhile one, and Warsong adds its amber to fight scores. Braggart probe: 6% / 18% with no fight after. Paired A/B, 9 decks, 10800 games: **+0.45% ±0.44** (Zoe +2.3). Tests `FightTimingTest` | `9eae9cd0` (`docs/fidelity/20261214__02_23_38-ladder-cota-vs-45827faf.txt`, vs batch 57) | 0.998 / 99.0% | 0.676 / 78.8% | Chang -2.6, Braggart -2.2, Khan -1.4 (lost the illegal off-house reaps). 0 failures/draws |
+| 59 | **Pointless artifact uses** (same Braggart audit): Cannon was fired when only the controller's own creatures could be hit (97 of 703 uses) and Dominator Bauble activated with no ready creature (costs amber against Tentacus). Both are now left alone, under the existing `ownRemovalGuard` switch, so there is no isolated A/B. Braggart probe: own-creature Cannon hits 97 -> 4, Bauble uses 1170 -> 304, win rate unchanged (18%). Tests `PointlessArtifactUseTest` | `3c4ff125` (`docs/fidelity/20261214__02_26_44-ladder-cota-vs-9eae9cd0.txt`, vs batch 58) | 1.000 / 99.9% | 0.677 / 78.9% | none above ±0.2. 0 failures/draws |
+| 60 | **Poison** (engine, found checking the AI fight forecast): a poisonous fighter destroyed the original defender even when armor absorbed the damage, a ward blocked it, or it was redirected (Shadow Self survived and its neighbor died). keyteki `ApplyDamageAction` destroys only a creature that takes damage; now poison follows the damage. Tests `PoisonDamageTest` | `33d35bac` (`docs/fidelity/20261214__03_02_26-ladder-cota-vs-3c4ff125.txt`, vs batch 59) | 1.000 / 99.8% | 0.674 / 78.8% | none above ±0.2. 0 failures/draws |
+| 61 | **Maverick and anomaly houses** (engine and AI): plays, discards, cards entering play, house-based effects and most AI heuristics read the printed house, so a maverick could not be played on its own house turn. `CardLibrary.cardData(id, deck)` now gives the house the deck lists; use it wherever the house of a card in hand, discard or deck matters. No pool deck has one, so this matters for rate-a-deck. Tests `MaverickHouseTest` | `0d448697` (`docs/fidelity/20261214__03_06_17-ladder-cota-vs-33d35bac.txt`, vs batch 60) | 1.000 / 100% (identical) | 0.674 / 78.8% | none. 0 failures/draws |
+| 62 | **One copy of the fight rules**: the AI forecast (and `effectUseScore`, which picks uses for effects like Anger) had their own damage rules and had drifted: assault against an elusive creature, hazardous killing the attacker first, ward, immunity, bonus damage, redirects. `engine/action/FightRules` now holds them; `ActionExecutor.fight` applies them and `preview` reads them (triggered abilities are not simulated). Tests `FightPreviewTest` compare each preview with a real fight | `7536ccbc` (`docs/fidelity/20261214__03_08_34-ladder-cota-vs-0d448697.txt`, vs batch 61) | 0.999 / 99.1% | 0.671 / 78.5% | Parthenia -1.1, Martínez -1.0, Mehitabel -0.9. 0 failures/draws |
+
 Key-cheat hold: three hold variants (batches 11, 12, 14) did not help; hypotheses H1-H8 (H8 = the human sample itself: self-play, moderate skill, few games) and the test plan (noise floor, cheat funnel, explosion-turn audit, sequencing, tag quality, paired A/B) are in `docs/fidelity/key-cheat-hold-investigation.md`. Steps 0-3 are done (noise floor ±0.5 sd / 2.5 max range across seeds; cheat funnel; explosion-turn and sequencing audits, results in the doc); batches 15-17 above came out of them. Set-wide audit: `python3 tools/play-order-audit.py --matches 600` (families DRAW/READY/PER_PLAY/STEAL, see the doc). Step 5 done (batch 19): the always-hold rule loses win rate with working bursts too. Left: Step 4 (tag quality, only matters if a hold is ever revisited), opponent-threat reading (H7), DRAW-first measurement.
 
 Masterplan/Key Charge gap: fixed in batch 5.
@@ -215,7 +261,7 @@ podman-compose up -d      # or docker compose up -d
 # Smoke-test the running app (~5 s, ~30 checks, tears down its own data; see "Smoke test" below)
 python3 tools/smoke-test.py
 
-# Rerun the cota ladder in one call (blocking ~4-5 min; writes nothing itself)
+# Rerun the cota ladder in one call (blocking ~40 s; writes nothing itself)
 tools/rerun-ladder.sh | jq
 
 # generate the reports from new ladder
@@ -230,7 +276,7 @@ tools/ladder-publish.sh [batch-uuid] [prev-batch-uuid] [pool=cota]
   # no args = the latest two completed multi-deck batches on disk (failed-match runs are
   # skipped as baselines); one arg = previous ladder auto-detected by same pool/config
 
-# Clean up .simulations/: delete old batches, keep the newest 5 that produced a fidelity
+# Clean up .simulations/: delete old batches, keep the newest 5 per ladder deck set that produced a fidelity
 # report (fidelity-cards.json); pools/ and the kept batches' files are untouched.
 # -PsimKeep=N to keep more, -PsimDryRun=true to preview. Old batches are ranked by
 # batch.json completedAt; ladder-compare baselines need them, so keep those you still compare.
@@ -250,6 +296,10 @@ The app runs on `http://localhost:8080`.
 ### Decks
 
 - `POST /api/decks/import/{uuid}` — import a deck from the Master Vault.
+- `POST /api/decks/{uuid}/rate?matchesPerPairing=30&baseSeed=0&ai=tactical&addToPool=false` — "rate my new deck":
+  imports it if missing, rates it against its set pool (`341 → cota`, `435 → aoa`) and against `all`, and lists its
+  cards that are not `FULL`. Returns `set` and `all` scores; they have different medians, so compare across sets only
+  on `all`. CLI: `./gradlew bootRun --args="rate-deck <uuid> [matches] [--add-to-pool]"`.
 - `GET /api/decks` — list imported decks.
   - Query params (optional, combine freely):
     - `name` — case-insensitive substring match on deck name.
@@ -294,7 +344,7 @@ Results and logs are stored on disk under `.simulations/` (gitignored), not in P
 
 ### Ladder Rerun (one call)
 
-- `POST /api/ladder/rerun` — **synchronous** one-call ladder rerun (blocks until the batch completes; ~4–5 min for the full cota pool at the documented defaults). Starts a round-robin batch over a named pool, waits for it, and returns health stats, ratings, a comparison against the previous completed ladder over the same pool, and tier validation in one response. All parameters optional (defaults shown):
+- `POST /api/ladder/rerun` — **synchronous** one-call ladder rerun (blocks until the batch completes; ~40 s for the full cota pool at the documented defaults). Starts a round-robin batch over a named pool, waits for it, and returns health stats, ratings, a comparison against the previous completed ladder over the same pool, and tier validation in one response. All parameters optional (defaults shown):
   - `{ "pool": "cota", "matchesPerPairing": 30, "baseSeed": 12345, "ai": "tactical", "seatAlternation": true, "concurrency": null, "tiers": null, "tiersFile": null, "timeoutSeconds": 1800 }`
   - Tier labels resolve in order: explicit `tiers` map → `tiersFile` path (must stay under `docs/deck-pool/`) → `docs/deck-pool/{pool}-tiers.json` when it exists; missing labels skip the validation silently, but a **broken** label source (malformed file, fewer than 3 labeled decks) is surfaced as `tierValidationError` instead of vanishing.
   - `comparison` finds the latest completed multi-deck batch with the **same pool and the same configuration** (`matchesPerPairing`, `ai`, `seatAlternation`) and reports rank correlation, pairwise agreement, the previous run's config, and the 6 biggest Aember-Score movers (±3). A smoke run with different parameters can therefore never become the baseline of a full ladder.
@@ -315,7 +365,10 @@ Results and logs are stored on disk under `.simulations/` (gitignored), not in P
 
 ### Deck Pools
 
-Named pools (e.g. `cota`) back single-deck rating. Pools persist as `.simulations/pools/{key}.json`
+Named pools (`cota`, `aoa`) back single-deck rating. `all` is not stored: it is the union of the pools in
+`aember.pools.all-members` (default `cota,aoa`), its tier labels are merged from theirs (set-relative, so indicative
+only), and add, remove and delete on it are rejected. `POOL=aoa|all` works with `tools/rerun-ladder.sh`, and
+`tools/ladder-publish.sh <batch> <prev> <pool>` publishes them. Pools persist as `.simulations/pools/{key}.json`
 and seed lazily from `{aember.pools.seed-dir}/{key}-pool.txt` (default dir = working dir; `cota-pool.txt`).
 Card coverage of the cota pool vs the full Core catalog (which of the 370 cards never appear in a
 ladder game, per-house, with the cheapest already-imported candidate decks): `docs/deck-pool/cota-pool-coverage.md`.
@@ -435,7 +488,7 @@ src/main/kotlin/com/aember/analyzer/
 - Zones: `archives`, `purged`, `chains`.
 - AI players: `RandomAI`, `GreedyAI`, `TacticalAI` (default) with configurable profiles (`default`, `aggressive`, `economic`).
   - `TacticalAI` scores houses with a small tempo penalty for no-creature turns (except chain-synergy houses like Library Access), boosts chain cards (Library Access / Wild Wormhole), penalizes removal into empty boards, and places high-value creatures next to protectors (taunt / Shadow Self).
-  - Phase 6a situational (wipe) valuation sits behind `AISettings.situationalValuation` (default **true** since the wipe audit — see "Wipe-card audit"; keep-value off). When enabled, wipe-tagged cards (`SituationalValuation`, tags in `src/main/resources/ai/situational-cards.txt`) take a waste penalty for wiping an own-ahead or empty enemy board, and wipes are kept over fodder while another card of their house is in hand.
+  - Phase 6a situational (wipe) valuation sits behind `AISettings.situationalValuation` (default **true** since the wipe audit — see "Wipe-card audit"; keep-value off). When enabled, wipe-tagged cards (`WipeValuation`, tags in `src/main/resources/ai/situational-cards.txt`) take a waste penalty for wiping an own-ahead or empty enemy board, and wipes are kept over fodder while another card of their house is in hand.
 - Match statistics tracked during simulation (reaps, fights, abilities, plays, discards, keys forged, houses chosen).
 - Deterministic match simulation via seeds.
 - REST endpoints and CLI commands for import and simulation.
@@ -601,7 +654,7 @@ Test-specific overrides are in `src/test/resources/application-test.yml`.
 | Generator          | `tools/generate-core-cards.py`                                                                                                                                                                |
 | Fidelity           | `domain/engine/fidelity/FidelityLevel.kt`, `CardFidelity.kt`, `FidelityReportService.kt`, `VerifiedCardRegistry.kt`, `CardFidelityAggregator.kt`                                              |
 | Parity harness     | `src/test/kotlin/com/aember/analyzer/engine/support/*`, `engine/cota/CoreParityPilotTest.kt`, `tools/port-keyteki-specs.mjs`                                                                 |
-| AI                 | `domain/ai/TacticalAI.kt`, `AISettings.kt`, `GreedyAI.kt`, `RandomAI.kt`                                                                                                                      |
+| AI                 | `domain/ai/TacticalAI.kt`, `domain/ai/tactical/` (see "The tactical AI"), `AISettings.kt` + `settings/`, `GreedyAI.kt`, `RandomAI.kt`                                                                                                                      |
 | Services           | `application/SimulationService.kt`, `MassSimulationService.kt`, `LadderService.kt`, `MassSimulationAsyncExecutor.kt`, `DeckImportService.kt`                                                  |
 | Ratings            | `domain/rating/BradleyTerryCalculator.kt`, `RatingAggregator.kt`, `DeckRating.kt`                                                                                                             |
 | Storage            | `infrastructure/persistence/FileSystemMassSimulationRepository.kt`, `FileSystemDeckPoolRepository.kt`                                                                                         |
@@ -797,8 +850,9 @@ Open an issue or fix directly if you see:
 ## Importing Cards from a New Set (keyteki → engine)
 
 Only Core (`CotA`, expansion 341) is wired today. This is the checklist for adding another set
-(e.g. `AoA` 435, `WC` 452, `MM` 479, `DT` 496). It follows PLAN.md Phase 7 ("keep generator and
-harness set-agnostic; one pool and one ladder per set") and the Core workflow (Phases 0–4).
+(e.g. `AoA` 435, `WC` 452, `MM` 479, `DT` 496). It follows PLAN.md Phase 7 ("keep the harness
+set-agnostic; one pool and one ladder per set") and the Core workflow (Phases 0–4), except that new
+sets do not use the generator. For AoA, `AOA_PLAN.md` is the detailed plan and wins where they differ.
 Steps marked **(code change)** need new code the first time a second set is added — they are
 hard-coded for Core now.
 
@@ -846,17 +900,17 @@ Never edit pack files; keyteki corrects bad data in `master-vault-data/overrides
 - Tests build their own library from `JsonCardCatalogLoader` (`engine/support/CoreCardLibrary.kt`); extend it
   with a per-set variant that loads the new pack as well.
 
-### 3. Generate the card scripts
+### 3. Write the card scripts by hand
 
-1. `tools/generate-core-cards.py` is Core-specific (`BASE/packs/CotA.json` in, `CoreSetDslCards.kt`
-   out). Parametrize pack code and output file (`<Set>SetDslCards.kt`) and keep one registered map per set;
-   register it in `buildCoreCardLibrary` (`infrastructure/config/CardLibraryConfig.kt`) **before** the
-   manual scripts so manual overrides still win. Skip ids already implemented by an earlier set.
-2. Reuse generator rules first — they scale to every set. Only extend the generator when a text
-   pattern repeats; hand-write a `CardScript` (in a `<Set>Cards.kt`) for one-offs.
-3. **Do not run the generator blindly over hand-curated files**: regenerating `CoreSetDslCards.kt`
-   once clobbered hand patches. Generate into the new set's file, diff, and keep manual overrides in
-   separate lists (see *Known Gaps* #12).
+**No generator for new sets** (owner decision, 2026-12-13). `tools/generate-core-cards.py` stays
+Core-only: its output caused many issues (cards declared `FULL` with dropped filters, flat amounts for
+"for each", inert uses; batch 28 and the wipe audit).
+
+1. Read the card's keyteki implementation and write it as a DSL `card("id") { ... }` block, or a
+   `CardScript` when the DSL cannot express it. Group files by mechanic (`<Set>Cards*.kt`).
+2. Register them in `buildCoreCardLibrary` (`infrastructure/config/CardLibraryConfig.kt`; rename it when
+   the second set goes in). A card id is implemented once: skip ids an earlier set already has.
+3. Work in batches by mechanic and priority (step 4), with a parity or scenario test per card (step 5).
 4. Unimplemented text must be `PARTIAL`/`APPROXIMATED`, never silently `FULL`/vanilla.
 
 ### 4. Measure coverage
@@ -898,7 +952,7 @@ Never edit pack files; keyteki corrects bad data in `master-vault-data/overrides
 
 - [ ] Pack data validated; houses / card types / mechanics gap list written down
 - [ ] Catalog seeded incrementally; decks of the set import
-- [ ] Set DSL file generated and registered; reprints reuse existing scripts
+- [ ] Set card files hand-written and registered; reprints reuse existing scripts
 - [ ] Inventory CSV committed; no ability-text card left as unlisted `NoEffect`
 - [ ] Parity tests + `verified-cards.txt` for the priority batch; registration tests extended
 - [ ] Pool + tiers + ladder generated; tier validation recorded
@@ -906,8 +960,8 @@ Never edit pack files; keyteki corrects bad data in `master-vault-data/overrides
 
 ## How to Add a New Card Behavior
 
-1. If the text fits the DSL, add parsing to `tools/generate-core-cards.py` and regenerate `CoreSetDslCards.kt`.
-2. If the DSL cannot express it cleanly, add a manual `CardScript` in `domain/engine/cards/CoreCards.kt` (or a `card("...") { ... }` block in the matching `DslOverrides*.kt` file) and register it in `infrastructure/config/CardLibraryConfig.kt`. Remember the generator skip-list.
+1. Write it by hand from the keyteki implementation; do not add parsing rules to the generator. Use a `card("...") { ... }` block in the matching `DslOverrides*.kt` file.
+2. If the DSL cannot express it cleanly, add a manual `CardScript` in `domain/engine/cards/CoreCards.kt` and register it in `infrastructure/config/CardLibraryConfig.kt`. For a Core id in either case, add it to the generator skip-list so a regeneration cannot revert it.
 3. Add a unit test in `src/test/kotlin/com/aember/analyzer/engine/`.
 4. Run `./gradlew test` before committing.
 

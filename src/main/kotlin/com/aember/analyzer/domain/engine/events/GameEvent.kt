@@ -79,6 +79,18 @@ data class ArtifactUsed(
     val abilityId: String
 ) : GameEvent
 
+data class TurnStarted(
+    val playerIndex: Int
+) : GameEvent
+
+/** A creature was used (reap, fight, action or removing a stun). */
+data class CreatureUsed(
+    val playerIndex: Int,
+    val instanceId: String,
+    val cardId: String,
+    val fought: Boolean
+) : GameEvent
+
 data class TurnEnded(
     val playerIndex: Int
 ) : GameEvent

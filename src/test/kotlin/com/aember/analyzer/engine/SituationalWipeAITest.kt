@@ -27,8 +27,8 @@ import org.junit.jupiter.api.Test
 class SituationalWipeAITest {
 
     // keep-value is opt-in (ablation showed no ladder effect); tests exercise it explicitly
-    private val settingsOn = AISettings.DEFAULT.copy(situationalValuation = true, wipeKeepValue = 1.2)
-    private val settingsOff = AISettings.DEFAULT.copy(situationalValuation = false)
+    private val settingsOn = AISettings.DEFAULT.withOverrides("situationalValuation=true,wipeKeepValue=1.2")
+    private val settingsOff = AISettings.DEFAULT.withOverrides("situationalValuation=false")
 
     private val library = CardLibrary(
         mapOf(

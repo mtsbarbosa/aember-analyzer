@@ -157,6 +157,9 @@ data class ReduceAmberTo(val threshold: Int, val cap: Int) : Effect
 
 data object ShuffleSelfIntoDeck : Effect
 
+/** "Purge {this card}" after it is played (Library Access). */
+data object PurgeSelf : Effect
+
 /**
  * Amber movement tied to the creature referenced by the event currently being
  * dispatched (Phase 2.2 reactions, e.g. Soul Snatcher / Tolas / Krump).
@@ -234,6 +237,11 @@ data class AbductEnemyCreatures(val count: (GameState, PlayerState) -> Int) : Ef
 /** Escape hatch for one-off card logic (greedy AI choices inline). */
 data class CustomEffect(
     val notes: String,
+    /** For removal effects: which sides could be hit now (read by the AI, not by the resolver). */
+    val removal: ((GameState, PlayerState) -> com.aember.analyzer.domain.ai.RemovalSides)? = null,
+    /** For board wipes: the creatures that would be destroyed if this resolved now (read by the AI). */
+    val victims: ((GameState, PlayerState) -> List<InPlayCard>)? = null,
+    // Last, so callers can pass it as a trailing lambda.
     val run: (EffectResolver, GameState, PlayerState, InPlayCard) -> Unit
 ) : Effect
 

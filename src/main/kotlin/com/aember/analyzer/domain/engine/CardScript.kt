@@ -104,6 +104,12 @@ interface CardScript {
      */
     fun capturesOpponentAmberGains(): Boolean = false
 
+    /** The card has a "Reap:" ability of its own (Replicator may only choose such a creature). */
+    fun hasReapAbility(): Boolean = false
+
+    /** Upgrade: the attached creature gains a "Reap:" ability (implemented as a reaction to its reap). */
+    fun grantsReapAbility(): Boolean = false
+
     /**
      * Static ability: if true, neighboring friendly creatures are considered protected.
      * Used for placement decisions (e.g., Shadow Self, taunt creatures).
@@ -169,6 +175,36 @@ interface CardScript {
     fun actionAbilities(): List<String> = emptyList()
 
     fun resolveActionAbility(abilityId: String, game: GameState, player: PlayerState, card: InPlayCard) {}
+
+    /** True when this card in play stops [payer] from forging a key right now (the key imps). */
+    fun forbidsForge(game: GameState, card: InPlayCard, payer: PlayerState): Boolean = false
+
+    /** Upgrade-granted "Destroyed:" ability; [player] controls the host. */
+    fun onHostDestroyed(game: GameState, player: PlayerState, upgrade: InPlayCard, host: InPlayCard) {}
+
+    /** "Destroyed:" ability this card grants to its neighbors (Archimedes). */
+    fun onNeighborDestroyed(game: GameState, player: PlayerState, card: InPlayCard, neighbor: InPlayCard) {}
+
+    /** Upgrade-granted "Fight:" ability. */
+    fun onHostFight(game: GameState, player: PlayerState, upgrade: InPlayCard, host: InPlayCard) {}
+
+    /** Poison that only applies against some targets (Spyyyder). */
+    fun poisonWhenAttacking(game: GameState, target: InPlayCard): Boolean = false
+
+    /** Static: a card of [type] played by [controller] enters play ready because of this card. */
+    fun grantsEntersReady(card: InPlayCard, controller: PlayerState, type: com.aember.analyzer.domain.model.CardType): Boolean = false
+
+    /** This creature's armor prevented [amount] damage. */
+    fun onArmorPrevented(game: GameState, card: InPlayCard, amount: Int) {}
+
+    /** Harmful upgrades, attached to an enemy creature. */
+    fun targetsEnemyCreatures(): Boolean = false
+
+    /** Po's Pixies: amber stolen or captured from the controller comes from the common supply. */
+    fun paysFromSupply(): Boolean = false
+
+    /** Draw-phase penalty that depends on the board (Streke). */
+    fun drawRefillOpponentPenalty(game: GameState, card: InPlayCard): Int = drawRefillOpponentPenalty()
 
     fun fidelity(): CardFidelity = CardFidelity(level = FidelityLevel.VANILLA, notes = "No fidelity metadata")
 }

@@ -9,6 +9,7 @@ import com.aember.analyzer.domain.model.House
 /** Event-bus reactions and turn-scoped subscriptions (Phase 2.2, batch (b) upgrades, Charge/Strange Gizmo/Brain Eater). */
 val dslCardOverridesReactions: List<Pair<String, CardDefinition>> = listOf(
     card("duskrunner") {
+        grantsReap = true
 
         reaction(
             "the host gains 'Reap: steal 1 amber'",
@@ -217,6 +218,7 @@ val dslCardOverridesReactions: List<Pair<String, CardDefinition>> = listOf(
 
     },
     card("red-planet-ray-gun") {
+        grantsReap = true
 
         reaction(
             "the host gains 'Reap: deal 1 damage per Mars creature in play'",
@@ -229,6 +231,7 @@ val dslCardOverridesReactions: List<Pair<String, CardDefinition>> = listOf(
 
     },
     card("silent-dagger") {
+        grantsReap = true
 
         reaction(
             "the host gains 'Reap: deal 4 damage to a flank creature'",

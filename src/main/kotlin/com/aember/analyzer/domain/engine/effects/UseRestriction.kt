@@ -40,6 +40,12 @@ sealed interface UseRestriction {
      */
     data class ArtifactUseCost(val amount: Int) : UseRestriction
 
+    /** Little Rapscal: creatures with something to fight must fight when used. */
+    object CreaturesMustFight : UseRestriction
+
+    /** Barrister Joya. */
+    object OpponentCannotReap : UseRestriction
+
     /**
      * The controller's opponent must pay [amount] amber to the restriction
      * source's controller to play an artifact (Customs Office).
@@ -64,6 +70,15 @@ sealed interface SelfRestriction {
 
     /** This card can only fight stunned creatures (Bigtwig). */
     object OnlyFightStunned : SelfRestriction
+
+    /** Groggins. */
+    object OnlyFightFlank : SelfRestriction
+
+    /** Camouflage (on the defender): only attackers on a flank may target it. */
+    object OnlyAttackedFromFlank : SelfRestriction
+
+    /** Xanthyx Harvester, Earthbind: no use at all while the condition holds. */
+    data class CannotUseWhile(val condition: (GameState, PlayerState, InPlayCard) -> Boolean) : SelfRestriction
 
     /**
      * This card is destroyed while [condition] holds (checked in the engine's
@@ -105,6 +120,26 @@ class UseRestrictionsBuilder {
 
     fun opponentArtifactPlayCost(amount: Int) {
         auraRestrictions += UseRestriction.ArtifactPlayCost(amount)
+    }
+
+    fun creaturesMustFight() {
+        auraRestrictions += UseRestriction.CreaturesMustFight
+    }
+
+    fun opponentCannotReap() {
+        auraRestrictions += UseRestriction.OpponentCannotReap
+    }
+
+    fun selfOnlyFightFlank() {
+        selfRestrictions += SelfRestriction.OnlyFightFlank
+    }
+
+    fun selfOnlyAttackedFromFlank() {
+        selfRestrictions += SelfRestriction.OnlyAttackedFromFlank
+    }
+
+    fun selfCannotUseWhile(condition: (GameState, PlayerState, InPlayCard) -> Boolean) {
+        selfRestrictions += SelfRestriction.CannotUseWhile(condition)
     }
 
     fun selfCannotReap() {

@@ -52,19 +52,18 @@ internal fun EffectResolver.registerControlEffects() {
         target.chains = (target.chains - effect.amount).coerceAtLeast(0)
     }
     register<DrawOnCardPlayThisTurn> { _, player, _, effect ->
-        player.drawOnCardPlayActive = true
-        player.drawOnCardPlayHouse = effect.house
+        player.drawOnCardPlayHouses = player.drawOnCardPlayHouses + effect.house
     }
     register<PlayTopCardIfChosenHouse> { game, player, _, _ ->
         ensureLibraryNotEmpty(game, player)
         // Greedy house: the one with the most cards in the deck.
-        val chosen = player.library.mapNotNull { library?.cardData(it) }
+        val chosen = player.library.mapNotNull { library?.cardData(it, player.deck) }
             .groupingBy { it.house }
             .eachCount()
             .maxByOrNull { it.value }?.key
             ?: return@register
         val top = player.library.firstOrNull()
-        val topData = top?.let { library?.cardData(it) }
+        val topData = top?.let { library?.cardData(it, player.deck) }
         game.log("${player.name} chooses $chosen and reveals ${top?.let { cardName(it) } ?: "nothing"}")
         if (topData == null || topData.house != chosen) return@register
         // Play the revealed card through the real play path when bridged.
@@ -136,17 +135,27 @@ internal fun EffectResolver.registerControlEffects() {
         game.log("${player.name} looks at ${opponent.name}'s hand: ${opponent.hand.joinToString(", ") { cardName(it) }}")
     }
     register<TriggerOtherCreatureReap> { game, player, sourceCard, _ ->
-        val others = game.players.flatMap { it.creatures }.filter { it.instanceId != sourceCard.instanceId }
-        // Greedy: strongest other creature (usually the biggest reap benefit).
-        val target = others.maxByOrNull { it.power } ?: run {
-            game.log("${sourceCard.cardId} has no other creature to trigger")
+        val lib = library ?: return@register
+        fun grants(c: com.aember.analyzer.domain.engine.model.InPlayCard) = c.upgrades.filter { lib.scriptOf(it).grantsReapAbility() }
+        // Only a creature with a reap ability (its own or an upgrade's) is a legal choice; ours first, then the biggest.
+        val others = game.players.flatMap { it.creatures }.filter {
+            it.instanceId != sourceCard.instanceId && (lib.scriptOf(it).hasReapAbility() || grants(it).isNotEmpty())
+        }
+        val target = others.maxByOrNull { (if (it.controllerIndex == player.index) 1000 else 0) + it.power } ?: run {
+            game.log("${sourceCard.cardId} has no other creature with a reap effect")
             return@register
         }
-        val script = library?.scriptFor(target.cardId) ?: return@register
         game.log("${sourceCard.cardId} triggers ${target.cardId}'s reap effect as if ${player.name} controlled it")
-        script.onReap(game, player, target)
+        if (game.reapCopyDepth >= 3) return@register
+        game.reapCopyDepth++
+        try {
+            lib.scriptOf(target).onReap(game, player, target)
+        } finally {
+            game.reapCopyDepth--
+        }
         val event = com.aember.analyzer.domain.engine.events.CreatureReaped(target.controllerIndex, target.instanceId, target.cardId)
         EventBus.deliver(library, game, player, sourceCard, event)
+        grants(target).forEach { EventBus.deliver(lib, game, player, it, event) }
     }
     register<ClaimDestroyedFightTarget> { game, player, sourceCard, effect ->
         val event = game.currentEvent
@@ -181,6 +190,10 @@ internal fun EffectResolver.registerControlEffects() {
 
 internal fun EffectResolver.forgeKey(game: GameState, player: PlayerState, effect: ForgeKey) {
     if (player.keys >= 3) return
+    if (library != null && com.aember.analyzer.domain.engine.effects.EffectRegistry.forgeForbidden(library, game, player)) {
+        game.log("${player.name} cannot forge a key (a card in play forbids it)")
+        return
+    }
     val cost = if (effect.free) {
         0
     } else {
@@ -236,7 +249,7 @@ internal fun EffectResolver.playTopCardOfHouse(game: GameState, player: PlayerSt
     var played: String? = null
     while (player.library.isNotEmpty()) {
         val cardId = player.library.removeFirst()
-        val card = library?.cardData(cardId)
+        val card = library?.cardData(cardId, player.deck)
         if (card?.house == house && card.type == CardType.CREATURE) {
             played = cardId
             break
@@ -249,7 +262,7 @@ internal fun EffectResolver.playTopCardOfHouse(game: GameState, player: PlayerSt
         game.log("${player.name} discards ${discarded.size} card(s) from Invasion Portal: ${discarded.joinToString(", ") { cardName(it) }}")
     }
     if (played != null) {
-        val catalog = library?.cardData(played) ?: return
+        val catalog = library?.cardData(played, player.deck) ?: return
         val inPlay = InPlayCard(
             instanceId = java.util.UUID.randomUUID().toString(),
             cardId = played,
@@ -277,7 +290,7 @@ internal fun EffectResolver.addTopCardOfHouseToHand(game: GameState, player: Pla
     var found: String? = null
     while (player.library.isNotEmpty()) {
         val cardId = player.library.removeFirst()
-        val card = library?.cardData(cardId)
+        val card = library?.cardData(cardId, player.deck)
         if (card?.house == house && card.type == CardType.CREATURE) {
             found = cardId
             break

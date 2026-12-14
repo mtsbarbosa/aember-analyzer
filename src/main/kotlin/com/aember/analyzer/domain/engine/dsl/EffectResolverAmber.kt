@@ -11,7 +11,7 @@ import kotlin.math.min
 /** Amber economy: gain/lose/steal/capture, event-side amber, amber clamps. */
 internal fun EffectResolver.registerAmberEffects() {
     register<GainAmber> { game, player, _, effect -> gainAmber(game, player, effect.amount) }
-    register<GainAmberOpponent> { game, _, _, effect -> gainAmberOpponent(game, effect.amount) }
+    register<GainAmberOpponent> { game, player, _, effect -> gainAmberOpponent(game, player, effect.amount) }
     register<LoseAmber> { game, player, _, effect -> loseAmber(
         game,
         targetPlayer(game, player, effect.player),
@@ -35,8 +35,8 @@ internal fun EffectResolver.registerAmberEffects() {
             ensureLibraryNotEmpty(game, victim)
             val top = victim.library.removeFirstOrNull() ?: continue
             victim.discard.add(top)
-            val house = library?.cardData(top)?.house ?: continue
-            val n = victim.hand.count { library?.cardData(it)?.house == house }
+            val house = library?.cardData(top, victim.deck)?.house ?: continue
+            val n = victim.hand.count { library?.cardData(it, victim.deck)?.house == house }
             game.log("${gainer.name} discards ${cardName(top)} from the top of ${victim.name}'s deck (${house}); ${n} matching card(s) revealed")
             if (n > 0) game.gainAmber(gainer, n, "${gainer.name} gains $n amber from A Fair Game")
         }
@@ -95,13 +95,13 @@ internal fun gainAmber(game: GameState, player: PlayerState, amount: Int) {
     game.gainAmber(player, amount, "${player.name} gains $amount amber")
 }
 
-internal fun gainAmberOpponent(game: GameState, amount: Int) {
-    val opponent = game.opponent()
+internal fun gainAmberOpponent(game: GameState, sourcePlayer: PlayerState, amount: Int) {
+    val opponent = game.opponent(sourcePlayer)
     game.gainAmber(opponent, amount, "${opponent.name} gains $amount amber")
 }
 
 internal fun EffectResolver.stealAmber(game: GameState, player: PlayerState, amount: Int) {
-    val opponent = game.opponent()
+    val opponent = game.opponent(player)
     if (library != null && EffectRegistry.cannotBeStolenFrom(library, opponent)) {
         game.lastStealAmount = 0
         game.log("${opponent.name}'s amber cannot be stolen (${opponent.name}: ${opponent.amber} -> ${opponent.amber})")
@@ -109,8 +109,9 @@ internal fun EffectResolver.stealAmber(game: GameState, player: PlayerState, amo
     }
     val playerBefore = player.amber
     val opponentBefore = opponent.amber
-    val stolen = min(amount, opponent.amber)
-    opponent.amber -= stolen
+    val fromSupply = paysFromSupply(opponent)
+    val stolen = if (fromSupply) amount else min(amount, opponent.amber)
+    if (!fromSupply) opponent.amber -= stolen
     player.amber += stolen
     game.lastStealAmount = stolen
     game.log(
@@ -138,8 +139,9 @@ internal fun EffectResolver.captureAmber(
 ) {
     val poolOwner = targetPlayer(game, player, from)
     val poolBefore = poolOwner.amber
-    val captured = min(amount, poolOwner.amber)
-    poolOwner.amber -= captured
+    val fromSupply = paysFromSupply(poolOwner)
+    val captured = if (fromSupply) amount else min(amount, poolOwner.amber)
+    if (!fromSupply) poolOwner.amber -= captured
     val targets = targetChooser.chooseCreature(game, targetSelector, sourceCard)
     val target = targets.firstOrNull() ?: return
     target.capturedAmber += captured
@@ -262,3 +264,7 @@ internal fun reduceAmberTo(game: GameState, effect: ReduceAmberTo) {
         }
     }
 }
+
+/** Po's Pixies: what is stolen or captured from this player comes from the common supply. */
+internal fun EffectResolver.paysFromSupply(owner: PlayerState): Boolean =
+    owner.creatures.any { library?.scriptOf(it)?.paysFromSupply() == true }

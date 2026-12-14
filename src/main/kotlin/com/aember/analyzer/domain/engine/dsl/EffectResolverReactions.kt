@@ -13,7 +13,7 @@ internal fun EffectResolver.registerReactionEffects() {
     register<ActivateTurnReaction> { game, player, card, effect ->
         // Register the played card's subscription reactions at game level so they
         // keep firing until end of turn even when the card left play (actions).
-        library?.scriptFor(card.cardId)?.subscriptionReactions(card)?.forEach { reaction ->
+        library?.scriptOf(card)?.subscriptionReactions(card)?.forEach { reaction ->
             game.turnScopedReactions += TurnScopedReaction(
                 ownerIndex = player.index,
                 activeThroughTurn = game.turn,
@@ -96,7 +96,7 @@ internal fun EffectResolver.useOpponentArtifact(game: GameState, player: PlayerS
     // keyteki `use()` covers Action and Omni abilities alike (human logs: Remote Access fires the
     // opponent's Masterplan, playing the card beneath it). Greedy pick of the most valuable artifact.
     val best = opponent.artifacts
-        .filter { !it.exhausted && library?.scriptFor(it.cardId)?.actionAbilities()?.isNotEmpty() == true }
+        .filter { !it.exhausted && library?.scriptOf(it)?.actionAbilities()?.isNotEmpty() == true }
         .map { it to remoteUseValue(game, player, opponent, it) }
         .filter { it.second > 0.0 }
         .maxByOrNull { it.second }
@@ -105,7 +105,7 @@ internal fun EffectResolver.useOpponentArtifact(game: GameState, player: PlayerS
         return
     }
     val artifact = best.first
-    val script = library!!.scriptFor(artifact.cardId)
+    val script = library!!.scriptOf(artifact)
     val ability = script.actionAbilities().firstOrNull { it != "Omni" } ?: "Omni"
     artifact.exhausted = true
     game.log("${player.name} uses ${opponent.name}'s ${artifact.cardId} as if it were theirs")
@@ -132,7 +132,7 @@ private fun EffectResolver.remoteUseValue(game: GameState, user: PlayerState, ow
 }
 
 internal fun EffectResolver.dealDamagePerHouseCardInHand(game: GameState, player: PlayerState, effect: DealDamagePerHouseCardInHand) {
-    val count = player.hand.count { library?.cardData(it)?.house == effect.house }
+    val count = player.hand.count { library?.cardData(it, player.deck)?.house == effect.house }
     if (count == 0) {
         game.log("${player.name} reveals no ${effect.house} cards from hand")
         return
@@ -190,7 +190,7 @@ internal fun EffectResolver.returnArtifactOrFlankCreatureToHand(game: GameState,
     val controller = game.player(target.controllerIndex)
     controller.creatures.remove(target)
     game.releaseCapturedAmber(target)
-    target.upgrades.forEach { upgrade -> controller.discard.add(upgrade.cardId) }
+    target.upgrades.forEach { upgrade -> game.player(upgrade.ownerIndex).discard.add(upgrade.cardId) }
     target.upgrades.clear()
     val owner = game.player(target.ownerIndex)
     owner.hand.add(target.cardId)
@@ -205,7 +205,7 @@ internal fun EffectResolver.returnArtifactOrFlankCreatureToHand(game: GameState,
 internal fun EffectResolver.returnChosenHouseCreaturesFromDiscard(game: GameState, player: PlayerState, effect: ReturnChosenHouseCreaturesFromDiscard) {
     val candidates = com.aember.analyzer.domain.model.House.entries.associateWith { house ->
         player.discard.filter { cardId ->
-            val data = library?.cardData(cardId)
+            val data = library?.cardData(cardId, player.deck)
             data?.type == CardType.CREATURE && data.house == house
         }
     }.filterValues { it.isNotEmpty() }
@@ -221,7 +221,7 @@ internal fun EffectResolver.returnChosenHouseCreaturesFromDiscard(game: GameStat
         return
     }
     val returned = player.discard.filter { cardId ->
-        val data = library?.cardData(cardId)
+        val data = library?.cardData(cardId, player.deck)
         data?.type == CardType.CREATURE && data.house == chosen
     }
     player.discard.removeAll(returned)

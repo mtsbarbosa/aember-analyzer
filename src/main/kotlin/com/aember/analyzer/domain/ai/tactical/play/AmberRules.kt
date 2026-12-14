@@ -1,0 +1,79 @@
+package com.aember.analyzer.domain.ai.tactical.play
+
+import com.aember.analyzer.domain.ai.PlayTiming
+import com.aember.analyzer.domain.ai.tactical.ScoringFormulas
+import com.aember.analyzer.domain.ai.tactical.format
+import com.aember.analyzer.domain.engine.ForgeRules
+
+/** What a play does to the two amber pools and the next forge. */
+internal object AmberRules {
+
+    /** Slightly prefer cards that help forge when close. */
+    fun forgeBonusOf(play: PlayContext): Double =
+        ScoringFormulas.forgeBonus(play.player.amber, play.catalog.amber, play.settings.core)
+
+    val forgeBonus = PlayRule { play -> Adjustment(forgeBonusOf(play)) }
+
+    /** Steal / capture / "opponent loses" effects are wasted when the opponent has no amber. */
+    val wastedOnEmptyPool = PlayRule { play ->
+        val penalty = ScoringFormulas.opponentAmberPenalty(play.catalog, play.opponent.amber, play.settings.keys)
+        Adjustment(-penalty, if (penalty > 0) "oppAmberPenalty=${format(penalty)}" else null, wastesCard = penalty > 0)
+    }
+
+    /** Amber left in our pool is exposed to the opponent's steals. */
+    val bankRisk = PlayRule { play ->
+        if (!play.settings.keys.bankRestraint || play.catalog.amber <= 0) return@PlayRule null
+        val risk = play.context.controlCards.bankExposurePenalty(play.game, play.player, play.catalog.amber)
+        Adjustment(-risk, if (risk > 0.0) "bankRisk=${format(risk)}" else null)
+    }
+
+    /** Effervescent Principle halves BOTH banks and gives us a chain: it is a swing card. */
+    val halving = PlayRule { play ->
+        if (!play.settings.keys.halvingGate || play.cardId != "effervescent-principle") null
+        else Adjustment(-ScoringFormulas.halvingAdjust(play.opponent.amber, play.player.amber, play.settings.keys))
+    }
+
+    /** Jammer Pack: +2 key cost. Worth most when the opponent could forge now and not after it. */
+    val jammer = PlayRule { play ->
+        if (!play.settings.keys.jammerTiming || play.cardId != "jammer-pack") return@PlayRule null
+        val keyCost = ForgeRules.keyCost(play.context.library, play.game, play.opponent)
+        Adjustment(ScoringFormulas.jammerAdjust(play.opponent.amber, keyCost, play.settings.keys))
+    }
+
+    /** Magda the Rat style: a steal that is handed back when the card leaves play. */
+    val leaveSteal = PlayRule { play ->
+        if (!play.settings.cards.leaveStealGate) return@PlayRule null
+        val tax = play.context.traits.leaveStealTax(play.cardId)
+        val cost = ScoringFormulas.leaveStealPenalty(tax, play.opponent.amber, play.player.amber, play.settings.cards)
+        val lead = play.opponent.amber - play.player.amber
+        Adjustment(-cost, if (cost > 0) "leaveStealTax(opponent lead $lead < $tax) -${format(cost)}" else null)
+    }
+
+    /** Psychic Network / Yxili Marauder count ready creatures: ahead of the reaps when that pays. */
+    val readyCount = PlayRule { play ->
+        val timing = play.context.knowledge.playTiming
+        if (!play.settings.cards.useCountTiming || !timing.has(play.cardId, PlayTiming.BEFORE_USE)) return@PlayRule null
+        val ready = play.player.creatures.count { !it.exhausted && it.house == play.catalog.house }
+        val adjust = ScoringFormulas.readyCountAdjust(ready, play.opponent.amber, play.catalog.type, play.settings.cards)
+        Adjustment(adjust, if (adjust != 0.0) "readyCount ${format(adjust)}" else null)
+    }
+
+    /**
+     * Dimension Door turns the reaps still to come into steals, so it is worth playing only once the opponent's
+     * bank covers every creature left to reap (before that, reap normally first: a reap past their bank pays
+     * nothing). It then jumps ahead of reaping; with nothing to gain it is left as discard fodder.
+     */
+    val reapSteal = PlayRule { play ->
+        val effect = play.playEffect
+        if (!play.settings.combat.reapStealTiming || effect == null || !play.context.traits.opensReapSteal(effect)) {
+            return@PlayRule null
+        }
+        val player = play.player
+        val reapers = player.creatures.count { !it.exhausted && !it.stun && it.house == player.activeHouse }
+        val opponent = play.game.opponent(player)
+        val worthIt = !player.reapAmberStolenFromOpponent && reapers > 0 &&
+            opponent.amber >= reapers && !opponent.amberCannotBeStolen
+        val adjust = ScoringFormulas.reapStealAdjust(worthIt, reapers, play.settings.combat)
+        Adjustment(adjust, "reapSteal ${format(adjust)}")
+    }
+}

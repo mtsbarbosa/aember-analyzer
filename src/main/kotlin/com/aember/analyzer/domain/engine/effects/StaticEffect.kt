@@ -46,6 +46,13 @@ data class FriendlyWithTraitScope(val trait: String) : CreatureScope
 /** For upgrades: the creature this upgrade is attached to. */
 object HostCreatureScope : CreatureScope
 
+/** Creatures to the right / left of the source in its controller's battleline (Panpaca). */
+object RightOfSelfScope : CreatureScope
+object LeftOfSelfScope : CreatureScope
+
+/** Every other creature with the trait, both sides (Ixxyxli Fixfinger). */
+data class AllOtherWithTraitScope(val trait: String) : CreatureScope
+
 /**
  * Who pays the modified key cost.
  */
@@ -64,7 +71,8 @@ data class StaticEffect(
     val dynamicAmount: ((GameState, InPlayCard) -> Int)? = null,
     val payer: PayerScope = PayerScope.CONTROLLER,
     /** Require the source (or its host) to be on a flank of its controller's battleline. */
-    val requireFlank: Boolean = false
+    val requireFlank: Boolean = false,
+    val onlyIf: ((GameState, InPlayCard) -> Boolean)? = null
 )
 
 /**
@@ -87,6 +95,11 @@ class StaticEffectsBuilder {
 
     fun addKeyword(keyword: Keyword, value: Int = 1, scope: CreatureScope) {
         effects += StaticEffect(StaticEffectKind.ADD_KEYWORD, scope = scope, keyword = keyword, amount = value)
+    }
+
+    /** A modifier with a condition on the source ("while Gub is not on a flank"). */
+    fun conditional(effect: StaticEffect, onlyIf: (GameState, InPlayCard) -> Boolean) {
+        effects += effect.copy(onlyIf = onlyIf)
     }
 
     fun modifyKeyCost(amount: Int, payer: PayerScope, requireFlank: Boolean = false) {

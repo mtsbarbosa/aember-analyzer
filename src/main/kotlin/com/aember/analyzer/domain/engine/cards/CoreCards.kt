@@ -20,9 +20,9 @@ object BadPenny : CardScript {
 
     override fun onDestroyed(game: GameState, player: PlayerState, card: InPlayCard) {
         game.log("Bad Penny returns to hand")
-        // Remove from discard and add to hand instead.
-        player.discard.remove(card.cardId)
-        player.hand.add(card.cardId)
+        // This instance goes to its owner's hand instead of the discard pile.
+        card.relocated = true
+        game.player(card.ownerIndex).hand.add(card.cardId)
     }
 }
 
@@ -33,7 +33,7 @@ object Drumble : CardScript {
     )
 
     override fun onPlay(game: GameState, player: PlayerState, card: InPlayCard) {
-        val opponent = game.opponent()
+        val opponent = game.opponent(player)
         if (opponent.amber >= 7) {
             val captured = opponent.amber
             opponent.amber = 0
@@ -84,7 +84,7 @@ object ControlTheWeak : CardScript {
     )
 
     override fun onPlay(game: GameState, player: PlayerState, card: InPlayCard) {
-        val opponent = game.opponent()
+        val opponent = game.opponent(player)
         // Hidden information is not read: the choice follows what the opponent can visibly do next
         // turn. Each house is worth its creatures that will reap (1A each, stunned ones lose a turn),
         // its artifacts, and a small prior from the cards of that house already seen in their discard.
@@ -109,7 +109,7 @@ object Miasma : CardScript {
     )
 
     override fun onPlay(game: GameState, player: PlayerState, card: InPlayCard) {
-        val opponent = game.opponent()
+        val opponent = game.opponent(player)
         opponent.skipsForgeNextTurn = true
         game.log("${player.name} plays Miasma; ${opponent.name} cannot forge a key next turn")
     }
@@ -123,7 +123,7 @@ object TendrilsOfPain : CardScript {
 
     override fun onPlay(game: GameState, player: PlayerState, card: InPlayCard) {
         val allCreatures = game.players.flatMap { it.creatures }
-        val extra = if (game.opponent().forgedKeyLastTurn) 3 else 0
+        val extra = if (game.opponent(player).forgedKeyLastTurn) 3 else 0
         val total = 1 + extra
         allCreatures.forEach {
             it.damage += (total - it.armor).coerceAtLeast(0)
@@ -172,7 +172,7 @@ object LashOfBrokenDreams : CardScript {
     )
 
     override fun resolveActionAbility(abilityId: String, game: GameState, player: PlayerState, card: InPlayCard) {
-        val opponent = game.opponent()
+        val opponent = game.opponent(player)
         opponent.keyCostNextTurnBonus += 3
         game.log("${player.name} uses Lash of Broken Dreams; keys cost +3 amber during ${opponent.name}'s next turn")
     }
@@ -187,7 +187,7 @@ object TooMuchToProtect : CardScript {
     )
 
     override fun onPlay(game: GameState, player: PlayerState, card: InPlayCard) {
-        val opponent = game.opponent()
+        val opponent = game.opponent(player)
         if (opponent.amberCannotBeStolen) {
             game.log("${opponent.name}'s amber cannot be stolen (${opponent.name}: ${opponent.amber} -> ${opponent.amber})")
             return
@@ -210,7 +210,7 @@ object Fogbank : CardScript {
     )
 
     override fun onPlay(game: GameState, player: PlayerState, card: InPlayCard) {
-        val opponent = game.opponent()
+        val opponent = game.opponent(player)
         opponent.cannotFightNextTurn = true
         game.log("${player.name} plays Fogbank; ${opponent.name} cannot use creatures to fight on their next turn")
     }

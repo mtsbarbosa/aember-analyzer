@@ -2,6 +2,7 @@ package com.aember.analyzer.domain.engine
 
 import com.aember.analyzer.domain.engine.fidelity.FidelityLevel
 import com.aember.analyzer.domain.model.CatalogCard
+import com.aember.analyzer.domain.model.Deck
 
 /**
  * Registry of hand-ported card behaviors. Unknown cards fall back to a vanilla script that
@@ -22,9 +23,23 @@ class CardLibrary(
 
     fun scriptFor(cardId: String): CardScript = scripts[cardId] ?: VanillaCardScript
 
+    /** The script of a card in play; a creature whose text box is blank (Shadow of Dis) behaves as vanilla. */
+    fun scriptOf(card: com.aember.analyzer.domain.engine.model.InPlayCard): CardScript =
+        if (card.blanked) VanillaCardScript else scriptFor(card.cardId)
+
     fun registeredIds(): Set<String> = scripts.keys.toSet()
 
     fun cardData(cardId: String): CatalogCard? = catalog[cardId]
+
+    /**
+     * The card as [deck] holds it: a maverick or anomaly belongs to the house the deck lists it under, not the
+     * printed one. Use this wherever the house of a card in a player's hand, discard or deck matters.
+     */
+    fun cardData(cardId: String, deck: Deck): CatalogCard? {
+        val data = catalog[cardId] ?: return null
+        val moved = deck.cards.firstOrNull { it.cardId == cardId && (it.maverick || it.anomaly) } ?: return data
+        return data.copy(house = moved.effectiveHouse)
+    }
 
     fun fidelityFor(cardId: String): FidelityLevel {
         return scriptFor(cardId).fidelity().level

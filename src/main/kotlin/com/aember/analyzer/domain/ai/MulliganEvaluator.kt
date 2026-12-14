@@ -1,6 +1,8 @@
 package com.aember.analyzer.domain.ai
 
+import com.aember.analyzer.domain.ai.tactical.valuation.WipeValuation
 import com.aember.analyzer.domain.engine.CardLibrary
+import com.aember.analyzer.domain.model.Deck
 import com.aember.analyzer.domain.model.CardType
 
 /**
@@ -21,28 +23,30 @@ import com.aember.analyzer.domain.model.CardType
  */
 class MulliganEvaluator(
     private val library: CardLibrary,
-    private val situational: SituationalValuation,
+    private val wipes: WipeValuation,
     private val samples: Int = 300
 ) {
 
     data class Verdict(val mulligan: Boolean, val handScore: Double, val expected: Double)
 
-    fun evaluate(hand: List<String>, deck: List<String>, margin: Double, seed: Long): Verdict {
-        val score = handScore(hand)
+    fun evaluate(hand: List<String>, deck: List<String>, margin: Double, seed: Long, owner: Deck? = null): Verdict {
+        val score = handScore(hand, owner)
         if (hand.size <= 1) return Verdict(false, score, score)
         val random = java.util.Random(seed)
         val pool = (hand + deck).toMutableList()
         var total = 0.0
         repeat(samples) {
             pool.shuffle(random)
-            total += handScore(pool.subList(0, hand.size - 1))
+            total += handScore(pool.subList(0, hand.size - 1), owner)
         }
         val expected = total / samples
         return Verdict(score < expected - margin, score, expected)
     }
 
-    fun handScore(hand: List<String>): Double {
-        val byHouse = hand.mapNotNull { library.cardData(it) }.groupBy { it.house }
+    /** [owner]: the hand's deck, so maverick cards count for the house it lists them under. */
+    fun handScore(hand: List<String>, owner: Deck? = null): Double {
+        val byHouse = hand.mapNotNull { if (owner == null) library.cardData(it) else library.cardData(it, owner) }
+            .groupBy { it.house }
             // A card of the house we play is never worthless: played or discarded, the refill
             // replaces it with a fresh draw, so a stacked house keeps its dead cards' cycling value.
             .mapValues { (_, cards) -> cards.sumOf { maxOf(cardValue(it.id), CYCLE_VALUE) } }
@@ -55,7 +59,7 @@ class MulliganEvaluator(
         val text = card.text
         val base = when {
             cardId in KEY_CHEATS -> 0.3
-            situational.tagFor(cardId) != null -> 0.3
+            wipes.tagFor(cardId) != null -> 0.3
             card.type == CardType.CREATURE -> 1.0 + (if ((card.power ?: 0) >= 4) 0.2 else 0.0)
             card.type == CardType.UPGRADE -> 0.3
             card.type == CardType.ARTIFACT -> 0.7

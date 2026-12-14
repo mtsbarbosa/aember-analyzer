@@ -23,6 +23,7 @@ import com.aember.analyzer.domain.engine.cards.keyCheatDslCardOverrides
 import com.aember.analyzer.domain.engine.cards.LashOfBrokenDreams
 import com.aember.analyzer.domain.engine.cards.marsEngineDslCardOverrides
 import com.aember.analyzer.domain.engine.cards.Miasma
+import com.aember.analyzer.domain.engine.cards.aoaCards
 import com.aember.analyzer.domain.engine.cards.dslCardOverrides
 import com.aember.analyzer.domain.engine.cards.ShadowSelf
 import com.aember.analyzer.domain.engine.cards.Silvertooth
@@ -37,6 +38,7 @@ import com.aember.analyzer.domain.engine.dsl.GreedyTargetChooser
 import com.aember.analyzer.domain.engine.dsl.TargetChooser
 import com.aember.analyzer.domain.model.CatalogCard
 import com.aember.analyzer.domain.ports.CardCatalogPort
+import org.springframework.beans.factory.ObjectProvider
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 
@@ -44,7 +46,9 @@ import org.springframework.context.annotation.Configuration
 class CardLibraryConfig {
 
     @Bean
-    fun cardLibrary(catalog: CardCatalogPort): CardLibrary {
+    fun cardLibrary(catalog: CardCatalogPort, seeder: ObjectProvider<CatalogSeeder>): CardLibrary {
+        // The library keeps a copy of the catalog, so new cards must be stored before it is read.
+        seeder.ifAvailable { it.seed() }
         val allCards = catalog.loadAll().associateBy { it.id }
         return buildCoreCardLibrary(allCards)
     }
@@ -104,6 +108,12 @@ fun buildCoreCardLibrary(catalog: Map<String, CatalogCard>, targetChooser: Targe
     library.register("pocket-universe", PocketUniverse)
     library.register("safe-place", SafePlace)
     library.register("restringuntus", Restringuntus)
+
+    // Age of Ascension: hand-written from the keyteki card files. Reprints keep their Core script.
+    aoaCards.forEach { (id, definition) ->
+        check(id !in library.registeredIds()) { "AoA card $id is already implemented by an earlier set" }
+        library.register(id, DslCardScript(definition, resolver))
+    }
 
     return library
 }

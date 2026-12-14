@@ -18,7 +18,8 @@ import kotlin.system.exitProcess
 class AemberCliRunner(
     private val deckImportService: DeckImportService,
     private val simulationService: SimulationService,
-    private val massSimulationService: MassSimulationService
+    private val massSimulationService: MassSimulationService,
+    private val deckRatingService: com.aember.analyzer.application.DeckRatingService
 ) : CommandLineRunner {
 
     private val logger = LoggerFactory.getLogger(javaClass)
@@ -43,6 +44,23 @@ class AemberCliRunner(
                 logger.info("CLI import-deck-file invoked for $filePath")
                 val deck = deckImportService.importFromFile(Path.of(filePath))
                 println("Imported deck from file: ${deck.name} (${deck.uuid}) with ${deck.cards.size} distinct cards")
+                exitProcess(0)
+            }
+            "rate-deck" -> {
+                val usage = "Usage: rate-deck <uuid> [matches-per-pairing] [--add-to-pool]"
+                val positional = args.filterNotNull().drop(1).filter { it != "--add-to-pool" }
+                val uuid = positional.getOrNull(0) ?: throw IllegalArgumentException(usage)
+                val matches = positional.getOrNull(1)?.let { it.toIntOrNull() ?: throw IllegalArgumentException(usage) } ?: 30
+                val report = deckRatingService.rate(uuid, matches, addToPool = "--add-to-pool" in args)
+                println("${report.deckName} (${report.deckUuid})")
+                listOf(report.set, report.all).forEach { s ->
+                    val score = s.aemberScore?.let {
+                        "Aember Score %.1f (%.1f-%.1f), percentile %.0f".format(it, s.aemberScoreLow, s.aemberScoreHigh, s.percentile)
+                    } ?: "no score"
+                    println("  %-5s %s | %d-%d-%d, win rate %.1f%%".format(s.pool, score, s.wins, s.losses, s.draws, s.winRate * 100))
+                }
+                report.cardsNotFull.forEach { println("  not fully implemented: ${it.cardId} (${it.level}) ${it.notes}") }
+                report.notes.forEach { println("  note: $it") }
                 exitProcess(0)
             }
             "simulate" -> {

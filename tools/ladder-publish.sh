@@ -103,7 +103,8 @@ EOF
 fi
 
 TIERS="docs/deck-pool/$POOL-tiers.json"
-[ -f "$TIERS" ] || TIERS=""
+# `all-tiers.json` is not stored: both report scripts merge the set files for it.
+[ -f "$TIERS" ] || [ "$POOL" = all ] || TIERS=""
 
 python3 tools/ladder-report.py "$BATCH" ${TIERS:+--tiers "$TIERS"} --out "docs/deck-pool/$POOL-ladder.md"
 

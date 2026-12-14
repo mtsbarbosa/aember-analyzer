@@ -54,6 +54,12 @@ tasks.withType<Test> {
     useJUnitPlatform()
 }
 
+// bootRun's default "optimized launch" adds -XX:TieredStopAtLevel=1, which turns off the C2 compiler. The app
+// runs long simulation batches (ladders, A/Bs, probes), so a fast start is not worth half the throughput.
+tasks.withType<org.springframework.boot.gradle.tasks.run.BootRun> {
+    optimizedLaunch.set(false)
+}
+
 // Phase 4 spec drift check: fails when keyteki card files / pack / overrides / spec
 // sources changed since the inventory was generated. Kept out of `check` because CI
 // environments may not carry the keyteki checkout; run it explicitly (or in CI jobs

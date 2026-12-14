@@ -73,7 +73,7 @@ object EventBus {
         val previous = game.currentEvent
         game.currentEvent = event
         try {
-            library.scriptFor(card.cardId).onEvent(game, player, card, event)
+            library.scriptOf(card).onEvent(game, player, card, event)
         } finally {
             game.currentEvent = previous
         }

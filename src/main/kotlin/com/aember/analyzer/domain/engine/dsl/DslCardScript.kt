@@ -44,6 +44,11 @@ class DslCardScript(
     override fun subscriptionReactions(card: InPlayCard): List<Reaction> =
         definition.reactions.filter { it.subscription }
 
+    override fun hasReapAbility(): Boolean =
+        definition.reapEffect != NoEffect || definition.beforeReapEffect != NoEffect || definition.afterReapEffect != NoEffect
+
+    override fun grantsReapAbility(): Boolean = definition.grantsReap
+
     override fun onPlay(game: GameState, player: PlayerState, card: InPlayCard) {
         if (definition.playEffect != NoEffect) {
             game.log("${card.cardId} effect resolves")
@@ -93,7 +98,60 @@ class DslCardScript(
         }
     }
 
+    private val hooks get() = definition.hooks
+
+    override fun forbidsForge(game: GameState, card: InPlayCard, payer: PlayerState): Boolean =
+        hooks.forbidsForge?.invoke(game, card, payer) ?: false
+
+    override fun onHostWouldBeDestroyed(game: GameState, player: PlayerState, upgrade: InPlayCard, host: InPlayCard): Boolean =
+        hooks.hostWouldBeDestroyed?.invoke(resolver, game, player, upgrade, host) ?: false
+
+    override fun onHostDestroyed(game: GameState, player: PlayerState, upgrade: InPlayCard, host: InPlayCard) {
+        hooks.hostDestroyed?.invoke(resolver, game, player, upgrade, host)
+    }
+
+    override fun onNeighborDestroyed(game: GameState, player: PlayerState, card: InPlayCard, neighbor: InPlayCard) {
+        hooks.neighborDestroyed?.invoke(resolver, game, player, card, neighbor)
+    }
+
+    override fun onHostFight(game: GameState, player: PlayerState, upgrade: InPlayCard, host: InPlayCard) {
+        hooks.hostFight?.invoke(resolver, game, player, upgrade, host)
+    }
+
+    override fun onArmorPrevented(game: GameState, card: InPlayCard, amount: Int) {
+        hooks.armorPrevented?.invoke(resolver, game, card, amount)
+    }
+
+    override fun poisonWhenAttacking(game: GameState, target: InPlayCard): Boolean =
+        hooks.poisonWhenAttacking?.invoke(game, target) ?: false
+
+    override fun grantsEntersReady(card: InPlayCard, controller: PlayerState, type: com.aember.analyzer.domain.model.CardType): Boolean =
+        hooks.grantsEntersReady?.invoke(card, controller, type) ?: false
+
+    override fun drawRefillOpponentPenalty(game: GameState, card: InPlayCard): Int =
+        hooks.refillPenalty?.invoke(game, card) ?: drawRefillOpponentPenalty()
+
+    override fun modifyFightDamage(isAttacker: Boolean, baseDamage: Int, game: GameState?, fightTarget: InPlayCard?): Int =
+        hooks.fightDamage?.invoke(isAttacker, baseDamage, game, fightTarget) ?: baseDamage
+
+    override fun targetsEnemyCreatures(): Boolean = hooks.targetsEnemyCreatures
+
+    override fun paysFromSupply(): Boolean = hooks.paysFromSupply
+
+    override fun cardEntersReady(): Boolean = hooks.entersReady
+
+    override fun capturesOpponentAmberGains(): Boolean = hooks.capturesOpponentAmberGains
+
+    override fun redirectsNeighborDamage(): Boolean = hooks.redirectsNeighborDamage
+
+    override fun protectsNeighbors(): Boolean = hooks.protectsNeighbors
+
+    override fun purgesDestroyedCreatures(): Boolean = hooks.purgesDestroyedCreatures
+
+    override fun staticBehaviors(): List<com.aember.analyzer.domain.engine.effects.StaticBehavior> = hooks.staticBehaviors
+
     override fun playable(game: GameState, player: PlayerState): Boolean {
+        if (hooks.playable?.invoke(game, player) == false) return false
         val condition = definition.playCondition ?: return true
         return resolver.evaluateCondition(game, player, condition)
     }

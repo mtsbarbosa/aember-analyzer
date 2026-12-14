@@ -6,8 +6,18 @@ import com.aember.analyzer.domain.engine.model.GameState
 interface AIPlayer {
     fun choose(game: GameState, actions: List<Action>): Action
 
-    /** Archived cards to take into hand this turn (picking up is optional); default: all of them. */
-    fun chooseArchivePickup(game: GameState): List<String> = game.activePlayer().archives.toList()
+    /** Whether to take the archives into hand this turn: optional, but all or nothing (keyteki `HousePhase`). */
+    fun chooseArchivePickup(game: GameState): Boolean = true
+
+    /**
+     * "You may archive a friendly creature or artifact" (Vezyma Thinkdrone): the card to archive, or null to decline.
+     * Default: the most damaged creature, else the biggest, else an artifact.
+     */
+    fun chooseArchiveFromPlay(
+        game: GameState,
+        player: com.aember.analyzer.domain.engine.model.PlayerState,
+        candidates: List<com.aember.analyzer.domain.engine.model.InPlayCard>
+    ): com.aember.analyzer.domain.engine.model.InPlayCard? = com.aember.analyzer.domain.engine.dsl.defaultArchiveFromPlay(candidates)
 
     /** Whether [player] takes the mulligan on their starting hand (default: keep). */
     fun chooseMulligan(game: GameState, player: com.aember.analyzer.domain.engine.model.PlayerState): Boolean = false

@@ -30,6 +30,7 @@ class GameEngine(
         // this match's executor; kept on the GameState because the card library is shared across matches.
         game.playBridge = executor
         game.beneathChooser = { p, hand -> (if (p.index == 0) aiA else aiB).chooseBeneathCard(game, hand) }
+        game.archiveFromPlayChooser = { p, options -> (if (p.index == 0) aiA else aiB).chooseArchiveFromPlay(game, p, options) }
         game.archiveCardChooser = { p, hand -> (if (p.index == 0) aiA else aiB).chooseArchiveCard(game, p, hand) }
         game.returnHouseChooser = { p, cands -> (if (p.index == 0) aiA else aiB).chooseReturnHouse(game, p, cands) }
         game.shuffleChooser = { p, f, e, fc, ec -> (if (p.index == 0) aiA else aiB).chooseShuffleTargets(game, p, f, e, fc, ec) }
@@ -73,7 +74,7 @@ class GameEngine(
         return game.players
             .filter { it.index != player.index }
             .flatMap { it.creatures }
-            .find { it.controllerIndex != player.index && library.scriptFor(it.cardId).capturesOpponentAmberGains() }
+            .find { it.controllerIndex != player.index && library.scriptOf(it).capturesOpponentAmberGains() }
     }
 
     private fun createPlayer(index: Int, name: String, deck: Deck): PlayerState {
@@ -131,25 +132,27 @@ class GameEngine(
 
         // Archives pickup is a free action in the house phase.
         if (player.archives.isNotEmpty()) {
-            // Abducted enemy creatures always return to their owner's hand; the rest is optional.
-            val owner = game.opponent(player)
-            val wanted = ai.chooseArchivePickup(game).toMutableList()
-            val taken = mutableListOf<String>()
-            player.archives.toList().forEach { id ->
-                if (player.abductedCardIds.contains(id)) {
-                    player.archives.remove(id)
-                    owner.hand.add(id)
-                    game.log("$id returns to ${owner.name}'s hand from ${player.name}'s archives")
-                } else if (wanted.remove(id)) {
-                    player.archives.remove(id)
-                    player.hand.add(id)
-                    taken.add(id)
-                }
-            }
-            player.abductedCardIds.clear()
-            if (taken.isNotEmpty()) game.log("${player.name} takes ${taken.size} archived card(s) into hand")
-            else if (player.archives.isNotEmpty()) game.log("${player.name} leaves ${player.archives.size} card(s) in archives")
+            if (ai.chooseArchivePickup(game)) takeArchives(game, player)
+            else game.log("${player.name} leaves ${player.archives.size} card(s) in archives")
         }
+    }
+
+    /** Takes every archived card; abducted enemy creatures go to their owner's hand instead. */
+    private fun takeArchives(game: GameState, player: PlayerState) {
+        val owner = game.opponent(player)
+        var taken = 0
+        player.archives.toList().forEach { id ->
+            if (player.abductedCardIds.remove(id)) {
+                owner.hand.add(id)
+                game.log("$id returns to ${owner.name}'s hand from ${player.name}'s archives")
+            } else {
+                player.hand.add(id)
+                taken++
+            }
+        }
+        player.archives.clear()
+        player.abductedCardIds.clear()
+        if (taken > 0) game.log("${player.name} takes $taken archived card(s) into hand")
     }
 
     private fun mainPhase(

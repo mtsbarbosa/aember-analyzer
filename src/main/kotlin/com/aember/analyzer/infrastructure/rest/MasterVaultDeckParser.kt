@@ -59,7 +59,9 @@ object MasterVaultDeckParser {
         val title = node.get("card_title")?.asText()
             ?: throw DeckImportException("Missing card title")
         val slug = CardSlug.fromTitle(title)
+        // A few names slug differently from their keyteki id (Z.Y.X. Researcher is `zyx-researcher`).
         val catalogCard = catalog.findById(slug)
+            ?: catalog.loadAll().firstOrNull { it.name.trim().equals(title.trim(), ignoreCase = true) }
             ?: throw DeckImportException("Unknown card: $title ($slug)")
 
         val isMaverick = node.get("is_maverick")?.asBoolean() == true
@@ -72,7 +74,7 @@ object MasterVaultDeckParser {
         val isNonDeck = node.get("is_non_deck")?.asBoolean() == true
 
         return DeckCard(
-            cardId = slug,
+            cardId = catalogCard.id,
             count = count,
             effectiveHouse = effectiveHouse,
             maverick = isMaverick,

@@ -103,6 +103,17 @@ def stamp_line(old_uuid, new_uuid):
     return " | ".join(parts)
 
 
+def load_tiers(path):
+    """A {deckUuid: tier} file. `all-tiers.json` is not stored: it merges the set files beside it."""
+    if os.path.exists(path):
+        return json.load(open(path))
+    merged = {}
+    if os.path.basename(path) == "all-tiers.json":
+        for name in ("cota-tiers.json", "aoa-tiers.json"):
+            merged.update(load_tiers(os.path.join(os.path.dirname(path), name)))
+    return merged
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("old_batch")
@@ -112,9 +123,7 @@ def main():
     ap.add_argument("--out", default=None, help="also write the table to this path")
     args = ap.parse_args()
 
-    tiers = {}
-    if args.tiers and os.path.exists(args.tiers):
-        tiers = json.load(open(args.tiers))
+    tiers = load_tiers(args.tiers) if args.tiers else {}
 
     old, new = load_ratings(args.old_batch), load_ratings(args.new_batch)
     names = {**load_names(args.old_batch), **load_names(args.new_batch)}

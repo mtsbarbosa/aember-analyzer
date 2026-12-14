@@ -155,13 +155,14 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("deck", nargs="*", help="deck name substrings")
     ap.add_argument("--all", action="store_true")
+    ap.add_argument("--pool", default="cota", help="deck pool (cota, aoa, all)")
     ap.add_argument("--matches", type=int, default=60, help="matches started per deck")
     ap.add_argument("--seed", type=int, default=5000)
     ap.add_argument("--by", default="ratio", choices=["ratio", "win", "life", "diff", "removed"])
     a = ap.parse_args()
 
     decks = get("/api/decks")
-    pool = get("/api/pools/cota").get("deckUuids", [])
+    pool = get(f"/api/pools/{a.pool}").get("deckUuids", [])
     pool = [(m.get("deckUuid") or m.get("uuid")) if isinstance(m, dict) else m for m in pool]
     members = [d for d in decks if d["uuid"] in pool]
     if a.all: chosen = members
@@ -169,7 +170,7 @@ def main():
         chosen = [d for d in members if any(s.lower() in d["name"].lower() for s in a.deck)]
         if not chosen: sys.exit("no deck matches " + str(a.deck))
     tiers = {}
-    try: tiers = json.load(open(os.path.join(os.path.dirname(__file__), "..", "docs/deck-pool/cota-tiers.json")))
+    try: tiers = json.load(open(os.path.join(os.path.dirname(__file__), "..", f"docs/deck-pool/{a.pool}-tiers.json")))
     except Exception: pass
 
     results = run_matches(chosen, lambda d: [o for o in members if o["uuid"] != d["uuid"]], a.matches, a.seed)

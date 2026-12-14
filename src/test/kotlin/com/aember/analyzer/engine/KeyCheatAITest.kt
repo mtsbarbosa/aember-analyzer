@@ -62,10 +62,13 @@ class KeyCheatAITest {
     fun `archived key charge stays archived while the key is far and is taken when close`() {
         val far = gameWith(amber = 1, hand = listOf("fogbank"))
         far.activePlayer().archives.add("key-charge"); far.activePlayer().archives.add("fogbank")
-        assertThat(TacticalAI(library, settings).chooseArchivePickup(far)).containsExactly("fogbank")
+        // Taking is all or nothing: a wanted card brings the held cheat along, a lone held cheat stays.
+        assertThat(TacticalAI(library, settings).chooseArchivePickup(far)).isTrue()
+        far.activePlayer().archives.remove("fogbank")
+        assertThat(TacticalAI(library, settings).chooseArchivePickup(far)).isFalse()
         val near = gameWith(amber = 5, hand = listOf())
         near.activePlayer().archives.add("key-charge")
-        assertThat(TacticalAI(library, settings).chooseArchivePickup(near)).containsExactly("key-charge")
+        assertThat(TacticalAI(library, settings).chooseArchivePickup(near)).isTrue()
     }
 
     @Test
@@ -77,7 +80,7 @@ class KeyCheatAITest {
                 DeckCard(cardId = it, count = 1, effectiveHouse = House.UNTAMED, maverick = false, anomaly = false, enhancements = emptyList(), isNonDeck = false)
             } + DeckCard(cardId = "key-charge", count = 1, effectiveHouse = House.UNTAMED, maverick = false, anomaly = false, enhancements = emptyList(), isNonDeck = false)
         )
-        val on = AISettings.DEFAULT.copy(burstHold = true)
+        val on = AISettings.DEFAULT.withOverrides("burstHold=true")
         fun game(deck: com.aember.analyzer.domain.model.Deck?): GameState {
             val g = if (deck != null) EngineTestHelper.makeGame(player0Deck = deck, activePlayerIndex = 0) else gameWith(0, listOf("key-charge"))
             g.activePlayer().hand.clear(); g.activePlayer().hand.add("key-charge")
@@ -135,7 +138,7 @@ class KeyCheatAITest {
     @Test
     fun `chota hold can be switched off`() {
         val game = gameWith(amber = 2, hand = listOf("chota-hazri"))
-        val action = TacticalAI(library, settings.copy(chotaHoldAsKeyCheat = false)).choose(game, ActionGenerator(library).generate(game))
+        val action = TacticalAI(library, settings.withOverrides("chotaHoldAsKeyCheat=false")).choose(game, ActionGenerator(library).generate(game))
         assertThat(action).isEqualTo(PlayCardAction("chota-hazri"))
     }
 
@@ -143,7 +146,7 @@ class KeyCheatAITest {
     fun `full moon is played before the creatures it pays for`() {
         val game = gameWith(amber = 0, hand = listOf("full-moon", "snufflegator", "teliga"))
         assertThat(best(game)).isEqualTo(PlayCardAction("full-moon"))
-        val off = TacticalAI(library, settings.copy(creatureTriggerSequencing = false)).choose(game, ActionGenerator(library).generate(game))
+        val off = TacticalAI(library, settings.withOverrides("creatureTriggerSequencing=false")).choose(game, ActionGenerator(library).generate(game))
         assertThat(off).isNotEqualTo(PlayCardAction("full-moon"))
     }
 
@@ -159,10 +162,10 @@ class KeyCheatAITest {
         val broke = gameWith(amber = 0, hand = listOf(), house = House.SHADOWS).opponent().also { it.amber = 0 }
         val rich = gameWith(amber = 0, hand = listOf(), house = House.SHADOWS).opponent().also { it.amber = 3 }
         fun penalty(id: String, opp: com.aember.analyzer.domain.engine.model.PlayerState) =
-            ai.opponentAmberEffectPenalty(library.cardData(id)!!, opp)
-        assertThat(penalty("nerve-blast", broke)).isEqualTo(settings.oppAmberWasteAction)      // action, steal gates the damage
-        assertThat(penalty("too-much-to-protect", broke)).isEqualTo(settings.oppAmberWasteAction)
-        assertThat(penalty("urchin", broke)).isEqualTo(settings.oppAmberWasteBody)             // body keeps its value
+            com.aember.analyzer.domain.ai.tactical.ScoringFormulas.opponentAmberPenalty(library.cardData(id)!!, opp.amber, settings.keys)
+        assertThat(penalty("nerve-blast", broke)).isEqualTo(settings.keys.oppAmberWasteAction)      // action, steal gates the damage
+        assertThat(penalty("too-much-to-protect", broke)).isEqualTo(settings.keys.oppAmberWasteAction)
+        assertThat(penalty("urchin", broke)).isEqualTo(settings.keys.oppAmberWasteBody)             // body keeps its value
         assertThat(penalty("relentless-whispers", broke)).isEqualTo(0.0)                      // steal is only a bonus
         assertThat(penalty("nerve-blast", rich)).isEqualTo(0.0)
         assertThat(penalty("fogbank", broke)).isEqualTo(0.0)
@@ -173,7 +176,7 @@ class KeyCheatAITest {
         fun mars(): GameState { val g = gameWith(1, listOf("key-abduction", "battle-fleet", "john-smyth")); g.activePlayer().activeHouse = House.MARS; return g }
         assertThat(best(mars())).isEqualTo(PlayCardAction("battle-fleet"))
         val g = mars()
-        val off = TacticalAI(library, settings.copy(drawBeforeCheat = false)).choose(g, ActionGenerator(library).generate(g))
+        val off = TacticalAI(library, settings.withOverrides("drawBeforeCheat=false")).choose(g, ActionGenerator(library).generate(g))
         println("off: $off")
     }
 
@@ -199,7 +202,7 @@ class KeyCheatAITest {
         val ai = TacticalAI(library, settings)
         fun score(g: GameState) = ai.choose(g, ActionGenerator(library).generate(g)).let { it is PlayCardAction && it.cardId == "jammer-pack" }
         assertThat(score(mars(7))).isTrue()
-        val off = TacticalAI(library, settings.copy(jammerTiming = false))
+        val off = TacticalAI(library, settings.withOverrides("jammerTiming=false"))
         // sanity: the setting parses and the early penalty does not crash
         assertThat(off.choose(mars(0), ActionGenerator(library).generate(mars(0)))).isNotNull
     }
@@ -209,7 +212,7 @@ class KeyCheatAITest {
         val ai = TacticalAI(library, settings)
         val tuckGame = gameWith(2, listOf("fogbank", "key-charge"), House.SHADOWS)
         assertThat(ai.chooseBeneathCard(tuckGame, listOf("fogbank", "key-charge"))).isEqualTo("key-charge")
-        assertThat(TacticalAI(library, settings.copy(masterplanKeyCheat = false))
+        assertThat(TacticalAI(library, settings.withOverrides("masterplanKeyCheat=false"))
             .chooseBeneathCard(tuckGame, listOf("fogbank", "key-charge"))).isNull()
 
         fun withPlan(amber: Int): GameState {
@@ -241,7 +244,7 @@ class KeyCheatAITest {
         assertThat(plays(settings, board(5, 4))).isFalse()
         assertThat(plays(settings, board(3, 3))).isFalse()
         // ...while the pre-owner-rule logic wiped even big boards (human Torsen games)
-        assertThat(plays(settings.copy(wipeChainAware = false), board(5, 4))).isTrue()
+        assertThat(plays(settings.withOverrides("wipeChainAware=false"), board(5, 4))).isTrue()
         // our own captured amber goes back to the opponent: three of it turns a good wipe into a bad one
         assertThat(plays(settings, board(1, 3))).isTrue()
         assertThat(plays(settings, board(1, 3, ownCaptured = 6))).isFalse()
@@ -262,7 +265,7 @@ class KeyCheatAITest {
         // the enemy owns the three biggest creatures
         assertThat(plays(settings, board(listOf(2), listOf(9, 8, 7)))).isTrue()
         // switch off: the old behaviour plays it into our own board
-        assertThat(plays(settings.copy(mostPowerfulWipe = false), board(listOf(6, 5, 4), emptyList()))).isTrue()
+        assertThat(plays(settings.withOverrides("mostPowerfulWipe=false"), board(listOf(6, 5, 4), emptyList()))).isTrue()
     }
 
     @Test
@@ -295,13 +298,13 @@ class KeyCheatAITest {
             if (withShadows) g.activePlayer().creatures.add(EngineTestHelper.creature("old-bruno", 0, owner = 0, power = 3, exhausted = true).also { it.house = House.SHADOWS })
             return g
         }
-        val everyDeck = settings.copy(purgeOwnDecks = "*")
+        val everyDeck = settings.withOverrides("purgeOwnDecks=*")
         fun bestFor(s: AISettings, g: GameState) = TacticalAI(library, s).choose(g, ActionGenerator(library).generate(g))
         assertThat(bestFor(everyDeck, game(true))).isEqualTo(DiscardAction("one-last-job"))
         assertThat(bestFor(everyDeck, game(false))).isEqualTo(PlayCardAction("one-last-job"))
         // only the decks named in purgeOwnDecks (Procione) follow the rule; the test deck is called "deck"
         assertThat(bestFor(settings, game(true))).isEqualTo(PlayCardAction("one-last-job"))
-        assertThat(TacticalAI(library, settings.copy(purgeOwnCreatures = false, purgeOwnDecks = "*")).choose(game(true), ActionGenerator(library).generate(game(true))))
+        assertThat(TacticalAI(library, settings.withOverrides("purgeOwnCreatures=false,purgeOwnDecks=*")).choose(game(true), ActionGenerator(library).generate(game(true))))
             .isEqualTo(PlayCardAction("one-last-job"))
     }
 
@@ -316,11 +319,11 @@ class KeyCheatAITest {
         fun plays(s: AISettings, g: GameState) = TacticalAI(library, s).choose(g, ActionGenerator(library).generate(g))
             .let { it is PlayCardAction && it.cardId == "hysteria" }
         // even board: with no replay value it is a wash and the card is discarded
-        assertThat(plays(settings.copy(replayBounce = false), board("shooler"))).isFalse()
+        assertThat(plays(settings.withOverrides("replayBounce=false"), board("shooler"))).isFalse()
         // two Shooler (Play: steal) are worth bouncing and replaying
-        assertThat(plays(settings.copy(replayBounce = true), board("shooler"))).isTrue()
+        assertThat(plays(settings.withOverrides("replayBounce=true"), board("shooler"))).isTrue()
         // vanilla own creatures give no credit
-        assertThat(plays(settings.copy(replayBounce = true), board("snufflegator"))).isFalse()
+        assertThat(plays(settings.withOverrides("replayBounce=true"), board("snufflegator"))).isFalse()
     }
 
     @Test
@@ -339,7 +342,7 @@ class KeyCheatAITest {
         }
         assertThat(fightsSpider(settings)).isTrue()
         // without either switch the reap (worth a full amber) wins
-        assertThat(fightsSpider(settings.copy(gangKill = false, captureAwareReap = false))).isFalse()
+        assertThat(fightsSpider(settings.withOverrides("gangKill=false,captureAwareReap=false"))).isFalse()
     }
 
     @Test
@@ -358,18 +361,18 @@ class KeyCheatAITest {
             assertThat(a.cardId).isEqualTo(card)
             return a.placementIndex
         }
-        val on = settings.copy(protectorPlacement = true)
+        val on = settings.withOverrides("protectorPlacement=true")
         // protector next to a spider on the right flank (left flank was the old default)
         assertThat(place(on, game(listOf("yxilx-dominator"), House.MARS, listOf("filler", "ether-spider")), "yxilx-dominator")).isEqualTo(2)
         assertThat(place(on, game(listOf("shadow-self"), House.SHADOWS, listOf("filler", "ether-spider")), "shadow-self")).isEqualTo(2)
-        assertThat(place(settings.copy(protectorPlacement = false), game(listOf("shadow-self"), House.SHADOWS, listOf("filler", "ether-spider")), "shadow-self")).isEqualTo(0)
+        assertThat(place(settings.withOverrides("protectorPlacement=false"), game(listOf("shadow-self"), House.SHADOWS, listOf("filler", "ether-spider")), "shadow-self")).isEqualTo(0)
         // an ordinary creature does not cover the spider's corner while a protector is still in hand
         assertThat(place(on, game(listOf("grabber-jammer"), House.MARS, listOf("ether-spider", "filler")).also { it.activePlayer().library.add("yxilx-dominator") }, "grabber-jammer")).isEqualTo(2)
     }
 
     @Test
     fun `nature's call is worth the amber stored on the creatures it returns`() {
-        val sv = com.aember.analyzer.domain.ai.SituationalValuation(library, settings)
+        val sv = com.aember.analyzer.domain.ai.tactical.valuation.WipeValuation(library, settings)
         val g = gameWith(0, listOf("nature-s-call"), House.UNTAMED)
         assertThat(sv.bounceValue("nature-s-call", g)).isEqualTo(0.0)
         g.opponent().creatures.add(EngineTestHelper.creature("ether-spider", 0, owner = 1, power = 7).also { it.capturedAmber = 6 })
@@ -387,7 +390,7 @@ class KeyCheatAITest {
         val g = EngineTestHelper.makeGame(player1Deck = oppDeck, activePlayerIndex = 0)
         g.opponent().hand.add("routine-job")
         g.opponent().library.add("too-much-to-protect")
-        val sv = com.aember.analyzer.domain.ai.SituationalValuation(library, settings.copy(bankRestraint = true))
+        val sv = com.aember.analyzer.domain.ai.tactical.valuation.ControlCardValuation(library, settings.withOverrides("bankRestraint=true"))
         g.activePlayer().amber = 3
         assertThat(sv.bankExposurePenalty(g, g.activePlayer(), 1)).isEqualTo(0.0)   // 4 is below 6
         g.activePlayer().amber = 7
@@ -412,7 +415,7 @@ class KeyCheatAITest {
                 a.useType is com.aember.analyzer.domain.engine.action.FightUse
         }
         assertThat(fights(settings)).isTrue()
-        assertThat(fights(settings.copy(grommidExit = false))).isFalse()
+        assertThat(fights(settings.withOverrides("grommidExit=false"))).isFalse()
     }
 
     @Test
@@ -424,8 +427,8 @@ class KeyCheatAITest {
         }
         // alone against a bigger board and no way to ready it: discard
         // (the default penalty of 1.0 only narrows the margin to a discard; a larger one tips it)
-        assertThat(choice(settings.copy(grommidDiscardPenalty = 1.5), listOf("grommid"), 3)).isEqualTo(DiscardAction("grommid"))
-        assertThat(choice(settings.copy(grommidTiming = false), listOf("grommid"), 3)).isNotEqualTo(DiscardAction("grommid"))
+        assertThat(choice(settings.withOverrides("grommidDiscardPenalty=1.5"), listOf("grommid"), 3)).isEqualTo(DiscardAction("grommid"))
+        assertThat(choice(settings.withOverrides("grommidTiming=false"), listOf("grommid"), 3)).isNotEqualTo(DiscardAction("grommid"))
         // with another Mars creature to play first, Grommid waits
         val a = choice(settings, listOf("grommid", "grabber-jammer", "zyzzix-the-many"), 0)
         assertThat(a).isInstanceOf(PlayCardAction::class.java)
@@ -445,7 +448,7 @@ class KeyCheatAITest {
         g.activePlayer().activeHouse = House.MARS
         assertThat(ai.chooseReturnHouse(g, g.activePlayer(), cands)).isEqualTo(House.MARS)
         // switched off: the resolver's most-creatures default applies
-        assertThat(TacticalAI(library, settings.copy(ariseSmartHouse = false)).chooseReturnHouse(g, g.activePlayer(), cands)).isNull()
+        assertThat(TacticalAI(library, settings.withOverrides("ariseSmartHouse=false")).chooseReturnHouse(g, g.activePlayer(), cands)).isNull()
     }
 
     @Test
@@ -461,7 +464,7 @@ class KeyCheatAITest {
         }
         // nothing to return: only a chain, so it is discarded
         assertThat(pick(settings, listOf("arise"), emptyList())).isEqualTo(DiscardAction("arise"))
-        assertThat(pick(settings.copy(ariseDiscardWhenDead = false), listOf("arise"), emptyList())).isNotEqualTo(DiscardAction("arise"))
+        assertThat(pick(settings.withOverrides("ariseDiscardWhenDead=false"), listOf("arise"), emptyList())).isNotEqualTo(DiscardAction("arise"))
         // a Charette in the discard pile is worth returning
         assertThat(pick(settings, listOf("arise"), listOf("charette"))).isEqualTo(PlayCardAction("arise"))
         // a Gateway to Dis in hand with 3 own creatures to feed it: wipe first, Arise! afterwards
@@ -487,16 +490,16 @@ class KeyCheatAITest {
         fun pick(s: AISettings, game: GameState) = TacticalAI(library, s).choose(game, ActionGenerator(library).generate(game))
         // at 7 amber (key cost 6) Truebaru would drop us below the forge: the other creature is preferred
         assertThat((pick(settings, g(7)) as PlayCardAction).cardId).isEqualTo("succubus")
-        assertThat((pick(settings.copy(selfAmberCost = false), g(7)) as PlayCardAction).cardId).isEqualTo("truebaru")
+        assertThat((pick(settings.withOverrides("selfAmberCost=false"), g(7)) as PlayCardAction).cardId).isEqualTo("truebaru")
     }
 
     @Test
     fun `AI settings accept key=value overrides for A-B experiments`() {
         val o = AISettings.DEFAULT.withOverrides("burstHold=true, burstThreshold=7,oppAmberWasteBody=0.1")
-        assertThat(o.burstHold).isTrue()
-        assertThat(o.burstThreshold).isEqualTo(7)
-        assertThat(o.oppAmberWasteBody).isEqualTo(0.1)
-        assertThat(o.chotaHoldAsKeyCheat).isEqualTo(AISettings.DEFAULT.chotaHoldAsKeyCheat)
+        assertThat(o.keys.burstHold).isTrue()
+        assertThat(o.keys.burstThreshold).isEqualTo(7)
+        assertThat(o.keys.oppAmberWasteBody).isEqualTo(0.1)
+        assertThat(o.keys.chotaHoldAsKeyCheat).isEqualTo(AISettings.DEFAULT.keys.chotaHoldAsKeyCheat)
         org.junit.jupiter.api.assertThrows<IllegalArgumentException> { AISettings.DEFAULT.withOverrides("nope=1") }
     }
 
@@ -640,11 +643,11 @@ class KeyCheatAITest {
         fun strict(own: Int, opp: Int): Action {
             val g = gameWith(own, listOf("magda-the-rat"), House.SHADOWS)
             g.opponent().amber = opp
-            return TacticalAI(library, settings.copy(leaveStealNeedsLead = true)).choose(g, ActionGenerator(library).generate(g))
+            return TacticalAI(library, settings.withOverrides("leaveStealNeedsLead=true")).choose(g, ActionGenerator(library).generate(g))
         }
         assertThat(strict(3, 4)).isEqualTo(DiscardAction("magda-the-rat"))
         assertThat(strict(0, 3)).isEqualTo(PlayCardAction("magda-the-rat"))
-        assertThat(TacticalAI(library, settings.copy(leaveStealGate = false)).choose(
+        assertThat(TacticalAI(library, settings.withOverrides("leaveStealGate=false")).choose(
             gameWith(0, listOf("magda-the-rat"), House.SHADOWS).also { it.opponent().amber = 1 },
             ActionGenerator(library).generate(gameWith(0, listOf("magda-the-rat"), House.SHADOWS)))).isEqualTo(PlayCardAction("magda-the-rat"))
     }

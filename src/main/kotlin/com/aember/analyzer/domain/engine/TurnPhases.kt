@@ -4,6 +4,7 @@ import com.aember.analyzer.domain.engine.effects.EffectRegistry
 import com.aember.analyzer.domain.engine.events.EventBus
 import com.aember.analyzer.domain.engine.events.KeyForged
 import com.aember.analyzer.domain.engine.events.TurnEnded
+import com.aember.analyzer.domain.engine.events.TurnStarted
 import com.aember.analyzer.domain.engine.model.EndCause
 import com.aember.analyzer.domain.engine.model.GameState
 import com.aember.analyzer.domain.engine.model.PlayerState
@@ -26,14 +27,16 @@ internal object TurnPhases {
                 it.usedThisTurn = 0
                 it.grantedKeywordsThisTurn.clear()
                 it.removedKeywordsThisTurn.clear()
+                it.bonusDamageThisTurn = 0
+                it.armorBonusThisTurn = 0
+                it.readiesAfterFightThisTurn = false
                 // Restore temporary house changes (e.g. Brain Stem Antenna).
                 if (it.house != it.baseHouse) it.house = it.baseHouse
             }
             p.turnTriggerAmber.clear()
             if (p.index != game.activePlayerIndex) p.creaturesPlayedPreviousTurn = p.creaturesPlayedThisTurn
             p.creaturesPlayedThisTurn = 0
-            p.drawOnCardPlayActive = false
-            p.drawOnCardPlayHouse = null
+            p.drawOnCardPlayHouses = emptyList()
             p.forgedKeyThisTurn = false
             p.cardsPlayedThisTurnByHouse.clear()
             p.discardedHousesThisTurn.clear()
@@ -42,7 +45,18 @@ internal object TurnPhases {
             p.mayPlayNonHouseThisTurn = null
             p.enemyCreaturesDestroyedInFightThisTurn = 0
             p.cannotPlayCardsThisTurn = false
+            p.creaturesDestroyedThisTurn = 0
+            p.offHouseAllowance.clear()
+            p.fightOnlyHouseThisTurn = null
+            p.artifactsUsableThisTurn = false
         }
+        game.creatureReapsThisTurn = 0
+        if (game.activePlayer().creaturesElusiveUntilNextTurn || game.opponent().creaturesBlanked) {
+            game.activePlayer().creaturesElusiveUntilNextTurn = false
+            game.opponent().creaturesBlanked = false
+            EffectRegistry.recalculate(library, game)
+        }
+        EventBus.emit(library, game, TurnStarted(game.activePlayerIndex))
         keyPhase(game, library)
     }
 
@@ -62,6 +76,10 @@ internal object TurnPhases {
             return
         }
         // Pocket Universe / Safe Place: amber captured on own cards may fund the forge.
+        if (EffectRegistry.forgeForbidden(library, game, player)) {
+            game.log("${player.name} cannot forge a key (a card in play forbids it)")
+            return
+        }
         val spendable = EffectRegistry.keyForgeAmberOnCards(library, game, player)
         val availableOnCards = spendable.sumOf { it.second }
         val effectiveCost = (cost - availableOnCards).coerceAtLeast(0)
@@ -88,7 +106,7 @@ internal object TurnPhases {
             }
             game.log("${player.name} forges a key! Keys: ${player.keys} (${player.name}: $before -> ${player.amber})")
             EventBus.emit(library, game, KeyForged(player.index, cost))
-            if (!player.canForgeSecondKey) break
+            if (!player.canForgeSecondKey || EffectRegistry.forgeForbidden(library, game, player)) break
             player.canForgeSecondKey = false
         }
         if (player.amber < effectiveCost) {
@@ -117,13 +135,12 @@ internal object TurnPhases {
         game.log("${player.name} readies their cards")
     }
 
-    fun drawPhase(game: GameState, library: CardLibrary) {
-        val player = game.activePlayer()
+    fun drawPhase(game: GameState, library: CardLibrary, player: PlayerState = game.activePlayer()) {
         // Draw-phase modifiers (Mother refills its controller to 1 more card,
         // Succubus refills the opponent to 1 less card).
         val modifier = game.players.flatMap { it.cardsInPlay() }.sumOf { card ->
-            val script = library.scriptFor(card.cardId)
-            if (card.controllerIndex == player.index) script.drawRefillBonus() else -script.drawRefillOpponentPenalty()
+            val script = library.scriptOf(card)
+            if (card.controllerIndex == player.index) script.drawRefillBonus() else -script.drawRefillOpponentPenalty(game, card)
         }
         val handSize = (6 + modifier - ceil(player.chains / 6.0).toInt()).coerceAtLeast(0)
         val toDraw = (handSize - player.hand.size).coerceAtLeast(0)
@@ -183,6 +200,7 @@ internal object TurnPhases {
         player.cannotFightNextTurn = false
         player.cannotUseCardsNextTurn = false
         player.deniedCardTypeNextTurn = null
+        player.cannotReapHouseNextTurn = null
         player.keyCostNextTurnBonus = 0
     }
 

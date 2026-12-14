@@ -32,8 +32,8 @@ data class PlayerState(
     var deniedHouseNextTurn: House? = null,
     /** Control the Weak: this player must choose this house as their active house next turn (if able). */
     var forcedHouseNextTurn: House? = null,
-    var drawOnCardPlayActive: Boolean = false,
-    var drawOnCardPlayHouse: House? = null,
+    /** One entry per "draw when you play another card" effect in play this turn; null = any house. */
+    var drawOnCardPlayHouses: List<House?> = emptyList(),
     var forgedKeyThisTurn: Boolean = false,
     var forgedKeyLastTurn: Boolean = false,
     var skipsForgeNextTurn: Boolean = false,
@@ -66,7 +66,7 @@ data class PlayerState(
     /** Horseman of War: every friendly creature is usable as the active house but can only fight. */
     var allCreaturesFightOnlyThisTurn: Boolean = false,
     /** Mass Abduction: card ids archived from the enemy board; leaving the archives returns them to their owner's hand. */
-    val abductedCardIds: MutableSet<String> = mutableSetOf(),
+    val abductedCardIds: MutableList<String> = mutableListOf(),
     /** Derived by EffectRegistry.recalculate (e.g. The Vaultkeeper): amber cannot be stolen. */
     var amberCannotBeStolen: Boolean = false,
     /** Houses of cards this player discarded from hand this turn (Giant Sloth). */
@@ -75,6 +75,21 @@ data class PlayerState(
     val reapDrawCreatureIds: MutableSet<String> = mutableSetOf(),
     val cardsPlayedThisTurnByHouse: MutableMap<House, Int> = mutableMapOf()
 ) {
+
+    /** Creatures this player controlled that were destroyed this turn (Foozle). */
+    var creaturesDestroyedThisTurn: Int = 0
+    /** Seismo-Entangler: creatures of this house cannot reap during this player's next turn. */
+    var cannotReapHouseNextTurn: House? = null
+    /** Ambassadors: off-house cards of a house that may still be played or used this turn. */
+    val offHouseAllowance: MutableMap<House, Int> = mutableMapOf()
+    /** Signal Fire: creatures of this house may fight (only) as though in the active house. */
+    var fightOnlyHouseThisTurn: House? = null
+    var artifactsUsableThisTurn: Boolean = false
+    /** Hideaway Hole: this player's creatures are elusive until their next turn starts. */
+    var creaturesElusiveUntilNextTurn: Boolean = false
+    /** Shadow of Dis: this player's creatures have blank text boxes until the opponent's next turn starts. */
+    var creaturesBlanked: Boolean = false
+
 
     fun cardsInPlay(): List<InPlayCard> = creatures + artifacts
 

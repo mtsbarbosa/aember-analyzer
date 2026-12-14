@@ -1,0 +1,9 @@
+# Wipe tags for AoA-only cards (format and tags: situational-cards.txt). Loaded when AISettings.aoaWipes.
+# Custom wipes also declare their victims in the card script (wipe(...)), so only the real losses count.
+unlocked-gateway WIPE_FULL
+standardized-testing WIPE_SOFT
+onyx-knight WIPE_SOFT
+opal-knight WIPE_SOFT
+phloxem-spike WIPE_SOFT
+carpet-phloxem WIPE_SOFT
+quicksand WIPE_SOFT

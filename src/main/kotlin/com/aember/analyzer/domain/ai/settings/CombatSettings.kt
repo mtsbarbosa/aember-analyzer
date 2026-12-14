@@ -1,0 +1,39 @@
+package com.aember.analyzer.domain.ai.settings
+
+/** Fighting, reaping and using creatures. */
+data class CombatSettings(
+    /** A fight that cannot kill alone counts when the other ready fighters finish the target (Ether Spider deals no damage). */
+    val gangKill: Boolean = true,
+    val gangKillShare: Double = 0.8,
+    val gangKillMinCaptured: Int = 3,
+    /** Reaping into an opposing Ether Spider (captures the amber) is worth only [capturedReapValue]. */
+    val captureAwareReap: Boolean = true,
+    /** Protectors are played beside the valuable creature they shield, and its corner is kept free for a protector to come. */
+    val protectorPlacement: Boolean = true,
+    val protectorPlacementBonus: Double = 0.3,
+    val capturedReapValue: Double = 0.3,
+    /**
+     * Fight scoring forecasts the real fight: unused elusive (no damage either way), Shadow Self
+     * taking a neighbor's damage, existing damage, armor, skirmish and poison. Without it the AI
+     * compared raw printed power and scored a kill into every elusive creature.
+     */
+    val fightForecast: Boolean = true,
+    /** An elusive-blocked fight is worth this share of the kill when another ready creature can finish the target. */
+    val elusivePopShare: Double = 0.4,
+    /** Dimension Door waits until the opponent's bank covers the creatures left to reap, then goes before them. */
+    val reapStealTiming: Boolean = true,
+    val reapStealBonus: Double = 3.0,
+    val reapStealWastePenalty: Double = 1.0,
+    /** Fight cards (play-timing BEFORE_FIGHT) come before the fights they open or pay for, and not without one. */
+    val fightTiming: Boolean = true,
+    val fightTimingBonus: Double = 2.0,
+    val fightTimingWastePenalty: Double = 1.0,
+    /** A fight scoring at least this (the value of a reap) justifies a fight card. */
+    val fightWorthwhile: Double = 1.0,
+    /** A creature "Action:" that moves amber is weighed against reaping by its effect, not a flat score. */
+    val creatureActionByEffect: Boolean = true,
+    /** Value of each amber the action takes from the opponent, on top of what we gain. */
+    val actionDenyShare: Double = 0.5,
+    /** Extra value when taking that amber stops the opponent's next forge. */
+    val actionForgeDenyBonus: Double = 1.0
+)

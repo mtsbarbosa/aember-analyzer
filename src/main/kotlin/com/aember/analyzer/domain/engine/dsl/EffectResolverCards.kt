@@ -48,6 +48,15 @@ internal fun EffectResolver.registerCardEffects() {
         effect.amount
     ) }
     register<ShuffleSelfIntoDeck> { game, _, sourceCard, _ -> shuffleSelfIntoDeck(game, sourceCard) }
+    register<PurgeSelf> { game, _, sourceCard, _ ->
+        // A copy (Mimicry) purges the card that was physically played, not the card it copies.
+        val card = game.copyingCard?.takeIf { it.instanceId == sourceCard.instanceId } ?: sourceCard
+        if (!card.relocated) {
+            card.relocated = true
+            game.players[card.ownerIndex].purged.add(card.cardId)
+            game.log("${cardName(card.cardId)} is purged")
+        }
+    }
     register<ShuffleHandAndDiscardIntoDeck> { game, player, _, effect -> shuffleHandAndDiscardIntoDeck(
         game,
         targetPlayer(game, player, effect.player)
@@ -84,31 +93,25 @@ internal fun EffectResolver.registerCardEffects() {
         }
     }
     register<ArchiveFriendlyCreatureOrArtifact> { game, player, sourceCard, _ ->
-        // Greedy: prefer a damaged friendly creature (archiving it removes it from
-        // danger), else an artifact, else a ready creature.
-        val creature = player.creatures
-            .filter { it.damage > 0 }
-            .maxByOrNull { it.power }
-            ?: player.creatures.maxByOrNull { it.damage + it.power }
-        val artifact = player.artifacts.maxByOrNull { it.power }
-        val target = when {
-            creature != null -> creature
-            artifact != null -> artifact
-            else -> targetChooser.chooseCreature(game, FriendlyCreature(), sourceCard).firstOrNull()
-        } ?: run {
+        val candidates = player.creatures + player.artifacts
+        if (candidates.isEmpty()) {
             game.log("${player.name} has nothing to archive from play")
             return@register
         }
+        val chooser = game.archiveFromPlayChooser
+        val target = (if (chooser != null) chooser(player, candidates) else defaultArchiveFromPlay(candidates))
+            ?.takeIf { it in candidates }
+            ?: return@register game.log("${player.name} chooses not to archive a card from play")
         if (target.type == CardType.ARTIFACT) {
             player.artifacts.remove(target)
-            player.archives.add(target.cardId)
+            game.player(target.ownerIndex).archives.add(target.cardId)
             game.log("${target.cardId} is archived")
         } else {
             player.creatures.remove(target)
             game.releaseCapturedAmber(target)
-            target.upgrades.forEach { upgrade -> player.discard.add(upgrade.cardId) }
+            target.upgrades.forEach { upgrade -> game.player(upgrade.ownerIndex).discard.add(upgrade.cardId) }
             target.upgrades.clear()
-            player.archives.add(target.cardId)
+            game.player(target.ownerIndex).archives.add(target.cardId)
             game.log("${target.cardId} is archived")
             if (library != null) {
                 EventBus.emit(library, game, CardLeftPlay(target.instanceId, target.cardId, target.ownerIndex, target.controllerIndex))
@@ -128,7 +131,7 @@ internal fun EffectResolver.registerCardEffects() {
         }
         game.log("${player.name} chooses $chosen and reveals ${opponent.name}'s hand")
         val discarded = opponent.hand.filter { cardId ->
-            val data = library?.cardData(cardId)
+            val data = library?.cardData(cardId, opponent.deck)
             data?.type == CardType.CREATURE && data.house == chosen
         }
         discarded.forEach { cardId -> opponent.hand.remove(cardId); opponent.discard.add(cardId) }
@@ -139,7 +142,7 @@ internal fun EffectResolver.registerCardEffects() {
         var found: String? = null
         while (player.library.isNotEmpty()) {
             val cardId = player.library.removeFirst()
-            val data = library?.cardData(cardId)
+            val data = library?.cardData(cardId, player.deck)
             if (data?.type == CardType.CREATURE && data.house == effect.house) {
                 found = cardId
                 break
@@ -247,11 +250,14 @@ internal fun EffectResolver.registerCardEffects() {
             ownerIndex = player.index,
             controllerIndex = player.index,
             zone = Zone.PLAY_AREA,
-            house = library?.cardData(chosen)?.house ?: House.BROBNAR,
+            house = library?.cardData(chosen, opponent.deck)?.house ?: House.BROBNAR,
             type = CardType.ACTION
         )
         game.playCopyDepth++
+        val previousCopying = game.copyingCard
+        if (previousCopying?.instanceId != sourceCard.instanceId) game.copyingCard = sourceCard
         library?.scriptFor(chosen)?.onPlay(game, player, copyCard)
+        game.copyingCard = previousCopying
         game.playCopyDepth--
     }
     register<SearchForCreatureToHand> { game, player, _, effect ->
@@ -301,7 +307,7 @@ internal fun EffectResolver.registerCardEffects() {
         }
     }
     register<ArchiveHouseCreatureFromHand> { game, player, _, effect ->
-        val candidates = player.hand.filter { library?.cardData(it)?.type == CardType.CREATURE && library.cardData(it)?.house == effect.house }
+        val candidates = player.hand.filter { library?.cardData(it)?.type == CardType.CREATURE && library.cardData(it, player.deck)?.house == effect.house }
         val cardId = candidates.firstOrNull()
         if (cardId == null) {
             game.log("${player.name} has no ${effect.house.name.lowercase()} creature to archive from hand")
@@ -371,10 +377,9 @@ internal fun EffectResolver.registerCardEffects() {
             return@register
         }
         leavePlay(game, ready, LeaveDestination.HAND, "${ready.cardId} returns to hand (${game.player(ready.controllerIndex).name})")
-        player.hand.add(ready.cardId)
         // A different-named creature of that house enters play (real play path) and readies.
         val handMatch = player.hand.filter { cardId ->
-            val data = library?.cardData(cardId)
+            val data = library?.cardData(cardId, player.deck)
             data?.type == CardType.CREATURE && data.house == effect.house && cardId != ready.cardId
         }.maxByOrNull { library?.cardData(it)?.power ?: 0 }
         if (handMatch == null) {
@@ -399,19 +404,19 @@ internal fun EffectResolver.registerCardEffects() {
         // Any player's artifact with an Action ability; greedy: the opponent's first.
         val artifact = game.opponent(player).artifacts.firstOrNull { candidate ->
             !candidate.exhausted &&
-                library?.scriptFor(candidate.cardId)?.actionAbilities()?.any { it != "Omni" } == true
+                library?.scriptOf(candidate)?.actionAbilities()?.any { it != "Omni" } == true
         } ?: player.artifacts.firstOrNull { candidate ->
             !candidate.exhausted &&
-                library?.scriptFor(candidate.cardId)?.actionAbilities()?.any { it != "Omni" } == true
+                library?.scriptOf(candidate)?.actionAbilities()?.any { it != "Omni" } == true
         }
         if (artifact == null) {
             game.log("${player.name} finds no usable artifact")
             return@register
         }
-        val ability = library?.scriptFor(artifact.cardId)?.actionAbilities()?.first { it != "Omni" } ?: return@register
+        val ability = library?.scriptOf(artifact)?.actionAbilities()?.first { it != "Omni" } ?: return@register
         artifact.exhausted = true
         game.log("${player.name} uses ${artifact.cardId} as if it were theirs")
-        library.scriptFor(artifact.cardId).resolveActionAbility(ability, game, player, artifact)
+        library.scriptOf(artifact).resolveActionAbility(ability, game, player, artifact)
         destroyArtifact(game, artifact)
     }
     register<ReturnDiscardCreatureToTopOfDeck> { game, player, _, _ ->
@@ -446,7 +451,7 @@ internal fun EffectResolver.registerCardEffects() {
             game.log("${player.name} has no friendly Human creature to purge")
             return@register
         }
-        game.player(target.ownerIndex).creatures.remove(target)
+        game.player(target.controllerIndex).creatures.remove(target)
         game.releaseCapturedAmber(target)
         target.upgrades.forEach { upgrade -> game.player(upgrade.ownerIndex).discard.add(upgrade.cardId) }
         target.upgrades.clear()
@@ -477,7 +482,7 @@ internal fun EffectResolver.registerCardEffects() {
     }
     register<PurgeEnemyHandCardOfHouse> { game, player, _, effect ->
         val opponent = game.opponent(player)
-        val cardId = opponent.hand.firstOrNull { library?.cardData(it)?.house == effect.house }
+        val cardId = opponent.hand.firstOrNull { library?.cardData(it, opponent.deck)?.house == effect.house }
         if (cardId == null) {
             game.log("${player.name} finds no ${effect.house.name.lowercase()} card in ${opponent.name}'s hand")
             return@register
@@ -568,13 +573,13 @@ internal fun EffectResolver.returnToHand(game: GameState, sourceCard: InPlayCard
     targetChooser.chooseCreature(game, effect.target, sourceCard).forEach { bounce(game, it) }
 }
 
-private fun EffectResolver.bounce(game: GameState, target: InPlayCard) {
+internal fun EffectResolver.bounce(game: GameState, target: InPlayCard) {
     // Removal is by controller so taken-control creatures are found too.
     val controller = game.player(target.controllerIndex)
     controller.creatures.remove(target)
     game.releaseCapturedAmber(target)
     // Upgrades fall off to the discard (mirrors the destroy path).
-    target.upgrades.forEach { upgrade -> controller.discard.add(upgrade.cardId) }
+    target.upgrades.forEach { upgrade -> game.player(upgrade.ownerIndex).discard.add(upgrade.cardId) }
     target.upgrades.clear()
     val owner = game.player(target.ownerIndex)
     owner.hand.add(target.cardId)
@@ -624,18 +629,18 @@ internal fun returnAllCreaturesOfHouseToHand(game: GameState, effect: ReturnAllC
     game.players.forEach { player ->
         player.creatures.filter { it.house == effect.house }.forEach { creature ->
             // Attached upgrades fall off to the owner's discard when the host leaves play.
-            creature.upgrades.forEach { upgrade -> player.discard.add(upgrade.cardId) }
+            creature.upgrades.forEach { upgrade -> game.player(upgrade.ownerIndex).discard.add(upgrade.cardId) }
             player.creatures.remove(creature)
             game.releaseCapturedAmber(creature)
-            player.hand.add(creature.cardId)
-            game.log("${creature.cardId} returns to ${player.name}'s hand")
+            game.player(creature.ownerIndex).hand.add(creature.cardId)
+            game.log("${creature.cardId} returns to ${game.player(creature.ownerIndex).name}'s hand")
         }
     }
 }
 
 internal fun EffectResolver.returnCreaturesOfHouseFromDiscardToHand(game: GameState, player: PlayerState) {
     // The player would choose a house; we approximate by picking the house with the most creatures in discard.
-    val creaturesInDiscard = player.discard.mapNotNull { library?.cardData(it) }
+    val creaturesInDiscard = player.discard.mapNotNull { library?.cardData(it, player.deck) }
         .filter { it.type == CardType.CREATURE }
     val chosenHouse = creaturesInDiscard
         .groupingBy { it.house }
@@ -650,7 +655,7 @@ internal fun EffectResolver.returnCreaturesOfHouseFromDiscardToHand(game: GameSt
     val iterator = player.discard.iterator()
     while (iterator.hasNext()) {
         val cardId = iterator.next()
-        val card = library?.cardData(cardId)
+        val card = library?.cardData(cardId, player.deck)
         if (card?.type == CardType.CREATURE && card.house == chosenHouse) {
             iterator.remove()
             player.hand.add(cardId)
@@ -665,7 +670,7 @@ internal fun EffectResolver.archive(game: GameState, sourceCard: InPlayCard, eff
     val targets = targetChooser.chooseCreature(game, effect.target, sourceCard)
     targets.forEach { target ->
         val owner = game.player(target.ownerIndex)
-        owner.creatures.remove(target)
+        game.player(target.controllerIndex).creatures.remove(target)
         game.releaseCapturedAmber(target)
         owner.archives.add(target.cardId)
         game.log("${target.cardId} is archived")
@@ -726,7 +731,7 @@ internal fun EffectResolver.purge(game: GameState, sourceCard: InPlayCard, effec
     val targets = targetChooser.chooseCreature(game, effect.target, sourceCard)
     targets.forEach { target ->
         val owner = game.player(target.ownerIndex)
-        owner.creatures.remove(target)
+        game.player(target.controllerIndex).creatures.remove(target)
         game.releaseCapturedAmber(target)
         owner.purged.add(target.cardId)
         game.log("${target.cardId} is purged")
@@ -748,7 +753,7 @@ internal fun EffectResolver.shuffleSelfIntoDeck(game: GameState, sourceCard: InP
     if (removed) game.releaseCapturedAmber(sourceCard)
     if (removed) {
         // Upgrades fall off to the discard (mirrors the destroy path).
-        sourceCard.upgrades.forEach { upgrade -> controller.discard.add(upgrade.cardId) }
+        sourceCard.upgrades.forEach { upgrade -> game.player(upgrade.ownerIndex).discard.add(upgrade.cardId) }
         sourceCard.upgrades.clear()
         val owner = game.player(sourceCard.ownerIndex)
         owner.library.add(sourceCard.cardId)
@@ -869,6 +874,8 @@ internal fun EffectResolver.leavePlay(game: GameState, card: InPlayCard, destina
     }
     card.upgrades.clear()
     val owner = game.player(card.ownerIndex)
+    val alreadyRelocated = card.relocated
+    if (destination != LeaveDestination.DISCARD) card.relocated = true
     when (destination) {
         LeaveDestination.SHUFFLE_INTO_DECK -> {
             owner.library.add(card.cardId)
@@ -898,10 +905,8 @@ internal fun EffectResolver.leavePlay(game: GameState, card: InPlayCard, destina
         LeaveDestination.DISCARD -> {
             // If a script already moved the card (Bad Penny to hand, Dextre to deck,
             // …), do not also discard it.
-            val alreadyMoved = owner.hand.contains(card.cardId) || owner.archives.contains(card.cardId) ||
-                owner.purged.contains(card.cardId) || owner.library.contains(card.cardId)
             when {
-                alreadyMoved -> game.log(logLine)
+                alreadyRelocated -> game.log(logLine)
                 purgeReplacementActive(game) -> {
                     owner.purged.add(card.cardId)
                     game.log("${card.cardId} is purged instead of discarded")
@@ -923,7 +928,7 @@ internal fun EffectResolver.leavePlay(game: GameState, card: InPlayCard, destina
 
 internal fun EffectResolver.purgeReplacementActive(game: GameState): Boolean {
     return library != null && game.players.any { p ->
-        p.cardsInPlay().any { library.scriptFor(it.cardId).purgesDestroyedCreatures() }
+        p.cardsInPlay().any { library.scriptOf(it).purgesDestroyedCreatures() }
     }
 }
 
@@ -968,7 +973,7 @@ internal fun EffectResolver.deepProbeHouse(game: GameState, opponent: PlayerStat
     if (total.isEmpty()) return null
     val seen = mutableMapOf<com.aember.analyzer.domain.model.House, Int>()
     (opponent.discard + opponent.purged).forEach { id ->
-        val data = lib.cardData(id)
+        val data = lib.cardData(id, opponent.deck)
         if (data?.type == CardType.CREATURE) seen.merge(data.house, 1, Int::plus)
     }
     opponent.creatures.forEach { seen.merge(it.house, 1, Int::plus) }
@@ -976,4 +981,12 @@ internal fun EffectResolver.deepProbeHouse(game: GameState, opponent: PlayerStat
         compareBy<com.aember.analyzer.domain.model.House> { Math.round(((total[it] ?: 0) - (seen[it] ?: 0)) / 2.0) }
             .thenBy { total[it] ?: 0 }
     )
+}
+
+/** Without an AI choice: the most damaged creature (strongest first), else the biggest, else an artifact. */
+fun defaultArchiveFromPlay(candidates: List<com.aember.analyzer.domain.engine.model.InPlayCard>): com.aember.analyzer.domain.engine.model.InPlayCard? {
+    val creatures = candidates.filter { it.type != com.aember.analyzer.domain.model.CardType.ARTIFACT }
+    return creatures.filter { it.damage > 0 }.maxByOrNull { it.power }
+        ?: creatures.maxByOrNull { it.damage + it.power }
+        ?: candidates.firstOrNull()
 }
