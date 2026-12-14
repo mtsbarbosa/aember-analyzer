@@ -1,0 +1,81 @@
+package com.aember.analyzer.domain.ai.tactical.play
+
+import com.aember.analyzer.domain.ai.tactical.AiContext
+import com.aember.analyzer.domain.ai.tactical.ScoringFormulas
+import com.aember.analyzer.domain.ai.tactical.format
+import com.aember.analyzer.domain.engine.action.PlayCardAction
+import com.aember.analyzer.domain.engine.model.InPlayCard
+import com.aember.analyzer.domain.engine.model.Keyword
+import com.aember.analyzer.domain.engine.model.PlayerState
+import com.aember.analyzer.domain.engine.model.hasKeyword
+import com.aember.analyzer.domain.model.CardType
+import com.aember.analyzer.domain.model.CatalogCard
+
+/** Which flank a creature takes: valuable creatures next to protectors (taunt / Shadow Self) live longer. */
+internal object CreaturePlacement {
+
+    val rule = PlayRule { play ->
+        val bonus = score(play.context, play.action, play.catalog, play.player)
+        Adjustment(bonus, if (bonus != 0.0) "placementBonus=${format(bonus)}" else null)
+    }
+
+    private fun score(context: AiContext, action: PlayCardAction, catalog: CatalogCard, player: PlayerState): Double {
+        if (catalog.type != CardType.CREATURE) return 0.0
+        if (player.creatures.isEmpty()) return 0.0
+        if (context.settings.combat.protectorPlacement) {
+            val flank = flankNeighborScore(context, action, catalog, player)
+            if (flank != 0.0) return flank
+        }
+        if (!context.traits.isHighValueCreature(catalog)) return 0.0
+
+        val protectors = player.creatures.indices.filter { index ->
+            val creature = player.creatures[index]
+            creature.hasKeyword(Keyword.TAUNT) || context.library.scriptFor(creature.cardId).protectsNeighbors()
+        }
+        if (protectors.isEmpty()) return 0.0
+
+        val preferred = ScoringFormulas.preferredPlacement(protectors, player.creatures.size)
+        return if (action.placementIndex == preferred) 0.3 else 0.0
+    }
+
+    /**
+     * Protector-aware flank choice (human logs: a protector is played beside the creature it shields, and a
+     * valuable creature's corner is kept free for a protector still to come). Playing a protector next to an
+     * unprotected valuable flank creature earns a bonus; any other creature loses it for covering such a flank
+     * while a protector is still in hand or deck.
+     */
+    private fun flankNeighborScore(
+        context: AiContext,
+        action: PlayCardAction,
+        catalog: CatalogCard,
+        player: PlayerState
+    ): Double {
+        val creatures = player.creatures
+        val n = creatures.size
+        val left = action.placementIndex <= 0
+        val neighbor = if (left) creatures.first() else creatures.last()
+        val inner = if (n < 2) null else if (left) creatures[1] else creatures[n - 2]
+        val shielded = isProtector(context, neighbor.cardId) ||
+            (inner != null && isProtector(context, inner.cardId))
+        if (shielded || !worthProtecting(context, neighbor)) return 0.0
+        val bonus = context.settings.combat.protectorPlacementBonus
+        if (context.traits.isProtector(catalog.id, catalog)) return bonus
+        val protectorComing = (player.hand + player.library).any { id ->
+            id != catalog.id && context.library.cardData(id)
+                ?.let { context.traits.isProtector(id, it) && it.type == CardType.CREATURE } == true
+        }
+        return if (protectorComing) -bonus else 0.0
+    }
+
+    private fun isProtector(context: AiContext, cardId: String) =
+        context.traits.isProtector(cardId, context.library.cardData(cardId))
+
+    /** High value by printed stats, holding captured amber, or itself a capture engine (Ether Spider). */
+    private fun worthProtecting(context: AiContext, creature: InPlayCard): Boolean {
+        val card = context.library.cardData(creature.cardId) ?: return false
+        if (context.traits.isProtector(creature.cardId, card)) return false
+        return creature.capturedAmber > 0 ||
+            context.library.scriptFor(creature.cardId).capturesOpponentAmberGains() ||
+            context.traits.isHighValueCreature(card)
+    }
+}
