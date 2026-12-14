@@ -27,10 +27,11 @@ enum class SituationalTag { WIPE_FULL, WIPE_SOFT }
  */
 class SituationalValuation(
     private val library: CardLibrary,
-    private val settings: AISettings
+    private val settings: AISettings,
+    private val knowledge: AiKnowledge = AiKnowledge.bundled
 ) {
 
-    val tags: Map<String, SituationalTag> by lazy { load() }
+    val tags: Map<String, SituationalTag> by lazy { knowledge.situationalTags(settings.wipes.aoaWipes) }
 
     fun tagFor(cardId: String): SituationalTag? = tags[cardId]
 
@@ -271,22 +272,12 @@ class SituationalValuation(
         else -> amber
     }
 
-    private val burstWeights: Map<String, Int> by lazy {
-        val stream = javaClass.getResourceAsStream("/ai/burst-cards.txt") ?: return@lazy emptyMap()
-        stream.bufferedReader().readLines()
-            .map { it.substringBefore('#').trim() }.filter { it.isNotEmpty() }
-            .mapNotNull { line ->
-                val parts = line.split(Regex("\\s+"))
-                val w = parts.getOrNull(1)?.toIntOrNull() ?: return@mapNotNull null
-                if (parts.size != 2) null else parts[0] to w
-            }.toMap()
-    }
     private val burstCache = java.util.concurrent.ConcurrentHashMap<String, Int>()
 
     /** Sum of burst-card weights x copies in the player's deck (see ai/burst-cards.txt). */
     fun burstScore(player: PlayerState): Int =
         burstCache.getOrPut(player.deck.uuid) {
-            player.deck.cards.sumOf { (burstWeights[it.cardId] ?: 0) * it.count }
+            player.deck.cards.sumOf { (knowledge.burstWeights[it.cardId] ?: 0) * it.count }
         }
 
     /** True when this deck is a burst deck and the burst-hold rule is on: key cheats are kept from turn one. */
@@ -296,23 +287,6 @@ class SituationalValuation(
     /** True when another card of [house] is in hand (the wipe's house is coming back). */
     fun houseComesBack(player: PlayerState, house: House, excludeCardId: String?): Boolean {
         return player.hand.any { it != excludeCardId && library.cardData(it)?.house == house }
-    }
-
-    private fun load(): Map<String, SituationalTag> =
-        load("/ai/situational-cards.txt") + if (settings.wipes.aoaWipes) load("/ai/situational-cards-aoa.txt") else emptyMap()
-
-    private fun load(resource: String): Map<String, SituationalTag> {
-        val stream = javaClass.getResourceAsStream(resource) ?: return emptyMap()
-        return stream.bufferedReader().readLines()
-            .map { it.substringBefore('#').trim() }
-            .filter { it.isNotEmpty() }
-            .mapNotNull { line ->
-                val parts = line.split(Regex("\\s+"))
-                if (parts.size != 2) return@mapNotNull null
-                val tag = runCatching { SituationalTag.valueOf(parts[1]) }.getOrNull() ?: return@mapNotNull null
-                parts[0] to tag
-            }
-            .toMap()
     }
 
     /**

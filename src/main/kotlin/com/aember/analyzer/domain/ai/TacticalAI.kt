@@ -14,6 +14,8 @@ import com.aember.analyzer.domain.engine.dsl.Sequence
 import com.aember.analyzer.domain.engine.dsl.Effect
 import com.aember.analyzer.domain.engine.dsl.DslCardScript
 import com.aember.analyzer.domain.ai.tactical.*
+import com.aember.analyzer.domain.ai.tactical.choices.*
+import com.aember.analyzer.domain.ai.tactical.valuation.*
 import com.aember.analyzer.domain.engine.AIPlayer
 import com.aember.analyzer.domain.engine.CardLibrary
 import com.aember.analyzer.domain.engine.ForgeRules
@@ -39,54 +41,25 @@ class TacticalAI(
     private val settings: AISettings = AISettings.DEFAULT
 ) : AIPlayer {
 
-    private val situational = SituationalValuation(library, settings)
+    private val context = AiContext(library, settings)
+    private val situational = context.situational
+    private val traits = context.traits
+    private val playTiming = context.knowledge.playTiming
+    private val damageCombo = context.knowledge.damageCombo
     private val mulliganEvaluator = MulliganEvaluator(library, situational)
-    private val playTiming = PlayTimingTags()
-    private val traits = CardTraits(library)
+    private val arise = AriseValuation(context)
+    private val shuffle = ShuffleValuation(context)
+    private val cardValue = CardPlayValuation(context, arise)
+    private val combo = DamageComboPlanner(context)
+    private val cardChoices = CardChoices(context, arise, cardValue)
+    private val boardChoices = BoardChoices(context, shuffle)
 
-    /**
-     * Key cheats stay archived (safe from discards and fodder cycling) until the amber on hand is
-     * within the hold window of what they need; everything else is taken right away.
-     */
-    override fun chooseArchivePickup(game: GameState): Boolean {
-        val player = game.activePlayer()
-        val abducted = player.abductedCardIds.toMutableList()
-        // Taking is all or nothing: worth it when some card of ours there is wanted. Abducted creatures alone stay
-        // (taking them hands them back).
-        return player.archives.filterNot { abducted.remove(it) }.any { !keptInArchives(it, game, player) }
-    }
-
-    private fun keptInArchives(id: String, game: GameState, player: PlayerState): Boolean {
-        if (settings.picks.archiveDeadArise && traits.isAriseCard(id)) {
-            // an archived Arise! waits until the discard pile has something worth returning
-            val raw = player.discard.mapNotNull { library.cardData(it) }.filter { it.type == CardType.CREATURE }
-                .groupBy { it.house }.maxOfOrNull { (_, cs) -> cs.sumOf { creatureReplayValue(it.id) } } ?: 0.0
-            return raw < settings.picks.ariseMinValue
-        }
-        val need = situational.keyCheatNeed(id, game, player) ?: return false
-        return player.amber < need - settings.keys.keyCheatHoldWindow
-    }
+    override fun chooseArchivePickup(game: GameState): Boolean = cardChoices.archivePickup(game)
 
     /** Vezyma Thinkdrone: archive only when replaying (or healing) the card beats losing it from the board. */
     override fun chooseArchiveFromPlay(game: GameState, player: PlayerState, candidates: List<InPlayCard>): InPlayCard? {
         if (!settings.picks.vezymaSelective) return super.chooseArchiveFromPlay(game, player, candidates)
-        return candidates.map { it to archiveFromPlayValue(game, player, it) }
-            .filter { it.second > 0.0 }.maxByOrNull { it.second }?.first
-    }
-
-    private fun archiveFromPlayValue(game: GameState, player: PlayerState, card: InPlayCard): Double {
-        val c = library.cardData(card.cardId) ?: return 0.0
-        val capture = Regex("""Play:[^.]*Capture (\d+)""").find(c.text)?.groupValues?.get(1)?.toInt()
-        val replay = when {
-            capture != null -> 0.7 * minOf(capture, game.opponent(player).amber)
-            traits.hasPlayEffect(card.cardId) -> 1.0
-            else -> 0.0
-        }
-        val heal = if (card.power > 0) 1.5 * card.damage / card.power else 0.0
-        val usable = !card.exhausted && !card.stun && card.house == player.activeHouse
-        val cost = 0.8 + card.capturedAmber + (if (usable) 1.0 else 0.0) +
-            (if (library.scriptFor(card.cardId).cardEntersStunned()) 1.0 else 0.0) + 0.8 * card.upgrades.size
-        return replay + c.amber + heal - cost
+        return boardChoices.archiveFromPlay(game, player, candidates)
     }
 
     /** Psychic Network / Yxili Marauder count ready creatures: ahead of the reaps when that pays, else not wasted. */
@@ -108,149 +81,23 @@ class TacticalAI(
         return v.mulligan
     }
 
-    /**
-     * Arise!: the house whose discarded creatures are worth replaying most (owner: Charettes back to hand on a Dis
-     * turn, then replayed for their captures). Creatures of the active house can be replayed this turn, the others
-     * wait for a future turn of their house.
-     */
-    override fun chooseReturnHouse(game: GameState, player: PlayerState, candidates: Map<House, List<String>>): House? {
-        if (!settings.picks.ariseSmartHouse) return null
-        return candidates.maxByOrNull { (house, ids) -> returnHouseWorth(player, house, ids) }?.key
-    }
-
-    /**
-     * Rough worth, in amber, of playing [id] right now ([asCopy]: Mimicry copying it, so no bonus icons and no house
-     * restriction). Steals and captures count only what the opponent has to lose; key cheats only when they forge.
-     */
-    private fun cardPlayValue(id: String, game: GameState, me: PlayerState, asCopy: Boolean): Double {
-        val c = library.cardData(id) ?: return 0.0
-        val opp = game.opponent(me)
-        val houseFactor = if (asCopy || c.house == me.activeHouse) 1.0 else settings.picks.pickOffHouseFactor
-        if (c.type == CardType.CREATURE) return creatureReplayValue(id) * houseFactor
-        if (c.type == CardType.ARTIFACT) return 0.6 * houseFactor + c.amber
-        if (c.type == CardType.UPGRADE) return 0.4 * houseFactor + c.amber
-        val text = c.text.lowercase()
-        val pip = if (asCopy) 0.0 else c.amber.toDouble()
-        val need = situational.keyCheatNeed(id, game, me)
-        var v = 0.0
-        if (need != null) {
-            v = if (me.amber + pip >= need) 6.0 else if (me.amber >= need - settings.keys.keyCheatHoldWindow) 1.0 else 0.2
-            return v * houseFactor + pip
-        }
-        // A steal that only follows a condition ("if this damage destroys that creature, steal 1") is worth a fraction.
-        val stealShare = if (Regex("""if [^.]*,\s*steal""").containsMatchIn(text)) settings.picks.pickConditionalStealShare else 1.0
-        Regex("""steal all but (\d+)""").find(text)?.let { v += maxOf(0, opp.amber - it.groupValues[1].toInt()) }
-            ?: Regex("""steal (\d+)""").find(text)?.let { v += minOf(it.groupValues[1].toInt(), opp.amber) * stealShare }
-        Regex("""capture (\d+)""").find(text)?.let { v += 0.8 * minOf(it.groupValues[1].toInt(), opp.amber) }
-        Regex("""opponent loses (\d+)""").find(text)?.let { v += minOf(it.groupValues[1].toInt(), opp.amber) }
-        if (text.contains("opponent skips the") && text.contains("forge")) {
-            v += if (opp.amber >= ForgeRules.keyCost(library, game, opp) - 1) 2.5 else 0.3
-        }
-        Regex("""play:[^.]*gain (\d+)<a>""").find(text)?.let { v += 0.8 * it.groupValues[1].toInt() }
-        situational.tagFor(c)?.let { tag ->
-            v += (situational.wipeDelta(game, tag, id) - situational.wipeChainCost(id)).coerceIn(0.0, 3.0)
-        } ?: run {
-            if (Regex("damage|destroy|stun|exhaust|return|archive").containsMatchIn(text))
-                v += if (opp.creatures.size >= 2) 1.0 else if (opp.creatures.size == 1) 0.7 else 0.0
-        }
-        if (playTiming.has(id, PlayTiming.BEFORE_CREATURES)) {
-            v += minOf(1.5, 0.4 * me.hand.count { h -> library.cardData(h)?.let { it.type == CardType.CREATURE && it.house == me.activeHouse } == true })
-        }
-        if (text.contains("draw")) v += 0.5
-        if (v == 0.0) v = 0.3
-        return v * houseFactor + pip
-    }
+    override fun chooseReturnHouse(game: GameState, player: PlayerState, candidates: Map<House, List<String>>): House? =
+        cardChoices.returnHouse(player, candidates)
 
     override fun chooseCopyTarget(game: GameState, player: PlayerState, options: List<String>): String? =
-        if (!settings.picks.discardPickSmart) null else options.maxByOrNull { cardPlayValue(it, game, player, true) }
+        cardChoices.copyTarget(game, player, options)
 
     override fun chooseDiscardReturn(game: GameState, player: PlayerState, options: List<String>): String? =
-        if (!settings.picks.discardPickSmart) null else options.maxByOrNull { cardPlayValue(it, game, player, false) }
+        cardChoices.discardReturn(game, player, options)
 
-    private fun bestMimicryValue(game: GameState, me: PlayerState): Double? =
-        game.opponent(me).discard.filter { library.cardData(it)?.type == CardType.ACTION }
-            .maxOfOrNull { cardPlayValue(it, game, me, true) }
+    override fun chooseShuffleTargets(game: GameState, player: PlayerState, friendly: List<InPlayCard>, enemy: List<InPlayCard>,
+                                      friendlyCount: Int, enemyCount: Int): Pair<List<InPlayCard>, List<InPlayCard>>? =
+        boardChoices.shuffleTargets(friendly, enemy, friendlyCount, enemyCount)
 
-    /** Mimicry waits while the opponent's discard has nothing worth copying; a great copy is played first. */
-    private fun mimicryAdjust(game: GameState, me: PlayerState): Pair<Double, String> {
-        val best = bestMimicryValue(game, me)
-        val adj = when {
-            best == null -> -1.5
-            best < settings.picks.mimicryMinValue -> -(settings.picks.mimicryMinValue - best) * 1.5 - 0.3
-            else -> minOf(1.0, (best - settings.picks.mimicryMinValue) * settings.picks.pickValueWeight)
-        }
-        return adj to "mimicry[best copy=${best?.let(::format) ?: "none"}]"
-    }
+    override fun chooseArchiveCard(game: GameState, player: PlayerState, hand: List<String>): String? =
+        cardChoices.archiveCard(game, player, hand)
 
-    /** Nepenthe Seed: best card it would return, and whether a better card in hand should be played first. */
-    private fun seedAdjust(game: GameState, me: PlayerState, artifact: InPlayCard?): Pair<Double, String> {
-        val options = me.discard.distinct()
-        val best = options.maxOfOrNull { cardPlayValue(it, game, me, false) } ?: 0.0
-        val incoming = me.hand.filter { id ->
-            library.cardData(id)?.let { it.type == CardType.ACTION && it.house == me.activeHouse } == true
-        }.maxOfOrNull { cardPlayValue(it, game, me, false) } ?: 0.0
-        val adj = when {
-            best < settings.picks.seedMinValue -> -1.2
-            incoming >= best + settings.picks.seedWaitMargin && incoming >= 1.5 -> -0.8
-            else -> minOf(1.0, (best - settings.picks.seedMinValue) * settings.picks.pickValueWeight)
-        }
-        return adj to ", seed[best return=${format(best)}, best in hand=${format(incoming)}]"
-    }
-
-    private val damageCombo = DamageComboTags()
-
-    /** A spread-damage source usable this turn: a hand card of the active house that is played, or a ready creature of it that reaps. */
-    private data class SpreadSource(val tag: DamageComboTag.Spread, val creature: InPlayCard?)
-
-    private fun spreadSources(player: PlayerState, exclude: String? = null): List<SpreadSource> {
-        val fromHand = player.hand.filter { it != exclude && library.cardData(it)?.house == player.activeHouse }
-            .mapNotNull { id -> damageCombo.spread(id)?.takeIf { it.onPlay }?.let { SpreadSource(it, null) } }
-        val onBoard = player.creatures.filter { !it.exhausted && !it.stun && it.house == player.activeHouse }
-            .mapNotNull { c -> damageCombo.spread(c.cardId)?.takeIf { it.onReap }?.let { SpreadSource(it, c) } }
-        return fromHand + onBoard
-    }
-
-    /** Net worth of spread-then-destroy-each-damaged: every creature the spread touches (or already damaged) dies, minus the chain. */
-    private fun comboNet(game: GameState, player: PlayerState, payoffId: String, source: SpreadSource): Double {
-        fun dies(c: InPlayCard) = c.damage > 0 || c.armor < source.tag.damage
-        val enemy = game.opponent(player).creatures.filter(::dies).sumOf { situational.creatureWorth(it) }
-        val own = player.creatures.filter { it !== source.creature && dies(it) }.sumOf { situational.creatureWorth(it) }
-        return enemy - own - situational.wipeChainCost(payoffId)
-    }
-
-    private fun bestComboNet(game: GameState, player: PlayerState, payoffId: String): Double? =
-        spreadSources(player, payoffId).maxOfOrNull { comboNet(game, player, payoffId, it) }
-
-    private fun hasDamagedEnemy(game: GameState, player: PlayerState) = game.opponent(player).creatures.any { it.damage > 0 }
-
-    /**
-     * Spread damage and damage-based destruction are tagged (`ai/damage-combo.txt`) and bound here: the payoff
-     * waits while a spread source is available and the combined result pays (a board disadvantage), the source
-     * is played (or reaped) first. A single-target payoff with nothing damaged waits for any spread source.
-     */
-    private fun comboAdjust(game: GameState, player: PlayerState, cardId: String): Pair<Double, String>? {
-        if (damageCombo.isPayoffEach(cardId)) {
-            val net = bestComboNet(game, player, cardId) ?: return null
-            return if (net > 0.3) -settings.wipes.comboWaitPenalty to "comboWait[net=${format(net)}]" else null
-        }
-        if (damageCombo.isPayoffOne(cardId)) {
-            if (hasDamagedEnemy(game, player) || spreadSources(player, cardId).isEmpty() || game.opponent(player).creatures.isEmpty()) return null
-            return -settings.wipes.comboWaitPenalty * 0.8 to "comboWait[no damaged target]"
-        }
-        return spreadFirstBonus(game, player, cardId)?.let { it to "comboFirst" }
-    }
-
-    /** Bonus for using a spread source before its payoff: the played card, or the reaping creature. */
-    private fun spreadFirstBonus(game: GameState, player: PlayerState, cardId: String): Double? {
-        val tag = damageCombo.spread(cardId) ?: return null
-        val payoffs = player.hand.filter { it != cardId && library.cardData(it)?.house == player.activeHouse }
-        val each = payoffs.filter(damageCombo::isPayoffEach).maxOfOrNull { id ->
-            comboNet(game, player, id, SpreadSource(tag, null))
-        }
-        if (each != null && each > 0.3) return settings.wipes.comboPlayBonus
-        val one = payoffs.any(damageCombo::isPayoffOne) && !hasDamagedEnemy(game, player) && game.opponent(player).creatures.isNotEmpty()
-        return if (one) settings.wipes.comboPlayBonus * 0.75 else null
-    }
+    override fun chooseBeneathCard(game: GameState, hand: List<String>): String? = cardChoices.beneathCard(game, hand)
 
     /** Penalty when the play does not pay: the opponent must lead by at least the tax. */
     private fun leaveStealPenalty(game: GameState, player: PlayerState, id: String): Double {
@@ -258,113 +105,6 @@ class TacticalAI(
         val opp = game.opponent(player).amber
         val ok = if (settings.cards.leaveStealNeedsLead) opp - player.amber >= tax else opp >= tax
         return if (ok) 0.0 else settings.cards.leaveStealPenalty
-    }
-
-    private val enemyPlayHarm = Regex("capture|steal|destroy|damage|stun|return|archive|lose|exhaust|discard", RegexOption.IGNORE_CASE)
-
-    /** What shuffling one of our creatures away costs (negative: it is a gain, because its Play: effect is replayed sooner). */
-    private fun keepOwn(c: InPlayCard): Double =
-        situational.creatureWorth(c) + 0.3 + c.capturedAmber * 0.5 - (if (traits.hasPlayEffect(c.cardId)) settings.picks.shuffleReplayValue else 0.0)
-
-    private fun keepOwnInHand(id: String): Double {
-        val c = library.cardData(id) ?: return 0.0
-        var worth = (c.power ?: 0) * 0.1 + 0.3
-        val t = c.text.lowercase()
-        if ("skirmish" in t) worth += 1.0
-        if ("hazardous" in t) worth += 1.0
-        if ("elusive" in t) worth += 0.5
-        if ("taunt" in t) worth += 0.5
-        if ("assault" in t) worth += 0.5
-        return worth - (if (traits.hasPlayEffect(id)) settings.picks.shuffleReplayValue else 0.0)
-    }
-
-    /** What shuffling an enemy creature away is worth to us: its board worth, its captured amber (released to us), minus a Play: effect that would hurt us when replayed. */
-    private fun shuffleEnemyScore(c: InPlayCard): Double {
-        val harm = library.cardData(c.cardId)?.let {
-            if (it.text.contains("Play:") && enemyPlayHarm.containsMatchIn(it.text.substringAfter("Play:"))) settings.picks.shuffleEnemyPlayHarm else 0.0
-        } ?: 0.0
-        return situational.creatureWorth(c) + 0.5 + c.capturedAmber * 0.5 - harm
-    }
-
-    override fun chooseShuffleTargets(game: GameState, player: PlayerState, friendly: List<InPlayCard>, enemy: List<InPlayCard>,
-                                      friendlyCount: Int, enemyCount: Int): Pair<List<InPlayCard>, List<InPlayCard>>? {
-        if (!settings.picks.shuffleSmart) return null
-        return friendly.sortedBy(::keepOwn).take(friendlyCount) to enemy.sortedByDescending(::shuffleEnemyScore).take(enemyCount)
-    }
-
-    /**
-     * Lost in the Woods timing and value (owner): the mandatory friendly picks make it a card to play after cheap
-     * creatures (they become the fodder), or first when the board is empty (only the enemy is shuffled).
-     * Returns (adjustment, note).
-     */
-    private fun shuffleAdjust(game: GameState, player: PlayerState, opponent: PlayerState): Pair<Double, String> {
-        fun lowest(keeps: List<Double>) = keeps.sorted().take(2).sum()
-        val board = player.creatures.map(::keepOwn)
-        val inHand = player.hand.filter { id ->
-            library.cardData(id)?.let { it.type == CardType.CREATURE && it.house == player.activeHouse } == true
-        }.map(::keepOwnInHand)
-        val now = lowest(board)
-        val after = lowest(board + inHand)
-        val gain = opponent.creatures.map(::shuffleEnemyScore).sortedDescending().take(2).sum()
-        val raw = settings.picks.shuffleWeight * (gain - now + (after - now))
-        val adj = raw.coerceIn(-settings.picks.shuffleCap, settings.picks.shuffleCap)
-        return adj to "shuffle[gain=${format(gain)} lossNow=${format(now)} lossAfterPlays=${format(after)}]"
-    }
-
-    private fun creatureReplayValue(id: String): Double {
-        val c = library.cardData(id) ?: return 0.0
-        val playEffect = c.text.contains("Play:") && Regex("capture|steal|gain|draw|destroy|damage|stun|ready|return", RegexOption.IGNORE_CASE).containsMatchIn(c.text)
-        return 0.5 + 0.5 * c.amber + (if (playEffect) settings.picks.ariseReplayValue else 0.0) + (c.power ?: 0) * 0.03
-    }
-
-    private fun returnHouseWorth(player: PlayerState, house: House, ids: List<String>): Double =
-        ids.sumOf(::creatureReplayValue) * (if (house == player.activeHouse) 1.0 else settings.picks.ariseOffHouseShare)
-
-    /**
-     * What an Arise! played now would bring back: the best house among the discarded creatures, plus our own board
-     * when a full wipe of the active house (Gateway to Dis) is in hand and would put 3+ or valuable creatures there
-     * (owner: otherwise Arise! is discarded).
-     */
-    private fun ariseWorth(game: GameState, player: PlayerState): Pair<Double, Double> {
-        val byHouse = mutableMapOf<House, MutableList<String>>()
-        player.discard.forEach { id ->
-            val c = library.cardData(id) ?: return@forEach
-            if (c.type == CardType.CREATURE) byHouse.getOrPut(c.house) { mutableListOf() }.add(id)
-        }
-        fun best() = byHouse.maxOfOrNull { (house, ids) -> returnHouseWorth(player, house, ids) } ?: 0.0
-        val discardOnly = best()
-        val wipeInHand = player.hand.any { id ->
-            val c = library.cardData(id) ?: return@any false
-            c.house == player.activeHouse && situational.tagFor(c) == SituationalTag.WIPE_FULL &&
-                game.opponent().creatures.size >= settings.wipes.wipeFullMinEnemy &&
-                situational.wipeDelta(game, SituationalTag.WIPE_FULL, id) > situational.wipeChainCost(id)
-        }
-        val valuable = player.creatures.any { creatureReplayValue(it.cardId) >= settings.picks.ariseMinValue }
-        if (wipeInHand && (player.creatures.size >= 3 || valuable)) {
-            player.creatures.forEach { cr -> library.cardData(cr.cardId)?.let { byHouse.getOrPut(it.house) { mutableListOf() }.add(cr.cardId) } }
-        }
-        return discardOnly to best()
-    }
-
-    /**
-     * Which card an archive-from-hand effect hides (owner: a dead Arise! is worth archiving in archiving decks, unless
-     * a key cheat or a scalable amber controller is a better pick): key cheats, then "steal all but N" / Doorstep style
-     * controllers, then an Arise! with nothing to return yet.
-     */
-    override fun chooseArchiveCard(game: GameState, player: PlayerState, hand: List<String>): String? {
-        if (!settings.picks.archiveDeadArise) return null
-        hand.firstOrNull { it in setOf("key-charge", "chota-hazri", "key-of-darkness") }?.let { return it }
-        hand.firstOrNull { id ->
-            val t = library.cardData(id)?.text.orEmpty().lowercase()
-            t.contains("steal all but") || t.contains("reduced to 5") || id == "doorstep-to-heaven"
-        }?.let { return it }
-        return hand.firstOrNull { traits.isAriseCard(it) && ariseWorth(game, player).first < settings.picks.ariseMinValue }
-    }
-
-    override fun chooseBeneathCard(game: GameState, hand: List<String>): String? {
-        if (!settings.keys.masterplanKeyCheat) return null
-        val player = game.activePlayer()
-        return hand.firstOrNull { situational.keyCheatNeed(it, game, player) != null }
     }
 
     override fun choose(game: GameState, actions: List<Action>): Action {
@@ -732,7 +472,7 @@ class TacticalAI(
         // Arise! has no amber pip and always costs a chain: with no creature in the discard pile it is dead weight
         // (owner: discarded quite often).
         val ariseEmpty = if (settings.picks.ariseDiscardWhenDead && traits.isAriseCard(action.cardId)) {
-            val (now, withWipe) = ariseWorth(game, player)
+            val (now, withWipe) = arise.worth(game, player)
             when {
                 withWipe < settings.picks.ariseMinValue -> settings.picks.ariseEmptyPenalty   // dead card: discard it
                 now < settings.picks.ariseMinValue -> settings.picks.ariseWaitPenalty         // only good after the wipe: wipe first
@@ -818,11 +558,11 @@ class TacticalAI(
         } else 0.0
 
         val shuffleInfo = if (settings.picks.shuffleSmart && catalog.type == CardType.ACTION && traits.isShuffleCard(action.cardId))
-            shuffleAdjust(game, player, opponent) else null
+            shuffle.adjust(game, player, opponent) else null
         val shuffleAdj = shuffleInfo?.first ?: 0.0
 
-        val mimicryInfo = if (settings.picks.mimicryHold && action.cardId == "mimicry") mimicryAdjust(game, player) else null
-        val comboInfo = if (settings.wipes.damagerCombo) comboAdjust(game, player, action.cardId) else null
+        val mimicryInfo = if (settings.picks.mimicryHold && action.cardId == "mimicry") cardValue.mimicryAdjust(game, player) else null
+        val comboInfo = if (settings.wipes.damagerCombo) combo.adjust(game, player, action.cardId) else null
         val leaveStealCost = if (settings.cards.leaveStealGate) leaveStealPenalty(game, player, action.cardId) else 0.0
         val avoidPenalty = if (settings.cards.avoidPlays.isNotEmpty() && action.cardId in settings.cards.avoidPlays.split('|')) 20.0 else 0.0
 
@@ -910,9 +650,9 @@ class TacticalAI(
         if (settings.cards.leaveStealGate && leaveStealPenalty(game, me, action.cardId) > 0) keepValue -= settings.cards.leaveStealDiscard
         if (settings.wipes.damagerCombo && settings.wipes.situationalValuation && situational.wipeChainCost(action.cardId) > 0 &&
             situational.tagFor(action.cardId) == SituationalTag.WIPE_SOFT) {
-            val comboNet = if (damageCombo.isPayoffEach(action.cardId)) bestComboNet(game, me, action.cardId) else null
+            val comboNet = if (damageCombo.isPayoffEach(action.cardId)) combo.bestNet(game, me, action.cardId) else null
             val dead = situational.wipeDelta(game, SituationalTag.WIPE_SOFT, action.cardId) <= situational.wipeChainCost(action.cardId) &&
-                (comboNet == null || comboNet <= 0.3)
+                (comboNet == null || comboNet <= DamageComboPlanner.MIN_NET)
             if (dead) keepValue -= settings.wipes.deadChainWipeDiscard
         }
         val conditional = if (settings.keys.conditionalHold) situational.conditionalCard(action.cardId, game, me) else null
@@ -961,7 +701,7 @@ class TacticalAI(
         val bankRisk = if (settings.keys.bankRestraint && !captured) situational.bankExposurePenalty(game, player, 1) else 0.0
         val reaper = if (settings.wipes.damagerCombo) player.creatures.firstOrNull { it.instanceId == action.instanceId } else null
         val comboReap = reaper?.takeIf { damageCombo.spread(it.cardId)?.onReap == true }
-            ?.let { spreadFirstBonus(game, player, it.cardId) } ?: 0.0
+            ?.let { combo.firstBonus(game, player, it.cardId) } ?: 0.0
         val score = (amberValue + forgeUrgency - bankRisk + comboReap) * settings.core.reapWeight
         val rationale = "reap (amber=${player.amber}, urgency=${format(forgeUrgency)}${if (captured) ", captured" else ""}${if (bankRisk > 0) ", bankRisk=${format(bankRisk)}" else ""}${if (comboReap > 0) ", comboFirst=${format(comboReap)}" else ""})"
         return ScoredAction(action, score, rationale)
@@ -1170,7 +910,7 @@ class TacticalAI(
             (library.scriptFor(artifact.cardId) as? DslCardScript)?.definition
                 ?.actionAbilities?.find { it.first == action.abilityId }?.second
                 ?.let { RemovalTargets.onlyOwn(it, game, player) } == true
-        val seedInfo = if (settings.picks.seedTiming && artifact?.cardId == "nepenthe-seed") seedAdjust(game, player, artifact) else null
+        val seedInfo = if (settings.picks.seedTiming && artifact?.cardId == "nepenthe-seed") cardValue.seedAdjust(game, player) else null
         val pointless = settings.cards.ownRemovalGuard && artifact != null && isPointlessUse(game, player, artifact.cardId, action.abilityId)
         val penalty = if (ownOnly || pointless) settings.cards.ownRemovalPenalty else 0.0
         val score = (base + (seedInfo?.first ?: 0.0) - penalty) * settings.core.actionAbilityWeight
@@ -1290,8 +1030,6 @@ class TacticalAI(
         is EndTurnAction -> "end turn"
         is ChooseHouseAction -> "house ${action.house}"
     }
-
-    private fun format(value: Double): String = String.format("%.2f", value)
 
     private data class ScoredAction(
         val action: Action,
