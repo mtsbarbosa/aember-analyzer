@@ -1,5 +1,7 @@
 package com.aember.analyzer.domain.ai.tactical
 
+import com.aember.analyzer.domain.engine.lowercaseCardText
+import com.aember.analyzer.domain.engine.CardPattern
 import com.aember.analyzer.domain.ai.AISettings
 import com.aember.analyzer.domain.engine.CardLibrary
 import com.aember.analyzer.domain.engine.dsl.AllCreaturesMayFightThisTurn
@@ -47,12 +49,12 @@ class CardTraits(private val library: CardLibrary, private val settings: AISetti
     fun leaveStealTax(cardId: String): Int? {
         val text = library.cardData(cardId)?.text ?: return null
         if (!PLAY_STEAL.containsMatchIn(text)) return null
-        return LEAVE_STEAL.find(text)?.groupValues?.get(1)?.toInt()
+        return LEAVE_STEAL.groups(text)?.get(1)?.toInt()
     }
 
     fun isHighValueCreature(catalog: CatalogCard): Boolean {
         if ((catalog.power ?: 0) >= 4) return true
-        val text = catalog.text.lowercase()
+        val text = catalog.text.lowercaseCardText()
         val recurringAmber = (text.contains("reap:") || text.contains("fight:")) &&
             (text.contains("amber") || (settings.combat.highValueAmberSymbol && text.contains("<a>"))) &&
             (text.contains("gain") || text.contains("steal") || text.contains("capture"))
@@ -96,11 +98,11 @@ class CardTraits(private val library: CardLibrary, private val settings: AISetti
     private fun steps(effect: Effect): List<Effect> = (effect as? Sequence)?.effects ?: listOf(effect)
 
     companion object {
-        private val PLAY_EFFECT = Regex("capture|steal|gain|draw|destroy|damage|stun|ready|return", RegexOption.IGNORE_CASE)
+        private val PLAY_EFFECT = CardPattern("capture|steal|gain|draw|destroy|damage|stun|ready|return", RegexOption.IGNORE_CASE)
         /** Damage is written "Deal 4<D>", never with the word. */
-        private val PLAY_DAMAGE = Regex("""\bdeal \d+""", RegexOption.IGNORE_CASE)
-        private val LEAVE_STEAL = Regex("leaves play: your opponent steals (\\d+)", RegexOption.IGNORE_CASE)
-        private val PLAY_STEAL = Regex("play: steal (\\d+)", RegexOption.IGNORE_CASE)
+        private val PLAY_DAMAGE = CardPattern("""\bdeal \d+""", RegexOption.IGNORE_CASE)
+        private val LEAVE_STEAL = CardPattern("leaves play: your opponent steals (\\d+)", RegexOption.IGNORE_CASE)
+        private val PLAY_STEAL = CardPattern("play: steal (\\d+)", RegexOption.IGNORE_CASE)
 
         /**
          * Steal / capture / "opponent loses" written with the <A> symbol (Core text never says "amber").

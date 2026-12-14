@@ -1,5 +1,6 @@
 package com.aember.analyzer.domain.ai.tactical.valuation
 
+import com.aember.analyzer.domain.engine.lowercaseCardText
 import com.aember.analyzer.domain.ai.AISettings
 import com.aember.analyzer.domain.engine.CardLibrary
 import com.aember.analyzer.domain.engine.model.InPlayCard
@@ -35,7 +36,7 @@ class CreatureValuation(
      */
     fun amberControlThreat(catalog: CatalogCard?): Double {
         if (catalog == null) return 0.0
-        val text = catalog.text.lowercase()
+        val text = catalog.text.lowercaseCardText()
 
         if (text.contains("cannot forge")) return 2.0
 

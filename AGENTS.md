@@ -45,7 +45,7 @@ Publishing: `tools/ladder-publish.sh` needs a previous ladder over the same pool
 
 - Human game logs (outside the repo): `~/everlastin_ezra_logs`, `~/torsen_smitheson_logs`, `~/Downloads/keyteki-companion`. Batches 20, 32, 33, 36 and 50 describe what was read from them.
 - Investigations: `docs/fidelity/key-cheat-hold-investigation.md`, `docs/fidelity/tmtp-hold-investigation.md`.
-- Plans: `PLAN.md` (fidelity), `AOA_PLAN.md` (next set).
+- Plans: `PLAN.md` (fidelity), `AOA_PLAN.md` (next set), `docs/ab-speed.md` (A/B speed improvements).
 
 ## Fidelity Plan Progress (PLAN.md)
 
@@ -139,6 +139,9 @@ domain/ai/tactical/
 To add a heuristic for playing a card: write a `PlayRule` in the matching `play/*Rules.kt` file, give it its settings
 switch and log note, and add it to `PlayCardScorer.rules`. Penalties are negative deltas; set `wastesCard` when the
 rule finds the play pointless (it stops the Alpha-first bonus). New settings go into the matching group class.
+
+Match on card text with `CardPattern` and `lowercaseCardText()` (`domain/engine/CardText.kt`), not `Regex(...)` or
+`lowercase()` in scoring code: they answer once per text. Before this, regexes were a third of simulation CPU.
 
 For a refactor that must not change behaviour, `tools/ai-trace.py record|compare <label>` replays 1,725 verbose matches
 over the `all` pool with several AI profiles and compares the logs (app running; `BASE_URL` to pick the port,

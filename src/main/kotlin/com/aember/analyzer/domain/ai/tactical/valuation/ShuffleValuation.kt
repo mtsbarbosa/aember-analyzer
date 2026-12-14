@@ -1,5 +1,7 @@
 package com.aember.analyzer.domain.ai.tactical.valuation
 
+import com.aember.analyzer.domain.engine.lowercaseCardText
+import com.aember.analyzer.domain.engine.CardPattern
 import com.aember.analyzer.domain.ai.tactical.AiContext
 import com.aember.analyzer.domain.ai.tactical.format
 import com.aember.analyzer.domain.engine.model.GameState
@@ -43,7 +45,7 @@ class ShuffleValuation(private val context: AiContext) {
     private fun keepOwnInHand(id: String): Double {
         val card = library.cardData(id) ?: return 0.0
         var worth = (card.power ?: 0) * 0.1 + 0.3
-        val text = card.text.lowercase()
+        val text = card.text.lowercaseCardText()
         if ("skirmish" in text) worth += 1.0
         if ("hazardous" in text) worth += 1.0
         if ("elusive" in text) worth += 0.5
@@ -56,6 +58,6 @@ class ShuffleValuation(private val context: AiContext) {
 
     private companion object {
         val ENEMY_PLAY_HARM =
-            Regex("capture|steal|destroy|damage|stun|return|archive|lose|exhaust|discard", RegexOption.IGNORE_CASE)
+            CardPattern("capture|steal|destroy|damage|stun|return|archive|lose|exhaust|discard", RegexOption.IGNORE_CASE)
     }
 }

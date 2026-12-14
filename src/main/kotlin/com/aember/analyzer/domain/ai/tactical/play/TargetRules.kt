@@ -1,5 +1,6 @@
 package com.aember.analyzer.domain.ai.tactical.play
 
+import com.aember.analyzer.domain.engine.CardPattern
 import com.aember.analyzer.domain.ai.RemovalTargets
 import com.aember.analyzer.domain.ai.tactical.ScoringFormulas
 import com.aember.analyzer.domain.ai.tactical.format
@@ -80,5 +81,5 @@ internal object TargetRules {
         return maxOf(0.0, lost - gained)
     }
 
-    private val REAP_GRANT = Regex("gains,?\\s*[“\"]?\\s*(Reap|Fight/Reap)", RegexOption.IGNORE_CASE)
+    private val REAP_GRANT = CardPattern("gains,?\\s*[“\"]?\\s*(Reap|Fight/Reap)", RegexOption.IGNORE_CASE)
 }

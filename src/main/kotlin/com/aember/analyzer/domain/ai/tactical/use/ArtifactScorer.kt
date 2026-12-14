@@ -1,5 +1,6 @@
 package com.aember.analyzer.domain.ai.tactical.use
 
+import com.aember.analyzer.domain.engine.lowercaseCardText
 import com.aember.analyzer.domain.ai.RemovalTargets
 import com.aember.analyzer.domain.ai.tactical.AiContext
 import com.aember.analyzer.domain.ai.tactical.ScoredAction
@@ -24,7 +25,7 @@ class ArtifactScorer(private val context: AiContext, private val cardValue: Card
     fun score(game: GameState, action: UseArtifactAction): ScoredAction {
         val player = game.activePlayer()
         val artifact = player.artifacts.find { it.instanceId == action.instanceId }
-        val text = artifact?.let { context.library.cardData(it.cardId) }?.text?.lowercase() ?: ""
+        val text = artifact?.let { context.library.cardData(it.cardId) }?.text?.lowercaseCardText() ?: ""
         val wipesHand = text.contains("shuffle your hand") && text.contains("into your deck")
         val beneath = beneathCheat(game, player, artifact)
         val effect = artifact?.let { context.traits.actionEffect(it.cardId, action.abilityId) }

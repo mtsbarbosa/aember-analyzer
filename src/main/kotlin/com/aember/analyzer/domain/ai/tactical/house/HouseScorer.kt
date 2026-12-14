@@ -1,5 +1,6 @@
 package com.aember.analyzer.domain.ai.tactical.house
 
+import com.aember.analyzer.domain.engine.lowercaseCardText
 import com.aember.analyzer.domain.ai.tactical.AiContext
 import com.aember.analyzer.domain.ai.tactical.effectiveHouseOf
 import com.aember.analyzer.domain.ai.tactical.handCountOfHouse
@@ -48,7 +49,7 @@ class HouseScorer(private val context: AiContext) {
     private fun hasChainSynergy(player: PlayerState, house: House): Boolean = player.hand.any { id ->
         val card = library.cardData(id)
         if (player.effectiveHouseOf(id) != house || card == null) return@any false
-        val text = card.text.lowercase()
+        val text = card.text.lowercaseCardText()
         (text.contains("each time you play") && text.contains("draw a card")) ||
             text.contains("play the top card of your deck")
     }

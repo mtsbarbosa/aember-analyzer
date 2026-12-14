@@ -1,5 +1,6 @@
 package com.aember.analyzer.domain.engine.action
 
+import com.aember.analyzer.domain.engine.CardPattern
 import com.aember.analyzer.domain.engine.CardLibrary
 import com.aember.analyzer.domain.engine.dsl.TurnTrigger
 import com.aember.analyzer.domain.engine.effects.EffectRegistry
@@ -22,6 +23,9 @@ import com.aember.analyzer.domain.engine.model.Keyword
 import com.aember.analyzer.domain.model.CardType
 import com.aember.analyzer.domain.model.House
 import com.aember.analyzer.domain.engine.IdGenerator
+
+private val REAP_ABILITY = CardPattern("(Reap|Fight/Reap|Play/Reap|Play/Fight/Reap):")
+private val FIGHT_ABILITY = CardPattern("(Fight|Fight/Reap|Play/Fight/Reap|Play/Fight):")
 
 /**
  * Executes a single action and mutates the game state.
@@ -84,8 +88,8 @@ class ActionExecutor(
      */
     private fun effectUseScore(game: GameState, player: PlayerState, creature: InPlayCard, use: UseCreatureAction): Double {
         val text = library.cardData(creature.cardId)?.text.orEmpty()
-        val hasReap = Regex("(Reap|Fight/Reap|Play/Reap|Play/Fight/Reap):").containsMatchIn(text)
-        val hasFight = Regex("(Fight|Fight/Reap|Play/Fight/Reap|Play/Fight):").containsMatchIn(text)
+        val hasReap = REAP_ABILITY.containsMatchIn(text)
+        val hasFight = FIGHT_ABILITY.containsMatchIn(text)
         return when (val type = use.useType) {
             is ReapUse -> 1.0 + (if (hasReap) 0.5 else 0.0)
             is ActionAbilityUse -> 1.2

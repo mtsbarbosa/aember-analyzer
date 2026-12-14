@@ -1,5 +1,7 @@
 package com.aember.analyzer.domain.ai.tactical.house
 
+import com.aember.analyzer.domain.engine.lowercaseCardText
+import com.aember.analyzer.domain.engine.CardPattern
 import com.aember.analyzer.domain.ai.SituationalTag
 import com.aember.analyzer.domain.ai.tactical.AiContext
 import com.aember.analyzer.domain.ai.tactical.CardTraits
@@ -75,7 +77,7 @@ class HouseSituation(private val context: AiContext) {
     }
 
     private fun isDenial(card: CatalogCard): Boolean {
-        val text = card.text.lowercase()
+        val text = card.text.lowercaseCardText()
         return context.creatureValue.amberControlThreat(card) > 0 ||
             (settings.houseDenialSymbol && CardTraits.symbolAmberDenial(text)) ||
             LOCKOUT.containsMatchIn(text)
@@ -88,7 +90,7 @@ class HouseSituation(private val context: AiContext) {
     private fun stealAllBut(turn: Turn): Term? {
         if (!settings.houseStealAware) return null
         val stealable = turn.hand.sumOf { (_, card) ->
-            val keep = STEAL_ALL_BUT.find(card.text.lowercase())?.groupValues?.get(1)?.toIntOrNull()
+            val keep = STEAL_ALL_BUT.groups(card.text.lowercaseCardText())?.get(1)?.toIntOrNull()
             if (keep == null) 0 else (turn.opponent.amber - keep).coerceAtLeast(0)
         }
         if (stealable <= 0) return null
@@ -116,7 +118,7 @@ class HouseSituation(private val context: AiContext) {
             val net = wipeNet(turn.game, tag, id) - context.wipeValue.wipeChainCost(id)
             return if (net > 0) minOf(wipes.wipeFavorCap, net * wipes.wipeFavorBonus) else 0.0
         }
-        if (!isRemoval(card.text.lowercase()) || turn.opponent.creatures.isEmpty()) return 0.0
+        if (!isRemoval(card.text.lowercaseCardText()) || turn.opponent.creatures.isEmpty()) return 0.0
         return minOf(settings.houseThreatCap, pressure * settings.houseThreatWeight)
     }
 
@@ -146,8 +148,8 @@ class HouseSituation(private val context: AiContext) {
         else context.wipeValue.wipeImpact(id, game)?.let { it.first - it.second } ?: 0.0
 
     private companion object {
-        val LOCKOUT = Regex("cannot (fight|use|play|choose|forge)|must choose|skip")
-        val STEAL_ALL_BUT = Regex("steal all but (\\d+)")
-        val DAMAGE = Regex("deal \\d+<d>")
+        val LOCKOUT = CardPattern("cannot (fight|use|play|choose|forge)|must choose|skip")
+        val STEAL_ALL_BUT = CardPattern("steal all but (\\d+)")
+        val DAMAGE = CardPattern("deal \\d+<d>")
     }
 }

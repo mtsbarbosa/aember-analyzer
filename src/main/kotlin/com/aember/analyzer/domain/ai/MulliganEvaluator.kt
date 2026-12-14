@@ -1,5 +1,7 @@
 package com.aember.analyzer.domain.ai
 
+import java.util.concurrent.ConcurrentHashMap
+import com.aember.analyzer.domain.engine.CardPattern
 import com.aember.analyzer.domain.ai.tactical.valuation.WipeValuation
 import com.aember.analyzer.domain.engine.CardLibrary
 import com.aember.analyzer.domain.model.Deck
@@ -54,7 +56,12 @@ class MulliganEvaluator(
         return byHouse.withIndex().sumOf { (i, v) -> v * HOUSE_WEIGHTS.getOrElse(i) { 0.0 } }
     }
 
-    fun cardValue(cardId: String): Double {
+    /** Asked for every card of every sampled hand, so remembered; the settings behind it do not change. */
+    private val values = ConcurrentHashMap<String, Double>()
+
+    fun cardValue(cardId: String): Double = values[cardId] ?: computeValue(cardId).also { values[cardId] = it }
+
+    private fun computeValue(cardId: String): Double {
         val card = library.cardData(cardId) ?: return 0.0
         val text = card.text
         val base = when {
@@ -76,7 +83,7 @@ class MulliganEvaluator(
         /** What a card is worth just for being cycled through the turn's refill. */
         const val CYCLE_VALUE = 0.5
         val KEY_CHEATS = setOf("key-charge", "chota-hazri", "key-of-darkness", "key-abduction", "epic-quest")
-        private val REMOVAL = Regex("""(?i)\b(deal \d+<D>|destroy|purge a creature|return .* creature)""")
-        private val OWN_GAIN = Regex("""(?i)\b(gain \d|draw|archive|steal|capture)""")
+        private val REMOVAL = CardPattern("""(?i)\b(deal \d+<D>|destroy|purge a creature|return .* creature)""")
+        private val OWN_GAIN = CardPattern("""(?i)\b(gain \d|draw|archive|steal|capture)""")
     }
 }

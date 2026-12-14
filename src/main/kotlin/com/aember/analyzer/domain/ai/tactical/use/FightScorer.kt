@@ -1,5 +1,6 @@
 package com.aember.analyzer.domain.ai.tactical.use
 
+import com.aember.analyzer.domain.engine.CardPattern
 import com.aember.analyzer.domain.ai.tactical.AiContext
 import com.aember.analyzer.domain.ai.tactical.ScoredAction
 import com.aember.analyzer.domain.ai.tactical.format
@@ -154,6 +155,6 @@ class FightScorer(private val context: AiContext) {
     private fun readyCreatures(player: PlayerState): Int = player.creatures.count { !it.exhausted && !it.stun }
 
     private companion object {
-        val FIGHT_TRIGGER = Regex("(Fight|Fight/Reap|Play/Fight|Play/Fight/Reap):")
+        val FIGHT_TRIGGER = CardPattern("(Fight|Fight/Reap|Play/Fight|Play/Fight/Reap):")
     }
 }

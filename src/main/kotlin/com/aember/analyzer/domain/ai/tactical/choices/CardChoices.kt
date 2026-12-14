@@ -1,5 +1,6 @@
 package com.aember.analyzer.domain.ai.tactical.choices
 
+import com.aember.analyzer.domain.engine.lowercaseCardText
 import com.aember.analyzer.domain.ai.tactical.AiContext
 import com.aember.analyzer.domain.ai.tactical.valuation.AriseValuation
 import com.aember.analyzer.domain.ai.tactical.valuation.CardPlayValuation
@@ -72,7 +73,7 @@ class CardChoices(
     }
 
     private fun isAmberController(id: String): Boolean {
-        val text = library.cardData(id)?.text.orEmpty().lowercase()
+        val text = library.cardData(id)?.text.orEmpty().lowercaseCardText()
         return text.contains("steal all but") || text.contains("reduced to 5") || id == "doorstep-to-heaven"
     }
 

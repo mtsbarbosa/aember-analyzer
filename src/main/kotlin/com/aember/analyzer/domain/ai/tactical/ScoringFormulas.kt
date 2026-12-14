@@ -1,5 +1,7 @@
 package com.aember.analyzer.domain.ai.tactical
 
+import com.aember.analyzer.domain.engine.lowercaseCardText
+import com.aember.analyzer.domain.engine.CardPattern
 import com.aember.analyzer.domain.ai.settings.CardRuleSettings
 import com.aember.analyzer.domain.ai.settings.ChoiceSettings
 import com.aember.analyzer.domain.ai.settings.CombatSettings
@@ -75,7 +77,7 @@ object ScoringFormulas {
     /** Steal / capture / loss effects are wasted when the opponent has no amber. */
     fun opponentAmberPenalty(catalog: CatalogCard, opponentAmber: Int, keys: KeyRaceSettings): Double {
         if (opponentAmber > 0) return 0.0
-        val text = catalog.text.lowercase()
+        val text = catalog.text.lowercaseCardText()
         // Card text writes amber as the <A> symbol ("Steal 1<A>"), never as the word.
         val mentionsAmber = text.contains("amber") || text.contains("<a>")
         val takesOpponentAmber = text.contains("opponent loses") || text.contains("steal") || text.contains("capture")
@@ -88,7 +90,7 @@ object ScoringFormulas {
 
     /** Removal cards without enough worthwhile targets on the board. */
     fun removalTargetPenalty(catalog: CatalogCard, totalCreatures: Int, enemyCreatures: Int): Double {
-        val text = catalog.text.lowercase()
+        val text = catalog.text.lowercaseCardText()
         val isBouncingDeathquark = text.contains("destroy a creature") && text.contains("destroy another creature")
         if (isBouncingDeathquark && totalCreatures < 2) return 0.8
         val isNeutronShark = catalog.id == "neutron-shark" ||
@@ -107,7 +109,7 @@ object ScoringFormulas {
 
     /** Cards that reward playing many cards of their house this turn (Library Access, Wild Wormhole). */
     fun chainSynergyBonus(catalog: CatalogCard, sameHouseInHand: Int): Double {
-        val text = catalog.text.lowercase()
+        val text = catalog.text.lowercaseCardText()
         return when {
             text.contains("each time you play a") && text.contains("draw a card") -> sameHouseInHand * 0.3
             text.contains("play the top card of your deck") -> sameHouseInHand * 0.15
@@ -115,5 +117,5 @@ object ScoringFormulas {
         }
     }
 
-    private val CONDITIONAL_BONUS = Regex("""\bif [^.]*(destroy|damage|you do)[^.]*,\s*(steal|capture)""")
+    private val CONDITIONAL_BONUS = CardPattern("""\bif [^.]*(destroy|damage|you do)[^.]*,\s*(steal|capture)""")
 }

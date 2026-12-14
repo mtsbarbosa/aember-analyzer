@@ -1,5 +1,6 @@
 package com.aember.analyzer.domain.ai.tactical.valuation
 
+import com.aember.analyzer.domain.engine.CardPattern
 import com.aember.analyzer.domain.ai.AISettings
 import com.aember.analyzer.domain.ai.AiKnowledge
 import com.aember.analyzer.domain.ai.SituationalTag
@@ -10,6 +11,8 @@ import com.aember.analyzer.domain.engine.model.InPlayCard
 import com.aember.analyzer.domain.engine.model.PlayerState
 import com.aember.analyzer.domain.model.CatalogCard
 import com.aember.analyzer.domain.model.House
+
+private val GAINS_CHAINS = CardPattern("gain (\\d+) chains?", RegexOption.IGNORE_CASE)
 
 /**
  * Heuristic valuation of wipes and bounces (Phase 6a, no lookahead). First increment: waste avoidance — a wipe
@@ -51,7 +54,7 @@ class WipeValuation(
     fun wipeChainCost(cardId: String): Double {
         if (!settings.wipes.wipeChainAware) return 0.0
         val text = library.cardData(cardId)?.text ?: return 0.0
-        val n = Regex("gain (\\d+) chains?", RegexOption.IGNORE_CASE).find(text)?.groupValues?.get(1)?.toIntOrNull() ?: return 0.0
+        val n = GAINS_CHAINS.groups(text)?.get(1)?.toIntOrNull() ?: return 0.0
         return n * settings.wipes.wipeChainUnit
     }
 
