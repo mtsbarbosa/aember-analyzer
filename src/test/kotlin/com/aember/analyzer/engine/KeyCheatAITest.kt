@@ -162,7 +162,7 @@ class KeyCheatAITest {
         val broke = gameWith(amber = 0, hand = listOf(), house = House.SHADOWS).opponent().also { it.amber = 0 }
         val rich = gameWith(amber = 0, hand = listOf(), house = House.SHADOWS).opponent().also { it.amber = 3 }
         fun penalty(id: String, opp: com.aember.analyzer.domain.engine.model.PlayerState) =
-            ai.opponentAmberEffectPenalty(library.cardData(id)!!, opp)
+            com.aember.analyzer.domain.ai.tactical.ScoringFormulas.opponentAmberPenalty(library.cardData(id)!!, opp.amber, settings.keys)
         assertThat(penalty("nerve-blast", broke)).isEqualTo(settings.keys.oppAmberWasteAction)      // action, steal gates the damage
         assertThat(penalty("too-much-to-protect", broke)).isEqualTo(settings.keys.oppAmberWasteAction)
         assertThat(penalty("urchin", broke)).isEqualTo(settings.keys.oppAmberWasteBody)             // body keeps its value
