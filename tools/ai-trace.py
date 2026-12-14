@@ -69,7 +69,10 @@ def play(match):
 
 
 def unordered(line):
-    return sorted(line.split(", ")) if "tactical AI: " in line else line
+    if "tactical AI: " not in line:
+        return line
+    head, sep, tail = line.rpartition(" (score=")
+    return (sorted(head.split(", ")), tail) if sep else sorted(line.split(", "))
 
 
 def main():

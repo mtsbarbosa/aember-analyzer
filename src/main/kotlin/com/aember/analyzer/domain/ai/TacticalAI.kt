@@ -391,7 +391,7 @@ class TacticalAI(
             }
             if (wipeWastePenalty > 0) append(", wipeWaste=${format(wipeWastePenalty)}")
             if (selfCostPenalty > 0) append(", selfAmberCost=${format(selfCostPenalty)}")
-            if (leaveStealCost > 0) append(", traits.leaveStealTax(opponent lead ${opponent.amber - player.amber} < ${traits.leaveStealTax(action.cardId)}) -${format(leaveStealCost)}")
+            if (leaveStealCost > 0) append(", leaveStealTax(opponent lead ${opponent.amber - player.amber} < ${traits.leaveStealTax(action.cardId)}) -${format(leaveStealCost)}")
             if (comboInfo != null) append(", ${comboInfo.second} adj=${format(comboInfo.first)}")
             if (mimicryInfo != null) append(", ${mimicryInfo.second} adj=${format(mimicryInfo.first)}")
             if (shuffleInfo != null) append(", ${shuffleInfo.second} adj=${format(shuffleAdj)}")
