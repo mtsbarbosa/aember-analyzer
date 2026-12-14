@@ -239,6 +239,9 @@ data class CustomEffect(
     val notes: String,
     /** For removal effects: which sides could be hit now (read by the AI, not by the resolver). */
     val removal: ((GameState, PlayerState) -> com.aember.analyzer.domain.ai.RemovalSides)? = null,
+    /** For board wipes: the creatures that would be destroyed if this resolved now (read by the AI). */
+    val victims: ((GameState, PlayerState) -> List<InPlayCard>)? = null,
+    // Last, so callers can pass it as a trailing lambda.
     val run: (EffectResolver, GameState, PlayerState, InPlayCard) -> Unit
 ) : Effect
 

@@ -420,7 +420,13 @@ class TacticalAI(
 
     private fun chooseMainPhaseAction(game: GameState, actions: List<Action>): Action {
         val scored = actions.map { scoreAction(game, it) }
-        val best = scored.maxBy { it.score }
+        var best = scored.maxBy { it.score }
+        if (settings.alphaOmegaOrder && endsStepAfterPlay(best.action)) {
+            // Omega ends the step: everything else worth doing goes first.
+            val first = scored.filter { it.action !is EndTurnAction && it.score > 0.0 && !endsStepAfterPlay(it.action) && !sameCard(it.action, best.action) }
+                .maxByOrNull { it.score }
+            if (first != null) best = first
+        }
         val runnerUp = scored.filter { it.action != best.action }.maxByOrNull { it.score }
 
         val player = game.activePlayer()
@@ -428,6 +434,44 @@ class TacticalAI(
         game.log("${player.name}'s tactical AI: ${best.rationale} (score=${format(best.score)}$runnerUpText)")
 
         return best.action
+    }
+
+    private fun hasKeyword(cardId: String, keyword: String) =
+        library.cardData(cardId)?.keywords?.any { it.startsWith(keyword) } == true
+
+    /** An Omega play that can wait (an Alpha one cannot: it is now or not this turn). */
+    private fun endsStepAfterPlay(action: Action) =
+        action is PlayCardAction && hasKeyword(action.cardId, "omega") && !hasKeyword(action.cardId, "alpha")
+
+    private fun sameCard(action: Action, play: Action) =
+        action is DiscardAction && play is PlayCardAction && action.cardId == play.cardId
+
+    /**
+     * Score change for Alpha cards ([AISettings.alphaOmegaOrder]). [score] is the normal play score,
+     * [wasted] that another rule already found the play pointless.
+     */
+    private fun alphaAdjust(game: GameState, cardId: String, score: Double, wasted: Boolean): Double {
+        if (!settings.alphaOmegaOrder || game.actionsThisPhase > 0 || !hasKeyword(cardId, "alpha")) return score
+        val player = game.activePlayer()
+        val opponent = game.opponent()
+        // Binate Rupture doubles both pools: only good when ours is bigger and theirs does not reach a forge.
+        if (cardId == "binate-rupture") {
+            val cost = ForgeRules.keyCost(library, game, opponent)
+            val gives = opponent.amber < cost && opponent.amber * 2 >= cost
+            return if (player.amber > opponent.amber && !gives) score + settings.alphaFirstBonus else -1.0
+        }
+        if (hasKeyword(cardId, "omega")) {
+            val effect = (library.scriptFor(cardId) as? DslCardScript)?.definition?.playEffect as? StealAmber ?: return score
+            val stolen = minOf(effect.amount, opponent.amber)
+            val cost = ForgeRules.keyCost(library, game, opponent)
+            val denies = opponent.amber >= cost && opponent.amber - stolen < cost
+            val house = player.activeHouse
+            val reapers = player.creatures.count { it.house == house && !it.exhausted && !it.stun }
+            val others = player.hand.count { it != cardId && library.cardData(it)?.house == house }
+            // A steal is worth twice its amber (theirs down, ours up).
+            return if (denies || stolen * 2 > reapers + others * 0.5) score + settings.alphaFirstBonus else -1.0
+        }
+        return if (!wasted && score > settings.discardWeight) score + settings.alphaFirstBonus else score
     }
 
     private fun scoreHouse(game: GameState, house: House): Double {
@@ -847,7 +891,9 @@ class TacticalAI(
 
         val purgeOwn = if (settings.purgeOwnCreatures && purgeOwnApplies(player)) purgeOwnPenalty(game, player, action.cardId) else 0.0
 
-        val score = (base - purgeOwn + upgradeAdj + shuffleAdj + (mimicryInfo?.first ?: 0.0) + (comboInfo?.first ?: 0.0) - leaveStealCost - avoidPenalty - selfBanPenalty - abductionPenalty - conditionalPenalty + keyCheatBonus + forgeBonus + chainBonus - opponentAmberPenalty - removalPenalty + placementBonus + bounceBonus - bankRisk - ariseEmpty - wipeWastePenalty - chotaHoldPenalty + sequencingBonus + drawBeforeCheat - abductionWaitsForDraw - halvingAdjust + jammerAdjust - selfCostPenalty - ownOnlyPenalty + (reapSteal ?: 0.0) + readyCount) * settings.playCardWeight
+        val plain = (base - purgeOwn + upgradeAdj + shuffleAdj + (mimicryInfo?.first ?: 0.0) + (comboInfo?.first ?: 0.0) - leaveStealCost - avoidPenalty - selfBanPenalty - abductionPenalty - conditionalPenalty + keyCheatBonus + forgeBonus + chainBonus - opponentAmberPenalty - removalPenalty + placementBonus + bounceBonus - bankRisk - ariseEmpty - wipeWastePenalty - chotaHoldPenalty + sequencingBonus + drawBeforeCheat - abductionWaitsForDraw - halvingAdjust + jammerAdjust - selfCostPenalty - ownOnlyPenalty + (reapSteal ?: 0.0) + readyCount) * settings.playCardWeight
+        val wasted = opponentAmberPenalty > 0 || removalPenalty > 0 || conditionalPenalty > 0 || wipeWastePenalty > 0 || ownOnly
+        val score = alphaAdjust(game, action.cardId, plain, wasted)
         val rationale = buildString {
             append("play ${catalog.name} (${catalog.type}, base=${format(base)}, forgeBonus=${format(forgeBonus)})")
             if (chotaHoldPenalty > 0) append(", chotaHeldAsKeyCheat(amber ${player.amber} < need $cheatNeed)")
@@ -877,6 +923,7 @@ class TacticalAI(
             if (readyCount != 0.0) append(", readyCount ${format(readyCount)}")
             if (reapSteal != null) append(", reapSteal ${format(reapSteal)}")
             if (purgeOwn > 0) append(", purgesOwn -${format(purgeOwn)}")
+            if (score != plain) append(", alpha ${format(score - plain)}")
             if (upgradeAdj != 0.0) append(", upgradeTarget ${format(upgradeAdj)}")
         }
         return ScoredAction(action, score, rationale)

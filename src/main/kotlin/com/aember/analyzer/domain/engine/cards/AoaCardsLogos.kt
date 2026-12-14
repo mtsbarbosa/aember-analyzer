@@ -69,10 +69,11 @@ internal val aoaLogosCards: List<Pair<String, CardDefinition>> = listOf(
         full()
     },
     card("standardized-testing") {
-        play(removal("Destroy the lowest and highest power creatures", anyCreatureSides) {
-            val low = all.minOfOrNull { it.power } ?: return@removal
-            val high = all.maxOf { it.power }
-            all.filter { it.power == low || it.power == high }.forEach { destroy(it) }
+        play(wipe("Destroy the lowest and highest power creatures") { g, _ ->
+            val all = g.players.flatMap { it.creatures }
+            val low = all.minOfOrNull { it.power }
+            val high = all.maxOfOrNull { it.power }
+            all.filter { it.power == low || it.power == high }
         })
         full()
     },

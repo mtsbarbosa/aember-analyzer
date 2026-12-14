@@ -39,7 +39,8 @@ commit unless asked.
 - The CotA ladder with the AoA code was bit-identical to `59ca7cb3`; batch 55 has since moved the reference to `9f76e138`.
 - The `aoa` pool is in with 23 decks (`aoa-pool.txt`, tiers in `docs/deck-pool/aoa-tiers.json`).
 - Phases E and F done, built ahead of D: `all` pool, exact-deck-set anchoring, per-pool retention, `rate` endpoint and `rate-deck` CLI. First ladders `aoa` `169237d9` (7,590 matches) and `all` `ab8cce4d` (75 decks, 83,250 matches), 0 failures and draws.
-- Next: Phase D, then rerun the `aoa` and `all` ladders.
+- Phase D, first part (AGENTS.md row D1): Alpha/Omega ordering (+4.79%) and AoA wipes (+2.84%); ladders `aoa` `6a82c62f`, `all` `aa197c49`; `probe-deck.py` and `board-presence.py` take `--pool`.
+- Phase D, open: play-timing / burst / key-cheat tags for AoA, AoA key forges (`[REDACTED]`, Might Makes Right), a second look at Flamethrower and Hallowed Shield (one deck each, forbidding them still raises win rate, within or near noise), and the steal / draw family audits.
 
 ## Phase 0 — Clean baseline
 
@@ -70,7 +71,7 @@ engine ability missing, with its cards. Candidates from the text scan, to be con
 - `deploy`: placement anywhere in the battleline (also AI placement).
 - Abilities granted to other cards (Archimedes, Backup Copy, Cybergiant Rig, Into the Fray, Soulkeeper).
 - Cards placed beneath or attached to other cards (Jargogle, Scowly Caper).
-- Battleline position effects (flank, centre, neighbors, moving creatures).
+- Battleline position effects (flank, center, neighbors, moving creatures).
 - One-offs: redistributing amber (Equalize), `[REDACTED]`, forge restrictions and key-cost changes.
 - Known Gaps that AoA may hit: effect-played cards skip use restrictions (#3), plain `Fight` ignores keywords
   (#10), armor per damage event (#11).

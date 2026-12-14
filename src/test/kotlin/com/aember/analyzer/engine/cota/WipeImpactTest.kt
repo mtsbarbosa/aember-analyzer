@@ -53,6 +53,6 @@ class WipeImpactTest {
         assertThat(valuation.tagFor("save-the-pack")).isEqualTo(SituationalTag.WIPE_SOFT)
         assertThat(valuation.tagFor("coward-s-end")).isEqualTo(SituationalTag.WIPE_SOFT)
         assertThat(valuation.tags.filterValues { it == SituationalTag.WIPE_FULL }.keys)
-            .containsExactlyInAnyOrder("gateway-to-dis")
+            .containsExactlyInAnyOrder("gateway-to-dis", "unlocked-gateway")
     }
 }

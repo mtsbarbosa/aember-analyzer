@@ -79,6 +79,15 @@ data class AISettings(
     val leaveStealDiscard: Double = 0.2,
     /** Ablation switch (card ids separated by '|'): these cards are never played, only discarded. */
     val avoidPlays: String = "",
+    /**
+     * Alpha/Omega ordering (keywords that only AoA cards have, so CotA games are unaffected): a worthwhile
+     * Alpha card is played first, an Omega card only when nothing else useful is left, and a card with both
+     * (Swindle) replaces the turn only when its steal is worth more than the actions given up.
+     */
+    val alphaOmegaOrder: Boolean = true,
+    val alphaFirstBonus: Double = 3.0,
+    /** Wipe tags and victim lists for AoA cards (`ai/situational-cards-aoa.txt`). */
+    val aoaWipes: Boolean = true,
     val shuffleSmart: Boolean = true,
     val shuffleReplayValue: Double = 0.6,
     val shuffleEnemyPlayHarm: Double = 0.6,

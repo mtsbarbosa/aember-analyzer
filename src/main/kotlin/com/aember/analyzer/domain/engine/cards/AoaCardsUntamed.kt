@@ -55,14 +55,11 @@ internal val aoaUntamedCards: List<Pair<String, CardDefinition>> = listOf(
         full()
     },
     card("quicksand") {
-        play(removal("Destroy the most powerful creature of each player with no ready Untamed creature", { g, p ->
-            fun exposed(line: List<InPlayCard>) = line.isNotEmpty() && line.none { !it.exhausted && it.house == House.UNTAMED }
-            RemovalSides(exposed(g.opponent(p).creatures), exposed(p.creatures))
-        }) {
-            listOf(mine, theirs)
+        play(wipe("Destroy the most powerful creature of each player with no ready Untamed creature") { g, p ->
+            // The controller's creature goes first.
+            listOf(p, g.opponent(p)).map { it.creatures }
                 .filter { line -> line.none { !it.exhausted && it.house == House.UNTAMED } }
                 .mapNotNull { line -> line.maxByOrNull { it.power } }
-                .forEach { destroy(it) }
         })
         full()
     },

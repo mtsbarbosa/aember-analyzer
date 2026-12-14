@@ -24,10 +24,9 @@ private fun ambassador(cardId: String, house: House) = card(cardId) {
     full()
 }
 
-private fun destroyByParity(even: Boolean) = removal("Destroy each creature with ${if (even) "even" else "odd"} power", { g, p ->
-    val hit = { power: Int -> (power % 2 == 0) == even }
-    RemovalSides(g.opponent(p).creatures.any { hit(it.power) }, p.creatures.any { hit(it.power) })
-}) { all.filter { (it.power % 2 == 0) == even }.forEach { destroy(it) } }
+private fun destroyByParity(even: Boolean) = wipe("Destroy each creature with ${if (even) "even" else "odd"} power") { g, _ ->
+    g.players.flatMap { it.creatures }.filter { (it.power % 2 == 0) == even }
+}
 
 internal val aoaSanctumCards: List<Pair<String, CardDefinition>> = listOf(
     card("equalize") {

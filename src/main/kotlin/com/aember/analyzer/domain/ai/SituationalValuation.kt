@@ -115,6 +115,7 @@ class SituationalValuation(
                     hit(all, 0.5)
                     if (settings.replayBounce) own -= replayCredit(game, all.filter { it.controllerIndex == me })
                 }
+                is CustomEffect -> if (settings.aoaWipes) e.victims?.let { hit(it(game, game.activePlayer())) }
                 else -> Unit
             }
         }
@@ -297,8 +298,11 @@ class SituationalValuation(
         return player.hand.any { it != excludeCardId && library.cardData(it)?.house == house }
     }
 
-    private fun load(): Map<String, SituationalTag> {
-        val stream = javaClass.getResourceAsStream("/ai/situational-cards.txt") ?: return emptyMap()
+    private fun load(): Map<String, SituationalTag> =
+        load("/ai/situational-cards.txt") + if (settings.aoaWipes) load("/ai/situational-cards-aoa.txt") else emptyMap()
+
+    private fun load(resource: String): Map<String, SituationalTag> {
+        val stream = javaClass.getResourceAsStream(resource) ?: return emptyMap()
         return stream.bufferedReader().readLines()
             .map { it.substringBefore('#').trim() }
             .filter { it.isNotEmpty() }

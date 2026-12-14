@@ -1,5 +1,6 @@
 package com.aember.analyzer.domain.engine.cards
 
+import com.aember.analyzer.domain.engine.effects.EffectRegistry
 import com.aember.analyzer.domain.ai.RemovalSides
 import com.aember.analyzer.domain.engine.dsl.*
 import com.aember.analyzer.domain.engine.effects.AllOtherWithTraitScope
@@ -136,9 +137,10 @@ internal val aoaMarsCards: List<Pair<String, CardDefinition>> = listOf(
         full()
     },
     card("phloxem-spike") {
-        play(removal("Destroy non-flank creatures when you control none", { g, p ->
-            RemovalSides(p.creatures.isEmpty() && g.opponent(p).creatures.size > 2, false)
-        }) { if (mine.isEmpty()) all.filter { !isFlank(it) }.forEach { destroy(it) } })
+        play(wipe("Destroy non-flank creatures when you control none") { g, p ->
+            if (p.creatures.isNotEmpty()) emptyList()
+            else g.players.flatMap { it.creatures }.filter { !EffectRegistry.isFlank(g, it) }
+        })
         full()
     },
     card("mber-conduction-unit") {

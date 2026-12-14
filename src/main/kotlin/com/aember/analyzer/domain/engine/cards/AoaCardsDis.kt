@@ -179,9 +179,7 @@ internal val aoaDisCards: List<Pair<String, CardDefinition>> = listOf(
         full()
     },
     card("onyx-knight") {
-        play(removal("Destroy each creature with odd power", { g, p ->
-            RemovalSides(g.opponent(p).creatures.any { it.power % 2 != 0 }, p.creatures.any { it.power % 2 != 0 })
-        }) { all.filter { it.power % 2 != 0 }.forEach { destroy(it) } })
+        play(wipe("Destroy each creature with odd power") { g, _ -> g.players.flatMap { it.creatures }.filter { it.power % 2 != 0 } })
         full()
     },
     card("ortannu-the-chained") {
