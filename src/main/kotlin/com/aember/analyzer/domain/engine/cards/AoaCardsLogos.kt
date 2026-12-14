@@ -200,12 +200,14 @@ internal val aoaLogosCards: List<Pair<String, CardDefinition>> = listOf(
         })
         destroyed(custom("Play the card under Jargogle on your turn, otherwise archive it") {
             val under = c.beneathCardIds.toList()
-            c.beneathCardIds.clear()
-            under.forEach { cardId ->
-                if (g.activePlayerIndex == p.index && playNow(cardId)) return@forEach
-                p.archives.add(cardId)
-                log("${p.name} archives the card under Jargogle")
-            }
+            if (under.isEmpty()) return@custom
+            // Only one card is played or archived; any others are discarded as Jargogle leaves play.
+            val mine = g.activePlayerIndex == p.index
+            val cardId = if (mine) under.maxBy { playValue(it) } else under[g.rng.nextInt(under.size)]
+            c.beneathCardIds.remove(cardId)
+            if (mine && playNow(cardId)) return@custom
+            p.archives.add(cardId)
+            log("${p.name} archives the card under Jargogle")
         })
         on("Cards under Jargogle are discarded when it leaves play",
             { _, _, card, e -> e is CardLeftPlay && e.instanceId == card.instanceId && card.beneathCardIds.isNotEmpty() }) {

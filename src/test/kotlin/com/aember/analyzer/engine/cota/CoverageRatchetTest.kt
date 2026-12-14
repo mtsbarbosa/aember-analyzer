@@ -34,7 +34,7 @@ class CoverageRatchetTest {
     private val library = CoreCardLibrary.create()
 
     /** The exact expected verified-card count; bump it when a card gets its parity test. */
-    private val verifiedMinimum = 53
+    private val verifiedMinimum = 93
 
     @Test
     fun `verified card count matches the ratchet`() {

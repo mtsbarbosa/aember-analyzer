@@ -40,7 +40,6 @@ witch-of-the-wilds
 # Age of Ascension, parity batch 1 (engine/aoa/AoaParityBatch1Test). keyteki cases that need the player to pick a
 # target our fixed choice would not pick are BLOCKED, as are gigantic cards (later sets) and playing Explo-rover
 # as an upgrade (exhume).
-# Not listed: archimedes and jargogle (portable cases still to port), lamindra (Deploy is not supported).
 helper-bot
 ronnie-wristclocks
 eyegor
@@ -78,3 +77,46 @@ furtive-investors
 grump-buggy
 healing-blast
 memory-chip
+
+# Age of Ascension, parity batch 2 (engine/aoa/AoaParityBatch2Test). keyteki cases are BLOCKED when they need a
+# choice our fixed choice would not make, cards of later sets, maverick setup, or Deploy (lamindra, jargogle).
+archimedes
+standardized-testing
+jargogle
+lamindra
+misery-exploit
+proclamation-346e
+rustgnawer
+smite
+tezmal
+whistling-darts
+yantzee-gang
+backup-copy
+bordan-the-redeemed
+drummernaut
+foozle
+groggins
+gub
+into-the-fray
+knoxx
+little-rapscal
+murkens
+panpaca-anga
+pip-pip
+pound
+redlock
+seismo-entangler
+spyyyder
+the-flex
+the-grey-rider
+abond-the-armorsmith
+angwish
+banish
+barrister-joya
+director-of-zyx
+entropic-swirl
+first-blood
+gold-key-imp
+grovekeeper
+hallowed-shield
+marmo-swarm

@@ -159,9 +159,11 @@ internal val aoaShadowsCards: List<Pair<String, CardDefinition>> = listOf(
             val index = if (zone === opp.archives) g.rng.nextInt(zone.size) else 0
             val cardId = zone.removeAt(index)
             log("${p.name} takes $cardId from ${opp.name}")
-            if (!playNow(cardId)) opp.discard.add(cardId)
+            // A creature the opponent abducted is our own: it goes back to hand instead of being played.
+            if (zone === opp.archives && opp.abductedCardIds.remove(cardId)) p.hand.add(cardId)
+            else if (!playNow(cardId, owner = opp)) opp.discard.add(cardId)
         })
-        partial("A card played this way goes to the player's own discard pile afterwards, not the owner's")
+        full()
     },
     card("plague-rat") {
         play(custom("Each non-Rat creature takes 1D per Rat in play") {

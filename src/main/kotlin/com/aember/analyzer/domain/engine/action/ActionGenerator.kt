@@ -144,6 +144,20 @@ class ActionGenerator(
                     }
                 }
             }
+        // Omni abilities may be used as if the card belonged to the active house.
+        player.creatures.filter { !it.exhausted && !it.stun }.forEach { creature ->
+            if (canUseCardName(player, creature.cardId)) {
+                library.scriptOf(creature).actionAbilities()
+                    .filter { it == "Omni" }
+                    .forEach { ability ->
+                        actions.add(UseCreatureAction(creature.instanceId, ActionAbilityUse(ability)))
+                    }
+            }
+        }
+        if (player.cannotFightNextTurn) {
+            actions.removeAll { it is UseCreatureAction && it.useType is FightUse }
+        }
+
         // Barrister Joya / Seismo-Entangler: reaping is off the table.
         val reapBanned = restrictions.any { (source, restriction) ->
             restriction is UseRestriction.OpponentCannotReap && source.controllerIndex != player.index
@@ -159,10 +173,6 @@ class ActionGenerator(
         if (restrictions.any { it.second is UseRestriction.CreaturesMustFight }) {
             val fighters = actions.filterIsInstance<UseCreatureAction>().filter { it.useType is FightUse }.map { it.instanceId }.toSet()
             actions.removeAll { it is UseCreatureAction && it.instanceId in fighters && it.useType !is FightUse }
-        }
-
-        if (player.cannotFightNextTurn) {
-            actions.removeAll { it is UseCreatureAction && it.useType is FightUse }
         }
 
         // Use artifacts (non-Omni abilities require the artifact's house)
@@ -182,16 +192,6 @@ class ActionGenerator(
             }
         }
 
-        // Omni abilities may be used as if the card belonged to the active house.
-        player.creatures.filter { !it.exhausted && !it.stun }.forEach { creature ->
-            if (canUseCardName(player, creature.cardId)) {
-                library.scriptOf(creature).actionAbilities()
-                    .filter { it == "Omni" }
-                    .forEach { ability ->
-                        actions.add(UseCreatureAction(creature.instanceId, ActionAbilityUse(ability)))
-                    }
-            }
-        }
         player.artifacts.filter { !it.exhausted }.forEach { artifact ->
             if (canUseCardName(player, artifact.cardId) && player.amber >= artifactUseCharge) {
                 library.scriptOf(artifact).actionAbilities()

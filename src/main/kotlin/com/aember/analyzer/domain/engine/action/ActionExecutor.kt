@@ -37,25 +37,26 @@ class ActionExecutor(
     private val fightRules = FightRules(library)
 
     /** Masterplan/Chaos Portal: play a card that was just moved into the player's hand. */
-    override fun playCardFromHand(game: GameState, player: PlayerState, cardId: String, targetCreatureId: String?) {
+    override fun playCardFromHand(game: GameState, player: PlayerState, cardId: String, targetCreatureId: String?, ownerIndex: Int?) {
+        val owner = ownerIndex?.let { game.players[it] } ?: player
         // Effect-driven plays skip the generator's affordability filter: an artifact whose
         // Customs Office tax cannot be paid is discarded instead of crashing the match.
         if (library.cardData(cardId)?.type == CardType.ARTIFACT &&
             player.amber < artifactCostCharge(game, player, play = true)
         ) {
             player.hand.remove(cardId)
-            player.discard.add(cardId)
+            owner.discard.add(cardId)
             game.log("${player.name} cannot pay to play $cardId; it is discarded")
             return
         }
         // An Alpha card can only be the first thing done in a turn, and a card played by an effect never is.
         if (library.cardData(cardId)?.keywords?.any { it.startsWith("alpha") } == true) {
             player.hand.remove(cardId)
-            player.discard.add(cardId)
+            owner.discard.add(cardId)
             game.log("${player.name} cannot play $cardId after other actions (Alpha); it is discarded")
             return
         }
-        playCard(game, PlayCardAction(cardId, targetCreatureId = targetCreatureId), byEffect = true)
+        playCard(game, PlayCardAction(cardId, targetCreatureId = targetCreatureId), byEffect = true, ownerIndex = ownerIndex)
     }
 
     override fun destroyNow(game: GameState, creatures: List<InPlayCard>) {
@@ -164,12 +165,13 @@ class ActionExecutor(
         EventBus.emit(library, game, HouseChosen(player.index, house))
     }
 
-    private fun playCard(game: GameState, action: PlayCardAction, byEffect: Boolean = false) {
+    private fun playCard(game: GameState, action: PlayCardAction, byEffect: Boolean = false, ownerIndex: Int? = null) {
         val player = game.activePlayer()
+        val owner = ownerIndex?.let { game.players[it] } ?: player
         val cardId = action.cardId
         require(player.hand.remove(cardId)) { "Card $cardId not in hand" }
 
-        val catalog = library.cardData(cardId, player.deck)
+        val catalog = library.cardData(cardId, owner.deck)
             ?: throw IllegalStateException("Unknown card: $cardId")
         logCardFidelity(game, cardId, "play")
 
@@ -216,7 +218,7 @@ class ActionExecutor(
         val inPlay = InPlayCard(
             instanceId = instanceId,
             cardId = cardId,
-            ownerIndex = player.index,
+            ownerIndex = owner.index,
             controllerIndex = player.index,
             zone = Zone.PLAY_AREA,
             house = catalog.house,
@@ -264,7 +266,7 @@ class ActionExecutor(
             CardType.ACTION -> {
                 game.log("${player.name} plays ${catalog.name}")
                 library.scriptFor(cardId).onPlay(game, player, inPlay)
-                if (!inPlay.relocated) player.discard.add(cardId)
+                if (!inPlay.relocated) owner.discard.add(cardId)
             }
             CardType.UPGRADE -> {
                 val targetId = action.targetCreatureId

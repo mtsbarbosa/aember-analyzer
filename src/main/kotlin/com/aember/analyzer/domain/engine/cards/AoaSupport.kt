@@ -138,11 +138,11 @@ internal class Ctx(val r: EffectResolver, val g: GameState, val p: PlayerState, 
     }
 
     /** Plays a card already taken out of its zone, through the real play path; an upgrade goes on our best creature. */
-    fun playNow(cardId: String): Boolean {
+    fun playNow(cardId: String, owner: PlayerState = p): Boolean {
         val bridge = g.playBridge ?: r.playBridge ?: return false
         val host = if (data(cardId)?.type == CardType.UPGRADE) mine.maxByOrNull { it.worth }?.instanceId ?: return false else null
         p.hand.add(cardId)
-        bridge.playCardFromHand(g, p, cardId, host)
+        bridge.playCardFromHand(g, p, cardId, host, owner.index)
         return true
     }
 

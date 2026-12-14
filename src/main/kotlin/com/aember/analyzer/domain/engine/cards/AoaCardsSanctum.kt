@@ -1,5 +1,6 @@
 package com.aember.analyzer.domain.engine.cards
 
+import com.aember.analyzer.domain.engine.model.InPlayCard
 import com.aember.analyzer.domain.ai.RemovalSides
 import com.aember.analyzer.domain.engine.ForgeRules
 import com.aember.analyzer.domain.engine.dsl.*
@@ -228,16 +229,18 @@ internal val aoaSanctumCards: List<Pair<String, CardDefinition>> = listOf(
     card("the-grey-rider") {
         playFightReap(custom("Ready and fight with a neighboring creature") {
             val bridge = g.playBridge ?: r.playBridge ?: return@custom
-            if (theirs.isEmpty()) return@custom
-            val chosen = neighbors(c).filter { !it.stun }.maxByOrNull { it.power } ?: return@custom
+            // Ready, then fight if it can; with no legal fight the neighbor is still readied.
+            val chosen = neighbors(c).maxWithOrNull(compareBy<InPlayCard> { it.exhausted || it.stun }.thenBy { it.power })
+                ?: return@custom
             val was = chosen.exhausted
             chosen.exhausted = false
-            if ((bridge.effectUseValue(g, p, chosen.instanceId, fightOnly = true) ?: -1.0) < 0) {
+            val value = bridge.effectUseValue(g, p, chosen.instanceId, fightOnly = true)
+            if (value != null && value < 0) {
                 chosen.exhausted = was
                 return@custom
             }
             log("${c.cardId} readies ${chosen.cardId}")
-            bridge.useByEffect(g, p, chosen.instanceId, fightOnly = true)
+            if (value != null) bridge.useByEffect(g, p, chosen.instanceId, fightOnly = true)
         })
         full()
     },

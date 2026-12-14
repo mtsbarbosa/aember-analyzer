@@ -495,7 +495,8 @@ internal fun EffectResolver.registerCardEffects() {
 
 /** The bridge for playing a card through the real play path (ActionExecutor.playCard). */
 internal interface CardPlayBridge {
-    fun playCardFromHand(game: GameState, player: PlayerState, cardId: String, targetCreatureId: String? = null)
+    /** [ownerIndex] is set when [player] plays a card they do not own (Murkens); it goes back to the owner. */
+    fun playCardFromHand(game: GameState, player: PlayerState, cardId: String, targetCreatureId: String? = null, ownerIndex: Int? = null)
 
     /** Real keyword-aware fight (Scout's granted fights). */
     fun fightWith(game: GameState, player: PlayerState, attackerInstanceId: String, targetInstanceId: String): Boolean = false
