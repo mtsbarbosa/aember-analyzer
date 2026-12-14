@@ -22,7 +22,7 @@ class AiContext(
     val wipeValue = WipeValuation(library, settings, knowledge, creatureValue)
     val keyCheats = KeyCheatValuation(library, settings, knowledge)
     val controlCards = ControlCardValuation(library, settings)
-    val traits = CardTraits(library)
+    val traits = CardTraits(library, settings)
 }
 
 internal fun format(value: Double): String = String.format("%.2f", value)

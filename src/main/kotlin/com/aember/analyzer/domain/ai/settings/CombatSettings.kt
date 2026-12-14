@@ -35,5 +35,7 @@ data class CombatSettings(
     /** Value of each amber the action takes from the opponent, on top of what we gain. */
     val actionDenyShare: Double = 0.5,
     /** Extra value when taking that amber stops the opponent's next forge. */
-    val actionForgeDenyBonus: Double = 1.0
+    val actionForgeDenyBonus: Double = 1.0,
+    /** Reap/Fight creatures whose amber is written <A> count as high value (worth placing behind a protector). */
+    val highValueAmberSymbol: Boolean = true
 )

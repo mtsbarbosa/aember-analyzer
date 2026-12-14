@@ -1,5 +1,6 @@
 package com.aember.analyzer.domain.ai.tactical
 
+import com.aember.analyzer.domain.ai.AISettings
 import com.aember.analyzer.domain.engine.CardLibrary
 import com.aember.analyzer.domain.engine.dsl.AllCreaturesMayFightThisTurn
 import com.aember.analyzer.domain.engine.dsl.ChosenHouseMayFightThisTurn
@@ -23,7 +24,7 @@ data class FightAllowance(val anyHouse: Boolean, val oneHouse: Boolean) {
 }
 
 /** What a card is, read from its text, keywords and script. Nothing here looks at the game. */
-class CardTraits(private val library: CardLibrary) {
+class CardTraits(private val library: CardLibrary, private val settings: AISettings = AISettings()) {
 
     fun playEffect(cardId: String): Effect? = (library.scriptFor(cardId) as? DslCardScript)?.definition?.playEffect
 
@@ -38,7 +39,8 @@ class CardTraits(private val library: CardLibrary) {
 
     fun hasPlayEffect(cardId: String): Boolean {
         val card = library.cardData(cardId) ?: return false
-        return card.text.contains("Play:") && PLAY_EFFECT.containsMatchIn(card.text)
+        return card.text.contains("Play:") && (PLAY_EFFECT.containsMatchIn(card.text) ||
+            (settings.cards.playDamageSeen && PLAY_DAMAGE.containsMatchIn(card.text)))
     }
 
     /** Amber the opponent steals back when this creature leaves play, for cards that also steal when played; else null. */
@@ -52,7 +54,7 @@ class CardTraits(private val library: CardLibrary) {
         if ((catalog.power ?: 0) >= 4) return true
         val text = catalog.text.lowercase()
         val recurringAmber = (text.contains("reap:") || text.contains("fight:")) &&
-            text.contains("amber") &&
+            (text.contains("amber") || (settings.combat.highValueAmberSymbol && text.contains("<a>"))) &&
             (text.contains("gain") || text.contains("steal") || text.contains("capture"))
         if (recurringAmber) return true
         val keywords = catalog.keywords.map { it.lowercase() }
@@ -95,6 +97,8 @@ class CardTraits(private val library: CardLibrary) {
 
     companion object {
         private val PLAY_EFFECT = Regex("capture|steal|gain|draw|destroy|damage|stun|ready|return", RegexOption.IGNORE_CASE)
+        /** Damage is written "Deal 4<D>", never with the word. */
+        private val PLAY_DAMAGE = Regex("""\bdeal \d+""", RegexOption.IGNORE_CASE)
         private val LEAVE_STEAL = Regex("leaves play: your opponent steals (\\d+)", RegexOption.IGNORE_CASE)
         private val PLAY_STEAL = Regex("play: steal (\\d+)", RegexOption.IGNORE_CASE)
 

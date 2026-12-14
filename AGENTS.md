@@ -1,6 +1,6 @@
 # Agent Handoff — aember-analyzer
 
-Last updated: 2026-12-13
+Last updated: 2026-12-14
 
 ## Start here
 
@@ -10,10 +10,10 @@ Read this section first. The rest of the file is reference and history; where th
 
 - Branch `feature/fidelity-deck-audits`. Check `git status` for uncommitted work.
 - Pool `cota`: 52 decks (`cota-pool.txt` seed, tiers in `docs/deck-pool/cota-tiers.json`, tracker `docs/deck-pool/cota.md`). The live pool is `.simulations/pools/cota.json` (gitignored).
-- Reference ladder: `7536ccbc` (52 decks, 39,780 matches, seed 12345, 30 per pairing, 0 failures/draws; tier Spearman 0.671 / agreement 78.5%). Standings: `docs/deck-pool/cota-ladder.md`. It is not comparable with earlier ladders, which used 42 decks.
-- Latest anomaly-fix batch: 62 (table below).
-- Age of Ascension (`AOA_PLAN.md`): catalog, import and all 204 new cards are in (hand-written, `cards/AoaCards*.kt`; mechanics and known gaps in `docs/fidelity/aoa-mechanics.md`). Tests pass; adding AoA left the CotA ladder bit-identical (`59ca7cb3`, before batch 55). Still open: card-level tests and keyteki specs, AI coverage (Phase D), pools and ladders (Phase E), rate-a-deck (Phase F). The `aoa` pool (23 decks, `aoa-pool.txt`, tiers and tracker in `docs/deck-pool/`) has a first ladder `1c8e1b3a` (standings `aoa-ladder.md`, provisional until Phase D).
-- Pools and rating (`AOA_PLAN.md` E and F, done): `all` = derived union of `cota` and `aoa` (75 decks); ladders `aoa` `6a82c62f` (23 decks) and `all` `aa197c49` (83,250 matches, 0 failures; `docs/deck-pool/all-ladder.md`), provisional until Phase D is complete. A pool's score anchors only on a ladder over exactly its decks, so rerun that ladder after changing a pool. `POST /api/decks/{uuid}/rate` scores a deck against its set and against `all`.
+- Reference ladder: `e7f3bcbb` (52 decks, 39,780 matches, seed 12345, 30 per pairing, 0 failures/draws; tier Spearman 0.669 / agreement 78.5%). Standings: `docs/deck-pool/cota-ladder.md`. It is not comparable with earlier ladders, which used 42 decks.
+- Latest anomaly-fix batch: 64 (table below).
+- Age of Ascension (`AOA_PLAN.md`): catalog, import and all 204 new cards are in (hand-written, `cards/AoaCards*.kt`; mechanics and known gaps in `docs/fidelity/aoa-mechanics.md`). Tests pass; adding AoA left the CotA ladder bit-identical (`59ca7cb3`, before batch 55). Still open: card-level tests and keyteki specs, and a few unwired AI items (AOA_PLAN.md progress). The `aoa` pool (23 decks, `aoa-pool.txt`, tiers and tracker in `docs/deck-pool/`) is rated (standings `aoa-ladder.md`).
+- Pools and rating (`AOA_PLAN.md` E and F, done): `all` = derived union of `cota` and `aoa` (75 decks); ladders `aoa` `ab29d08b` (23 decks, tier Spearman 0.680) and `all` `53899c40` (83,250 matches, 0 failures, 0.680; `docs/deck-pool/all-ladder.md`). A pool's score anchors only on a ladder over exactly its decks, so rerun that ladder after changing a pool. `POST /api/decks/{uuid}/rate` scores a deck against its set and against `all`.
 
 - **AI layout changed (2026-12-13, no behaviour change).** `TacticalAI` is now a ~150-line facade over `domain/ai/tactical/`; see "The tactical AI" below before touching AI code. `AISettings` is grouped (`settings.core / house / wipes / keys / combat / picks / cards`, classes in `domain/ai/settings/`) because the flat class had hit the JVM's 255-slot limit; `withOverrides("name=value")` keys stay flat. `SituationalValuation` no longer exists: it is `CreatureValuation`, `WipeValuation`, `KeyCheatValuation` and `ControlCardValuation` in `tactical/valuation/`. Older rows and notes below still use the old names.
 
@@ -226,6 +226,10 @@ Small, reusable probes — run these instead of writing one-off scripts (app + P
 | 61 | **Maverick and anomaly houses** (engine and AI): plays, discards, cards entering play, house-based effects and most AI heuristics read the printed house, so a maverick could not be played on its own house turn. `CardLibrary.cardData(id, deck)` now gives the house the deck lists; use it wherever the house of a card in hand, discard or deck matters. No pool deck has one, so this matters for rate-a-deck. Tests `MaverickHouseTest` | `0d448697` (`docs/fidelity/20261214__03_06_17-ladder-cota-vs-33d35bac.txt`, vs batch 60) | 1.000 / 100% (identical) | 0.674 / 78.8% | none. 0 failures/draws |
 | 62 | **One copy of the fight rules**: the AI forecast (and `effectUseScore`, which picks uses for effects like Anger) had their own damage rules and had drifted: assault against an elusive creature, hazardous killing the attacker first, ward, immunity, bonus damage, redirects. `engine/action/FightRules` now holds them; `ActionExecutor.fight` applies them and `preview` reads them (triggered abilities are not simulated). Tests `FightPreviewTest` compare each preview with a real fight | `7536ccbc` (`docs/fidelity/20261214__03_08_34-ladder-cota-vs-0d448697.txt`, vs batch 61) | 0.999 / 99.1% | 0.671 / 78.5% | Parthenia -1.1, Martínez -1.0, Mehitabel -0.9. 0 failures/draws |
 
+| 63 | **Ready artifacts over-weighted in house choice** (found by AoA per-card ablation: forbidding Flamethrower or Hallowed Shield raised their decks' win rate, +4.0 and +3.2). A ready artifact counted like a full action ability when choosing a house. `AISettings.house.houseArtifactFactor` 1.0 -> 0.5 (default); `houseSupportArtifacts` (default on, `ai/support-artifacts.txt`: flamethrower, hallowed-shield) gives those two no weight. Paired A/B of the factor, 600 games per deck: `cota` **+0.94% ±0.28** (52 decks), `aoa` **+1.51% ±0.43** (23 decks); 0.25 gave +1.21 / +1.63 and 0.75 +0.59 / +0.88, so 0.5 was kept, not tuned on overlapping intervals. Support list on top of 0.5, 3 decks: +0.70% ±0.44. With it, forbidding the two cards no longer gains (-0.8, -1.6). Tests `ArtifactHouseWeightTest` | `3ac70ffc` (`docs/fidelity/20261214__16_06_54-ladder-cota-vs-7536ccbc.txt`, vs batch 62), `45ded900` (`aoa`), `174510c6` (`all`) | `cota` 0.996 / 97.8%; `aoa` 0.973 / 94.9% | `cota` 0.669 / 78.4%; `aoa` 0.63 -> 0.68 | `aoa`: Trapfold +2.2. 0 failures/draws |
+
+| 64 | **Two text blind spots in `CardTraits`** (found writing unit tests for it). `hasPlayEffect` looked for "damage" but damage is written "Deal 4<D>" (Mighty Tiger, four AoA creatures were not worth replaying to Arise!, shuffles and bounces); `isHighValueCreature` looked for "amber" but it is written `<A>`, so the recurring-amber branch never fired (same blind spot as batches 18 and 34). Switches `playDamageSeen` and `highValueAmberSymbol` (default on). Paired A/B, 600 games per deck, both on: `cota` -0.04% ±0.06, `aoa` +0.04% ±0.09 (neutral: the decisions rarely change), kept on as correct readings. Not done: `hasPlayEffect` still requires "Play:", so "Play/Fight/Reap:" creatures are missed. Tests `CardTraitsTest` | `e7f3bcbb` (`docs/fidelity/20261214__16_26_20-ladder-cota-vs-3ac70ffc.txt`, vs batch 63), `ab29d08b` (`aoa`), `53899c40` (`all`) | 1.000 / 99.8% | 0.669 / 78.5% | none above ±0.7. 0 failures/draws |
+
 Key-cheat hold: three hold variants (batches 11, 12, 14) did not help; hypotheses H1-H8 (H8 = the human sample itself: self-play, moderate skill, few games) and the test plan (noise floor, cheat funnel, explosion-turn audit, sequencing, tag quality, paired A/B) are in `docs/fidelity/key-cheat-hold-investigation.md`. Steps 0-3 are done (noise floor ±0.5 sd / 2.5 max range across seeds; cheat funnel; explosion-turn and sequencing audits, results in the doc); batches 15-17 above came out of them. Set-wide audit: `python3 tools/play-order-audit.py --matches 600` (families DRAW/READY/PER_PLAY/STEAL, see the doc). Step 5 done (batch 19): the always-hold rule loses win rate with working bursts too. Left: Step 4 (tag quality, only matters if a hold is ever revisited), opponent-threat reading (H7), DRAW-first measurement.
 
 Masterplan/Key Charge gap: fixed in batch 5.
@@ -276,9 +280,10 @@ tools/ladder-publish.sh [batch-uuid] [prev-batch-uuid] [pool=cota]
   # no args = the latest two completed multi-deck batches on disk (failed-match runs are
   # skipped as baselines); one arg = previous ladder auto-detected by same pool/config
 
-# Clean up .simulations/: delete old batches, keep the newest 5 per ladder deck set that produced a fidelity
-# report (fidelity-cards.json); pools/ and the kept batches' files are untouched.
-# -PsimKeep=N to keep more, -PsimDryRun=true to preview. Old batches are ranked by
+# Clean up .simulations/: delete old batches, keep the newest 5 per current pool (plus `all`) that produced a
+# fidelity report (fidelity-cards.json); runs of a retired pool composition are deleted; pools/ and the kept
+# batches' files are untouched.
+# -PsimKeep=N to keep more, -PsimDryRun=true to preview; the list is grouped by pool, -PsimIds adds batch ids. Old batches are ranked by
 # batch.json completedAt; ladder-compare baselines need them, so keep those you still compare.
 ./gradlew cleanSimulations
 
