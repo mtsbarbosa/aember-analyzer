@@ -21,7 +21,7 @@ Garbage collection was about 1% of the time, and the Python client about half a 
 
 | # | Idea | Status | Expected gain | Notes |
 |---|---|---|---|---|
-| 1 | Analyse card text once | **Done** | about 1.5x (measured) | `domain/engine/CardText.kt`; the mulligan evaluator also remembers card values. `ai-trace`: 0 of 1725 matches differ |
+| 1 | Analyse card text once | **Done** | about 1.5x (measured) | Card text is now read once, into `catalog/card-tags.txt`; the mulligan evaluator also remembers card values. `ai-trace`: 0 of 1725 matches differ |
 | 4 | Stop an A/B early | **Next** | largest remaining, not measured | `tools/ai-ab.py` only. Run in chunks; stop on a clear gain, a clear loss, or an effect smaller than a chosen margin. Stricter limits per look, so a full-length run ends slightly wider. Opt-in; fixed size stays the default |
 | 3 | Skip rationale text when nobody reads it | Later | about 5% | The remaining regex time is `String.format` in `format()`. `ai-trace` and the probe tools read these lines, so only skip them for non-verbose matches |
 | 8 | Do not run two A/Bs at once | Habit | - | Sessions share the same cores; an IDE indexing takes about two of them |

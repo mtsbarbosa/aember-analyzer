@@ -1,5 +1,6 @@
 package com.aember.analyzer.domain.engine.cards
 
+import com.aember.analyzer.domain.model.CardTag
 import com.aember.analyzer.domain.ai.RemovalSides
 import com.aember.analyzer.domain.engine.dsl.*
 import com.aember.analyzer.domain.engine.effects.EffectRegistry
@@ -151,7 +152,7 @@ internal class Ctx(val r: EffectResolver, val g: GameState, val p: PlayerState, 
     /** How much we would like to play this card right now. */
     fun playValue(cardId: String): Int {
         val data = data(cardId) ?: return 0
-        return (data.power ?: 0) + 3 * data.amber + (if (data.text?.contains("Play:") == true) 4 else 0) +
+        return (data.power ?: 0) + 3 * data.amber + (if (CardTag.PLAY in data.tags) 4 else 0) +
             (if (data.type == CardType.CREATURE) 2 else 0)
     }
 

@@ -1,5 +1,6 @@
 package com.aember.analyzer.ai.valuation
 
+import com.aember.analyzer.engine.support.CardTagSuggester
 import com.aember.analyzer.domain.model.CatalogCard
 import com.aember.analyzer.domain.model.CardType
 import com.aember.analyzer.domain.model.House
@@ -14,7 +15,7 @@ class CreatureValuationTest {
 
     private fun card(text: String) = CatalogCard(
         id = "test-card", name = "test", number = "1", image = "", expansion = 341, house = House.MARS,
-        type = CardType.CREATURE, rarity = Rarity.COMMON, amber = 0, armor = null, power = 3, text = text,
+        type = CardType.CREATURE, rarity = Rarity.COMMON, amber = 0, armor = null, power = 3, text = text, tags = CardTagSuggester.tags(text),
         keywords = emptyList(), traits = emptyList()
     )
 

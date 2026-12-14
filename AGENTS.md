@@ -141,8 +141,13 @@ To add a heuristic for playing a card: write a `PlayRule` in the matching `play/
 switch and log note, and add it to `PlayCardScorer.rules`. Penalties are negative deltas; set `wastesCard` when the
 rule finds the play pointless (it stops the Alpha-first bonus). New settings go into the matching group class.
 
-Match on card text with `CardPattern` and `lowercaseCardText()` (`domain/engine/CardText.kt`), not `Regex(...)` or
-`lowercase()` in scoring code: they answer once per text. Before this, regexes were a third of simulation CPU.
+Do not read card text in the engine or the AI. Ask the card's tags (`CatalogCard.tags`, vocabulary in
+`domain/model/CardTag.kt`, data in `src/main/resources/catalog/card-tags.txt`, one line per catalog card). The only code
+that classifies text is `CardTagSuggester` (test sources): `CardTagFileTest` fails for a card without a line (and prints
+the suggested one) and for a suggested tag that is neither on the line nor rejected there as `!TAG`. New wording in a new
+set: add the tag by hand, then teach the suggester. Known gap kept by the migration: two branches of
+`CreatureValuation.amberControlThreat` ask for `AMBER_WORD`, which hardly any card has, so steal and capture creatures
+get no threat value; change it behind a switch with an A/B.
 
 For a refactor that must not change behaviour, `tools/ai-trace.py record|compare <label>` replays 1,725 verbose matches
 over the `all` pool with several AI profiles and compares the logs (app running; `BASE_URL` to pick the port,
@@ -928,6 +933,8 @@ Core-only: its output caused many issues (cards declared `FULL` with dropped fil
    the second set goes in). A card id is implemented once: skip ids an earlier set already has.
 3. Work in batches by mechanic and priority (step 4), with a parity or scenario test per card (step 5).
 4. Unimplemented text must be `PARTIAL`/`APPROXIMATED`, never silently `FULL`/vanilla.
+5. Tag every new card in `catalog/card-tags.txt` (start from the lines `CardTagFileTest` prints, check each against the
+   text).
 
 ### 4. Measure coverage
 
@@ -978,7 +985,8 @@ Core-only: its output caused many issues (cards declared `FULL` with dropped fil
 
 1. Write it by hand from the keyteki implementation; do not add parsing rules to the generator. Use a `card("...") { ... }` block in the matching `DslOverrides*.kt` file.
 2. If the DSL cannot express it cleanly, add a manual `CardScript` in `domain/engine/cards/CoreCards.kt` and register it in `infrastructure/config/CardLibraryConfig.kt`. For a Core id in either case, add it to the generator skip-list so a regeneration cannot revert it.
-3. Add a unit test in `src/test/kotlin/com/aember/analyzer/engine/`.
+3. Add a unit test in `src/test/kotlin/com/aember/analyzer/engine/`. A new catalog card also needs a line in
+   `catalog/card-tags.txt` (`CardTagFileTest` prints the suggestion).
 4. Run `./gradlew test` before committing.
 
 ## Notes for Continuity

@@ -1,6 +1,6 @@
 package com.aember.analyzer.domain.ai.tactical.valuation
 
-import com.aember.analyzer.domain.engine.CardPattern
+import com.aember.analyzer.domain.model.CardTag
 import com.aember.analyzer.domain.ai.AISettings
 import com.aember.analyzer.domain.engine.CardLibrary
 import com.aember.analyzer.domain.engine.ForgeRules
@@ -8,7 +8,6 @@ import com.aember.analyzer.domain.engine.dsl.*
 import com.aember.analyzer.domain.engine.model.GameState
 import com.aember.analyzer.domain.engine.model.PlayerState
 
-private val KEEPS_AMBER = CardPattern("steal all but (\\d+)", RegexOption.IGNORE_CASE)
 
 /** Control cards: when their condition is met, and what a steal in the opponent's deck puts at risk. */
 class ControlCardValuation(
@@ -97,8 +96,7 @@ class ControlCardValuation(
             if (left == 0) continue
             visible[dc.cardId] = (seen - dc.count).coerceAtLeast(0)
             unseen += left
-            val text = library.cardData(dc.cardId)?.text ?: continue
-            val n = KEEPS_AMBER.groups(text)?.get(1)?.toIntOrNull() ?: continue
+            val n = library.cardData(dc.cardId)?.tags?.amount(CardTag.STEAL_ALL_BUT) ?: continue
             risk += left
             keep = minOf(keep, n)
         }

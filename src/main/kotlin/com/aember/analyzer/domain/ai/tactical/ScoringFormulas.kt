@@ -1,7 +1,6 @@
 package com.aember.analyzer.domain.ai.tactical
 
-import com.aember.analyzer.domain.engine.lowercaseCardText
-import com.aember.analyzer.domain.engine.CardPattern
+import com.aember.analyzer.domain.model.CardTag
 import com.aember.analyzer.domain.ai.settings.CardRuleSettings
 import com.aember.analyzer.domain.ai.settings.ChoiceSettings
 import com.aember.analyzer.domain.ai.settings.CombatSettings
@@ -77,27 +76,27 @@ object ScoringFormulas {
     /** Steal / capture / loss effects are wasted when the opponent has no amber. */
     fun opponentAmberPenalty(catalog: CatalogCard, opponentAmber: Int, keys: KeyRaceSettings): Double {
         if (opponentAmber > 0) return 0.0
-        val text = catalog.text.lowercaseCardText()
-        // Card text writes amber as the <A> symbol ("Steal 1<A>"), never as the word.
-        val mentionsAmber = text.contains("amber") || text.contains("<a>")
-        val takesOpponentAmber = text.contains("opponent loses") || text.contains("steal") || text.contains("capture")
+        val tags = catalog.tags
+        val mentionsAmber = tags.any(CardTag.AMBER_WORD, CardTag.AMBER_SYMBOL)
+        val takesOpponentAmber = tags.any(CardTag.DRAINS_OPPONENT, CardTag.STEALS, CardTag.CAPTURES)
         if (!mentionsAmber || !takesOpponentAmber) return 0.0
         // "If this damage destroys that creature, steal 1<A>": the steal is a bonus, the card still works.
-        if (CONDITIONAL_BONUS.containsMatchIn(text)) return 0.0
+        if (CardTag.CONDITIONAL_AMBER in tags) return 0.0
         // A body or artifact keeps its board value; only actions are fully wasted.
         return if (catalog.type == CardType.ACTION) keys.oppAmberWasteAction else keys.oppAmberWasteBody
     }
 
     /** Removal cards without enough worthwhile targets on the board. */
     fun removalTargetPenalty(catalog: CatalogCard, totalCreatures: Int, enemyCreatures: Int): Double {
-        val text = catalog.text.lowercaseCardText()
-        val isBouncingDeathquark = text.contains("destroy a creature") && text.contains("destroy another creature")
+        val tags = catalog.tags
+        val destroysOne = CardTag.DESTROY_A_CREATURE in tags
+        val isBouncingDeathquark = destroysOne && CardTag.DESTROY_ANOTHER_CREATURE in tags
         if (isBouncingDeathquark && totalCreatures < 2) return 0.8
         val isNeutronShark = catalog.id == "neutron-shark" ||
-            (text.contains("destroy a creature") && text.contains("destroy the top card of your deck"))
+            (destroysOne && CardTag.DESTROY_TOP_OF_OWN_DECK in tags)
         if (isNeutronShark && totalCreatures < 1) return 0.8
         // Generic one-shot removal is slightly worse into an empty board.
-        return if (text.contains("destroy a creature") && enemyCreatures == 0) 0.4 else 0.0
+        return if (destroysOne && enemyCreatures == 0) 0.4 else 0.0
     }
 
     /** A card that also hands the steal back when it leaves play only pays when the opponent has that much. */
@@ -109,13 +108,10 @@ object ScoringFormulas {
 
     /** Cards that reward playing many cards of their house this turn (Library Access, Wild Wormhole). */
     fun chainSynergyBonus(catalog: CatalogCard, sameHouseInHand: Int): Double {
-        val text = catalog.text.lowercaseCardText()
         return when {
-            text.contains("each time you play a") && text.contains("draw a card") -> sameHouseInHand * 0.3
-            text.contains("play the top card of your deck") -> sameHouseInHand * 0.15
+            CardTag.DRAWS_PER_PLAY in catalog.tags -> sameHouseInHand * 0.3
+            CardTag.PLAYS_TOP_CARD in catalog.tags -> sameHouseInHand * 0.15
             else -> 0.0
         }
     }
-
-    private val CONDITIONAL_BONUS = CardPattern("""\bif [^.]*(destroy|damage|you do)[^.]*,\s*(steal|capture)""")
 }

@@ -1,6 +1,6 @@
 package com.aember.analyzer.domain.ai.tactical.valuation
 
-import com.aember.analyzer.domain.engine.CardPattern
+import com.aember.analyzer.domain.model.CardTag
 import com.aember.analyzer.domain.ai.AISettings
 import com.aember.analyzer.domain.ai.AiKnowledge
 import com.aember.analyzer.domain.ai.SituationalTag
@@ -12,7 +12,6 @@ import com.aember.analyzer.domain.engine.model.PlayerState
 import com.aember.analyzer.domain.model.CatalogCard
 import com.aember.analyzer.domain.model.House
 
-private val GAINS_CHAINS = CardPattern("gain (\\d+) chains?", RegexOption.IGNORE_CASE)
 
 /**
  * Heuristic valuation of wipes and bounces (Phase 6a, no lookahead). First increment: waste avoidance — a wipe
@@ -53,8 +52,7 @@ class WipeValuation(
     /** Cost of the chains a wipe gains (Gateway to Dis and Coward's End: 3, Save the Pack: 1), in the same worth units. */
     fun wipeChainCost(cardId: String): Double {
         if (!settings.wipes.wipeChainAware) return 0.0
-        val text = library.cardData(cardId)?.text ?: return 0.0
-        val n = GAINS_CHAINS.groups(text)?.get(1)?.toIntOrNull() ?: return 0.0
+        val n = library.cardData(cardId)?.tags?.amount(CardTag.CHAINS) ?: return 0.0
         return n * settings.wipes.wipeChainUnit
     }
 
@@ -144,8 +142,8 @@ class WipeValuation(
     fun replayCredit(game: GameState, creatures: List<InPlayCard>): Double {
         val house = game.activePlayer().activeHouse
         return creatures.sumOf { c ->
-            val text = library.cardData(c.cardId)?.text ?: return@sumOf 0.0
-            if (!text.contains("Play:")) 0.0
+            val tags = library.cardData(c.cardId)?.tags ?: return@sumOf 0.0
+            if (CardTag.PLAY !in tags) 0.0
             else if (house == null || c.house == house) settings.wipes.replayValue else settings.wipes.replayValue / 3
         }
     }

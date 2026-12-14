@@ -1,7 +1,6 @@
 package com.aember.analyzer.domain.ai.tactical.valuation
 
-import com.aember.analyzer.domain.engine.lowercaseCardText
-import com.aember.analyzer.domain.engine.CardPattern
+import com.aember.analyzer.domain.model.CardTag
 import com.aember.analyzer.domain.ai.tactical.AiContext
 import com.aember.analyzer.domain.ai.tactical.format
 import com.aember.analyzer.domain.engine.model.GameState
@@ -20,8 +19,7 @@ class ShuffleValuation(private val context: AiContext) {
 
     /** What shuffling an enemy creature away is worth to us: its worth and captured amber, minus a harmful replay. */
     fun enemyScore(c: InPlayCard): Double {
-        val text = library.cardData(c.cardId)?.text.orEmpty()
-        val harmful = text.contains("Play:") && ENEMY_PLAY_HARM.containsMatchIn(text.substringAfter("Play:"))
+        val harmful = library.cardData(c.cardId)?.tags?.contains(CardTag.HARMFUL_PLAY) == true
         val harm = if (harmful) picks.shuffleEnemyPlayHarm else 0.0
         return context.creatureValue.creatureWorth(c) + 0.5 + c.capturedAmber * 0.5 - harm
     }
@@ -45,19 +43,13 @@ class ShuffleValuation(private val context: AiContext) {
     private fun keepOwnInHand(id: String): Double {
         val card = library.cardData(id) ?: return 0.0
         var worth = (card.power ?: 0) * 0.1 + 0.3
-        val text = card.text.lowercaseCardText()
-        if ("skirmish" in text) worth += 1.0
-        if ("hazardous" in text) worth += 1.0
-        if ("elusive" in text) worth += 0.5
-        if ("taunt" in text) worth += 0.5
-        if ("assault" in text) worth += 0.5
+        if (CardTag.SKIRMISH_TEXT in card.tags) worth += 1.0
+        if (CardTag.HAZARDOUS_TEXT in card.tags) worth += 1.0
+        if (CardTag.ELUSIVE_TEXT in card.tags) worth += 0.5
+        if (CardTag.TAUNT_TEXT in card.tags) worth += 0.5
+        if (CardTag.ASSAULT_TEXT in card.tags) worth += 0.5
         return worth - replayDiscount(id)
     }
 
     private fun replayDiscount(cardId: String) = if (traits.hasPlayEffect(cardId)) picks.shuffleReplayValue else 0.0
-
-    private companion object {
-        val ENEMY_PLAY_HARM =
-            CardPattern("capture|steal|destroy|damage|stun|return|archive|lose|exhaust|discard", RegexOption.IGNORE_CASE)
-    }
 }

@@ -1,5 +1,6 @@
 package com.aember.analyzer.ai
 
+import com.aember.analyzer.engine.support.CardTagSuggester
 import com.aember.analyzer.domain.ai.AISettings
 import com.aember.analyzer.domain.ai.TacticalAI
 import com.aember.analyzer.domain.engine.CardLibrary
@@ -105,7 +106,7 @@ class TacticalAITest {
             amber = 0,
             armor = null,
             power = power,
-            text = text,
+            text = text, tags = CardTagSuggester.tags(text),
             keywords = emptyList(),
             traits = emptyList()
         )

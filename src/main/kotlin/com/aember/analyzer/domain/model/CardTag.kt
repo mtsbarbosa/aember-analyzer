@@ -1,0 +1,85 @@
+package com.aember.analyzer.domain.model
+
+/**
+ * What a card's text says, as the engine and the AI need it. Game code asks for these instead of reading the text.
+ * A tag describes the printed card: whether it applies to the current board is the caller's question.
+ */
+enum class CardTag {
+    // Abilities the card has or grants
+    /** A "Play:" ability on its own, not "Play/Fight:" and the like. */
+    PLAY,
+    /** The word "Play" anywhere. */
+    MENTIONS_PLAY,
+    REAP,
+    FIGHT,
+    ACTION,
+    OMNI_SACRIFICE,
+    /** An upgrade or card that grants a "Reap:" ability. */
+    GRANTS_REAP,
+
+    // Amber taken from the opponent. Those with a number say how much.
+    STEALS,
+    STEAL,
+    PLAY_STEAL,
+    CONDITIONAL_STEAL,
+    STEAL_ALL_BUT,
+    LEAVE_PLAY_OPPONENT_STEALS,
+    CAPTURES,
+    CAPTURE,
+    PLAY_CAPTURE,
+    /** Each amber the opponent would gain is captured instead. */
+    CAPTURES_AMBER_GAINS,
+    DRAINS_OPPONENT,
+    OPPONENT_LOSES,
+    /** A steal or capture that only follows a destroy, damage or "if you do". */
+    CONDITIONAL_AMBER,
+    /** Amber is written as the symbol. */
+    AMBER_SYMBOL,
+    /** Amber is written as a word; hardly any card does. */
+    AMBER_WORD,
+
+    // Keys
+    BLOCKS_FORGE,
+    KEY_COST,
+    SKIPS_FORGE,
+    REDUCES_AMBER,
+
+    // Acting on creatures and artifacts
+    DESTROY,
+    DESTROY_A_CREATURE,
+    DESTROY_ANOTHER_CREATURE,
+    DESTROY_TOP_OF_OWN_DECK,
+    DAMAGE_WORD,
+    DEALS_DAMAGE,
+    STUN,
+    EXHAUST,
+    READY,
+    RETURN,
+    RETURNS_CREATURE,
+    RETURNS_ENEMY_CREATURE,
+    PURGES_CREATURE,
+    ARCHIVE,
+    /** The "Play:" part acts against whoever it is pointed at, so replaying the card is bad for the other side. */
+    HARMFUL_PLAY,
+    /** Stops the opponent from fighting, using, playing, choosing or forging something. */
+    LOCKOUT,
+
+    // Cards, amber and chains of our own
+    GAIN,
+    GAINS_AMOUNT,
+    PLAY_GAIN,
+    DRAW,
+    DISCARD,
+    LOSE,
+    CHAINS,
+    DRAWS_PER_PLAY,
+    PLAYS_TOP_CARD,
+    SHUFFLES_OWN_HAND,
+
+    // Keywords the text names, printed on the card or granted by it
+    SKIRMISH_TEXT,
+    HAZARDOUS_TEXT,
+    ELUSIVE_TEXT,
+    TAUNT_TEXT,
+    ASSAULT_TEXT
+}

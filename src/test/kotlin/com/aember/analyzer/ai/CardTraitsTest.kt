@@ -1,5 +1,6 @@
 package com.aember.analyzer.ai
 
+import com.aember.analyzer.engine.support.CardTagSuggester
 import com.aember.analyzer.domain.ai.AISettings
 import com.aember.analyzer.domain.ai.tactical.CardTraits
 import com.aember.analyzer.domain.engine.dsl.ReapStealsInstead
@@ -21,11 +22,11 @@ class CardTraitsTest {
 
     @Test
     fun `only plain steals, captures and losses count as amber denial`() {
-        assertThat(CardTraits.symbolAmberDenial("play: steal 1<a>.")).isTrue()
-        assertThat(CardTraits.symbolAmberDenial("reap: capture 1<a>.")).isTrue()
-        assertThat(CardTraits.symbolAmberDenial("play: your opponent loses 1<a>.")).isTrue()
-        assertThat(CardTraits.symbolAmberDenial("play: steal all but 6 of your opponent's <a>.")).isFalse()
-        assertThat(CardTraits.symbolAmberDenial("play: gain 1<a>.")).isFalse()
+        assertThat(CardTraits.symbolAmberDenial(CardTagSuggester.tags("play: steal 1<a>."))).isTrue()
+        assertThat(CardTraits.symbolAmberDenial(CardTagSuggester.tags("reap: capture 1<a>."))).isTrue()
+        assertThat(CardTraits.symbolAmberDenial(CardTagSuggester.tags("play: your opponent loses 1<a>."))).isTrue()
+        assertThat(CardTraits.symbolAmberDenial(CardTagSuggester.tags("play: steal all but 6 of your opponent's <a>."))).isFalse()
+        assertThat(CardTraits.symbolAmberDenial(CardTagSuggester.tags("play: gain 1<a>."))).isFalse()
     }
 
     @Test

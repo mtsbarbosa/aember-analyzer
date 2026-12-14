@@ -1,7 +1,6 @@
 package com.aember.analyzer.domain.ai.tactical.house
 
-import com.aember.analyzer.domain.engine.lowercaseCardText
-import com.aember.analyzer.domain.engine.CardPattern
+import com.aember.analyzer.domain.model.CardTag
 import com.aember.analyzer.domain.ai.SituationalTag
 import com.aember.analyzer.domain.ai.tactical.AiContext
 import com.aember.analyzer.domain.ai.tactical.CardTraits
@@ -77,10 +76,9 @@ class HouseSituation(private val context: AiContext) {
     }
 
     private fun isDenial(card: CatalogCard): Boolean {
-        val text = card.text.lowercaseCardText()
         return context.creatureValue.amberControlThreat(card) > 0 ||
-            (settings.houseDenialSymbol && CardTraits.symbolAmberDenial(text)) ||
-            LOCKOUT.containsMatchIn(text)
+            (settings.houseDenialSymbol && CardTraits.symbolAmberDenial(card.tags)) ||
+            CardTag.LOCKOUT in card.tags
     }
 
     /**
@@ -90,7 +88,7 @@ class HouseSituation(private val context: AiContext) {
     private fun stealAllBut(turn: Turn): Term? {
         if (!settings.houseStealAware) return null
         val stealable = turn.hand.sumOf { (_, card) ->
-            val keep = STEAL_ALL_BUT.groups(card.text.lowercaseCardText())?.get(1)?.toIntOrNull()
+            val keep = card.tags.amount(CardTag.STEAL_ALL_BUT)
             if (keep == null) 0 else (turn.opponent.amber - keep).coerceAtLeast(0)
         }
         if (stealable <= 0) return null
@@ -118,13 +116,13 @@ class HouseSituation(private val context: AiContext) {
             val net = wipeNet(turn.game, tag, id) - context.wipeValue.wipeChainCost(id)
             return if (net > 0) minOf(wipes.wipeFavorCap, net * wipes.wipeFavorBonus) else 0.0
         }
-        if (!isRemoval(card.text.lowercaseCardText()) || turn.opponent.creatures.isEmpty()) return 0.0
+        if (!isRemoval(card) || turn.opponent.creatures.isEmpty()) return 0.0
         return minOf(settings.houseThreatCap, pressure * settings.houseThreatWeight)
     }
 
-    private fun isRemoval(text: String): Boolean =
-        text.contains("destroy a creature") || DAMAGE.containsMatchIn(text) ||
-            text.contains("return an enemy creature") || text.contains("stun")
+    private fun isRemoval(card: CatalogCard): Boolean = card.tags.any(
+        CardTag.DESTROY_A_CREATURE, CardTag.DEALS_DAMAGE, CardTag.RETURNS_ENEMY_CREATURE, CardTag.STUN
+    )
 
     /** Effects that cannot do anything right now do not count as a playable card. */
     private fun deadCards(turn: Turn): Term? {
@@ -146,10 +144,4 @@ class HouseSituation(private val context: AiContext) {
     private fun wipeNet(game: GameState, tag: SituationalTag, id: String): Double =
         if (tag == SituationalTag.WIPE_FULL) context.wipeValue.wipeDelta(game, tag, id)
         else context.wipeValue.wipeImpact(id, game)?.let { it.first - it.second } ?: 0.0
-
-    private companion object {
-        val LOCKOUT = CardPattern("cannot (fight|use|play|choose|forge)|must choose|skip")
-        val STEAL_ALL_BUT = CardPattern("steal all but (\\d+)")
-        val DAMAGE = CardPattern("deal \\d+<d>")
-    }
 }

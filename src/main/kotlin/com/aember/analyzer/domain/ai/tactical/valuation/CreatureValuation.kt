@@ -1,6 +1,6 @@
 package com.aember.analyzer.domain.ai.tactical.valuation
 
-import com.aember.analyzer.domain.engine.lowercaseCardText
+import com.aember.analyzer.domain.model.CardTag
 import com.aember.analyzer.domain.ai.AISettings
 import com.aember.analyzer.domain.engine.CardLibrary
 import com.aember.analyzer.domain.engine.model.InPlayCard
@@ -30,30 +30,25 @@ class CreatureValuation(
     }
 
     /**
-     * Detects ongoing amber-control effects from card text.
+     * Detects ongoing amber-control effects from card tags.
      * Higher values make the AI prioritize removing lock/tax creatures
      * like Ether Spider, Drumble, and Grabber-Jammer.
      */
     fun amberControlThreat(catalog: CatalogCard?): Double {
         if (catalog == null) return 0.0
-        val text = catalog.text.lowercaseCardText()
+        val tags = catalog.tags
 
-        if (text.contains("cannot forge")) return 2.0
+        if (CardTag.BLOCKS_FORGE in tags) return 2.0
 
-        if (text.contains("gains amber") && text.contains("capture")) return 1.8
+        if (CardTag.CAPTURES_AMBER_GAINS in tags) return 1.8
 
-        if (text.contains("keys cost") || (text.contains("forge") && text.contains("additional") && text.contains("amber"))) {
-            return 1.5
-        }
+        if (CardTag.KEY_COST in tags) return 1.5
 
-        val hasRecurringTrigger = text.contains("reap:") || text.contains("fight:") || text.contains("action:")
-        if (hasRecurringTrigger && text.contains("amber") && (text.contains("steal") || text.contains("capture"))) {
-            return 1.2
-        }
+        // The two amber cases ask for the word, which hardly any card uses: see AGENTS.md before changing it.
+        val takes = CardTag.AMBER_WORD in tags && tags.any(CardTag.STEALS, CardTag.CAPTURES)
+        if (takes && tags.any(CardTag.REAP, CardTag.FIGHT, CardTag.ACTION)) return 1.2
 
-        if (text.contains("amber") && (text.contains("steal") || text.contains("capture") || text.contains("opponent loses"))) {
-            return 0.5
-        }
+        if (takes || (CardTag.AMBER_WORD in tags && CardTag.DRAINS_OPPONENT in tags)) return 0.5
 
         return 0.0
     }

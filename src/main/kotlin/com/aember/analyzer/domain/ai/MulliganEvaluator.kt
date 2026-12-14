@@ -1,7 +1,7 @@
 package com.aember.analyzer.domain.ai
 
+import com.aember.analyzer.domain.model.CardTag
 import java.util.concurrent.ConcurrentHashMap
-import com.aember.analyzer.domain.engine.CardPattern
 import com.aember.analyzer.domain.ai.tactical.valuation.WipeValuation
 import com.aember.analyzer.domain.engine.CardLibrary
 import com.aember.analyzer.domain.model.Deck
@@ -65,7 +65,6 @@ class MulliganEvaluator(
 
     private fun computeValue(cardId: String): Double {
         val card = library.cardData(cardId) ?: return 0.0
-        val text = card.text
         val base = when {
             cardId in KEY_CHEATS || (aoaKeyCheats && cardId in AOA_KEY_CHEATS) -> 0.3
             wipes.tagFor(cardId) != null -> 0.3
@@ -73,8 +72,11 @@ class MulliganEvaluator(
             card.type == CardType.UPGRADE -> 0.3
             card.type == CardType.ARTIFACT -> 0.7
             // Removal-only actions have nothing to hit in an opening.
-            REMOVAL.containsMatchIn(text) && !OWN_GAIN.containsMatchIn(text) -> 0.4
-            text.isBlank() -> 0.0
+            card.tags.any(CardTag.DEALS_DAMAGE, CardTag.DESTROY, CardTag.PURGES_CREATURE, CardTag.RETURNS_CREATURE) &&
+                !card.tags.any(
+                    CardTag.GAINS_AMOUNT, CardTag.DRAW, CardTag.ARCHIVE, CardTag.STEALS, CardTag.CAPTURES
+                ) -> 0.4
+            card.text.isBlank() -> 0.0
             else -> 0.6
         }
         return base + card.amber
@@ -86,7 +88,5 @@ class MulliganEvaluator(
         const val CYCLE_VALUE = 0.5
         val KEY_CHEATS = setOf("key-charge", "chota-hazri", "key-of-darkness", "key-abduction", "epic-quest")
         val AOA_KEY_CHEATS = setOf("nightforge", "might-makes-right")
-        private val REMOVAL = CardPattern("""(?i)\b(deal \d+<D>|destroy|purge a creature|return .* creature)""")
-        private val OWN_GAIN = CardPattern("""(?i)\b(gain \d|draw|archive|steal|capture)""")
     }
 }

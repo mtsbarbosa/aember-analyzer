@@ -1,6 +1,6 @@
 package com.aember.analyzer.domain.ai.tactical.use
 
-import com.aember.analyzer.domain.engine.CardPattern
+import com.aember.analyzer.domain.model.CardTag
 import com.aember.analyzer.domain.ai.tactical.AiContext
 import com.aember.analyzer.domain.ai.tactical.ScoredAction
 import com.aember.analyzer.domain.ai.tactical.format
@@ -82,7 +82,7 @@ class FightScorer(private val context: AiContext) {
     private fun elusiveScore(fight: Fight): Pair<Double, String> {
         val (game, attacker, target) = fight
         val finisher = otherFighters(game, attacker).any { it.power >= target.power - target.damage }
-        val hasTrigger = FIGHT_TRIGGER.containsMatchIn(library.cardData(attacker.cardId)?.text.orEmpty())
+        val hasTrigger = library.cardData(attacker.cardId)?.tags?.contains(CardTag.FIGHT) == true
         val pop = if (!finisher) 0.0 else
             context.creatureValue.creatureWorth(target) * core.threatRemovalWeight * combat.elusivePopShare
         val score = (pop + if (hasTrigger) 0.5 else 0.0) * core.fightWeight
@@ -153,8 +153,4 @@ class FightScorer(private val context: AiContext) {
         (readyCreatures(game.opponent()) - readyCreatures(game.activePlayer())) * core.boardControlWeight
 
     private fun readyCreatures(player: PlayerState): Int = player.creatures.count { !it.exhausted && !it.stun }
-
-    private companion object {
-        val FIGHT_TRIGGER = CardPattern("(Fight|Fight/Reap|Play/Fight|Play/Fight/Reap):")
-    }
 }

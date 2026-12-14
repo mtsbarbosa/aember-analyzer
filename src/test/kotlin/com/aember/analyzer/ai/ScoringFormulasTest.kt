@@ -1,5 +1,6 @@
 package com.aember.analyzer.ai
 
+import com.aember.analyzer.engine.support.CardTagSuggester
 import com.aember.analyzer.domain.ai.settings.CardRuleSettings
 import com.aember.analyzer.domain.ai.settings.ChoiceSettings
 import com.aember.analyzer.domain.ai.settings.CombatSettings
@@ -26,7 +27,7 @@ class ScoringFormulasTest {
 
     private fun card(text: String, type: CardType = CardType.ACTION, id: String = "test-card") = CatalogCard(
         id = id, name = id, number = "1", image = "", expansion = 341, house = House.SHADOWS, type = type,
-        rarity = Rarity.COMMON, amber = 0, armor = null, power = null, text = text,
+        rarity = Rarity.COMMON, amber = 0, armor = null, power = null, text = text, tags = CardTagSuggester.tags(text),
         keywords = emptyList(), traits = emptyList()
     )
 

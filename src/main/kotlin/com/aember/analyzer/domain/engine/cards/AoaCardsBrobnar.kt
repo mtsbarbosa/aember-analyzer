@@ -1,5 +1,6 @@
 package com.aember.analyzer.domain.engine.cards
 
+import com.aember.analyzer.domain.model.CardTag
 import com.aember.analyzer.domain.ai.RemovalSides
 import com.aember.analyzer.domain.engine.dsl.*
 import com.aember.analyzer.domain.engine.effects.EffectRegistry
@@ -132,7 +133,7 @@ internal val aoaBrobnarCards: List<Pair<String, CardDefinition>> = listOf(
     card("drummernaut") {
         playFightReap(custom("Return another friendly Giant to hand") {
             val chosen = mine.filter { it !== c && it.has("giant") }
-                .maxByOrNull { (if (data(it.cardId)?.text?.contains("Play") == true) 10 else 0) + it.damage }
+                .maxByOrNull { (if (data(it.cardId)?.tags?.contains(CardTag.MENTIONS_PLAY) == true) 10 else 0) + it.damage }
                 ?: return@custom
             bounce(chosen)
         })

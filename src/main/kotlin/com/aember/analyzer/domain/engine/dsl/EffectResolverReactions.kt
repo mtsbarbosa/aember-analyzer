@@ -1,5 +1,6 @@
 package com.aember.analyzer.domain.engine.dsl
 
+import com.aember.analyzer.domain.model.CardTag
 import com.aember.analyzer.domain.engine.ForgeRules
 import com.aember.analyzer.domain.engine.model.GameState
 import com.aember.analyzer.domain.engine.model.InPlayCard
@@ -112,7 +113,6 @@ internal fun EffectResolver.useOpponentArtifact(game: GameState, player: PlayerS
  * artifacts are worth most: the user gets the effect and the owner loses the card.
  */
 private fun EffectResolver.remoteUseValue(game: GameState, user: PlayerState, owner: PlayerState, artifact: InPlayCard): Double {
-    val text = library?.cardData(artifact.cardId)?.text ?: ""
     return when (artifact.cardId) {
         "masterplan" -> if (artifact.beneathCardIds.isNotEmpty()) 3.0 else 1.5
         "the-sting" -> 3.0
@@ -122,7 +122,7 @@ private fun EffectResolver.remoteUseValue(game: GameState, user: PlayerState, ow
         "lash-of-broken-dreams" -> if (owner.amber >= ForgeRules.keyCost(library!!, game, owner) - 2) 1.5 else 0.6
         "custom-virus" -> if (user.hand.any { library?.cardData(it)?.type == CardType.CREATURE }) 1.0 else 0.0
         "screaming-cave" -> 0.3
-        else -> if (text.contains("Omni: Sacrifice")) 2.0 else 1.0
+        else -> if (library?.cardData(artifact.cardId)?.tags?.contains(CardTag.OMNI_SACRIFICE) == true) 2.0 else 1.0
     }
 }
 

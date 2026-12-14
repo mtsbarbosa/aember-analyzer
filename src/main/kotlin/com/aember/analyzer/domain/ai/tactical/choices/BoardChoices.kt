@@ -1,6 +1,6 @@
 package com.aember.analyzer.domain.ai.tactical.choices
 
-import com.aember.analyzer.domain.engine.CardPattern
+import com.aember.analyzer.domain.model.CardTag
 import com.aember.analyzer.domain.ai.tactical.AiContext
 import com.aember.analyzer.domain.ai.tactical.valuation.ShuffleValuation
 import com.aember.analyzer.domain.engine.model.GameState
@@ -29,7 +29,7 @@ class BoardChoices(private val context: AiContext, private val shuffle: ShuffleV
 
     private fun archiveValue(game: GameState, player: PlayerState, card: InPlayCard): Double {
         val data = library.cardData(card.cardId) ?: return 0.0
-        val capture = PLAY_CAPTURE.groups(data.text)?.get(1)?.toInt()
+        val capture = data.tags.amount(CardTag.PLAY_CAPTURE)
         val replay = when {
             capture != null -> 0.7 * minOf(capture, game.opponent(player).amber)
             context.traits.hasPlayEffect(card.cardId) -> 1.0
@@ -43,9 +43,5 @@ class BoardChoices(private val context: AiContext, private val shuffle: ShuffleV
         val usable = !card.exhausted && !card.stun && card.house == player.activeHouse
         return 0.8 + card.capturedAmber + (if (usable) 1.0 else 0.0) +
             (if (library.scriptFor(card.cardId).cardEntersStunned()) 1.0 else 0.0) + 0.8 * card.upgrades.size
-    }
-
-    private companion object {
-        val PLAY_CAPTURE = CardPattern("""Play:[^.]*Capture (\d+)""")
     }
 }
