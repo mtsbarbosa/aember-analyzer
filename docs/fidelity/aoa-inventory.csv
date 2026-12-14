@@ -183,7 +183,7 @@ mars-needs-mber,Mars Needs Æmber,mars,action,set-dsl,FULL,0,0,,0,1,0,play;targe
 martian-generosity,Martian Generosity,mars,action,set-dsl,FULL,0,0,,0,0,0,play;target,f128dd02ca,Play: Lose all of your A. Draw 2 cards for each A lost.
 martian-hounds,Martian Hounds,mars,action,dsl-override,FULL,0,0,,0,0,0,,,"Play: Choose a creature. For each damaged creature, give the chosen creature two +1 power counters."
 martyr-s-end,Martyr’s End,sanctum,action,set-dsl,FULL,0,0,,0,0,0,play;target,65e29ad31a,Play: Destroy any number of friendly creatures. Gain 1A for each creature destroyed this way.
-maruck-the-marked,Maruck the Marked,sanctum,creature,set-dsl,FULL,0,0,,0,1,0,reaction,30b10eb1e1,"After Maruck the Marked prevents damage with its armor, capture 1A for each damage just prevented."
+maruck-the-marked,Maruck the Marked,sanctum,creature,set-dsl,FULL,1,0,,0,1,0,reaction,30b10eb1e1,"After Maruck the Marked prevents damage with its armor, capture 1A for each damage just prevented."
 master-the-theory,Master the Theory,logos,action,set-dsl,FULL,0,0,,0,0,0,play;condition,d4c4decb00,"Play: If there are no friendly creatures in play, you may archive a card for each enemy creature."
 mber-conduction-unit,Æmber Conduction Unit,mars,artifact,set-dsl,FULL,0,0,,0,0,0,reaction;target,7a13f22869,"After an enemy creature reaps, if it is the first time a creature has reaped this turn, stun it."
 mber-imp,Æmber Imp,dis,creature,set-dsl,FULL,0,0,,0,7,0,reaction;target,886b048ece,"Elusive. (The first time this creature is attacked each turn, no damage is dealt.)After a creature reaps, stun it."

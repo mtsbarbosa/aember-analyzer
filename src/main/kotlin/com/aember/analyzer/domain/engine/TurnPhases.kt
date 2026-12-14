@@ -23,7 +23,7 @@ internal object TurnPhases {
             p.creatures.forEach {
                 it.elusiveUsed = false
                 it.immuneToDamageThisTurn = false
-                it.armorStrippedThisTurn = 0
+                it.armorUsedThisTurn = 0
                 it.usedThisTurn = 0
                 it.grantedKeywordsThisTurn.clear()
                 it.removedKeywordsThisTurn.clear()

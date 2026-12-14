@@ -59,7 +59,7 @@ class DamageComboPlanner(private val context: AiContext) {
 
     /** Every creature the spread touches (or already damaged) dies, minus the chain. */
     private fun net(game: GameState, player: PlayerState, payoffId: String, source: SpreadSource): Double {
-        fun dies(c: InPlayCard) = c.damage > 0 || c.armor < source.tag.damage
+        fun dies(c: InPlayCard) = c.damage > 0 || c.armorLeft < source.tag.damage
         val enemy = game.opponent(player).creatures.filter(::dies).sumOf { context.creatureValue.creatureWorth(it) }
         val own = player.creatures.filter { it !== source.creature && dies(it) }.sumOf { context.creatureValue.creatureWorth(it) }
         return enemy - own - context.wipeValue.wipeChainCost(payoffId)

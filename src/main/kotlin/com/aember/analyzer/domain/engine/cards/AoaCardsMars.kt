@@ -32,7 +32,7 @@ internal val aoaMarsCards: List<Pair<String, CardDefinition>> = listOf(
             RemovalSides(p.creatures.isEmpty() && g.opponent(p).creatures.isNotEmpty(), false)
         }, victims = { g, p ->
             if (p.creatures.isNotEmpty()) emptyList()
-            else g.opponent(p).creatures.filter { it.power - it.damage <= (4 - it.armor).coerceAtLeast(0) }
+            else g.opponent(p).creatures.filter { it.power - it.damage <= (4 - it.armorLeft).coerceAtLeast(0) }
         }) { if (mine.isEmpty()) all.forEach { damage(it, 4) } })
         full()
     },

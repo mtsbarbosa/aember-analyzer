@@ -34,7 +34,7 @@ internal val aoaSanctumCards: List<Pair<String, CardDefinition>> = listOf(
                 val total = line.sumOf { it.capturedAmber }
                 if (total == 0) return@forEach
                 // Keep ours on the hardest creature to kill; put theirs on the easiest.
-                val sink = if (own) line.maxByOrNull { it.power - it.damage + it.armor } else line.minByOrNull { it.power - it.damage + it.armor }
+                val sink = if (own) line.maxByOrNull { it.power - it.damage + it.armorLeft } else line.minByOrNull { it.power - it.damage + it.armorLeft }
                 line.forEach { it.capturedAmber = 0 }
                 sink?.let {
                     it.capturedAmber = total
@@ -135,7 +135,7 @@ internal val aoaSanctumCards: List<Pair<String, CardDefinition>> = listOf(
     },
     card("shard-of-hope") {
         action("Capture 1A per friendly Shard", custom("A friendly creature captures per Shard") {
-            mine.maxByOrNull { it.power - it.damage + it.armor }?.let { capture(it, shardCount()) }
+            mine.maxByOrNull { it.power - it.damage + it.armorLeft }?.let { capture(it, shardCount()) }
         })
         full()
     },

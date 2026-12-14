@@ -63,7 +63,7 @@ private fun stealIf(notes: String, amount: Int, condition: (GameState, PlayerSta
 
 /** Kill value of dealing [amount] damage to [c] (its power when it dies, a sliver otherwise). */
 private fun killValue(c: InPlayCard, amount: Int): Double =
-    if (amount - c.armor >= c.power - c.damage) c.power + 2.0 * c.capturedAmber else 0.1 * amount
+    if (amount - c.armorLeft >= c.power - c.damage) c.power + 2.0 * c.capturedAmber else 0.1 * amount
 
 val dslCardOverridesAudit: List<Pair<String, CardDefinition>> = listOf(
     card("full-moon") {

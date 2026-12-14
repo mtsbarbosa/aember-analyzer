@@ -102,7 +102,7 @@ class WipeValuation(
             // Three Fates: the N most powerful creatures of BOTH sides (same order as the resolver).
             is DestroyMostPowerful -> if (settings.wipes.mostPowerfulWipe) tally.hit(all.sortedByDescending { it.power + it.damage }.take(e.amount))
             is DealDamage -> if ((e.target as? AnyCreature)?.scope == Scope.ALL) {
-                tally.hit(all.filter { it.power - it.damage <= (e.amount - it.armor).coerceAtLeast(0) })
+                tally.hit(all.filter { it.power - it.damage <= (e.amount - it.armorLeft).coerceAtLeast(0) })
             }
             is ReturnToHand -> if ((e.target as? AnyCreature)?.scope == Scope.ALL) {
                 tally.hit(all, 0.5)

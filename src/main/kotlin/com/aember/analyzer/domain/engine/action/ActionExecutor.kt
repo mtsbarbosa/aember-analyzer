@@ -617,6 +617,7 @@ class ActionExecutor(
             return null
         }
         actualTarget.damage += hit.effective
+        actualTarget.armorUsedThisTurn += hit.prevented
         if (hit.prevented > 0) library.scriptOf(actualTarget).onArmorPrevented(game, actualTarget, hit.prevented)
         if (actualTarget.instanceId != card.instanceId) {
             game.log("$amount damage redirected from ${card.cardId} to ${actualTarget.cardId}")

@@ -381,7 +381,7 @@ class Phase3BatchDTest {
         scenario.run {
             play("red-hot-armor")
             val gator = p2.creatures.first { it.cardId == "snufflegator" }
-            assertThat(gator.armorStrippedThisTurn).isEqualTo(2)
+            assertThat(gator.armorUsedThisTurn).isEqualTo(2)
             assertThat(gator.damage).isEqualTo(2)
             assertThat(p2.creatures.first { it.cardId == "doc-bookton" }.damage).isEqualTo(0)
         }

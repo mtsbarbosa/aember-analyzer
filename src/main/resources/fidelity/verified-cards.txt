@@ -124,8 +124,7 @@ marmo-swarm
 # AoA parity batch 3 (AoaParityBatch3Test). BLOCKED cases: where keyteki asks for a choice ours would make
 # differently; later-set cards (guji-dinosaur-hunter, obsidian-forge, gargantodon), maverick and enhancement
 # setups; a purged Scowly Caper coming back (Spangler Box returns it to hand).
-# Not listed: maruck-the-marked (armor is applied per damage event, not used up over the turn),
-# quantum-fingertrap and song-of-spring (PARTIAL).
+# Not listed: quantum-fingertrap and song-of-spring (PARTIAL).
 old-yurk
 pain-reaction
 prince-derric-unifier
@@ -176,3 +175,4 @@ soulkeeper
 the-curator
 way-of-the-porcupine
 xanthyx-harvester
+maruck-the-marked

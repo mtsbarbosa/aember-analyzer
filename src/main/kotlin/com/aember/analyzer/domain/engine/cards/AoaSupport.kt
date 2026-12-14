@@ -196,7 +196,7 @@ internal class Ctx(val r: EffectResolver, val g: GameState, val p: PlayerState, 
         plan.forEach { (target, amount) -> damage(target, amount) }
     }
 
-    private fun needed(target: InPlayCard) = (target.power - target.damage + target.armor).coerceAtLeast(1)
+    private fun needed(target: InPlayCard) = (target.power - target.damage + target.armorLeft).coerceAtLeast(1)
 
     fun kills(target: InPlayCard, amount: Int) = amount >= needed(target)
 }

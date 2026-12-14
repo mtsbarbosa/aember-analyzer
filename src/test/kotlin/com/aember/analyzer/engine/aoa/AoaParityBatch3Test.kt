@@ -583,13 +583,51 @@ class AoaParityBatch3Test {
 
     // maruck-the-marked
     @Test
-    fun `maruck captures the damage its armor prevents`() {
+    fun `maruck captures the damage its armor prevents, until the armor is used up`() {
         val s = scenario {
-            player1 { house(House.LOGOS); amber(2); inPlay("professor-sutterkin") }
+            player1 { house(House.LOGOS); amber(2); inPlay("professor-sutterkin"); inPlay("zyx-researcher") }
             player2 { inPlay("maruck-the-marked") }
         }
         s.fight("professor-sutterkin", "maruck-the-marked")
         assertThat(s.p1.amber).isEqualTo(1)
+        s.fight("zyx-researcher", "maruck-the-marked")
+        assertThat(s.p1.amber).isEqualTo(1)
+    }
+
+    @Test
+    fun `maruck captures two when two damage is prevented`() {
+        val s = scenario {
+            player1 { house(House.LOGOS); amber(2); inPlay("professor-sutterkin") }
+            player2 { house(House.SANCTUM); inPlay("maruck-the-marked"); hand("bulwark") }
+        }
+        s.endTurn()
+        s.play("bulwark", house = House.SANCTUM)
+        s.endTurn()
+        s.fight("professor-sutterkin", "maruck-the-marked", house = House.LOGOS)
+        assertThat(s.p1.amber).isZero()
+    }
+
+    @Test
+    fun `maruck captures while it attacks`() {
+        val s = scenario {
+            player1 { house(House.LOGOS); amber(2); inPlay("professor-sutterkin") }
+            player2 { house(House.SANCTUM); inPlay("maruck-the-marked") }
+        }
+        s.endTurn()
+        s.fight("maruck-the-marked", "professor-sutterkin", house = House.SANCTUM)
+        assertThat(s.p1.amber).isEqualTo(1)
+    }
+
+    @Test
+    fun `maruck captures nothing when red hot armor strips it`() {
+        val s = scenario {
+            player1 { house(House.DIS); amber(2); hand("red-hot-armor") }
+            player2 { inPlay("maruck-the-marked") }
+        }
+        s.play("red-hot-armor")
+        assertThat(s.p2.creature("maruck-the-marked").armorLeft).isZero()
+        assertThat(s.p2.creature("maruck-the-marked").damage).isEqualTo(1)
+        assertThat(s.p2.creature("maruck-the-marked").capturedAmber).isZero()
     }
 
     // nightforge
