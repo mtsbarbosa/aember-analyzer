@@ -93,6 +93,13 @@ data class GameState(
     @get:com.fasterxml.jackson.annotation.JsonIgnore
     var archiveFromPlayChooser: ((PlayerState, List<InPlayCard>) -> InPlayCard?)? = null
 
+    /**
+     * Free card choices (source card id, offered card ids -> picked positions); null answer or unset = the card's
+     * own fixed choice. Lets tests make the choices keyteki prompts for.
+     */
+    @get:com.fasterxml.jackson.annotation.JsonIgnore
+    var cardChooser: ((String, List<String>) -> List<Int>?)? = null
+
     /** Lost in the Woods picks per player (null answer = the resolver's default). Wired by GameEngine; not part of the state. */
     @get:com.fasterxml.jackson.annotation.JsonIgnore
     var shuffleChooser: ((PlayerState, List<InPlayCard>, List<InPlayCard>, Int, Int) -> Pair<List<InPlayCard>, List<InPlayCard>>?)? = null

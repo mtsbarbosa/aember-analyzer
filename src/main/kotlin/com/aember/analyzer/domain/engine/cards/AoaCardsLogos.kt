@@ -77,7 +77,6 @@ internal val aoaLogosCards: List<Pair<String, CardDefinition>> = listOf(
         action("Discard 2 from deck; capture 2A per Logos card", custom("Capture 2A per Logos card discarded from the deck") {
             var logos = 0
             repeat(2) {
-                r.ensureLibraryNotEmpty(g, p)
                 val top = p.library.removeFirstOrNull() ?: return@repeat
                 p.discard.add(top)
                 log("${p.name} discards $top from their deck")
@@ -96,14 +95,26 @@ internal val aoaLogosCards: List<Pair<String, CardDefinition>> = listOf(
         full()
     },
     card("quantum-fingertrap") {
-        action("Swap two creatures in a battleline", custom("Move the most valuable enemy taunt creature to a flank") {
-            val line = opp.creatures
-            val taunt = line.indices.filter { it in 1 until line.lastIndex && (line[it].keywords["taunt"] ?: 0) > 0 }
-                .maxByOrNull { line[it].worth } ?: return@custom
-            java.util.Collections.swap(line, taunt, 0)
-            log("${p.name} swaps two enemy creatures")
+        action("Swap two creatures in a battleline", custom("Swap two creatures, preferably pushing an enemy taunt creature to a flank") {
+            val creatures = all
+            val picked = choose(creatures.map { it.cardId }) {
+                val line = opp.creatures
+                val taunt = line.indices.filter { it in 1 until line.lastIndex && (line[it].keywords["taunt"] ?: 0) > 0 }
+                    .maxByOrNull { line[it].worth }
+                // Swapping is mandatory: with no taunt creature to move, two neighbors are swapped.
+                val pair = when {
+                    taunt != null -> listOf(line[taunt], line.first())
+                    line.size >= 2 -> line.take(2)
+                    else -> p.creatures.take(2)
+                }
+                pair.map { creatures.indexOf(it) }
+            }.mapNotNull { creatures.getOrNull(it) }
+            val (first, second) = picked.takeIf { it.size == 2 && it[0].controllerIndex == it[1].controllerIndex } ?: return@custom
+            val line = g.player(first.controllerIndex).creatures
+            java.util.Collections.swap(line, line.indexOf(first), line.indexOf(second))
+            log("${p.name} swaps ${first.cardId} and ${second.cardId}")
         })
-        partial("The AI only uses the swap to push an enemy taunt creature to a flank")
+        full()
     },
     card("redacted") {
         on("After choosing Logos, gain a token amber; at 4 forge a key at no cost",

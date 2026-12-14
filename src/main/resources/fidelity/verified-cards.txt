@@ -176,3 +176,44 @@ the-curator
 way-of-the-porcupine
 xanthyx-harvester
 maruck-the-marked
+
+# AoA parity batch 4 (AoaParityBatch4Test). BLOCKED cases: a choice our fixed one does not make (split captures,
+# ordering Containment Field before the creature's ability, Destructive Analysis purges that do not kill, Destroy Them
+# All on an own creature, Entropic Manipulator on "Mine", Extinction seeds), ward, bonus-icon enhancements, and later-set
+# cards (Borrow, Gebuk, Eldest Bear, Obsidian Forge: its Bronze Key Imp case is run with Key Charge).
+# Song of Spring and Quantum Fingertrap make their free choices through GameState.cardChooser.
+song-of-spring
+quantum-fingertrap
+shard-of-greed
+shard-of-hate
+shard-of-hope
+shard-of-knowledge
+shard-of-life
+brobnar-ambassador
+dis-ambassador
+mars-ambassador
+untamed-ambassador
+1-2-punch
+redacted
+anahita-the-trader
+ancient-yurk
+baron-mengevin
+bloodshard-imp
+bronze-key-imp
+bumblebird
+carpet-phloxem
+containment-field
+cybergiant-rig
+destroy-them-all
+destructive-analysis
+earthbind
+entropic-manipulator
+exterminate-exterminate
+extinction
+eye-of-judgment
+fetchdrones
+forgemaster-og
+glyxl-proliferator
+grumpus-tamer
+heart-of-the-forest
+heist-night

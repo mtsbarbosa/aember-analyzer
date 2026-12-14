@@ -1,5 +1,7 @@
 package com.aember.analyzer.domain.engine.dsl
 
+import com.aember.analyzer.domain.engine.CardLibrary
+import com.aember.analyzer.domain.engine.events.CardDiscarded
 import com.aember.analyzer.domain.engine.events.CardLeftPlay
 import com.aember.analyzer.domain.engine.events.EventBus
 import com.aember.analyzer.domain.engine.model.GameState
@@ -134,7 +136,7 @@ internal fun EffectResolver.registerCardEffects() {
             val data = library?.cardData(cardId, opponent.deck)
             data?.type == CardType.CREATURE && data.house == chosen
         }
-        discarded.forEach { cardId -> opponent.hand.remove(cardId); opponent.discard.add(cardId) }
+        discarded.forEach { cardId -> discardFromHand(library, game, opponent, cardId) }
         game.log("${opponent.name} discards ${discarded.size} $chosen creature(s): ${discarded.joinToString(", ") { cardName(it) }}")
     }
     register<ScanDeckForHouseCreatureToHand> { game, player, _, effect ->
@@ -560,17 +562,28 @@ internal fun drawCards(game: GameState, player: PlayerState, amount: Int) {
     game.log("${player.name} draws $amount card(s)")
 }
 
-internal fun discardRandom(game: GameState, player: PlayerState, amount: Int) {
-    repeat(amount.coerceAtMost(player.hand.size)) {
-        val card = player.hand[game.rng.nextInt(player.hand.size)]
-        player.hand.remove(card)
-        player.discard.add(card)
-    }
+/**
+ * Moves a card from [player]'s hand to their discard pile as a discard: it counts for "you discarded a card this
+ * turn" and is seen by discard reactions, whatever caused it.
+ */
+internal fun discardFromHand(library: CardLibrary?, game: GameState, player: PlayerState, cardId: String): Boolean {
+    if (!player.hand.remove(cardId)) return false
+    player.discard.add(cardId)
+    val data = library?.cardData(cardId, player.deck) ?: return true
+    player.discardedHousesThisTurn.add(data.house)
+    EventBus.emit(library, game, CardDiscarded(player.index, cardId, data.house))
+    return true
+}
+
+internal fun EffectResolver.discardRandom(game: GameState, player: PlayerState, amount: Int) {
     game.log("${player.name} discards $amount card(s) at random")
+    repeat(amount.coerceAtMost(player.hand.size)) {
+        discardFromHand(library, game, player, player.hand[game.rng.nextInt(player.hand.size)])
+    }
 }
 
 internal fun EffectResolver.discardTopDeck(game: GameState, player: PlayerState) {
-    ensureLibraryNotEmpty(game, player)
+    // keyteki: only a draw reshuffles the discard pile; discarding from an empty deck does nothing.
     val cardId = player.library.removeFirstOrNull() ?: return
     player.discard.add(cardId)
     game.log("${player.name} destroys the top card of their deck: ${cardName(cardId)}")

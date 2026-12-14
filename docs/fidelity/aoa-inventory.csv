@@ -1,12 +1,10 @@
 id,name,house,type,source,level,verified,no_effect,tags,cluster_size,pool_decks,priority,keyteki_features,keyteki_sha,text
-song-of-spring,Song of Spring,untamed,action,set-dsl,PARTIAL,0,0,play-trigger;discard,2,2,2.04,play;target,74d2052123,"Play: Shuffle any number of friendly Untamed creatures from your hand, discard pile, or battleline back into your deck."
-quantum-fingertrap,Quantum Fingertrap,logos,artifact,set-dsl,PARTIAL,0,0,omni-action,1,2,2.02,action,ce95b7567d,Action: Swap the positions of two creatures in a battleline.
-1-2-punch,1-2 Punch,brobnar,action,set-dsl,FULL,0,0,,0,0,0,play;target,631f5e04cc,"Play: Stun an enemy creature.If that creature was already stunned, destroy it instead."
+1-2-punch,1-2 Punch,brobnar,action,set-dsl,FULL,1,0,,0,0,0,play;target,631f5e04cc,"Play: Stun an enemy creature.If that creature was already stunned, destroy it instead."
 a-fair-game,A Fair Game,dis,action,dsl-override,FULL,0,0,,0,0,0,,,Play: Discard the top card of your opponent’s deck and reveal their hand. You gain 1A for each card of the discarded card’s house revealed this way. Your opponent repeats the preceding effect on you.
 abond-the-armorsmith,Abond the Armorsmith,sanctum,creature,set-dsl,FULL,1,0,,0,2,0,persistentEffect;action;target,1e5bc79656,"Other friendly creatures get +1 armor.Action: For the remainder of the turn, other friendly creatures get +1 armor."
 agent-hoo-man,Agent Hoo-man,mars,creature,set-dsl,FULL,1,0,,0,1,0,reap,d0d00ad3ed,"Elusive. (The first time this creature is attacked each turn, no damage is dealt.)Reap: Choose a friendly non-Mars creature and an enemy non-Mars creature. Stun the chosen creatures."
-anahita-the-trader,Anahita the Trader,sanctum,creature,set-dsl,FULL,0,0,,0,0,0,reap;target;condition,8296880ce1,"Reap: Give control of a friendly artifact to your opponent. If you do, they must give you 2A."
-ancient-yurk,Ancient Yurk,dis,creature,set-dsl,FULL,0,0,,0,0,0,play;target,35df2ecc52,Play: Choose and discard 3 cards from your hand.
+anahita-the-trader,Anahita the Trader,sanctum,creature,set-dsl,FULL,1,0,,0,0,0,reap;target;condition,8296880ce1,"Reap: Give control of a friendly artifact to your opponent. If you do, they must give you 2A."
+ancient-yurk,Ancient Yurk,dis,creature,set-dsl,FULL,1,0,,0,0,0,play;target,35df2ecc52,Play: Choose and discard 3 cards from your hand.
 angwish,Angwish,dis,creature,set-dsl,FULL,1,0,,0,2,0,persistentEffect,3070053b0c,"For each damage on Angwish,your opponent’s keys cost +1A."
 archimedes,Archimedes,logos,creature,set-dsl,FULL,1,0,,0,12,0,persistentEffect;gainAbility,b8f927344d,"Elusive. (The first time this creature is attacked each turn, no damage is dealt.)Each of Archimedes’s neighbors gains, “Destroyed: Archive this creature.”"
 armageddon-cloak,Armageddon Cloak,sanctum,upgrade,manual,FULL,0,0,,0,0,0,,,"This creature gains hazardous 2 and, “Destroyed: Fully heal this creature and destroy Armageddon Cloak instead.”"
@@ -15,7 +13,7 @@ backup-copy,Backup Copy,logos,upgrade,set-dsl,FULL,1,0,,0,3,0,gainAbility,bee557
 bad-penny,Bad Penny,shadows,creature,manual,FULL,1,0,,0,4,0,,,Destroyed: Return Bad Penny to your hand.
 banish,Banish,dis,action,set-dsl,FULL,1,0,,0,2,0,play;target,516578104d,Play: Put an enemy creature into your opponent’s archives.
 barehanded,Barehanded,brobnar,action,dsl-override,FULL,0,0,,0,1,0,,,Play: Put each artifact on top of its owner’s deck.
-baron-mengevin,Baron Mengevin,sanctum,creature,set-dsl,FULL,0,0,,0,0,0,reaction,a280acc062,"After you discard a Sanctum card from your hand, Baron Mengevin captures 1A."
+baron-mengevin,Baron Mengevin,sanctum,creature,set-dsl,FULL,1,0,,0,0,0,reaction,a280acc062,"After you discard a Sanctum card from your hand, Baron Mengevin captures 1A."
 barrister-joya,Barrister Joya,sanctum,creature,set-dsl,FULL,1,0,,0,2,0,persistentEffect,d2a202292d,Enemy creatures cannot reap.
 begone,Begone!,sanctum,action,dsl-override,FULL,0,0,,0,1,0,,,"Play: Choose one: destroy each Dis creature, or gain 1A."
 bellowing-patrizate,Bellowing Patrizate,brobnar,creature,set-dsl,FULL,1,0,,0,1,0,reaction;target,fcc2998f14,"While Bellowing Patrizate is ready, each creature takes 1D after it enters play."
@@ -26,7 +24,7 @@ bingle-bangbang,Bingle Bangbang,brobnar,creature,set-dsl,FULL,1,0,,0,5,0,target,
 blinding-light,Blinding Light,sanctum,action,dsl-override,FULL,0,0,,0,3,0,,,Play: Choose a house. Stun each creature of that house.
 blood-money,Blood Money,brobnar,action,dsl-override,FULL,0,0,,0,0,0,,,Play: Place 2A from the common supply on an enemy creature.
 blood-of-titans,Blood of Titans,brobnar,upgrade,dsl-override,FULL,0,0,,0,1,0,,,This creature gets +5 power.
-bloodshard-imp,Bloodshard Imp,dis,creature,set-dsl,FULL,0,0,,0,0,0,reaction;target,ba17eadf23,"After a creature reaps, its controller must sacrifice it."
+bloodshard-imp,Bloodshard Imp,dis,creature,set-dsl,FULL,1,0,,0,0,0,reaction;target,ba17eadf23,"After a creature reaps, its controller must sacrifice it."
 bonerot-venom,Bonerot Venom,shadows,upgrade,set-dsl,FULL,1,0,,0,1,0,reaction;target,14ef855d8f,"After this creature is used, deal 2D to it."
 bordan-the-redeemed,Bordan the Redeemed,sanctum,creature,set-dsl,FULL,1,0,,0,3,0,action,be1e9b0a6b,"Elusive. (The first time this creature is attacked each turn, no damage is dealt.)Action: Capture 2A."
 bouncing-deathquark,Bouncing Deathquark,logos,action,dsl-override,FULL,0,0,,0,4,0,,,"Play: Destroy an enemy creature and a friendly creature. You may repeat this effect as many times as you like, as long as it is possible to repeat the entire effect."
@@ -34,13 +32,13 @@ brain-eater,Brain Eater,logos,creature,dsl-override,FULL,0,0,,0,4,0,,,"After a c
 brain-stem-antenna,Brain Stem Antenna,mars,upgrade,dsl-override,PARTIAL,0,0,after-before,1,0,0.0,,,"This creature gains, “After you play a Mars creature, ready this creature and for the remainder of the turn it belongs to house Mars.”"
 brammo,Brammo,brobnar,creature,set-dsl,FULL,1,0,,0,5,0,play;target;condition,7976c564f2,Play: Deal 2D to each enemy flank creature.
 brend-the-fanatic,Brend the Fanatic,shadows,creature,set-dsl,FULL,1,0,,0,4,0,play;destroyed;target;condition,3e65f2fd7d,"Skirmish.Play: Your opponent gains 1A.Destroyed: Steal 3A."
-brobnar-ambassador,Brobnar Ambassador,sanctum,creature,set-dsl,FULL,0,0,,0,0,0,fight,dc6e1e1626,"Elusive. (The first time this creature is attacked each turn, no damage is dealt.)Fight/Reap: You may play or use a Brobnar card this turn."
-bronze-key-imp,Bronze Key Imp,dis,creature,set-dsl,FULL,0,0,,0,0,0,persistentEffect,0ea3ee88f5,"Elusive. (The first time this creature is attacked each turn, no damage is dealt.)Players cannot forge their first key."
+brobnar-ambassador,Brobnar Ambassador,sanctum,creature,set-dsl,FULL,1,0,,0,0,0,fight,dc6e1e1626,"Elusive. (The first time this creature is attacked each turn, no damage is dealt.)Fight/Reap: You may play or use a Brobnar card this turn."
+bronze-key-imp,Bronze Key Imp,dis,creature,set-dsl,FULL,1,0,,0,0,0,persistentEffect,0ea3ee88f5,"Elusive. (The first time this creature is attacked each turn, no damage is dealt.)Players cannot forge their first key."
 bulleteye,Bulleteye,shadows,creature,dsl-override,FULL,0,0,,0,0,0,,,"Elusive. (The first time this creature is attacked each turn, no damage is dealt.)Reap: Destroy a flank creature."
-bumblebird,Bumblebird,untamed,creature,set-dsl,FULL,0,0,,0,0,0,play;target,dde95cc0c8,"Alpha. (You can only play this card before doing anything else this step.)Play: Put two +1 power counters on each other friendly Untamed creature."
+bumblebird,Bumblebird,untamed,creature,set-dsl,FULL,1,0,,0,0,0,play;target,dde95cc0c8,"Alpha. (You can only play this card before doing anything else this step.)Play: Put two +1 power counters on each other friendly Untamed creature."
 burn-the-stockpile,Burn the Stockpile,brobnar,action,dsl-override,FULL,0,0,,0,0,0,,,"Play: If your opponent has 7A or more, they lose 4A."
 camouflage,Camouflage,untamed,upgrade,set-dsl,FULL,1,0,,0,1,0,,4ca08367a4,Creatures not on a flank cannot fight this creature.
-carpet-phloxem,Carpet Phloxem,mars,action,set-dsl,FULL,0,0,,0,0,0,play;target;condition,a61ed3e147,"Play: If there are no friendly creatures in play, deal 4D to each creature."
+carpet-phloxem,Carpet Phloxem,mars,action,set-dsl,FULL,1,0,,0,0,0,play;target;condition,a61ed3e147,"Play: If there are no friendly creatures in play, deal 4D to each creature."
 challe-the-safeguard,Challe the Safeguard,sanctum,creature,set-dsl,FULL,0,0,,0,2,0,,,"Deploy. (This creature can enter play anywhere in your battleline.)Taunt. (This creature’s neighbors cannot be attacked unless they have taunt.)"
 champion-s-challenge,Champion’s Challenge,brobnar,action,dsl-override,FULL,0,0,,0,0,0,,,Play: Destroy each enemy creature except the most powerful enemy creature. Destroy each friendly creature except the most powerful friendly creature. Ready and fight with your remaining creature.
 chaos-portal,Chaos Portal,logos,artifact,dsl-override,FULL,0,0,,0,0,0,,,"Action: Choose a house. Reveal the top card of your deck. If it is of that house, play it."
@@ -49,7 +47,7 @@ chota-hazri,Chota Hazri,untamed,creature,dsl-override,FULL,0,0,,0,1,0,,,"Play: L
 collar-of-subordination,Collar of Subordination,dis,upgrade,manual,FULL,0,0,,0,1,0,,,You control this creature.
 collector-worm,Collector Worm,mars,creature,set-dsl,FULL,1,0,,0,1,0,fight;target,a5ff828471,"Fight: Archive the creature Collector Worm fights. If that creature leaves your archives, put it in its owner’s hand instead."
 combat-pheromones,Combat Pheromones,mars,artifact,dsl-override,FULL,0,0,,0,0,0,,,Omni: Sacrifice Combat Pheromones. You may use up to 2 other Mars cards this turn.
-containment-field,Containment Field,mars,upgrade,set-dsl,FULL,0,0,,0,0,0,reaction;target,0f0c471418,"After this creature is used, destroy it."
+containment-field,Containment Field,mars,upgrade,set-dsl,FULL,1,0,,0,0,0,reaction;target,0f0c471418,"After this creature is used, destroy it."
 coward-s-end,Coward’s End,brobnar,action,dsl-override,FULL,0,0,,0,2,0,,,Play: Destroy each undamaged creature. Gain 3 chains.
 cowfyne,Cowfyne,brobnar,creature,set-dsl,FULL,1,0,,0,6,0,target,f05b504fba,Before Fight: Deal 2D to each neighbor of the creature Cowfyne fights.
 crazy-killing-machine,Crazy Killing Machine,logos,artifact,dsl-override,FULL,0,0,,0,2,0,,,"Action: Discard the top card of each player’s deck. For each of those cards, destroy a creature or artifact of that card’s house, if able. If 2 cards are not destroyed as a result of this, destroy Crazy Killing Machine."
@@ -60,13 +58,13 @@ curiosity,Curiosity,untamed,action,dsl-override,FULL,0,0,,0,0,0,,,Play: Destroy 
 custom-virus,Custom Virus,mars,artifact,dsl-override,FULL,0,0,,0,0,0,,,Omni: Sacrifice Custom Virus. Purge a creature from your hand. Destroy each creature that shares a trait with the purged creature.
 customs-office,Customs Office,shadows,artifact,dsl-override,FULL,0,0,,0,0,0,,,Your opponent must pay you 1A in order to play an artifact.
 cutthroat-research,Cutthroat Research,logos,action,set-dsl,FULL,1,0,,0,7,0,play;condition,d9f6e779f6,"Play: Steal 2A if your opponent has8A or more."
-cybergiant-rig,Cybergiant Rig,brobnar,upgrade,set-dsl,FULL,0,0,,0,0,0,play;target;gainAbility,6f8f7d7203,"This creature gains, “At the end of your turn, this creature loses a +1 power counter.”Play: Fully heal this creature and give it a +1 power counter for each damage healed."
+cybergiant-rig,Cybergiant Rig,brobnar,upgrade,set-dsl,FULL,1,0,,0,0,0,play;target;gainAbility,6f8f7d7203,"This creature gains, “At the end of your turn, this creature loses a +1 power counter.”Play: Fully heal this creature and give it a +1 power counter for each damage healed."
 deipno-spymaster,Deipno Spymaster,shadows,creature,dsl-override,FULL,0,0,,0,1,0,,,"Elusive. (The first time this creature is attacked each turn, no damage is dealt.)Omni: Choose a friendly creature. You may use that creature this turn."
-destroy-them-all,Destroy Them All!,mars,action,set-dsl,FULL,0,0,,0,0,0,play,3e953b890c,"Play: Destroy an artifact, a creature,and an upgrade."
-destructive-analysis,Destructive Analysis,mars,action,set-dsl,FULL,0,0,,0,0,0,play;target,245bf53da3,Play: Deal 2D to a creature. You may purge any number of cards from your archives to deal an additional 2D to the same creature for each card purged this way.
+destroy-them-all,Destroy Them All!,mars,action,set-dsl,FULL,1,0,,0,0,0,play,3e953b890c,"Play: Destroy an artifact, a creature,and an upgrade."
+destructive-analysis,Destructive Analysis,mars,action,set-dsl,FULL,1,0,,0,0,0,play;target,245bf53da3,Play: Deal 2D to a creature. You may purge any number of cards from your archives to deal an additional 2D to the same creature for each card purged this way.
 dharna,Dharna,untamed,creature,set-dsl,FULL,1,0,,0,4,0,play;reap;target,0442b70ff2,"Play: Gain 1A for each damaged friendly creature.Reap: Heal 2 damage from a friendly creature."
 director-of-zyx,Director of Z.Y.X.,logos,creature,set-dsl,FULL,1,0,,0,2,0,reaction;target,8f530b1927,"Elusive. (The first time this creature is attacked each turn, no damage is dealt.)At the start of your turn, archive the top card of your deck."
-dis-ambassador,Dis Ambassador,sanctum,creature,set-dsl,FULL,0,0,,0,0,0,fight,10ad9f2d14,"Elusive. (The first time this creature is attacked each turn, no damage is dealt.)Fight/Reap: You may play or use a Dis card this turn."
+dis-ambassador,Dis Ambassador,sanctum,creature,set-dsl,FULL,1,0,,0,0,0,fight,10ad9f2d14,"Elusive. (The first time this creature is attacked each turn, no damage is dealt.)Fight/Reap: You may play or use a Dis card this turn."
 doorstep-to-heaven,Doorstep to Heaven,sanctum,action,dsl-override,FULL,0,0,,0,1,0,,,Play: Each player with 6A or more is reduced to 5A.
 drummernaut,Drummernaut,brobnar,creature,set-dsl,FULL,1,0,,0,3,0,play;target,76b7eb40d0,Play/Fight/Reap: Return another friendly Giant creature to your hand.
 duma-the-martyr,Duma the Martyr,sanctum,creature,dsl-override,FULL,0,0,,0,0,0,,,Destroyed: Fully heal each other friendly creature and draw 2 cards.
@@ -75,20 +73,20 @@ duskrunner,Duskrunner,shadows,upgrade,dsl-override,FULL,0,0,,0,2,0,,,"This creat
 duskwitch,Duskwitch,untamed,creature,set-dsl,FULL,1,0,,0,4,0,persistentEffect,7f9064453d,"Omega. (After you play this card, end this step.)Elusive. (The first time this creature is attacked each turn, no damage is dealt.)Your creatures enter play ready."
 dust-imp,Dust Imp,dis,creature,dsl,FULL,1,0,,0,5,0,,,Destroyed: Gain 2A.
 dysania,Dysania,logos,creature,dsl-override,FULL,0,0,,0,1,0,,,Play: Your opponent discards each of their archived cards. You gain 1A for each card discarded this way.
-earthbind,Earthbind,untamed,upgrade,set-dsl,FULL,0,0,,0,0,0,condition,a4ab5ad7fc,This creature cannot be used unless its controller has discarded a card this turn.
+earthbind,Earthbind,untamed,upgrade,set-dsl,FULL,1,0,,0,0,0,condition,a4ab5ad7fc,This creature cannot be used unless its controller has discarded a card this turn.
 eater-of-the-dead,Eater of the Dead,dis,creature,dsl-override,FULL,0,0,,0,1,0,,,"Fight/Reap: Purge a creature from a discard pile. If you do, put a +1 power counter on Eater of the Dead."
-entropic-manipulator,Entropic Manipulator,mars,action,set-dsl,FULL,0,0,,0,0,0,play;target,57d95e5d3b,Play: Choose a player. You may redistribute the damage on the creatures that player controls among that player’s creatures. (You may cause more damage to a creature than it has power.)
+entropic-manipulator,Entropic Manipulator,mars,action,set-dsl,FULL,1,0,,0,0,0,play;target,57d95e5d3b,Play: Choose a player. You may redistribute the damage on the creatures that player controls among that player’s creatures. (You may cause more damage to a creature than it has power.)
 entropic-swirl,Entropic Swirl,logos,action,set-dsl,FULL,1,0,,0,2,0,play;target,cb8cee8e07,"Play: Choose a creature. For each trait that creature has, deal it 2D and gain 1A."
 epic-quest,Epic Quest,sanctum,artifact,dsl-override,FULL,0,0,,0,1,0,,,"Play: Archive each friendly Knight creature in play.Omni: If you have played 7 or more Sanctum cards this turn, sacrifice Epic Quest and forge a key at no cost."
 equalize,Equalize,sanctum,action,set-dsl,FULL,1,0,,0,1,0,play;target,eb8810a688,"Play: Redistribute the A on friendly creatures among friendly creatures. Then, redistribute the A on enemy creatures among enemy creatures."
 eureka,Eureka!,logos,action,set-dsl,FULL,1,0,,0,4,0,play;target,7259b4aaaa,"Alpha. Play: Gain 2A. Archive 2 random cards from your hand."
 exhume,Exhume,dis,action,set-dsl,FULL,1,0,,0,8,0,play;target;optional,6ceed6e0a1,Play: Choose a creature in your discard pile. You may play that creature as if it belonged to the active house and was in your hand.
-exterminate-exterminate,Exterminate! Exterminate!,mars,action,set-dsl,FULL,0,0,,0,0,0,play;target,368494c26b,"Play: For each friendly Mars creature you control, destroy a non-Mars creature with lower power."
-extinction,Extinction,mars,action,set-dsl,FULL,0,0,,0,0,0,play;target,3aed3ad287,Play: Choose a creature. Destroy that creature and each creature that shares a trait with it. Gain 1 chain.
-eye-of-judgment,Eye of Judgment,sanctum,artifact,set-dsl,FULL,0,0,,0,0,0,action;target,1e9b781920,Action: Purge a creature from a discard pile.
+exterminate-exterminate,Exterminate! Exterminate!,mars,action,set-dsl,FULL,1,0,,0,0,0,play;target,368494c26b,"Play: For each friendly Mars creature you control, destroy a non-Mars creature with lower power."
+extinction,Extinction,mars,action,set-dsl,FULL,1,0,,0,0,0,play;target,3aed3ad287,Play: Choose a creature. Destroy that creature and each creature that shares a trait with it. Gain 1 chain.
+eye-of-judgment,Eye of Judgment,sanctum,artifact,set-dsl,FULL,1,0,,0,0,0,action;target,1e9b781920,Action: Purge a creature from a discard pile.
 eyegor,Eyegor,logos,creature,set-dsl,FULL,1,0,,0,10,0,play;target,2d744f6d4d,Play: Look at the top 3 cards of your deck. Add 1 to your hand and discard the others.
 fanghouse,Fanghouse,untamed,creature,set-dsl,FULL,0,0,,0,1,0,,,"Assault 3. (Before this creature attacks, deal 3D to the attacked enemy.)Hazardous 3. (Before this creature is attacked, deal 3D to the attacking enemy.)"
-fetchdrones,Fetchdrones,logos,artifact,set-dsl,FULL,0,0,,0,0,0,action;target;condition,4d00dd78c6,"Action: Discard the top 2 cards of your deck. For each Logos card discarded this way, a friendly creature captures 2A."
+fetchdrones,Fetchdrones,logos,artifact,set-dsl,FULL,1,0,,0,0,0,action;target;condition,4d00dd78c6,"Action: Discard the top 2 cards of your deck. For each Logos card discarded this way, a friendly creature captures 2A."
 fila-the-researcher,Fila the Researcher,logos,creature,set-dsl,FULL,1,0,,0,1,0,reaction,630312e52a,"Elusive. (The first time this creature is attacked each turn, no damage is dealt.)After a creature is played adjacent to Fila the Researcher, draw a card."
 first-blood,First Blood,brobnar,action,set-dsl,FULL,1,0,,0,2,0,play,38742ab0c9,"Alpha. (You can only play this card before doing anything else this step.)Play: Deal 2D for each friendly Brobnar creature. You may divide this damage among any number of creatures."
 flamethrower,Flamethrower,brobnar,artifact,set-dsl,FULL,1,0,,0,1,0,action;target,fbb7fc909f,"Action: Deal 1D to a creature,with 1D splash."
@@ -96,18 +94,18 @@ flamewake-shaman,Flamewake Shaman,brobnar,creature,set-dsl,FULL,1,0,,0,1,0,play;
 flaxia,Flaxia,untamed,creature,dsl-override,FULL,0,0,,0,1,0,,,Play: Gain 2A if you control more creatures than your opponent.
 fogbank,Fogbank,untamed,action,manual,FULL,0,0,,0,0,0,,,Play: Your opponent cannot use creatures to fight on their next turn.
 foozle,Foozle,brobnar,creature,set-dsl,FULL,1,0,,0,3,0,reap;condition,f368ffd451,"Reap: If an enemy creature has been destroyed this turn, gain 1A."
-forgemaster-og,Forgemaster Og,brobnar,creature,set-dsl,FULL,0,0,,0,0,0,reaction;target,1a65f26790,"After a player forges a key, they lose all of their remaining A."
+forgemaster-og,Forgemaster Og,brobnar,creature,set-dsl,FULL,1,0,,0,0,0,reaction;target,1a65f26790,"After a player forges a key, they lose all of their remaining A."
 free-markets,Free Markets,sanctum,action,set-dsl,FULL,1,0,,0,1,0,play;condition,e2d620b001,"Play: Gain 1A (to a maximum of 6) for each house represented among cards in play, except for Sanctum."
 full-moon,Full Moon,untamed,action,dsl-override,FULL,0,0,,0,3,0,,,"Play: For the remainder of the turn,gain 1A each time you play a creature."
 furtive-investors,Furtive Investors,shadows,action,set-dsl,FULL,1,0,,0,4,0,play;condition,3ddc71910c,"Play: If your opponent has more A than you, gain 1A for each key your opponent has forged."
-fuzzy-gruen,Fuzzy Gruen,untamed,creature,dsl,PARTIAL,0,0,play-trigger,2,0,0.0,,,Play: Your opponent gains 1A.
+fuzzy-gruen,Fuzzy Gruen,untamed,creature,dsl,PARTIAL,0,0,play-trigger,1,0,0.0,,,Play: Your opponent gains 1A.
 gamgee,Gamgee,shadows,creature,set-dsl,FULL,1,0,,0,5,0,reap;condition,c202a4ab1c,"Elusive. (The first time this creature is attacked each turn, no damage is dealt.)Reap: If your opponent has more A than you, steal 1A."
 ganger-chieftain,Ganger Chieftain,brobnar,creature,dsl-override,FULL,0,0,,0,3,0,,,Play: You may ready and fight with a neighboring creature.
 gargantes-scrapper,Gargantes Scrapper,brobnar,creature,set-dsl,FULL,1,0,,0,1,0,play;target;condition,284a269529,"Alpha. (You can only play this card before doing anything else this step.)Play: If you have 3A or more,deal 3D to an enemy creature."
 gatekeeper,Gatekeeper,sanctum,creature,dsl-override,FULL,0,0,,0,0,0,,,"Play: If your opponent has 7 or more A, capture all but 5 of it."
 gauntlet-of-command,Gauntlet of Command,brobnar,artifact,dsl,FULL,0,0,,0,1,0,,,Action: Ready and fight with a friendly creature.
 glimmer,Glimmer,untamed,creature,set-dsl,FULL,1,0,,0,1,0,play;target,678fbe6e41,"Alpha. (You can only play this card before doing anything else this step.)Play: Return a card from your discard pile to your hand."
-glyxl-proliferator,Glyxl Proliferator,mars,creature,set-dsl,FULL,0,0,,0,0,0,reap;target;condition,543049b6c8,"Reap: If Glyxl Proliferator is on a flank, archive a Mars card from your discard pile."
+glyxl-proliferator,Glyxl Proliferator,mars,creature,set-dsl,FULL,1,0,,0,0,0,reap;target;condition,543049b6c8,"Reap: If Glyxl Proliferator is on a flank, archive a Mars card from your discard pile."
 gold-key-imp,Gold Key Imp,dis,creature,set-dsl,FULL,1,0,,0,2,0,persistentEffect,a56170bfaf,"Elusive. (The first time this creature is attacked each turn, no damage is dealt.)Players cannot forge their third key."
 golden-aura,Golden Aura,sanctum,action,set-dsl,FULL,1,0,,0,1,0,play;target,06388562a4,"Play: Choose a creature. Fully heal the chosen creature. For the remainder of the turn, the chosen creature is considered to be in house Sanctum and cannot be dealt damage."
 gongoozle,Gongoozle,dis,action,dsl-override,FULL,0,0,,0,0,0,,,"Play: Deal 3D to a creature. If it is not destroyed, its owner discards a random card from their hand."
@@ -119,16 +117,16 @@ groke,Groke,brobnar,creature,set-dsl,FULL,1,0,,0,6,0,fight,5afa368c1f,Fight: You
 grommid,Grommid,mars,creature,dsl-override,FULL,1,0,,0,0,0,,,"You cannot play creatures.After an enemy creature is destroyed fighting Grommid, your opponent loses 1A."
 grovekeeper,Grovekeeper,untamed,creature,set-dsl,FULL,1,0,,0,2,0,interrupt;target,f98c34c355,"At the end of your turn, give each neighboring creature a +1 power counter."
 grump-buggy,Grump Buggy,brobnar,artifact,set-dsl,FULL,1,0,,0,4,0,persistentEffect;condition,1286257c25,"Your opponent’s keys cost +1A for each friendly creature with power 5 or higher.Your keys cost +1A for each enemy creature with power 5 or higher."
-grumpus-tamer,Grumpus Tamer,brobnar,creature,set-dsl,FULL,0,0,,0,0,0,reap,21564ea88e,"Reap: Search your deck and discard pile for a War Grumpus, reveal it, and add it to your hand. Then, shuffle your deck."
+grumpus-tamer,Grumpus Tamer,brobnar,creature,set-dsl,FULL,1,0,,0,0,0,reap,21564ea88e,"Reap: Search your deck and discard pile for a War Grumpus, reveal it, and add it to your hand. Then, shuffle your deck."
 guard-disguise,Guard Disguise,shadows,artifact,set-dsl,FULL,1,0,,0,1,0,action;condition,cc064258f6,"Action: Sacrifice Guard Disguise. If your opponent has 3A or fewer, steal 3A."
 gub,Gub,dis,creature,set-dsl,FULL,1,0,,0,3,0,persistentEffect;condition,2c4ab78b4b,"While Gub is not on a flank, it gets +5 power and gains taunt."
 haedroth-s-wall,Haedroth’s Wall,sanctum,artifact,set-dsl,FULL,1,0,,0,1,0,persistentEffect,a8b594a18a,Each friendly flank creature gets +2 power.
 hallowed-shield,Hallowed Shield,sanctum,artifact,set-dsl,FULL,1,0,,0,2,0,action;target;optional,f177534b05,"Action: Choose a creature. For the remainder of the turn, the chosen creature cannot be dealt damage."
 harland-mindlock,Harland Mindlock,logos,creature,manual,FULL,0,0,,0,1,0,,,Play: Take control of an enemy flank creature until Harland Mindlock leaves play.
 healing-blast,Healing Blast,sanctum,action,set-dsl,FULL,1,0,,0,4,0,play;target;condition,7b10f527e0,"Play: Fully heal a creature. If you healed 4 or more damage this way, gain 2A."
-heart-of-the-forest,Heart of the Forest,untamed,artifact,set-dsl,FULL,0,0,,0,0,0,persistentEffect,3b3b7035d5,Each player cannot forge keys while they have more forged keys than their opponent.
+heart-of-the-forest,Heart of the Forest,untamed,artifact,set-dsl,FULL,1,0,,0,0,0,persistentEffect,3b3b7035d5,Each player cannot forge keys while they have more forged keys than their opponent.
 hecatomb,Hecatomb,dis,action,dsl-override,FULL,0,0,,0,2,0,,,Play: Destroy each Dis creature. Each player gains 1A for each creature they controlled that was destroyed this way.
-heist-night,Heist Night,shadows,action,set-dsl,FULL,0,0,,0,0,0,play,7c9c9131a2,"Alpha. (You can only play this card before doing anything else this step.)Play: Steal 1A for each friendly Thief creature."
+heist-night,Heist Night,shadows,action,set-dsl,FULL,1,0,,0,0,0,play,7c9c9131a2,"Alpha. (You can only play this card before doing anything else this step.)Play: Steal 1A for each friendly Thief creature."
 help-from-future-self,Help from Future Self,logos,action,dsl-override,FULL,0,0,,0,4,0,,,"Play: Search your deck and discard pile for a Timetraveller, reveal it, and put it into your hand. Shuffle your discard pile into your deck."
 helper-bot,Helper Bot,logos,creature,set-dsl,FULL,1,0,,0,13,0,play,0168e71cea,Play: You may play one non-Logos card this turn.
 hexpion,Hexpion,logos,creature,set-dsl,FULL,1,0,,0,6,0,destroyed;target,220f26e9ae,Destroyed: Archive Hexpion and the top card of your deck.
@@ -176,7 +174,7 @@ lord-golgotha,Lord Golgotha,sanctum,creature,dsl-override,FULL,0,0,,0,1,0,,,Befo
 lupo-the-scarred,Lupo the Scarred,untamed,creature,dsl-override,FULL,0,0,,0,0,0,,,"Skirmish. (When you use this creature to fight, it is dealt no damage in return.) Play: Deal 2D to an enemy creature."
 mack-the-knife,Mack the Knife,shadows,creature,dsl-override,FULL,0,0,,0,0,0,,,"Elusive.You may use Mack the Knife as if it belonged to the active house.Action: Deal 1D to a creature. If this damage destroys that creature, gain 1A."
 marmo-swarm,Marmo Swarm,untamed,creature,set-dsl,FULL,1,0,,0,2,0,persistentEffect,fefd6a7e0c,Marmo Swarm gets +1 power for each A in your pool.
-mars-ambassador,Mars Ambassador,sanctum,creature,set-dsl,FULL,0,0,,0,0,0,fight,8d3f25d438,"Elusive. (The first time this creature is attacked each turn, no damage is dealt.)Fight/Reap: You may play or use a Mars card this turn."
+mars-ambassador,Mars Ambassador,sanctum,creature,set-dsl,FULL,1,0,,0,0,0,fight,8d3f25d438,"Elusive. (The first time this creature is attacked each turn, no damage is dealt.)Fight/Reap: You may play or use a Mars card this turn."
 mars-first,Mars First,mars,action,set-dsl,FULL,0,0,,0,0,0,play;target,ddfa1fcaa4,Play: Ready and use a friendly Mars creature.
 mars-needs-mber,Mars Needs Æmber,mars,action,set-dsl,FULL,0,0,,0,1,0,play;target;condition,7211f539fe,Play: Each damaged enemy non-Mars creature captures 1A from their own side.
 martian-generosity,Martian Generosity,mars,action,set-dsl,FULL,0,0,,0,0,0,play;target,f128dd02ca,Play: Lose all of your A. Draw 2 cards for each A lost.
@@ -249,12 +247,13 @@ professor-sutterkin,Professor Sutterkin,logos,creature,set-dsl,FULL,1,0,,0,9,0,r
 project-zyx,Project Z.Y.X.,logos,creature,set-dsl,FULL,0,0,,0,0,0,fight;target;optional,6a770d72b2,Fight/Reap: You may play one of your archived cards as if it were in your hand and in the active house.
 protect-the-weak,Protect the Weak,sanctum,upgrade,dsl-override,FULL,0,0,,0,2,0,,,This creature gets +1 armor and gains taunt. (This creature’s neighbors cannot be attacked unless they have taunt.)
 punctuated-equilibrium,Punctuated Equilibrium,untamed,action,set-dsl,FULL,1,0,,0,1,0,play;target;condition,beb9a6c5a4,"Play: Each player discards their hand, then refills their hand as if it were the end of their turn."
+quantum-fingertrap,Quantum Fingertrap,logos,artifact,set-dsl,FULL,1,0,,0,2,0,action,ce95b7567d,Action: Swap the positions of two creatures in a battleline.
 quicksand,Quicksand,untamed,action,set-dsl,FULL,0,0,,0,0,0,play,a8680dd0cf,Play: Destroy the most powerful creature controlled by each player who does not control a ready Untamed creature.
 qyxxlyx-plague-master,Qyxxlyx Plague Master,mars,creature,dsl-override,FULL,0,0,,0,0,0,,,Fight/Reap: Deal 3D to each Human creature. This damage cannot be prevented by armor.
 radiant-truth,Radiant Truth,sanctum,action,dsl-override,FULL,0,0,,0,0,0,,,Play: Stun each enemy creature not on a flank.
 red-hot-armor,Red-Hot Armor,dis,action,dsl-override,FULL,0,0,,0,0,0,,,Play: Each enemy creature with armor loses all of its armor until the end of the turn and is dealt 1D for each point of armor it lost this way.
 red-planet-ray-gun,Red Planet Ray Gun,mars,upgrade,dsl-override,FULL,0,0,,0,0,0,,,"This creature gains, “Reap: Choose a creature. Deal 1D to that creature for each Mars creature in play.”"
-redacted,[REDACTED],logos,artifact,set-dsl,FULL,0,0,,0,1,0,interrupt;reaction,c03d9613fa,"After you choose Logos as your active house, place 1A from the common supply on [REDACTED]. When there are 4 or more A on [REDACTED], sacrifice it and forge a key at no cost."
+redacted,[REDACTED],logos,artifact,set-dsl,FULL,1,0,,0,1,0,interrupt;reaction,c03d9613fa,"After you choose Logos as your active house, place 1A from the common supply on [REDACTED]. When there are 4 or more A on [REDACTED], sacrifice it and forge a key at no cost."
 redlock,Redlock,shadows,creature,set-dsl,FULL,1,0,,0,3,0,interrupt,03fbab76a4,"Skirmish. (When you use this creature to fight, it is dealt no damage in return.)At the end of your turn, if you did not play any creatures this turn, gain 1A."
 regrowth,Regrowth,untamed,action,dsl-override,FULL,0,0,,0,2,0,,,Play: Return a creature from your discard pile to your hand.
 relentless-assault,Relentless Assault,brobnar,action,dsl-override,FULL,0,0,,0,2,0,,,"Play: Ready and fight with upto 3 different friendly creatures,one at a time."
@@ -283,11 +282,11 @@ selwyn-the-fence,Selwyn the Fence,shadows,creature,dsl-override,FULL,0,0,,0,0,0,
 seraphic-armor,Seraphic Armor,sanctum,upgrade,set-dsl,FULL,0,0,,0,0,0,play;target,9bed1512e9,"This creature gets +1 armor.Play: Fully heal this creature."
 shadow-of-dis,Shadow of Dis,dis,action,set-dsl,FULL,0,0,,0,0,0,play;condition,8d7fefa187,"Play: Until your next turn, enemy creatures’ text boxes are considered blank (except for traits)."
 shadows-ambassador,Shadows Ambassador,sanctum,creature,set-dsl,FULL,1,0,,0,1,0,fight,1d1ed6acd2,"Elusive. (The first time this creature is attacked each turn, no damage is dealt.)Fight/Reap: You may play or use a Shadows card this turn."
-shard-of-greed,Shard of Greed,shadows,artifact,set-dsl,FULL,0,0,,0,0,0,action,60b517ee0b,Action: Gain 1A for each friendly Shard.
-shard-of-hate,Shard of Hate,mars,artifact,set-dsl,FULL,0,0,,0,0,0,action,5193c04514,Action: Stun an enemy creature for each friendly Shard.
-shard-of-hope,Shard of Hope,sanctum,artifact,set-dsl,FULL,0,0,,0,0,0,action;condition,7b71d0fcef,"Action: A friendly creature captures1A for each friendly Shard."
-shard-of-knowledge,Shard of Knowledge,logos,artifact,set-dsl,FULL,0,0,,0,0,0,action,b8f930e17a,Action: Draw a card for each friendly Shard.
-shard-of-life,Shard of Life,untamed,artifact,set-dsl,FULL,0,0,,0,0,0,action;target,daa66dfeee,Action: Shuffle a card from your discard pile into your deck for each friendly Shard.
+shard-of-greed,Shard of Greed,shadows,artifact,set-dsl,FULL,1,0,,0,0,0,action,60b517ee0b,Action: Gain 1A for each friendly Shard.
+shard-of-hate,Shard of Hate,mars,artifact,set-dsl,FULL,1,0,,0,0,0,action,5193c04514,Action: Stun an enemy creature for each friendly Shard.
+shard-of-hope,Shard of Hope,sanctum,artifact,set-dsl,FULL,1,0,,0,0,0,action;condition,7b71d0fcef,"Action: A friendly creature captures1A for each friendly Shard."
+shard-of-knowledge,Shard of Knowledge,logos,artifact,set-dsl,FULL,1,0,,0,0,0,action,b8f930e17a,Action: Draw a card for each friendly Shard.
+shard-of-life,Shard of Life,untamed,artifact,set-dsl,FULL,1,0,,0,0,0,action;target,daa66dfeee,Action: Shuffle a card from your discard pile into your deck for each friendly Shard.
 shard-of-pain,Shard of Pain,dis,artifact,set-dsl,FULL,1,0,,0,1,0,action,333bf13396,Action: Deal 1D to an enemy creature for each friendly Shard.
 shard-of-strength,Shard of Strength,brobnar,artifact,set-dsl,FULL,1,0,,0,1,0,action;target,aa1be53729,Action: Give a friendly creature a +1 power counter for each friendly Shard.
 shatter-storm,Shatter Storm,mars,action,dsl-override,FULL,0,0,,0,0,0,,,"Play: Lose all your A. Then, your opponent loses triple the amountof A you lost this way."
@@ -306,6 +305,7 @@ smith,Smith,brobnar,action,dsl-override,FULL,0,0,,0,2,0,,,Play: Gain 2A if you c
 sneklifter,Sneklifter,shadows,creature,manual,FULL,0,0,,0,1,0,,,"Play: Take control of an enemy artifact. While under your control, if it does not belong to one of your 3 houses, it is considered to be of house Shadows."
 sniffer,Sniffer,mars,artifact,dsl-override,FULL,0,0,,0,0,0,,,"Action: For the remainder of the turn, each creature loses elusive."
 soldiers-to-flowers,Soldiers to Flowers,untamed,action,set-dsl,FULL,1,0,,0,2,0,play;target;condition,24e5ff52c3,"Play: Purge each Untamed creature from each player’s discard pile. For each card purged this way, its owner gains 1A."
+song-of-spring,Song of Spring,untamed,action,set-dsl,FULL,1,0,,0,2,0,play;target,74d2052123,"Play: Shuffle any number of friendly Untamed creatures from your hand, discard pile, or battleline back into your deck."
 soul-snatcher,Soul Snatcher,dis,artifact,dsl-override,FULL,0,0,,0,0,0,,,"Each time a creature is destroyed,its owner gains 1A."
 soulkeeper,Soulkeeper,dis,upgrade,set-dsl,FULL,1,0,,0,1,0,target;gainAbility,c93670ff22,"This creature gains, “Destroyed: Destroy the most powerful enemy creature.”"
 sound-the-horns,Sound the Horns,brobnar,action,dsl-override,FULL,0,0,,0,5,0,,,"Play: Discard cards from the top of your deck until you either discard a Brobnar creature or run out of cards. If you discarded a Brobnar creature this way, put it into your hand."
@@ -349,7 +349,7 @@ tremor,Tremor,brobnar,action,dsl-override,FULL,0,0,,0,3,0,,,Play: Stun a creatur
 tyxl-beambuckler,Tyxl Beambuckler,mars,creature,set-dsl,FULL,0,0,,0,0,0,play;target,5ec0b2b05a,Play: Deal 2D to a creature and move it to either flank of its controller’s battleline.
 umbra,Umbra,shadows,creature,dsl,FULL,0,0,,0,3,0,,,"Skirmish. (When you use this creature to fight, it is dealt no damage in return.)Fight: Steal 1A."
 unlocked-gateway,Unlocked Gateway,dis,action,set-dsl,FULL,1,0,,0,5,0,play;target,4505409543,"Omega. (After you play this card,end this step.)Play: Destroy each creature."
-untamed-ambassador,Untamed Ambassador,sanctum,creature,set-dsl,FULL,0,0,,0,0,0,fight,204d75eefd,"Elusive. (The first time this creature is attacked each turn, no damage is dealt.)Fight/Reap: You may play or use an Untamed card this turn."
+untamed-ambassador,Untamed Ambassador,sanctum,creature,set-dsl,FULL,1,0,,0,0,0,fight,204d75eefd,"Elusive. (The first time this creature is attacked each turn, no damage is dealt.)Fight/Reap: You may play or use an Untamed card this turn."
 uxlyx-the-zookeeper,Uxlyx the Zookeeper,mars,creature,dsl-override,FULL,0,0,,0,0,0,,,"Elusive. (The first time this creature is attacked each turn, no damage is dealt.)Reap: Put an enemy creature into your archives. If that creature leaves your archives, it is put into its owner’s hand instead."
 veemos-lightbringer,Veemos Lightbringer,sanctum,creature,dsl-override,FULL,0,0,,0,0,0,,,Play: Destroy each elusive creature.
 vezyma-thinkdrone,Vezyma Thinkdrone,mars,creature,dsl-override,FULL,0,0,,0,1,0,,,Reap: You may archive a friendly creature or artifact from play.

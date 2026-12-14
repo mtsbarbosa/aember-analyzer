@@ -40,15 +40,18 @@ internal val aoaMarsCards: List<Pair<String, CardDefinition>> = listOf(
         play(removal("Destroy an artifact, a creature and an upgrade", anyCreatureSides) {
             (opp.artifacts.maxByOrNull { it.upgrades.size } ?: p.artifacts.firstOrNull())?.let { r.destroyArtifact(g, it) }
             val upgraded = theirs.firstOrNull { it.upgrades.isNotEmpty() }
-            val creature = target() ?: return@removal
+            val creature = target()
             val host = upgraded ?: mine.firstOrNull { it.upgrades.isNotEmpty() && it !== creature }
-            host?.upgrades?.firstOrNull()?.let { upgrade ->
+            val upgradeToDestroy = host?.upgrades?.firstOrNull()
+            // All three go at once: the creature is destroyed with its upgrades still attached, so they still apply.
+            creature?.let { r.destroyCreaturesNow(g, listOf(it)) }
+            if (host != null && upgradeToDestroy != null && host in all && upgradeToDestroy in host.upgrades) {
+                val upgrade = upgradeToDestroy
                 host.upgrades.remove(upgrade)
                 g.player(upgrade.ownerIndex).discard.add(upgrade.cardId)
                 log("${upgrade.cardId} is destroyed")
                 r.library?.let { EventBus.emit(it, g, CardLeftPlay(upgrade.instanceId, upgrade.cardId, upgrade.ownerIndex, upgrade.controllerIndex)) }
             }
-            destroy(creature)
         })
         full()
     },

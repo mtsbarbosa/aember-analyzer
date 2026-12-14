@@ -147,4 +147,4 @@ Phases E2, E4 and F need no AoA cards and can be built early against `cota`.
    decks; they are a diagnostic, not a failure.
 6. Extend `tools/smoke-test.py` with an AoA deck and a composite-pool check.
 7. Update AGENTS.md (state, DSL coverage, tests, Known Gaps, new-set checklist).
-- Parity (AGENTS.md batches 66, 68, 69 and 70): inventory, porter and drift check take AoA. 128 of the 204 new cards verified (Deploy cases blocked). Every new pool card with a spec is done except the PARTIAL `quantum-fingertrap` and `song-of-spring`. 193 of the 204 new cards have specs; those left are not in the `aoa` pool.
+- Parity (AGENTS.md batches 66 and 68 to 71): inventory, porter and drift check take AoA. 163 of the 204 new cards verified (Deploy cases blocked), all new cards declared FULL. 194 of the 204 new cards have specs; the 31 not yet ported are not in the `aoa` pool.

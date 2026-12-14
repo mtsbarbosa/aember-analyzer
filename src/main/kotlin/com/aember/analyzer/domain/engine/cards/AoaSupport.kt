@@ -4,7 +4,6 @@ import com.aember.analyzer.domain.model.CardTag
 import com.aember.analyzer.domain.ai.RemovalSides
 import com.aember.analyzer.domain.engine.dsl.*
 import com.aember.analyzer.domain.engine.effects.EffectRegistry
-import com.aember.analyzer.domain.engine.events.CardDiscarded
 import com.aember.analyzer.domain.engine.events.EventBus
 import com.aember.analyzer.domain.engine.fidelity.FidelityLevel
 import com.aember.analyzer.domain.engine.model.GameState
@@ -24,6 +23,10 @@ internal class Ctx(val r: EffectResolver, val g: GameState, val p: PlayerState, 
     val mine: List<InPlayCard> get() = p.creatures.filter { !it.gone }
     val theirs: List<InPlayCard> get() = opp.creatures.filter { !it.gone }
     val all: List<InPlayCard> get() = mine + theirs
+
+    /** Positions picked from [options] (card ids): the match's scripted choice, else [default]. */
+    fun choose(options: List<String>, default: () -> Collection<Int>): Collection<Int> =
+        g.cardChooser?.invoke(c.cardId, options) ?: default()
 
     fun data(cardId: String): CatalogCard? = r.library?.cardData(cardId)
     fun log(message: String) = g.log(message)
@@ -126,12 +129,9 @@ internal class Ctx(val r: EffectResolver, val g: GameState, val p: PlayerState, 
         who.hand.sortedWith(compareBy<String> { house(it, who) == who.activeHouse }.thenBy { data(it)?.type == CardType.CREATURE })
 
     fun discardFromHand(cardId: String, who: PlayerState = p) {
-        if (!who.hand.remove(cardId)) return
-        who.discard.add(cardId)
-        val data = r.library?.cardData(cardId, who.deck) ?: return
-        who.discardedHousesThisTurn.add(data.house)
+        if (cardId !in who.hand) return
         log("${who.name} discards $cardId")
-        r.library?.let { EventBus.emit(it, g, CardDiscarded(who.index, cardId, data.house)) }
+        com.aember.analyzer.domain.engine.dsl.discardFromHand(r.library, g, who, cardId)
     }
 
     fun archiveFromHand(cardId: String) {
