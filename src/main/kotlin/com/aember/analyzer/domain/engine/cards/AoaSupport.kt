@@ -33,6 +33,16 @@ internal class Ctx(val r: EffectResolver, val g: GameState, val p: PlayerState, 
         g.log("${c.cardId} deals $amount damage to ${target.cardId}")
     }
 
+    /**
+     * Deals damage and says whether that destroys [target]: not when the damage was redirected, warded or prevented,
+     * nor when an upgrade saves it (Armageddon Cloak).
+     */
+    fun damageDestroys(target: InPlayCard, amount: Int): Boolean {
+        damage(target, amount)
+        return target.damage >= target.power &&
+            target.upgrades.none { r.library?.scriptOf(it)?.replacesHostDestruction() == true }
+    }
+
     fun destroy(target: InPlayCard) {
         target.damage = Int.MAX_VALUE
         g.lastDamagedTargetId = target.instanceId

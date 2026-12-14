@@ -62,9 +62,7 @@ internal val aoaLogosCards: List<Pair<String, CardDefinition>> = listOf(
     card("poke") {
         play(custom("Deal 1D to an enemy creature; if destroyed, draw a card") {
             val chosen = target(mandatory = false) { kills(it, 1) } ?: target(mandatory = false) ?: return@custom
-            val dies = kills(chosen, 1)
-            damage(chosen, 1)
-            if (dies) draw(1)
+            if (damageDestroys(chosen, 1)) draw(1)
         })
         full()
     },

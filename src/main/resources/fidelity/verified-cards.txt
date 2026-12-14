@@ -36,3 +36,45 @@ tireless-crocag
 #   witch-of-the-wilds: BLOCKED "should stack with Phase Shift" (Phase Shift's
 #           "may play one non-Logos card" is not implemented yet)
 witch-of-the-wilds
+
+# Age of Ascension, parity batch 1 (engine/aoa/AoaParityBatch1Test). keyteki cases that need the player to pick a
+# target our fixed choice would not pick are BLOCKED, as are gigantic cards (later sets) and playing Explo-rover
+# as an upgrade (exhume).
+# Not listed: archimedes and jargogle (portable cases still to port), lamindra (Deploy is not supported).
+helper-bot
+ronnie-wristclocks
+eyegor
+professor-sutterkin
+exhume
+sucker-punch
+cutthroat-research
+dusk-chronicles
+not-finished-with-you
+poke
+zyx-researcher
+binding-irons
+cowfyne
+groke
+hexpion
+life-for-a-life
+streke
+swindle
+aubade-the-grim
+binate-rupture
+bingle-bangbang
+brammo
+gamgee
+lion-bautrem
+lollop-the-titanic
+throwing-stars
+unlocked-gateway
+yurk
+brend-the-fanatic
+cull-the-weak
+dharna
+duskwitch
+eureka
+furtive-investors
+grump-buggy
+healing-blast
+memory-chip

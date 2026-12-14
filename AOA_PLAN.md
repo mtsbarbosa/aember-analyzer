@@ -147,3 +147,4 @@ Phases E2, E4 and F need no AoA cards and can be built early against `cota`.
    decks; they are a diagnostic, not a failure.
 6. Extend `tools/smoke-test.py` with an AoA deck and a composite-pool check.
 7. Update AGENTS.md (state, DSL coverage, tests, Known Gaps, new-set checklist).
+- Parity (AGENTS.md batch 66): inventory, porter and drift check take AoA. Batch 1 of 40 cards done: 37 verified, archimedes and jargogle have cases left to port, lamindra needs Deploy. 193 of the 204 new cards have specs.

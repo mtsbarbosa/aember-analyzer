@@ -66,8 +66,11 @@ tasks.withType<org.springframework.boot.gradle.tasks.run.BootRun> {
 // that mount the repo).
 tasks.register<Exec>("specDriftCheck") {
     group = "verification"
-    description = "Fails if keyteki sources drifted since docs/fidelity/core-inventory.csv was generated."
-    commandLine("python3", "tools/fidelity-inventory.py", "--check-drift")
+    description = "Fails if keyteki sources drifted since docs/fidelity/*-inventory.csv was generated."
+    commandLine(
+        "sh", "-c",
+        "python3 tools/fidelity-inventory.py --check-drift && python3 tools/fidelity-inventory.py --set aoa --check-drift"
+    )
 }
 
 // Deletes old simulation batches under .simulations/, keeping the newest batches that

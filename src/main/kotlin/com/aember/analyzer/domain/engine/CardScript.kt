@@ -41,6 +41,8 @@ interface CardScript {
      * destroyed. Return true when the destruction was replaced (the host stays alive);
      * the upgrade's own removal is handled inside the replacement.
      */
+    fun replacesHostDestruction(): Boolean = false
+
     fun onHostWouldBeDestroyed(
         game: GameState,
         player: PlayerState,

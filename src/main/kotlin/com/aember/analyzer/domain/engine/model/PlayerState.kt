@@ -45,6 +45,8 @@ data class PlayerState(
     var nextPlaysEnterReady: Int = 0,
     /** Phase Shift: this player may play one card of a house other than this one this turn. */
     var mayPlayNonHouseThisTurn: House? = null,
+    /** How many such plays are left (Phase Shift and Helper Bot stack). */
+    var nonHousePlaysLeft: Int = 0,
     /** The Warchest: enemy creatures (from this player's view) destroyed in fights this turn. */
     var enemyCreaturesDestroyedInFightThisTurn: Int = 0,
     /** Treasure Map: no further plays this turn. */

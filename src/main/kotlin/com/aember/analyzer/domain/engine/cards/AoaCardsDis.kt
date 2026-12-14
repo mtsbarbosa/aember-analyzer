@@ -86,9 +86,7 @@ internal val aoaDisCards: List<Pair<String, CardDefinition>> = listOf(
                 if (!kills(t, 2)) 0 else t.worth + neighbors(t).sumOf { if (kills(it, 2)) it.worth else 0 }
             } ?: return@custom
             val beside = neighbors(chosen)
-            val dies = kills(chosen, 2)
-            damage(chosen, 2)
-            if (dies) beside.forEach { damage(it, 2) }
+            if (damageDestroys(chosen, 2)) beside.forEach { damage(it, 2) }
         })
         full()
     },

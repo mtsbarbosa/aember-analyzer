@@ -48,14 +48,14 @@ class ActionExecutor(
             game.log("${player.name} cannot pay to play $cardId; it is discarded")
             return
         }
-        // An Alpha card can only be the first thing done in a turn, however it would be played.
-        if (game.actionsThisPhase > 0 && library.cardData(cardId)?.keywords?.any { it.startsWith("alpha") } == true) {
+        // An Alpha card can only be the first thing done in a turn, and a card played by an effect never is.
+        if (library.cardData(cardId)?.keywords?.any { it.startsWith("alpha") } == true) {
             player.hand.remove(cardId)
             player.discard.add(cardId)
             game.log("${player.name} cannot play $cardId after other actions (Alpha); it is discarded")
             return
         }
-        playCard(game, PlayCardAction(cardId, targetCreatureId = targetCreatureId))
+        playCard(game, PlayCardAction(cardId, targetCreatureId = targetCreatureId), byEffect = true)
     }
 
     /** Scout: fight through the real fight resolution (keywords, triggers, events). */
@@ -140,7 +140,7 @@ class ActionExecutor(
         EventBus.emit(library, game, HouseChosen(player.index, house))
     }
 
-    private fun playCard(game: GameState, action: PlayCardAction) {
+    private fun playCard(game: GameState, action: PlayCardAction, byEffect: Boolean = false) {
         val player = game.activePlayer()
         val cardId = action.cardId
         require(player.hand.remove(cardId)) { "Card $cardId not in hand" }
@@ -256,7 +256,14 @@ class ActionExecutor(
             else -> throw IllegalStateException("Cannot play card type ${catalog.type}")
         }
 
-        spendOffHouse(player, catalog.house)
+        // Cards played by an effect do not use up a play allowance.
+        if (!byEffect) {
+            spendOffHouse(player, catalog.house)
+            // keyteki uses an allowance on any card of another house, the active one included.
+            if (player.mayPlayNonHouseThisTurn != null && catalog.house != player.mayPlayNonHouseThisTurn &&
+                player.nonHousePlaysLeft > 0
+            ) player.nonHousePlaysLeft--
+        }
         player.cardNamesPlayedOrUsedThisRound[cardId] = (player.cardNamesPlayedOrUsedThisRound[cardId] ?: 0) + 1
         player.cardsPlayedThisTurnByHouse[catalog.house] = (player.cardsPlayedThisTurnByHouse[catalog.house] ?: 0) + 1
         player.statistics.cardsPlayed++
@@ -616,11 +623,21 @@ class ActionExecutor(
                 }
             }
             if (dead.isEmpty()) return
-            dead.forEach { (player, creature) -> destroyCreature(game, player, creature) }
+            // Creatures destroyed together still have each other as neighbors (Archimedes).
+            val neighbors = dead.associate { (player, creature) ->
+                val at = player.creatures.indexOf(creature)
+                creature.instanceId to listOfNotNull(player.creatures.getOrNull(at - 1), player.creatures.getOrNull(at + 1))
+            }
+            dead.forEach { (player, creature) -> destroyCreature(game, player, creature, neighbors.getValue(creature.instanceId)) }
         }
     }
 
-    private fun destroyCreature(game: GameState, player: PlayerState, creature: InPlayCard) {
+    private fun destroyCreature(
+        game: GameState,
+        player: PlayerState,
+        creature: InPlayCard,
+        neighbors: List<InPlayCard>
+    ) {
         logCardFidelity(game, creature.cardId, "destroyed")
         // Upgrade destruction replacements (Armageddon Cloak, Phoenix Heart).
         for (upgrade in creature.upgrades.toList()) {
@@ -650,9 +667,7 @@ class ActionExecutor(
         library.scriptOf(creature).onDestroyed(game, player, creature)
         // "Destroyed:" abilities granted by upgrades and neighbors.
         creature.upgrades.toList().forEach { library.scriptOf(it).onHostDestroyed(game, player, it, creature) }
-        val index = player.creatures.indexOf(creature)
-        listOfNotNull(player.creatures.getOrNull(index - 1), player.creatures.getOrNull(index + 1))
-            .forEach { library.scriptOf(it).onNeighborDestroyed(game, player, it, creature) }
+        neighbors.forEach { library.scriptOf(it).onNeighborDestroyed(game, player, it, creature) }
         player.creaturesDestroyedThisTurn++
         // Move upgrades to discard
         creature.upgrades.forEach { upgrade ->

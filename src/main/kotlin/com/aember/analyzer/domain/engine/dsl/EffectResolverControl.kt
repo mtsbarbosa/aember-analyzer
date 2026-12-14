@@ -33,6 +33,7 @@ internal fun EffectResolver.registerControlEffects() {
     }
     register<MayPlayNonHouseThisTurn> { game, player, _, effect ->
         player.mayPlayNonHouseThisTurn = effect.notHouse
+        player.nonHousePlaysLeft++
         game.log("${player.name} may play one card of a house other than ${effect.notHouse} this turn")
     }
     register<NextPlaysEnterReady> { _, player, _, effect ->

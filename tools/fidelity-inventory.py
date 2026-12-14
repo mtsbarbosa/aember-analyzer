@@ -61,6 +61,11 @@ KEYWORD_ONLY_PATTERN = os.path.join(ROOT, "src/test/resources/fidelity/keyword-o
 # the pack JSON, master-vault overrides.json and the reference .spec.js files.
 SOURCES_SHA = os.path.join(ROOT, "docs/fidelity/keyteki-sources.sha")
 
+SETS = {
+    "cota": {"pack": "CotA", "dir": "01-Core", "out": "core", "sha": "keyteki-sources.sha", "prefix": None},
+    "aoa": {"pack": "AoA", "dir": "02-AoA", "out": "aoa", "sha": "keyteki-sources-aoa.sha", "prefix": "Aoa"},
+}
+
 
 def keyword_only_regex():
     """Canonical pattern shared with CoverageRatchetTest (fidelity/keyword-only.pattern)."""
@@ -193,6 +198,25 @@ def parse_override_ids(core_cards_kt, cards_dir=None):
     return out
 
 
+def parse_set_cards(cards_dir, prefix):
+    """card id -> (level, notes) for the hand-written files of a later set, which declare full() / partial("...")."""
+    out = {}
+    for path in sorted(pathlib.Path(cards_dir).glob(f"{prefix}Cards*.kt")):
+        for chunk in re.split(r'\n\s*card\("', path.read_text())[1:]:
+            cid = chunk.split('"', 1)[0]
+            partial = re.search(r'\bpartial\("([^"]*)"\)', chunk)
+            if partial:
+                out[cid] = ("PARTIAL", partial.group(1))
+            elif re.search(r'\bfull\(', chunk):
+                out[cid] = ("FULL", "")
+            else:
+                out[cid] = ("UNKNOWN", "")
+        # Cards built by a shared helper declare their level inside it.
+        for cid in re.findall(r'\bambassador\("([a-z0-9-]+)"', path.read_text()):
+            out[cid] = ("FULL", "")
+    return out
+
+
 def keyteki_features(cards_dir):
     """card id -> dict of reference-implementation features + file hash (spec drift check)."""
     out = {}
@@ -294,20 +318,32 @@ def check_drift(csv_path, cards_dir, pack_path, overrides_path, spec_dir):
 
 
 def main():
+    global SOURCES_SHA
     ap = argparse.ArgumentParser()
-    ap.add_argument("--pack", default=os.path.expanduser("~/work/keyteki/master-vault-data/packs/CotA.json"))
-    ap.add_argument("--keyteki-cards", default=os.path.expanduser("~/work/keyteki/server/game/cards/01-Core"))
+    ap.add_argument("--set", default="cota", choices=sorted(SETS),
+                    help="set defaults for --pack, --keyteki-cards, --keyteki-specs, --pool and --out")
+    ap.add_argument("--pack", default=None)
+    ap.add_argument("--keyteki-cards", default=None)
     ap.add_argument("--server", default=None, help="e.g. http://localhost:8080 (pool impact)")
-    ap.add_argument("--pool", default="cota")
+    ap.add_argument("--pool", default=None)
     ap.add_argument("--decks-dir", default=None)
-    ap.add_argument("--out", default=os.path.join(ROOT, "docs/fidelity/core-inventory.csv"))
-    ap.add_argument("--keyteki-specs", default=os.path.expanduser("~/work/keyteki/test/server/cards/01-Core"),
+    ap.add_argument("--out", default=None)
+    ap.add_argument("--keyteki-specs", default=None,
                     help="keyteki .spec.js directory (hashed into keyteki-sources.sha)")
     ap.add_argument("--overrides", default=os.path.expanduser("~/work/keyteki/master-vault-data/overrides.json"),
                     help="master-vault overrides.json (hashed into keyteki-sources.sha)")
     ap.add_argument("--check-drift", action="store_true",
                     help="compare keyteki card-file hashes against the committed CSV; exit 1 on drift")
     args = ap.parse_args()
+
+    conf = SETS[args.set]
+    keyteki = os.path.expanduser("~/work/keyteki")
+    args.pack = args.pack or f"{keyteki}/master-vault-data/packs/{conf['pack']}.json"
+    args.keyteki_cards = args.keyteki_cards or f"{keyteki}/server/game/cards/{conf['dir']}"
+    args.keyteki_specs = args.keyteki_specs or f"{keyteki}/test/server/cards/{conf['dir']}"
+    args.pool = args.pool or args.set
+    args.out = args.out or os.path.join(ROOT, f"docs/fidelity/{conf['out']}-inventory.csv")
+    SOURCES_SHA = os.path.join(ROOT, f"docs/fidelity/{conf['sha']}")
 
     if args.check_drift:
         return check_drift(args.out, args.keyteki_cards, args.pack, args.overrides, args.keyteki_specs)
@@ -320,6 +356,11 @@ def main():
     kt = keyteki_features(args.keyteki_cards)
     verified = verified_ids()
     impact, n_decks = pool_impact(args.server, args.pool, args.decks_dir)
+    if conf["prefix"]:
+        # A later set's own files; its reprints keep the implementation of the earlier set.
+        later = parse_set_cards(CARDS_DIR, conf["prefix"])
+    else:
+        later = {}
 
     rows = []
     for c in cards:
@@ -327,7 +368,10 @@ def main():
         cid = catalog_id(kid)  # engine id
         text = (c.get("text") or "").replace("\x0b", " ").strip()
         low = text.lower()
-        if cid in manual:
+        if cid in later:
+            source, (level, notes) = "set-dsl", later[cid]
+            no_effect = False
+        elif cid in manual:
             source, (level, notes) = "manual", manual[cid]
             no_effect = False
         elif cid in overrides:

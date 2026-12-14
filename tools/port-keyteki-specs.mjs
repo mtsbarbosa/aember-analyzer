@@ -2,10 +2,10 @@
 /**
  * Spec porter: generates Kotlin parity-test skeletons from keyteki specs.
  *
- * Usage:
+ * Usage (add --set aoa for Age of Ascension; default cota):
  *   node tools/port-keyteki-specs.mjs <Punch.spec.js> [<More.spec.js> ...]
  *   node tools/port-keyteki-specs.mjs --all            # every Core spec
- *   node tools/port-keyteki-specs.mjs --all --out-dir  # default: src/test/.../engine/cards/core/
+ *   node tools/port-keyteki-specs.mjs --all --out-dir  # default: src/test/.../engine/<set>/
  *
  * For each spec file it emits one Kotlin test class grouped per house (specs are grouped
  * by house into <House>ParityTest.kt when using --all, or one file per card otherwise).
@@ -25,8 +25,15 @@ const outDir = outIdx >= 0 ? args[outIdx + 1] : null;
 const KEYTEKI_ROOT = process.env.KEYTEKI_DATA_PATH
   ? path.resolve(process.env.KEYTEKI_DATA_PATH, '..')
   : path.resolve(process.env.HOME, 'work/keyteki');
-const SPEC_DIR = path.join(KEYTEKI_ROOT, 'test/server/cards/01-Core');
-const DEFAULT_OUT = 'src/test/kotlin/com/aember/analyzer/engine/cards/core';
+const SETS = {
+  cota: { dir: '01-Core', pkg: 'cota' },
+  aoa: { dir: '02-AoA', pkg: 'aoa' },
+};
+const setIdx = args.indexOf('--set');
+const SET = SETS[setIdx >= 0 ? args[setIdx + 1] : 'cota'];
+if (!SET) throw new Error(`unknown --set; one of ${Object.keys(SETS).join(', ')}`);
+const SPEC_DIR = path.join(KEYTEKI_ROOT, 'test/server/cards', SET.dir);
+const DEFAULT_OUT = `src/test/kotlin/com/aember/analyzer/engine/${SET.pkg}`;
 
 const HOUSES = ['brobnar', 'dis', 'logos', 'mars', 'sanctum', 'shadows', 'untamed'];
 
@@ -156,7 +163,7 @@ ${it._body}${fail}
 }
 
 function specToKotlin(spec, className) {
-  const header = `package com.aember.analyzer.engine.cards.core
+  const header = `package com.aember.analyzer.engine.${SET.pkg}
 
 import com.aember.analyzer.domain.model.House
 import com.aember.analyzer.engine.support.scenario

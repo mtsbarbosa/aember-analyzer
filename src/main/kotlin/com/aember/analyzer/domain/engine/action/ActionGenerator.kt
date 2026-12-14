@@ -71,18 +71,10 @@ class ActionGenerator(
                     (player.cardsPlayedThisTurnByHouse[house] ?: 0) < restriction.perTurn
             }
 
-        /**
-         * Phase Shift: may play one card of a house other than [cardHouse] this
-         * turn. The allowance is consumed by the first such play (plays of the
-         * active house or of [cardHouse] itself do not spend it).
-         */
+        /** Phase Shift / Helper Bot: plays of cards of another house, as long as any are left. */
         fun mayPlayNonHouse(cardHouse: House): Boolean {
             val notHouse = player.mayPlayNonHouseThisTurn ?: return false
-            if (cardHouse == notHouse || isHouseMatch(cardHouse, activeHouse)) return false
-            val used = player.cardsPlayedThisTurnByHouse.entries
-                .filter { it.key != notHouse && it.key != activeHouse }
-                .sumOf { it.value }
-            return used < 1
+            return cardHouse != notHouse && player.nonHousePlaysLeft > 0
         }
 
         val playLimitReached = playLimitReached()

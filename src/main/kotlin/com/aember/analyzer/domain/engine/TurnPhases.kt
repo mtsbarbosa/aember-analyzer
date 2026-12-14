@@ -43,6 +43,7 @@ internal object TurnPhases {
             p.reapDrawCreatureIds.clear()
             p.nextPlaysEnterReady = 0
             p.mayPlayNonHouseThisTurn = null
+            p.nonHousePlaysLeft = 0
             p.enemyCreaturesDestroyedInFightThisTurn = 0
             p.cannotPlayCardsThisTurn = false
             p.creaturesDestroyedThisTurn = 0

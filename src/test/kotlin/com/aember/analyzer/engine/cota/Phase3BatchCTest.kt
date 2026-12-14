@@ -541,8 +541,8 @@ class Phase3BatchCTest {
             assertThat(generator.generate(game).any { it is PlayCardAction && it.cardId == "dew-faerie" })
                 .isTrue()
             // Spend the allowance.
-            p1.cardsPlayedThisTurnByHouse[House.UNTAMED] = 1
-            assertThat(generator.generate(game).none { it is PlayCardAction && it.cardId == "dew-faerie" })
+            play("dew-faerie", house = House.LOGOS)
+            assertThat(generator.generate(game).none { it is PlayCardAction && it.cardId == "ancient-bear" })
                 .isTrue()
         }
     }

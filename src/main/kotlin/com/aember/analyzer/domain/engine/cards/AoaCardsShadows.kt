@@ -88,9 +88,7 @@ internal val aoaShadowsCards: List<Pair<String, CardDefinition>> = listOf(
     card("sucker-punch") {
         play(custom("Deal 2D to an enemy creature; archive this if it dies") {
             val chosen = target(mandatory = false) { kills(it, 2) } ?: target(mandatory = false) ?: return@custom
-            val dies = kills(chosen, 2)
-            damage(chosen, 2)
-            if (dies) {
+            if (damageDestroys(chosen, 2)) {
                 c.relocated = true
                 p.archives.add(c.cardId)
                 log("${c.cardId} is archived")
@@ -105,9 +103,7 @@ internal val aoaShadowsCards: List<Pair<String, CardDefinition>> = listOf(
     card("throwing-stars") {
         play(custom("Deal 1D to up to 3 creatures; 1A per creature destroyed") {
             val chosen = theirs.sortedWith(compareByDescending<com.aember.analyzer.domain.engine.model.InPlayCard> { kills(it, 1) }.thenByDescending { it.worth }).take(3)
-            val dying = chosen.count { kills(it, 1) }
-            chosen.forEach { damage(it, 1) }
-            gain(dying)
+            gain(chosen.count { damageDestroys(it, 1) })
         })
         full()
     },
