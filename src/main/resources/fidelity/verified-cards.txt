@@ -120,3 +120,59 @@ gold-key-imp
 grovekeeper
 hallowed-shield
 marmo-swarm
+
+# AoA parity batch 3 (AoaParityBatch3Test). BLOCKED cases: where keyteki asks for a choice ours would make
+# differently; later-set cards (guji-dinosaur-hunter, obsidian-forge, gargantodon), maverick and enhancement
+# setups; a purged Scowly Caper coming back (Spangler Box returns it to hand).
+# Not listed: maruck-the-marked (armor is applied per damage event, not used up over the turn),
+# quantum-fingertrap and song-of-spring (PARTIAL).
+old-yurk
+pain-reaction
+prince-derric-unifier
+soldiers-to-flowers
+tantadlin
+they-re-everywhere
+titan-librarian
+agent-hoo-man
+bellowing-patrizate
+bonerot-venom
+camouflage
+collector-worm
+equalize
+fila-the-researcher
+flamethrower
+flamewake-shaman
+free-markets
+gargantes-scrapper
+glimmer
+golden-aura
+gravid-cycle
+guard-disguise
+haedroth-s-wall
+hideaway-hole
+lethal-distraction
+little-niff
+logos-ambassador
+nightforge
+nyzyk-resonator
+opal-knight
+ortannu-s-binding
+panpaca-jaga
+perplexing-sophistry
+persistence-hunting
+phloxem-spike
+po-s-pixies
+punctuated-equilibrium
+sack-of-coins
+scientifical-hack
+scowly-caper
+shadows-ambassador
+shard-of-pain
+shard-of-strength
+signal-fire
+silver-key-imp
+skybooster-squadron
+soulkeeper
+the-curator
+way-of-the-porcupine
+xanthyx-harvester

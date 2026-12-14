@@ -107,16 +107,15 @@ internal fun EffectResolver.stealAmber(game: GameState, player: PlayerState, amo
         game.log("${opponent.name}'s amber cannot be stolen (${opponent.name}: ${opponent.amber} -> ${opponent.amber})")
         return
     }
-    val playerBefore = player.amber
     val opponentBefore = opponent.amber
     val fromSupply = paysFromSupply(opponent)
-    val stolen = if (fromSupply) amount else min(amount, opponent.amber)
+    val stolen = min(amount, opponent.amber)
     if (!fromSupply) opponent.amber -= stolen
-    player.amber += stolen
     game.lastStealAmount = stolen
-    game.log(
-        "${player.name} steals $stolen amber from ${opponent.name} " +
-            "(${player.name}: $playerBefore -> ${player.amber}, ${opponent.name}: $opponentBefore -> ${opponent.amber})"
+    // Stolen amber is gained like any other, so Ether Spider takes it.
+    game.gainAmber(
+        player, stolen,
+        "${player.name} steals $stolen amber from ${opponent.name} (${opponent.name}: $opponentBefore -> ${opponent.amber})"
     )
 }
 
@@ -140,7 +139,7 @@ internal fun EffectResolver.captureAmber(
     val poolOwner = targetPlayer(game, player, from)
     val poolBefore = poolOwner.amber
     val fromSupply = paysFromSupply(poolOwner)
-    val captured = if (fromSupply) amount else min(amount, poolOwner.amber)
+    val captured = min(amount, poolOwner.amber)
     if (!fromSupply) poolOwner.amber -= captured
     val targets = targetChooser.chooseCreature(game, targetSelector, sourceCard)
     val target = targets.firstOrNull() ?: return
@@ -160,7 +159,7 @@ internal fun EffectResolver.captureEach(game: GameState, player: PlayerState, so
     for (target in targets) {
         val captured = min(effect.amountPerEach, poolOwner.amber)
         if (captured <= 0) break
-        poolOwner.amber -= captured
+        if (!paysFromSupply(poolOwner)) poolOwner.amber -= captured
         target.capturedAmber += captured
         total += captured
         game.log("${target.cardId} captures $captured amber from ${poolOwner.name}")
@@ -247,12 +246,8 @@ internal fun EffectResolver.stealFrom(game: GameState, player: PlayerState, effe
     val stolen = min(effect.amount, victim.amber)
     val before = victim.amber
     victim.amber -= stolen
-    thief.amber += stolen
     game.lastStealAmount = stolen
-    game.log(
-        "${thief.name} steals $stolen amber from ${victim.name} " +
-            "(${thief.name}: ${thief.amber - stolen} -> ${thief.amber}, ${victim.name}: $before -> ${victim.amber})"
-    )
+    game.gainAmber(thief, stolen, "${thief.name} steals $stolen amber from ${victim.name} (${victim.name}: $before -> ${victim.amber})")
 }
 
 internal fun reduceAmberTo(game: GameState, effect: ReduceAmberTo) {

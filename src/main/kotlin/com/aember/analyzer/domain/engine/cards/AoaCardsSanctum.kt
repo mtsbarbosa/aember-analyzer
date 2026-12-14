@@ -14,8 +14,6 @@ import com.aember.analyzer.domain.engine.events.CreatureReaped
 import com.aember.analyzer.domain.model.CardType
 import com.aember.analyzer.domain.model.House
 
-private fun Ctx.shardCount() = p.cardsInPlay().count { it.has("shard") }
-
 /** "Fight/Reap: You may play or use a <house> card this turn." */
 private fun ambassador(cardId: String, house: House) = card(cardId) {
     fightReap(custom("Play or use one $house card this turn") {
@@ -156,8 +154,7 @@ internal val aoaSanctumCards: List<Pair<String, CardDefinition>> = listOf(
             opp.artifacts.add(artifact)
             val given = minOf(2, opp.amber)
             opp.amber -= given
-            p.amber += given
-            log("${p.name} trades ${artifact.cardId} to ${opp.name} for $given amber")
+            g.gainAmber(p, given, "${p.name} trades ${artifact.cardId} to ${opp.name} for $given amber")
         })
         full()
     },

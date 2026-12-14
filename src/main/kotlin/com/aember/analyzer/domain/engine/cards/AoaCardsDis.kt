@@ -107,7 +107,7 @@ internal val aoaDisCards: List<Pair<String, CardDefinition>> = listOf(
     },
     card("shard-of-pain") {
         action("Deal 1D per friendly Shard among enemy creatures", custom("1D per Shard, divided among enemies") {
-            if (theirs.isNotEmpty()) divide(p.cardsInPlay().count { it.has("shard") }) { it.controllerIndex != p.index }
+            if (theirs.isNotEmpty()) divide(shardCount()) { it.controllerIndex != p.index }
         })
         full()
     },

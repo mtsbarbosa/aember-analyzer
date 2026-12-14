@@ -15,8 +15,6 @@ import com.aember.analyzer.domain.engine.model.InPlayCard
 import com.aember.analyzer.domain.engine.model.Keyword
 import com.aember.analyzer.domain.model.House
 
-private fun Ctx.friendlyShardCount() = p.cardsInPlay().count { it.has("shard") }
-
 private fun Ctx.stunAll(targets: List<InPlayCard>) = targets.forEach {
     it.stun = true
     log("${it.cardId} is stunned")
@@ -154,7 +152,7 @@ internal val aoaMarsCards: List<Pair<String, CardDefinition>> = listOf(
     },
     card("shard-of-hate") {
         action("Stun an enemy creature per friendly Shard", custom("Stun per Shard") {
-            stunAll(theirs.filter { !it.stun }.sortedByDescending { it.worth }.take(friendlyShardCount()))
+            stunAll(theirs.filter { !it.stun }.sortedByDescending { it.worth }.take(shardCount()))
         })
         full()
     },

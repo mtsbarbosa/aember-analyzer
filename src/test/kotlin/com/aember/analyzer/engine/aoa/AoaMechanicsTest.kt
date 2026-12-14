@@ -140,7 +140,8 @@ class AoaMechanicsTest {
             player2 { house(House.UNTAMED); inPlay("po-s-pixies"); amber(2) }
         }
         s.play("swindle")
-        assertThat(s.p1.amber).isEqualTo(3)
+        // Still only as much as the pool holds (keyteki `StealAction`), which keeps it.
+        assertThat(s.p1.amber).isEqualTo(2)
         assertThat(s.p2.amber).isEqualTo(2)
     }
 

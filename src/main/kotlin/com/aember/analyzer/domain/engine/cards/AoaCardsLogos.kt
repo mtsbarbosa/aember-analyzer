@@ -11,8 +11,6 @@ import com.aember.analyzer.domain.engine.model.InPlayCard
 import com.aember.analyzer.domain.model.CardType
 import com.aember.analyzer.domain.model.House
 
-private fun Ctx.friendlyShards() = p.cardsInPlay().count { it.has("shard") }
-
 private fun Ctx.archiveTopCard() {
     r.ensureLibraryNotEmpty(g, p)
     val top = p.library.removeFirstOrNull() ?: return
@@ -136,7 +134,7 @@ internal val aoaLogosCards: List<Pair<String, CardDefinition>> = listOf(
         full()
     },
     card("shard-of-knowledge") {
-        action("Draw a card per friendly Shard", custom("Draw per Shard") { draw(friendlyShards()) })
+        action("Draw a card per friendly Shard", custom("Draw per Shard") { draw(shardCount()) })
         full()
     },
     card("archimedes") {

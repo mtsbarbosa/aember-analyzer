@@ -15,6 +15,7 @@ import com.aember.analyzer.domain.engine.dsl.UseCreature
 import com.aember.analyzer.domain.engine.model.GameState
 import com.aember.analyzer.domain.engine.model.InPlayCard
 import com.aember.analyzer.domain.engine.model.PlayerState
+import com.aember.analyzer.domain.model.House
 
 class ArtifactScorer(private val context: AiContext, private val cardValue: CardPlayValuation) {
     private val settings = context.settings
@@ -32,7 +33,7 @@ class ArtifactScorer(private val context: AiContext, private val cardValue: Card
         val ownOnly = settings.cards.ownRemovalGuard && effect != null && RemovalTargets.onlyOwn(effect, game, player)
         val seed = if (!settings.picks.seedTiming || artifact?.cardId != "nepenthe-seed") null else
             cardValue.seedAdjust(game, player)
-        val pointless = settings.cards.ownRemovalGuard && artifact != null && isPointless(game, player, effect)
+        val pointless = settings.cards.ownRemovalGuard && artifact != null && isPointless(game, player, artifact.cardId, effect)
         val penalty = if (ownOnly || pointless) settings.cards.ownRemovalPenalty else 0.0
         val base = base(player, beneath, wipesHand)
         val score = (base + (seed?.first ?: 0.0) - penalty) * settings.core.actionAbilityWeight
@@ -62,8 +63,15 @@ class ArtifactScorer(private val context: AiContext, private val cardValue: Card
         return context.keyCheats.keyCheatNeed(id, game, player)?.let { BeneathCheat(id, it) }
     }
 
-    /** A mandatory "deal damage to a creature" with no enemy to take it, or "use a friendly creature" with none ready. */
-    private fun isPointless(game: GameState, player: PlayerState, effect: Effect?): Boolean {
+    /**
+     * A mandatory "deal damage to a creature" with no enemy to take it, "use a friendly creature" with none ready, or
+     * Signal Fire when it would only take reaping away (Brobnar turn) or has no fight to open.
+     */
+    private fun isPointless(game: GameState, player: PlayerState, cardId: String, effect: Effect?): Boolean {
+        if (cardId == "signal-fire") {
+            return player.activeHouse == House.BROBNAR || game.opponent(player).creatures.isEmpty() ||
+                player.creatures.none { it.house == House.BROBNAR && !it.exhausted }
+        }
         val target = (effect as? DealDamage)?.target
         return when {
             target is AnyCreature && target.scope == Scope.ONE ->

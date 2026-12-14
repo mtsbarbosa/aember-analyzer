@@ -102,8 +102,7 @@ internal object TurnPhases {
             // The-sting: the amber spent by the opponent's forge goes to the redirector.
             val redirector = EffectRegistry.forgeAmberRedirectTarget(library, game, player)
             if (redirector != null && effectiveCost > 0) {
-                redirector.amber += effectiveCost
-                game.log("${player.name}'s forge amber goes to ${redirector.name} (The Sting)")
+                game.gainAmber(redirector, effectiveCost, "${player.name}'s forge amber goes to ${redirector.name} (The Sting)")
             }
             game.log("${player.name} forges a key! Keys: ${player.keys} (${player.name}: $before -> ${player.amber})")
             EventBus.emit(library, game, KeyForged(player.index, cost))
@@ -119,9 +118,8 @@ internal object TurnPhases {
             if (player.forgedKeyThisTurn && player.amber > 0) {
                 val before = player.amber
                 val creditor = game.player(creditorIndex)
-                creditor.amber += player.amber
                 player.amber = 0
-                game.log("${player.name} gives all $before remaining amber to ${creditor.name} (Interdimensional Graft)")
+                game.gainAmber(creditor, before, "${player.name} gives all $before remaining amber to ${creditor.name} (Interdimensional Graft)")
             }
             player.nextForgeGivesAmberTo = null
         }
@@ -157,6 +155,9 @@ internal object TurnPhases {
         val player = game.activePlayer()
         // End-of-turn triggers fire before anything is cleared (Shaffles, Rogue Ogre).
         EventBus.emit(library, game, TurnEnded(player.index))
+        // No action follows, so what those abilities killed leaves play here (Scowly Caper's neighbor).
+        val dying = game.players.flatMap { it.creatures }.filter { it.damage >= it.power || it.power <= 0 }
+        if (dying.isNotEmpty()) game.playBridge?.destroyNow(game, dying)
         game.log("board: snapshot " + game.players.joinToString(" ") { p ->
             "P${p.index}=${p.creatures.size}/${p.creatures.sumOf { it.power }}/${p.creatures.count { !it.exhausted }}"
         })

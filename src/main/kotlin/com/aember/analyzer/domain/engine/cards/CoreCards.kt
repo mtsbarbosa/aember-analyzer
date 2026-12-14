@@ -195,10 +195,10 @@ object TooMuchToProtect : CardScript {
         val stolen = (opponent.amber - 6).coerceAtLeast(0)
         if (stolen <= 0) return
         opponent.amber -= stolen
-        player.amber += stolen
-        game.log(
+        game.gainAmber(
+            player, stolen,
             "${player.name} steals all but 6 amber from ${opponent.name} " +
-                "(${player.name}: ${player.amber - stolen} -> ${player.amber}, ${opponent.name}: ${opponent.amber + stolen} -> ${opponent.amber})"
+                "(${opponent.name}: ${opponent.amber + stolen} -> ${opponent.amber})"
         )
     }
 }

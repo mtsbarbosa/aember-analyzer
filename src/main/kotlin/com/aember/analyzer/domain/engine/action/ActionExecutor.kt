@@ -332,10 +332,10 @@ class ActionExecutor(
                     val blocked = EffectRegistry.cannotBeStolenFrom(library, opponent)
                     val stolen = if (blocked) 0 else minOf(1, opponent.amber)
                     opponent.amber -= stolen
-                    player.amber += stolen
-                    game.log(
+                    game.gainAmber(
+                        player, stolen,
                         "${player.name} reaps with ${creature.cardId}, taking the amber from ${opponent.name} " +
-                            "(${player.name}: ${player.amber - stolen} -> ${player.amber}, ${opponent.name} -> ${opponent.amber})"
+                            "(${opponent.name} -> ${opponent.amber})"
                     )
                 } else {
                     game.gainAmber(player, 1, "${player.name} reaps with ${creature.cardId} for 1 amber")

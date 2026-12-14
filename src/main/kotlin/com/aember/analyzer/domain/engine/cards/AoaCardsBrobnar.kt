@@ -96,7 +96,7 @@ internal val aoaBrobnarCards: List<Pair<String, CardDefinition>> = listOf(
     card("shard-of-strength") {
         action("+1 power counter per friendly Shard", custom("Give a friendly creature a +1 power counter per Shard") {
             val chosen = mine.maxByOrNull { it.worth } ?: return@custom
-            addPower(chosen, p.cardsInPlay().count { it.has("shard") })
+            addPower(chosen, shardCount())
         })
         full()
     },

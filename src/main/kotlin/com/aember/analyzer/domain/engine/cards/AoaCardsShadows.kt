@@ -9,8 +9,6 @@ import com.aember.analyzer.domain.engine.events.TurnEnded
 import com.aember.analyzer.domain.engine.model.Keyword
 import com.aember.analyzer.domain.model.House
 
-private fun Ctx.shards() = p.cardsInPlay().count { it.has("shard") }
-
 private fun Ctx.discardTop(who: com.aember.analyzer.domain.engine.model.PlayerState, amount: Int): Int {
     var shadows = 0
     repeat(amount) {
@@ -44,7 +42,7 @@ internal val aoaShadowsCards: List<Pair<String, CardDefinition>> = listOf(
     },
     card("lethal-distraction") {
         play(custom("A creature takes 2 extra damage whenever it is damaged this turn") {
-            val chosen = theirs.maxByOrNull { it.worth } ?: return@custom
+            val chosen = target() ?: return@custom
             chosen.bonusDamageThisTurn += 2
             log("${chosen.cardId} will take 2 extra damage this turn")
         })
@@ -126,7 +124,7 @@ internal val aoaShadowsCards: List<Pair<String, CardDefinition>> = listOf(
         full()
     },
     card("shard-of-greed") {
-        action("Gain 1A per friendly Shard", custom("Gain per Shard") { gain(shards()) })
+        action("Gain 1A per friendly Shard", custom("Gain per Shard") { gain(shardCount()) })
         full()
     },
     card("brend-the-fanatic") {

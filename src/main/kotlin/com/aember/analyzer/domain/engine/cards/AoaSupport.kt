@@ -75,17 +75,16 @@ internal class Ctx(val r: EffectResolver, val g: GameState, val p: PlayerState, 
             return
         }
         val supply = r.paysFromSupply(from)
-        val stolen = if (supply) amount else minOf(amount, from.amber)
+        val stolen = minOf(amount, from.amber)
         if (!supply) from.amber -= stolen
-        by.amber += stolen
         g.lastStealAmount = stolen
-        g.log("${by.name} steals $stolen amber from ${from.name} (${by.name}: ${by.amber}, ${from.name}: ${from.amber})")
+        g.gainAmber(by, stolen, "${by.name} steals $stolen amber from ${from.name} (${from.name}: ${from.amber})")
     }
 
     /** [creature] captures [amount] from [from] (its controller's opponent by default). */
     fun capture(creature: InPlayCard, amount: Int, from: PlayerState = g.opponent(g.player(creature.controllerIndex))) {
         val supply = r.paysFromSupply(from)
-        val captured = if (supply) amount else minOf(amount, from.amber)
+        val captured = minOf(amount, from.amber)
         if (captured <= 0) return
         if (!supply) from.amber -= captured
         creature.capturedAmber += captured
@@ -102,6 +101,9 @@ internal class Ctx(val r: EffectResolver, val g: GameState, val p: PlayerState, 
         target.powerCounters = (target.powerCounters + amount).coerceAtLeast(0)
         g.log("${target.cardId} ${if (amount >= 0) "gets $amount" else "loses ${-amount}"} +1 power counter(s)")
     }
+
+    /** "1 for this Shard and 1 per other friendly Shard" (also when it is used from the other side). */
+    fun shardCount() = 1 + p.cardsInPlay().count { it !== c && it.has("shard") }
 
     fun isFlank(target: InPlayCard) = EffectRegistry.isFlank(g, target)
 

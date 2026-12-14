@@ -146,7 +146,7 @@ class ActionGenerator(
             }
         // Omni abilities may be used as if the card belonged to the active house.
         player.creatures.filter { !it.exhausted && !it.stun }.forEach { creature ->
-            if (canUseCardName(player, creature.cardId)) {
+            if (creature.house != player.fightOnlyHouseThisTurn && canUseCardName(player, creature.cardId)) {
                 library.scriptOf(creature).actionAbilities()
                     .filter { it == "Omni" }
                     .forEach { ability ->
@@ -263,12 +263,14 @@ class ActionGenerator(
         fightOnly: Boolean = false
     ): List<Action> {
         val actions = mutableListOf<Action>()
+        // Signal Fire: the creatures it calls up may only fight, on their own house's turn too.
+        val onlyFights = fightOnly || creature.house == game.activePlayer().fightOnlyHouseThisTurn
         if (creature.stun) {
             actions.add(UseCreatureAction(creature.instanceId, RemoveStunUse))
             return actions
         }
         val cannotReap = script.selfRestrictions().any { it is SelfRestriction.CannotReap }
-        if (!cannotReap && !fightOnly) {
+        if (!cannotReap && !onlyFights) {
             actions.add(UseCreatureAction(creature.instanceId, ReapUse))
         }
         val opponentCreatures = game.opponent().creatures
@@ -293,7 +295,7 @@ class ActionGenerator(
                 actions.add(UseCreatureAction(creature.instanceId, FightUse(target.instanceId)))
             }
         }
-        if (!fightOnly) {
+        if (!onlyFights) {
             library.scriptOf(creature).actionAbilities()
                 .filter { it != "Omni" }
                 .forEach { ability ->
