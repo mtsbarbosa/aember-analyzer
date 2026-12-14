@@ -11,7 +11,10 @@ internal object KeyCheatRules {
     /** A key cheat that forges right now is worth far more than a generic action. */
     val forgesNow = PlayRule { play ->
         val need = play.cheatNeed
-        val bonus = if (need != null && play.player.amber >= need) play.settings.keys.keyCheatPlayBonus else 0.0
+        val alreadyForged = play.cardId == "nightforge" && play.player.forgedKeyThisTurn
+        val forges = (need != null && play.player.amber >= need && !alreadyForged) ||
+            play.context.keyCheats.forgesBySacrifice(play.cardId, play.player)
+        val bonus = if (forges) play.settings.keys.keyCheatPlayBonus else 0.0
         Adjustment(bonus, if (bonus > 0) "keyCheatBonus=${format(bonus)}" else null)
     }
 

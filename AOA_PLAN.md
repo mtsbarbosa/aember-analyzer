@@ -41,7 +41,7 @@ commit unless asked.
 - Phases E and F done, built ahead of D: `all` pool, exact-deck-set anchoring, per-pool retention, `rate` endpoint and `rate-deck` CLI. First ladders `aoa` `169237d9` (7,590 matches) and `all` `ab8cce4d` (75 decks, 83,250 matches), 0 failures and draws.
 - Phase D, first part (AGENTS.md row D1): Alpha/Omega ordering (+4.79%) and AoA wipes (+2.84%); ladders `aoa` `6a82c62f`, `all` `aa197c49`; `probe-deck.py` and `board-presence.py` take `--pool`.
 - Phase D, second part: per-card ablation of all AoA cards in the `aoa` pool (500 paired games per deck). Only Flamethrower and Hallowed Shield were beyond noise; the cause was artifact weight in house choice (AGENTS.md batch 63, a fix for both sets). Play-timing and damage-combo tags: the tag tests cover all sets and pass. Burst tags only feed `burstHold`, which is off. Ladders `aoa` `ab29d08b`, `all` `53899c40` (after batch 64).
-- Phase D, not wired: the AoA key forges (Nightforge, `[REDACTED]`, Might Makes Right) are unknown to the key-cheat rules and the mulligan; the ablation showed no harm (one deck each at most). Little Rapscal (+1.7 ±1.8) is within noise.
+- Phase D, last part (AGENTS.md batch 65): Carpet Phloxem victims, Nightforge and Might Makes Right as key cheats, steal / draw audit on `aoa` (no further misplay found). Ladders `aoa` `e08f239f`, `all` `0e147846`. **Phase D is done.** Left outside it: `[REDACTED]` needs no rule (it forges by itself); Little Rapscal is within noise; `hasPlayEffect` misses "Play/Fight/Reap:" creatures (both sets); draw cards are often played after other cards (both sets, not measured).
 
 ## Phase 0 — Clean baseline
 

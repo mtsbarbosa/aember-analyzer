@@ -58,5 +58,7 @@ data class KeyRaceSettings(
     // Burst decks (Full Moon, Nature's Call, Battle Fleet, archives, ...; see ai/burst-cards.txt) hold
     // key cheats from turn one instead of only while the amber on hand is close.
     val burstHold: Boolean = false,
-    val burstThreshold: Int = 4
+    val burstThreshold: Int = 4,
+    /** The AoA key forges from hand (Nightforge, Might Makes Right) are treated as key cheats. */
+    val aoaKeyCheats: Boolean = true
 )

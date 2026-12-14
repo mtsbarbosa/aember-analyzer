@@ -34,9 +34,15 @@ class KeyCheatValuation(
                     player.creatures.count { it.house == House.MARS } else 0
                 (cost + 9 - (player.hand.size - 1).coerceAtLeast(0) - returned - 1).coerceAtLeast(1)
             }
+            // Forges at +4A, only when no key was forged this turn (the play rule checks that).
+            "nightforge" -> if (settings.keys.aoaKeyCheats) cost + 4 else null
             else -> null
         }
     }
+
+    /** Might Makes Right forges for free by sacrificing creatures with 25 or more total power. */
+    fun forgesBySacrifice(cardId: String, player: PlayerState): Boolean =
+        settings.keys.aoaKeyCheats && cardId == "might-makes-right" && player.creatures.sumOf { it.power } >= 25
 
     /** Sum of burst-card weights x copies in the player's deck (see ai/burst-cards.txt). */
     fun burstScore(player: PlayerState): Int =

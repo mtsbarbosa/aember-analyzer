@@ -26,7 +26,9 @@ import com.aember.analyzer.domain.model.CardType
 class MulliganEvaluator(
     private val library: CardLibrary,
     private val wipes: WipeValuation,
-    private val samples: Int = 300
+    private val samples: Int = 300,
+    /** Count the AoA key forges as dead opening cards too. */
+    private val aoaKeyCheats: Boolean = true
 ) {
 
     data class Verdict(val mulligan: Boolean, val handScore: Double, val expected: Double)
@@ -65,7 +67,7 @@ class MulliganEvaluator(
         val card = library.cardData(cardId) ?: return 0.0
         val text = card.text
         val base = when {
-            cardId in KEY_CHEATS -> 0.3
+            cardId in KEY_CHEATS || (aoaKeyCheats && cardId in AOA_KEY_CHEATS) -> 0.3
             wipes.tagFor(cardId) != null -> 0.3
             card.type == CardType.CREATURE -> 1.0 + (if ((card.power ?: 0) >= 4) 0.2 else 0.0)
             card.type == CardType.UPGRADE -> 0.3
@@ -83,6 +85,7 @@ class MulliganEvaluator(
         /** What a card is worth just for being cycled through the turn's refill. */
         const val CYCLE_VALUE = 0.5
         val KEY_CHEATS = setOf("key-charge", "chota-hazri", "key-of-darkness", "key-abduction", "epic-quest")
+        val AOA_KEY_CHEATS = setOf("nightforge", "might-makes-right")
         private val REMOVAL = CardPattern("""(?i)\b(deal \d+<D>|destroy|purge a creature|return .* creature)""")
         private val OWN_GAIN = CardPattern("""(?i)\b(gain \d|draw|archive|steal|capture)""")
     }

@@ -37,6 +37,23 @@ class KeyCheatValuationTest {
     }
 
     @Test
+    fun `nightforge needs four more than the key cost`() {
+        assertThat(need("nightforge")).isEqualTo(10)
+        assertThat(need("nightforge", overrides = "aoaKeyCheats=false")).isNull()
+    }
+
+    @Test
+    fun `might makes right forges with twenty five power to sacrifice`() {
+        fun forges(trolls: Int, overrides: String = ""): Boolean {
+            val s = board(House.BROBNAR, me = { hand("might-makes-right"); repeat(trolls) { inPlay("troll") } })
+            return context(overrides).keyCheats.forgesBySacrifice("might-makes-right", s.p1)
+        }
+        assertThat(forges(4)).isTrue()
+        assertThat(forges(3)).isFalse()
+        assertThat(forges(4, "aoaKeyCheats=false")).isFalse()
+    }
+
+    @Test
     fun `other cards are not key cheats`() {
         assertThat(need("urchin")).isNull()
     }

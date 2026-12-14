@@ -55,7 +55,8 @@ class CardChoices(
      */
     fun archiveCard(game: GameState, player: PlayerState, hand: List<String>): String? {
         if (!picks.archiveDeadArise) return null
-        hand.firstOrNull { it in ARCHIVED_KEY_CHEATS }?.let { return it }
+        hand.firstOrNull { it in ARCHIVED_KEY_CHEATS || (context.settings.keys.aoaKeyCheats && it == "nightforge") }
+            ?.let { return it }
         hand.firstOrNull(::isAmberController)?.let { return it }
         return hand.firstOrNull {
             context.traits.isAriseCard(it) && arise.worth(game, player).first < picks.ariseMinValue

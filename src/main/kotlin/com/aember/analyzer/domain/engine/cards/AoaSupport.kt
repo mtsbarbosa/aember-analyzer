@@ -199,9 +199,16 @@ internal fun InPlayCard.has(trait: String) = trait in traits
 internal fun custom(notes: String, run: Ctx.() -> Unit): Effect =
     CustomEffect(notes) { r, g, p, c -> Ctx(r, g, p, c).run() }
 
-/** A custom removal effect; [sides] tells the AI whose creatures it could hit right now. */
-internal fun removal(notes: String, sides: (GameState, PlayerState) -> RemovalSides, run: Ctx.() -> Unit): Effect =
-    CustomEffect(notes, sides) { r, g, p, c -> Ctx(r, g, p, c).run() }
+/**
+ * A custom removal effect; [sides] tells the AI whose creatures it could hit right now, and [victims], for a board
+ * wipe, which creatures would die.
+ */
+internal fun removal(
+    notes: String,
+    sides: (GameState, PlayerState) -> RemovalSides,
+    victims: ((GameState, PlayerState) -> List<InPlayCard>)? = null,
+    run: Ctx.() -> Unit
+): Effect = CustomEffect(notes, sides, victims) { r, g, p, c -> Ctx(r, g, p, c).run() }
 
 /** A board wipe defined by its victims: they are destroyed, and the AI can weigh both sides' losses. */
 internal fun wipe(notes: String, victims: (GameState, PlayerState) -> List<InPlayCard>): Effect = CustomEffect(

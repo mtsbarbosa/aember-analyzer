@@ -49,6 +49,14 @@ class WipeValuationTest {
     }
 
     @Test
+    fun `carpet phloxem hits nothing while we control a creature`() {
+        assertThat(wipe.wipeImpact("carpet-phloxem", trollsAgainstUrchin().game)).isEqualTo(0.0 to 0.0)
+        val alone = board(House.MARS, me = { hand("carpet-phloxem") }) { inPlay("urchin"); inPlay("troll") }
+        // 4 damage kills the urchin, not the 8-power troll
+        assertThat(wipe.wipeImpact("carpet-phloxem", alone.game)!!.first).isCloseTo(0.6, within(1e-9))
+    }
+
+    @Test
     fun `captured amber on a victim counts as a full point`() {
         val s = trollsAgainstUrchin(trolls = 1)
         s.p2.creatures.single().capturedAmber = 2
