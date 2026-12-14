@@ -15,7 +15,7 @@ Read this section first. The rest of the file is reference and history; where th
 - Age of Ascension (`AOA_PLAN.md`): catalog, import and all 204 new cards are in (hand-written, `cards/AoaCards*.kt`; mechanics and known gaps in `docs/fidelity/aoa-mechanics.md`). Tests pass; adding AoA left the CotA ladder bit-identical (`59ca7cb3`, before batch 55). Still open: card-level tests and keyteki specs, AI coverage (Phase D), pools and ladders (Phase E), rate-a-deck (Phase F). The `aoa` pool (23 decks, `aoa-pool.txt`, tiers and tracker in `docs/deck-pool/`) has a first ladder `1c8e1b3a` (standings `aoa-ladder.md`, provisional until Phase D).
 - Pools and rating (`AOA_PLAN.md` E and F, done): `all` = derived union of `cota` and `aoa` (75 decks); ladders `aoa` `6a82c62f` (23 decks) and `all` `aa197c49` (83,250 matches, 0 failures; `docs/deck-pool/all-ladder.md`), provisional until Phase D is complete. A pool's score anchors only on a ladder over exactly its decks, so rerun that ladder after changing a pool. `POST /api/decks/{uuid}/rate` scores a deck against its set and against `all`.
 
-- **`AISettings` is full.** One more constructor parameter exceeds the JVM's 255-slot limit and the class fails to load (`ClassFormatError`, found in batch 59). Before adding a setting, group settings into nested classes or retire unused flags.
+- **AI layout changed (2026-12-13, no behaviour change).** `TacticalAI` is now a ~150-line facade over `domain/ai/tactical/`; see "The tactical AI" below before touching AI code. `AISettings` is grouped (`settings.core / house / wipes / keys / combat / picks / cards`, classes in `domain/ai/settings/`) because the flat class had hit the JVM's 255-slot limit; `withOverrides("name=value")` keys stay flat. `SituationalValuation` no longer exists: it is `CreatureValuation`, `WipeValuation`, `KeyCheatValuation` and `ControlCardValuation` in `tactical/valuation/`. Older rows and notes below still use the old names.
 
 ### How the owner wants the work done
 
@@ -118,6 +118,33 @@ Publishing: `tools/ladder-publish.sh` needs a previous ladder over the same pool
 
   Diffs: `docs/fidelity/20261123__02_11_20-ladder-phi1-vs-baseline.txt`, `20261123__02_52_50-ladder-phi21-vs-phi1.txt`,
   `20261123__03_19_30-ladder-phi22-vs-phi21.txt`; standings: `docs/deck-pool/cota-ladder.md`. Batch (c) diff: `docs/fidelity/20261123__22_27_55-ladder-batchc-vs-override.txt`; standings: `docs/deck-pool/cota-ladder.md`. Batch (d) diff: `docs/fidelity/20261124__00_24_42-ladder-batchd-vs-batchc.txt`; batch (e) diff: `docs/fidelity/20261124__23_30_37-ladder-batche-vs-batchd.txt` (pre-fix) and `docs/fidelity/20261125__00_05_44-ladder-batche-fixed-vs-batche.txt`; standings: `docs/deck-pool/cota-ladder.md`.
+
+## The tactical AI
+
+```text
+domain/ai/TacticalAI.kt        AIPlayer port: wires the parts, delegates, writes the decision log
+domain/ai/AiKnowledge.kt       card tags from src/main/resources/ai/, loaded once
+domain/ai/tactical/
+  AiContext.kt                 library, settings, tags, traits and the four valuations
+  CardTraits.kt                pure card text / effect queries
+  ScoringFormulas.kt, WipeJudge.kt   pure arithmetic (unit tests: ScoringFormulasTest)
+  play/                        PlayCardScorer: base value + ordered list of PlayRule
+  DiscardScorer.kt, TurnOrderPolicy.kt (Alpha / Omega)
+  house/                       HouseScorer (hand and board) + HouseSituation (key race, threats)
+  use/                         reap, fight (+ FightForecaster), creature action, artifact scorers
+  choices/                     resolver choices (archive, copy, return, shuffle, beneath)
+  valuation/                   worth of creatures, wipes, key cheats, control cards, card plays
+```
+
+To add a heuristic for playing a card: write a `PlayRule` in the matching `play/*Rules.kt` file, give it its settings
+switch and log note, and add it to `PlayCardScorer.rules`. Penalties are negative deltas; set `wastesCard` when the
+rule finds the play pointless (it stops the Alpha-first bonus). New settings go into the matching group class.
+
+For a refactor that must not change behaviour, `tools/ai-trace.py record|compare <label>` replays 1,725 verbose matches
+over the `all` pool with several AI profiles and compares the logs (app running; `BASE_URL` to pick the port,
+`--ignore-note-order` when only the order of rationale notes moved). The log holds only the chosen action, so when
+scoring of rejected actions matters, log every candidate temporarily on both sides. Baselines are kept in
+`.simulations/ai-trace/`.
 
 ## Analysis Scripts (anomaly investigation)
 
@@ -458,7 +485,7 @@ src/main/kotlin/com/aember/analyzer/
 - Zones: `archives`, `purged`, `chains`.
 - AI players: `RandomAI`, `GreedyAI`, `TacticalAI` (default) with configurable profiles (`default`, `aggressive`, `economic`).
   - `TacticalAI` scores houses with a small tempo penalty for no-creature turns (except chain-synergy houses like Library Access), boosts chain cards (Library Access / Wild Wormhole), penalizes removal into empty boards, and places high-value creatures next to protectors (taunt / Shadow Self).
-  - Phase 6a situational (wipe) valuation sits behind `AISettings.situationalValuation` (default **true** since the wipe audit — see "Wipe-card audit"; keep-value off). When enabled, wipe-tagged cards (`SituationalValuation`, tags in `src/main/resources/ai/situational-cards.txt`) take a waste penalty for wiping an own-ahead or empty enemy board, and wipes are kept over fodder while another card of their house is in hand.
+  - Phase 6a situational (wipe) valuation sits behind `AISettings.situationalValuation` (default **true** since the wipe audit — see "Wipe-card audit"; keep-value off). When enabled, wipe-tagged cards (`WipeValuation`, tags in `src/main/resources/ai/situational-cards.txt`) take a waste penalty for wiping an own-ahead or empty enemy board, and wipes are kept over fodder while another card of their house is in hand.
 - Match statistics tracked during simulation (reaps, fights, abilities, plays, discards, keys forged, houses chosen).
 - Deterministic match simulation via seeds.
 - REST endpoints and CLI commands for import and simulation.
@@ -624,7 +651,7 @@ Test-specific overrides are in `src/test/resources/application-test.yml`.
 | Generator          | `tools/generate-core-cards.py`                                                                                                                                                                |
 | Fidelity           | `domain/engine/fidelity/FidelityLevel.kt`, `CardFidelity.kt`, `FidelityReportService.kt`, `VerifiedCardRegistry.kt`, `CardFidelityAggregator.kt`                                              |
 | Parity harness     | `src/test/kotlin/com/aember/analyzer/engine/support/*`, `engine/cota/CoreParityPilotTest.kt`, `tools/port-keyteki-specs.mjs`                                                                 |
-| AI                 | `domain/ai/TacticalAI.kt`, `AISettings.kt`, `GreedyAI.kt`, `RandomAI.kt`                                                                                                                      |
+| AI                 | `domain/ai/TacticalAI.kt`, `domain/ai/tactical/` (see "The tactical AI"), `AISettings.kt` + `settings/`, `GreedyAI.kt`, `RandomAI.kt`                                                                                                                      |
 | Services           | `application/SimulationService.kt`, `MassSimulationService.kt`, `LadderService.kt`, `MassSimulationAsyncExecutor.kt`, `DeckImportService.kt`                                                  |
 | Ratings            | `domain/rating/BradleyTerryCalculator.kt`, `RatingAggregator.kt`, `DeckRating.kt`                                                                                                             |
 | Storage            | `infrastructure/persistence/FileSystemMassSimulationRepository.kt`, `FileSystemDeckPoolRepository.kt`                                                                                         |

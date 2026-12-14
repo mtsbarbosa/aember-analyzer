@@ -104,7 +104,7 @@ The AI has about 50 batches of CotA tuning; untouched AoA cards get generic scor
 decks in the `all` pool.
 
 - Tag AoA cards in `ai/situational-cards.txt`, `play-timing.txt`, `damage-combo.txt` and `burst-cards.txt`.
-- Check the card-id lists in `TacticalAI`, `SituationalValuation`, `MulliganEvaluator` and `EffectResolver*`
+- Check the card-id lists in `domain/ai/tactical/`, `MulliganEvaluator` and `EffectResolver*`
   (key cheats, discard picks, artifact picks) for AoA equivalents.
 - Add `--pool` to `probe-deck.py`, `play-order-audit.py`, `board-presence.py` (`ai-ab.py` has it), then audit the
   AoA decks and the AoA steal/wipe/draw families.

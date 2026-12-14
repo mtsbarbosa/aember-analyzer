@@ -1,6 +1,6 @@
 # Plan: split TacticalAI into small, testable parts
 
-Written against commit `b6391d1` (anomaly-fix batches 58-59). If the AI files have moved on since, re-read them first.
+**Done** (2026-12-13). Kept as a record; the description below is of the code before the split, commit `b6391d1`.
 
 ## Context
 `domain/ai/TacticalAI.kt` is 1,504 lines. It holds house choice, every action scorer, all card-specific heuristics, the
@@ -81,24 +81,15 @@ score = turnOrder.alphaAdjust(game, cardId, plain, wasted)
   printed house vs `effectiveHouse` as they are today.
 - No new settings and no changed defaults.
 
-## Steps (one commit each)
-0. Add `tools/ai-trace.py`, record the baseline (below), and rerun the `all` ladder. It should match `aa197c49`; that
-   is the reference. **Done**: reference ladder `f11b8d34`.
-0b. Group `AISettings` by topic. **Done.**
-1. `CardTraits`, `ScoringFormulas`, wipe verdict, with unit tests. `KeyCheatAITest` calls the pure
-   `opponentAmberEffectPenalty` instead of the `ai.` method.
-2. `AiKnowledge` (today every `TacticalAI`, two per match, reloads the tag files). `aoaWipes` keeps deciding whether
-   the AoA tags are merged in.
-3. Valuations and choice hooks.
-4. Fight, reap and ability scorers.
-5. `HouseScorer` (compute each house's score and situation once; today both run twice).
-6. `DiscardScorer`.
-7. `TurnOrderPolicy`.
-8. `PlayCardScorer` + rules. Keep the rationale segment order here, so logs still match byte for byte.
-9. Split `SituationalValuation` (346 lines, five unrelated jobs) into wipe, key-cheat / conditional and threat
-   valuations.
-10. Let rationale notes follow rule order (log text only; re-record the trace, ladder unchanged). Update `AGENTS.md`
-    (Key Files, Architecture, "add an AI rule" note).
+## Steps (one commit each) — all done, 2026-12-13
+Steps 0-10 are committed; the current layout is in `AGENTS.md`, "The tactical AI". Differences from the target above:
+- `AbilityScorer` became `use/CreatureActionScorer` and `use/ArtifactScorer`; the house terms live in
+  `house/HouseSituation`.
+- No `TimingRules` / `CardSpecificRules`: those rules sit by topic in the five `*Rules.kt` files, plus
+  `CreaturePlacement` and `ConditionalHoldRule`.
+- `SituationalValuation` became four classes: creature, wipe, key-cheat and control-card valuation.
+- Rationale notes now follow rule order. The card-play step was verified by logging a hash of every candidate's score
+  and notes, not only the chosen action.
 
 ## Verification
 - **Decision trace** (`tools/ai-trace.py record|compare <label>`, stdlib only, app running): a fixed set of verbose
