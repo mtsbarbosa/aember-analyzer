@@ -4,7 +4,7 @@
 Keeps, for each ladder deck pool, the newest N batches that produced a fidelity report (``fidelity-cards.json``
 next to ``batch.json`` — i.e. completed ladder/measure runs) and deletes every
 other batch directory, including stale ``RUNNING``/``FAILED`` leftovers that never
-produced a report. The ``pools/`` directory (rating snapshots and pool history)
+produced a report. The ``ai-trace/`` directory (decision-trace baselines) and the ``pools/`` directory (rating snapshots and pool history)
 is never touched, and the kept batches' files — including their fidelity
 reports — are left exactly as they are.
 
@@ -52,7 +52,7 @@ def main():
 
     entries = sorted(
         e for e in os.listdir(args.root)
-        if os.path.isdir(os.path.join(args.root, e)) and e != "pools"
+        if os.path.isdir(os.path.join(args.root, e)) and e not in ("pools", "ai-trace")
     )
 
     with_report = [e for e in entries if os.path.exists(os.path.join(args.root, e, "fidelity-cards.json"))]
