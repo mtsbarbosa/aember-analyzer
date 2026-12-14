@@ -86,6 +86,10 @@ class CardTraits(private val library: CardLibrary) {
         return FightAllowance(AllCreaturesMayFightThisTurn in effects, effects.any { it is ChosenHouseMayFightThisTurn })
     }
 
+    /** Creatures of [hand] other than [selfId]: the ones a "cannot play creatures" ban would strand. */
+    fun otherCreaturesIn(hand: List<String>, selfId: String): Int =
+        hand.count { it != selfId && library.cardData(it)?.type == CardType.CREATURE }
+
     private fun steps(effect: Effect): List<Effect> = (effect as? Sequence)?.effects ?: listOf(effect)
 
     companion object {
