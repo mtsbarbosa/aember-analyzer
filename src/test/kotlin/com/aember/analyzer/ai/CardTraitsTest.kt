@@ -3,8 +3,11 @@ package com.aember.analyzer.ai
 import com.aember.analyzer.domain.ai.AISettings
 import com.aember.analyzer.domain.ai.tactical.CardTraits
 import com.aember.analyzer.domain.engine.dsl.ReapStealsInstead
+import com.aember.analyzer.domain.engine.dsl.DslCardScript
 import com.aember.analyzer.domain.engine.dsl.Sequence
+import com.aember.analyzer.domain.model.House
 import com.aember.analyzer.engine.support.CoreCardLibrary
+import com.aember.analyzer.engine.support.scenario
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 
@@ -103,4 +106,34 @@ class CardTraitsTest {
     fun `other creatures in hand exclude the card itself and non-creatures`() {
         assertThat(traits.otherCreaturesIn(listOf("grommid", "troll", "anger", "urchin"), "grommid")).isEqualTo(2)
     }
+
+    @Test
+    fun `a creature of a house is judged by the house the deck lists`() {
+        val deck = scenario { player1 { hand("urchin", "sucker-punch") } }.p1.deck
+        assertThat(traits.isCreatureOf("urchin", House.SHADOWS, deck)).isTrue()
+        assertThat(traits.isCreatureOf("urchin", House.DIS, deck)).isFalse()
+        assertThat(traits.isCreatureOf("sucker-punch", House.SHADOWS, deck)).isFalse()
+        assertThat(traits.isCreatureOf("urchin", null, deck)).isFalse()
+
+        val maverick = deck.copy(cards = deck.cards.map { it.copy(effectiveHouse = House.DIS, maverick = true) })
+        assertThat(traits.isCreatureOf("urchin", House.DIS, maverick)).isTrue()
+    }
+
+    @Test
+    fun `an action effect is found by its ability id`() {
+        val cannon = (library.scriptFor("cannon") as DslCardScript).definition
+        val (abilityId, effect) = cannon.actionAbilities.single()
+        assertThat(traits.actionEffect("cannon", abilityId)).isSameAs(effect)
+        assertThat(traits.actionEffect("cannon", "no-such-ability")).isNull()
+        assertThat(traits.actionEffect("no-such-card", abilityId)).isNull()
+    }
+
+    @Test
+    fun `arise and shuffle cards are told apart by their play effect`() {
+        assertThat(traits.isAriseCard("arise")).isTrue()
+        assertThat(traits.isAriseCard("urchin")).isFalse()
+        assertThat(traits.isShuffleCard("lost-in-the-woods")).isTrue()
+        assertThat(traits.isShuffleCard("urchin")).isFalse()
+    }
 }
+
