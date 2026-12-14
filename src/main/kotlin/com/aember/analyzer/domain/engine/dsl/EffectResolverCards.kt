@@ -506,6 +506,12 @@ internal interface CardPlayBridge {
      */
     fun effectUseValue(game: GameState, player: PlayerState, creatureInstanceId: String, fightOnly: Boolean): Double? = null
 
+    /**
+     * Destroy [creatures] now, in the middle of an effect: replacements, "Destroyed:" abilities and destroy
+     * reactions all apply. They leave together, so each keeps the neighbors it had before the first one left.
+     */
+    fun destroyNow(game: GameState, creatures: List<InPlayCard>)
+
     /** Perform that best use through the real use path (triggers, keywords, events). */
     fun useByEffect(game: GameState, player: PlayerState, creatureInstanceId: String, fightOnly: Boolean): Boolean = false
 }
@@ -860,6 +866,7 @@ internal enum class LeaveDestination { DISCARD, SHUFFLE_INTO_DECK, TOP_OF_DECK, 
  */
 internal fun EffectResolver.leavePlay(game: GameState, card: InPlayCard, destination: LeaveDestination, logLine: String) {
     val controller = game.player(card.controllerIndex)
+    val wasCreature = card in controller.creatures
     val removed = controller.creatures.remove(card) || controller.artifacts.remove(card)
     if (removed) game.releaseCapturedAmber(card)
     if (!removed) return
@@ -907,7 +914,7 @@ internal fun EffectResolver.leavePlay(game: GameState, card: InPlayCard, destina
             // …), do not also discard it.
             when {
                 alreadyRelocated -> game.log(logLine)
-                purgeReplacementActive(game) -> {
+                wasCreature && purgeReplacementActive(game) -> {
                     owner.purged.add(card.cardId)
                     game.log("${card.cardId} is purged instead of discarded")
                 }
@@ -932,8 +939,55 @@ internal fun EffectResolver.purgeReplacementActive(game: GameState): Boolean {
     }
 }
 
-internal fun EffectResolver.sacrificeCreature(game: GameState, card: InPlayCard) {
-    leavePlay(game, card, LeaveDestination.DISCARD, "${card.cardId} is sacrificed")
+/**
+ * Sacrificing is destroying (keyteki `DestroyAction`). Returns false when the card is still in play afterwards
+ * (Armageddon Cloak). Artifacts have no destroy abilities, so they just leave play.
+ */
+internal fun EffectResolver.sacrificeCreature(game: GameState, card: InPlayCard): Boolean {
+    if (card !in game.player(card.controllerIndex).creatures) {
+        leavePlay(game, card, LeaveDestination.DISCARD, "${card.cardId} is sacrificed")
+        return true
+    }
+    game.log("${card.cardId} is sacrificed")
+    destroyCreaturesNow(game, listOf(card))
+    return card !in game.player(card.controllerIndex).creatures
+}
+
+/** Destroys [creatures] in the middle of an effect, through the same path as lethal damage. */
+internal fun EffectResolver.destroyCreaturesNow(game: GameState, creatures: List<InPlayCard>) {
+    val bridge = game.playBridge ?: playBridge
+    if (bridge == null) {
+        creatures.forEach { leavePlay(game, it, LeaveDestination.DISCARD, "${it.cardId} is destroyed") }
+        return
+    }
+    // A "Destroyed:" ability resolves as an effect of its own; keep what the current effect has tracked so far.
+    val tracked = EffectTrackers.of(game)
+    bridge.destroyNow(game, creatures)
+    tracked.restore(game)
+}
+
+private data class EffectTrackers(
+    val stealAmount: Int,
+    val damageDestroyed: Boolean,
+    val damagedTargetId: String?,
+    val healAmount: Int,
+    val healedTargetId: String?,
+    val sacrificeSucceeded: Boolean
+) {
+    fun restore(game: GameState) {
+        game.lastStealAmount = stealAmount
+        game.lastDamageDestroyed = damageDestroyed
+        game.lastDamagedTargetId = damagedTargetId
+        game.lastHealAmount = healAmount
+        game.lastHealedTargetId = healedTargetId
+        game.lastSacrificeSucceeded = sacrificeSucceeded
+    }
+
+    companion object {
+        fun of(game: GameState) = with(game) {
+            EffectTrackers(lastStealAmount, lastDamageDestroyed, lastDamagedTargetId, lastHealAmount, lastHealedTargetId, lastSacrificeSucceeded)
+        }
+    }
 }
 
 /** Moves [creatures] from the board into [player]'s archives; leaving the archives returns them to their owner's hand. */

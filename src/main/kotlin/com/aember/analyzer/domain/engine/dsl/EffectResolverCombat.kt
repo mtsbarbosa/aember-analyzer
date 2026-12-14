@@ -56,8 +56,7 @@ internal fun EffectResolver.registerCombatEffects() {
         // Sacrificing is a cost: when the selector is friendly-only, give up the cheapest creature.
         val target = (if (effect.target is FriendlyCreature) targets.cheapestFirst() else targets).firstOrNull()
             ?: return@register
-        game.lastSacrificeSucceeded = true
-        sacrificeCreature(game, target)
+        game.lastSacrificeSucceeded = sacrificeCreature(game, target)
     }
     register<DealDamageIgnoringArmor> { game, _, sourceCard, effect ->
         targetChooser.chooseCreature(game, effect.target, sourceCard).forEach { target ->
@@ -253,7 +252,7 @@ internal fun EffectResolver.registerCombatEffects() {
     }
     register<DestroyCreatureNow> { game, player, sourceCard, _ ->
         val target = targetChooser.chooseCreature(game, EnemyCreature(), sourceCard).firstOrNull() ?: return@register
-        leavePlay(game, target, LeaveDestination.DISCARD, "${target.cardId} is destroyed (${game.player(target.controllerIndex).name})")
+        destroyCreaturesNow(game, listOf(target))
     }
 }
 

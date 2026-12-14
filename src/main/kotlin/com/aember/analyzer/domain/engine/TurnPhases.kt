@@ -161,6 +161,7 @@ internal object TurnPhases {
             "P${p.index}=${p.creatures.size}/${p.creatures.sumOf { it.power }}/${p.creatures.count { !it.exhausted }}"
         })
         player.activeHouse = null
+        player.noActiveHouse = false
         game.turnScopedReactions.clear()
         // Turn-scoped may-use/fight allowances (Sigil of Brotherhood, Combat Pheromones,
         // Follow the Leader, Brothers in Battle, Horseman of War, Dimension Door, Blypyp).

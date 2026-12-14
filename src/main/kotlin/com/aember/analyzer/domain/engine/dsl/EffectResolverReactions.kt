@@ -57,14 +57,9 @@ internal fun EffectResolver.registerReactionEffects() {
         returnChosenHouseCreaturesFromDiscard(game, player, effect)
     }
     register<DestroyAllCreaturesAndArtifacts> { game, player, _, _ ->
-        game.players.forEach { p ->
-            p.creatures.toList().forEach { creature ->
-                // Removal is direct (the key phase has no state-check fixpoint) and
-                // mirrors the destroy path: upgrades fall off to their owner's discard.
-                leavePlay(game, creature, LeaveDestination.DISCARD, "${creature.cardId} is destroyed (${game.player(creature.controllerIndex).name})")
-            }
-            p.artifacts.toList().forEach { destroyArtifact(game, it) }
-        }
+        // Destroyed at once: the key phase has no state-check fixpoint.
+        destroyCreaturesNow(game, game.players.flatMap { it.creatures })
+        game.players.forEach { p -> p.artifacts.toList().forEach { destroyArtifact(game, it) } }
         game.log("${player.name} destroys each creature and artifact")
     }
     register<EmpBlastBurst> { game, player, _, _ ->

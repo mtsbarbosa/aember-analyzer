@@ -58,6 +58,21 @@ class ActionExecutor(
         playCard(game, PlayCardAction(cardId, targetCreatureId = targetCreatureId), byEffect = true)
     }
 
+    override fun destroyNow(game: GameState, creatures: List<InPlayCard>) {
+        val dying = creatures.map { game.player(it.controllerIndex) to it }
+            .filter { (player, creature) -> creature in player.creatures }
+        destroyTogether(game, dying)
+    }
+
+    /** Creatures destroyed together still have each other as neighbors (Archimedes). */
+    private fun destroyTogether(game: GameState, dying: List<Pair<PlayerState, InPlayCard>>) {
+        val neighbors = dying.associate { (player, creature) ->
+            val at = player.creatures.indexOf(creature)
+            creature.instanceId to listOfNotNull(player.creatures.getOrNull(at - 1), player.creatures.getOrNull(at + 1))
+        }
+        dying.forEach { (player, creature) -> destroyCreature(game, player, creature, neighbors.getValue(creature.instanceId)) }
+    }
+
     /** Scout: fight through the real fight resolution (keywords, triggers, events). */
     override fun fightWith(
         game: GameState,
@@ -128,6 +143,15 @@ class ActionExecutor(
             is EndTurnAction -> game.log("${game.activePlayer().name} ends their turn")
         }
         stateCheck(game)
+    }
+
+    /** No house can be chosen: the turn goes on with only what needs no active house (Omni, allowances). */
+    fun playWithoutActiveHouse(game: GameState) {
+        val player = game.activePlayer()
+        player.noActiveHouse = true
+        player.deniedHouseNextTurn = null
+        player.forcedHouseNextTurn = null
+        game.log("${player.name} has no house to choose and plays without an active house")
     }
 
     private fun chooseHouse(game: GameState, house: House) {
@@ -623,12 +647,7 @@ class ActionExecutor(
                 }
             }
             if (dead.isEmpty()) return
-            // Creatures destroyed together still have each other as neighbors (Archimedes).
-            val neighbors = dead.associate { (player, creature) ->
-                val at = player.creatures.indexOf(creature)
-                creature.instanceId to listOfNotNull(player.creatures.getOrNull(at - 1), player.creatures.getOrNull(at + 1))
-            }
-            dead.forEach { (player, creature) -> destroyCreature(game, player, creature, neighbors.getValue(creature.instanceId)) }
+            destroyTogether(game, dead)
         }
     }
 

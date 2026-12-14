@@ -23,7 +23,7 @@ class ActionGenerator(
     fun generate(game: GameState): List<Action> {
         val player = game.activePlayer()
         return when {
-            player.activeHouse == null -> generateHouseChoices(game, player)
+            player.activeHouse == null && !player.noActiveHouse -> generateHouseChoices(game, player)
             else -> generateMainPhaseActions(game, player)
         }
     }
@@ -46,7 +46,7 @@ class ActionGenerator(
 
     private fun generateMainPhaseActions(game: GameState, player: PlayerState): List<Action> {
         val actions = mutableListOf<Action>()
-        val activeHouse = player.activeHouse ?: return emptyList()
+        val activeHouse = player.activeHouse
         val restrictions = EffectRegistry.collectUseRestrictions(library, game)
 
         fun blockedByCannotPlay(type: CardType): Boolean =
@@ -303,7 +303,7 @@ class ActionGenerator(
         return actions
     }
 
-    private fun isHouseMatch(cardHouse: House, activeHouse: House): Boolean =
+    private fun isHouseMatch(cardHouse: House, activeHouse: House?): Boolean =
         cardHouse == activeHouse
 
     private fun canUseCardName(player: PlayerState, cardId: String): Boolean {

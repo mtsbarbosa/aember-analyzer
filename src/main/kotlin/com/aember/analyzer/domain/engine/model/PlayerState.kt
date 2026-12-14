@@ -23,6 +23,8 @@ data class PlayerState(
     var chains: Int = 0,
     val statistics: MatchStatistics = MatchStatistics(),
     var activeHouse: House? = null,
+    /** Every house was denied or banned: this turn is played without an active house (keyteki `HousePhase`). */
+    var noActiveHouse: Boolean = false,
     var canForgeSecondKey: Boolean = false,
     val cardNamesPlayedOrUsedThisRound: MutableMap<String, Int> = mutableMapOf(),
     val turnTriggerAmber: MutableMap<TurnTrigger, Int> = mutableMapOf(),

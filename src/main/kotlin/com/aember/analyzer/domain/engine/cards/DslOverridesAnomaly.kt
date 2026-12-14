@@ -85,9 +85,10 @@ val dslCardOverridesAnomaly: List<Pair<String, CardDefinition>> = listOf(
         val heal = CustomEffect("sacrifice another friendly creature to fully heal") { r, g, p, s ->
             val victim = p.creatures.filter { it !== s && !it.dying() }.minByOrNull { it.power } ?: return@CustomEffect
             if (s.damage >= 5 && victim.power <= 4) {
-                r.sacrificeCreature(g, victim)
-                s.damage = 0
-                g.log("${s.cardId} is fully healed")
+                if (r.sacrificeCreature(g, victim)) {
+                    s.damage = 0
+                    g.log("${s.cardId} is fully healed")
+                }
             }
         }
         reap(heal); fight(heal)

@@ -126,9 +126,13 @@ class GameEngine(
         val player = game.activePlayer()
         val ai = if (player.index == 0) aiA else aiB
         val choices = actionGenerator.generate(game)
-        val choice = ai.choose(game, choices)
-        require(choice is ChooseHouseAction) { "House phase must choose a house" }
-        executor.execute(game, choice)
+        if (choices.isEmpty()) {
+            executor.playWithoutActiveHouse(game)
+        } else {
+            val choice = ai.choose(game, choices)
+            require(choice is ChooseHouseAction) { "House phase must choose a house" }
+            executor.execute(game, choice)
+        }
 
         // Archives pickup is a free action in the house phase.
         if (player.archives.isNotEmpty()) {
