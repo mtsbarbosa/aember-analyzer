@@ -138,13 +138,14 @@ class ActionGenerator(
                 val fightAllowance = player.allMayFightThisTurn || creature.house == mayFightHouse || fightOnlyAll
                 val offHouseUse = (player.offHouseAllowance[creature.house] ?: 0) > 0
                 val signalled = creature.house == player.fightOnlyHouseThisTurn
-                val inHouse = isHouseMatch(creature.house, activeHouse) || usableAsActiveHouse || mayUseAllowance || fightAllowance || offHouseUse
+                val fullUse = isHouseMatch(creature.house, activeHouse) || usableAsActiveHouse || mayUseAllowance || offHouseUse
+                val inHouse = fullUse || fightAllowance
                 val houseOk = inHouse || signalled
                 val needsDiscard = script.selfRestrictions().filterIsInstance<SelfRestriction.RequiresDiscardedHouse>()
                     .any { it.house !in player.discardedHousesThisTurn }
                 if (houseOk && !needsDiscard && canUseCardName(player, creature.cardId)) {
-                    if (fightOnlyAll || !inHouse) {
-                        // Horseman of War: usable but only to fight.
+                    if (fightOnlyAll || !fullUse) {
+                        // A fight allowance (or Horseman of War) grants fighting only (keyteki `canFight`).
                         actions.addAll(generateCreatureUses(game, creature, script, fightOnly = true))
                     } else {
                         actions.addAll(generateCreatureUses(game, creature, script))

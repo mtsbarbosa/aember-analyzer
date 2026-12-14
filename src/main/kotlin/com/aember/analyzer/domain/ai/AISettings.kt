@@ -249,6 +249,12 @@ data class AISettings(
     val vezymaSelective: Boolean = true,
     /** Cards counting ready creatures (play-timing BEFORE_USE) are played before those creatures are used. */
     val useCountTiming: Boolean = true,
+    /** Fight cards (play-timing BEFORE_FIGHT) come before the fights they open or pay for, and not without one. */
+    val fightTiming: Boolean = true,
+    val fightTimingBonus: Double = 2.0,
+    val fightTimingWastePenalty: Double = 1.0,
+    /** A fight scoring at least this (the value of a reap) justifies a fight card. */
+    val fightWorthwhile: Double = 1.0,
     /** A creature "Action:" that moves amber is weighed against reaping by its effect, not a flat score. */
     val creatureActionByEffect: Boolean = true,
     /** Value of each amber the action takes from the opponent, on top of what we gain. */

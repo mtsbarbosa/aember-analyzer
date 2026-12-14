@@ -15,3 +15,11 @@ battle-fleet     BEFORE_KEY_CHEAT
 #                   when none are ready.   -> AISettings.useCountTiming
 psychic-network  BEFORE_USE
 yxili-marauder   BEFORE_USE
+#
+# BEFORE_FIGHT      lets creatures fight, or pays for fights made this turn: play it before reaping/fighting, only
+#                   when a worthwhile fight is there.   -> AISettings.fightTiming
+follow-the-leader    BEFORE_FIGHT
+brothers-in-battle   BEFORE_FIGHT
+warsong              BEFORE_FIGHT
+loot-the-bodies      BEFORE_FIGHT
+take-hostages        BEFORE_FIGHT
