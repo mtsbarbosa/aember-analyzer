@@ -105,16 +105,17 @@ internal class Ctx(val r: EffectResolver, val g: GameState, val p: PlayerState, 
     fun find(instanceId: String?): InPlayCard? =
         g.players.flatMap { it.creatures }.find { it.instanceId == instanceId }
 
-    fun house(cardId: String) = data(cardId)?.house
+    /** The house of a card in [who]'s deck (mavericks included). */
+    fun house(cardId: String, who: PlayerState = p) = r.library?.cardData(cardId, who.deck)?.house
 
     /** Cards in hand, least wanted first: off the active house, then non-creatures. */
     fun handByLeastWanted(who: PlayerState = p): List<String> =
-        who.hand.sortedWith(compareBy<String> { house(it) == who.activeHouse }.thenBy { data(it)?.type == CardType.CREATURE })
+        who.hand.sortedWith(compareBy<String> { house(it, who) == who.activeHouse }.thenBy { data(it)?.type == CardType.CREATURE })
 
     fun discardFromHand(cardId: String, who: PlayerState = p) {
         if (!who.hand.remove(cardId)) return
         who.discard.add(cardId)
-        val data = data(cardId) ?: return
+        val data = r.library?.cardData(cardId, who.deck) ?: return
         who.discardedHousesThisTurn.add(data.house)
         log("${who.name} discards $cardId")
         r.library?.let { EventBus.emit(it, g, CardDiscarded(who.index, cardId, data.house)) }

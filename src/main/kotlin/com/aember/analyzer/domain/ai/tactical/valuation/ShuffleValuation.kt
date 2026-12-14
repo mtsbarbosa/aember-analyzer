@@ -31,7 +31,7 @@ class ShuffleValuation(private val context: AiContext) {
     fun adjust(game: GameState, player: PlayerState, opponent: PlayerState): Pair<Double, String> {
         fun lowest(keeps: List<Double>) = keeps.sorted().take(2).sum()
         val board = player.creatures.map(::keepOwn)
-        val inHand = player.hand.filter { traits.isCreatureOf(it, player.activeHouse) }.map(::keepOwnInHand)
+        val inHand = player.hand.filter { traits.isCreatureOf(it, player.activeHouse, player.deck) }.map(::keepOwnInHand)
         val now = lowest(board)
         val after = lowest(board + inHand)
         val gain = opponent.creatures.map(::enemyScore).sortedDescending().take(2).sum()

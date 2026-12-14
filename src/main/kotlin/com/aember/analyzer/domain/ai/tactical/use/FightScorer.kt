@@ -4,6 +4,8 @@ import com.aember.analyzer.domain.ai.tactical.AiContext
 import com.aember.analyzer.domain.ai.tactical.ScoredAction
 import com.aember.analyzer.domain.ai.tactical.format
 import com.aember.analyzer.domain.engine.action.ActionGenerator
+import com.aember.analyzer.domain.engine.action.FightPreview
+import com.aember.analyzer.domain.engine.action.FightRules
 import com.aember.analyzer.domain.engine.action.FightUse
 import com.aember.analyzer.domain.engine.action.UseCreatureAction
 import com.aember.analyzer.domain.engine.dsl.TurnTrigger
@@ -17,7 +19,7 @@ class FightScorer(private val context: AiContext) {
     private val core = context.settings.core
     private val combat = context.settings.combat
     private val cards = context.settings.cards
-    private val forecaster = FightForecaster(library)
+    private val rules = FightRules(library)
 
     private data class Fight(val game: GameState, val attacker: InPlayCard, val target: InPlayCard) {
         val player: PlayerState get() = game.activePlayer()
@@ -69,8 +71,10 @@ class FightScorer(private val context: AiContext) {
     }
 
     private fun forecastScore(fight: Fight): Pair<Double, String> {
-        val forecast = forecaster.forecast(fight.game, fight.attacker, fight.target)
-        return if (forecast.elusive) elusiveScore(fight) else landedScore(fight, forecast)
+        val forecast = rules.preview(fight.game, fight.attacker, fight.target)
+        // Assault and hazardous still land on an elusive creature, and can decide the fight on their own.
+        val onlyPopsElusive = forecast.elusive && !forecast.kills && !forecast.dies
+        return if (onlyPopsElusive) elusiveScore(fight) else landedScore(fight, forecast)
     }
 
     /** Nothing is dealt either way; it only opens the target for a second attacker. */
@@ -84,7 +88,7 @@ class FightScorer(private val context: AiContext) {
         return score to "${fight.label}, elusive, finisher=$finisher, fightTrigger=$hasTrigger"
     }
 
-    private fun landedScore(fight: Fight, f: FightForecast): Pair<Double, String> {
+    private fun landedScore(fight: Fight, f: FightPreview): Pair<Double, String> {
         val (game, attacker, target) = fight
         val targetThreat = context.creatureValue.creatureWorth(target)
         val killedThreat = context.creatureValue.creatureWorth(f.receiver)
@@ -113,14 +117,14 @@ class FightScorer(private val context: AiContext) {
      * Gang kill (human Giulia logs: a bad turn spent killing Ether Spider, which deals no damage when
      * fighting): a fight that cannot kill alone still counts when the other ready fighters finish the target.
      */
-    private fun isGangKill(fight: Fight, f: FightForecast): Boolean {
+    private fun isGangKill(fight: Fight, f: FightPreview): Boolean {
         val (game, attacker, target) = fight
         if (!combat.gangKill || f.kills || f.receiver !== target) return false
         val worthIt = library.scriptFor(target.cardId).capturesOpponentAmberGains() ||
             target.capturedAmber >= combat.gangKillMinCaptured
         if (!worthIt) return false
         val others = otherFighters(game, attacker)
-            .sumOf { forecaster.forecast(game, it, target).let { o -> if (o.elusive) 0 else o.dealt } }
+            .sumOf { rules.preview(game, it, target).dealt }
         return f.dealt + others >= target.power - target.damage
     }
 
@@ -137,7 +141,7 @@ class FightScorer(private val context: AiContext) {
         else context.traits.otherCreaturesIn(fight.player.hand, fight.attacker.cardId)
 
     /** The ban ends when Grommid dies: with creatures stuck in hand its death, or damage toward it, is a gain. */
-    private fun banExitGain(attacker: InPlayCard, f: FightForecast, stuck: Int): Double {
+    private fun banExitGain(attacker: InPlayCard, f: FightPreview, stuck: Int): Double {
         if (stuck <= 0) return 0.0
         val share = if (f.dies) 1.0 else
             (f.taken.toDouble() / (attacker.power - attacker.damage).coerceAtLeast(1)).coerceAtMost(1.0)

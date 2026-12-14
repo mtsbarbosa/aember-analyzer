@@ -16,7 +16,7 @@ class CardPlayValuation(private val context: AiContext, private val arise: Arise
 
     /** [asCopy]: Mimicry copying it, so no bonus icons and no house restriction. */
     fun value(id: String, game: GameState, me: PlayerState, asCopy: Boolean): Double {
-        val card = library.cardData(id) ?: return 0.0
+        val card = library.cardData(id, me.deck) ?: return 0.0
         val houseFactor = if (asCopy || card.house == me.activeHouse) 1.0 else picks.pickOffHouseFactor
         if (card.type == CardType.CREATURE) return arise.replayValue(id) * houseFactor
         if (card.type == CardType.ARTIFACT) return 0.6 * houseFactor + card.amber
@@ -43,7 +43,7 @@ class CardPlayValuation(private val context: AiContext, private val arise: Arise
     fun seedAdjust(game: GameState, me: PlayerState): Pair<Double, String> {
         val best = me.discard.distinct().maxOfOrNull { value(it, game, me, false) } ?: 0.0
         val incoming = me.hand.filter { id ->
-            library.cardData(id)?.let { it.type == CardType.ACTION && it.house == me.activeHouse } == true
+            library.cardData(id, me.deck)?.let { it.type == CardType.ACTION && it.house == me.activeHouse } == true
         }.maxOfOrNull { value(it, game, me, false) } ?: 0.0
         val adj = when {
             best < picks.seedMinValue -> -1.2
@@ -97,7 +97,7 @@ class CardPlayValuation(private val context: AiContext, private val arise: Arise
 
     private fun creatureTriggerValue(id: String, me: PlayerState): Double {
         if (!context.knowledge.playTiming.has(id, PlayTiming.BEFORE_CREATURES)) return 0.0
-        return minOf(1.5, 0.4 * me.hand.count { context.traits.isCreatureOf(it, me.activeHouse) })
+        return minOf(1.5, 0.4 * me.hand.count { context.traits.isCreatureOf(it, me.activeHouse, me.deck) })
     }
 
     private companion object {

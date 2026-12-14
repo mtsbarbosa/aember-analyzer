@@ -30,6 +30,7 @@ class ActionExecutor(
     private val library: CardLibrary,
     private val idGenerator: IdGenerator
 ) : com.aember.analyzer.domain.engine.dsl.CardPlayBridge {
+    private val fightRules = FightRules(library)
 
     /** Masterplan/Chaos Portal: play a card that was just moved into the player's hand. */
     override fun playCardFromHand(game: GameState, player: PlayerState, cardId: String, targetCreatureId: String?) {
@@ -91,14 +92,10 @@ class ActionExecutor(
             is RemoveStunUse -> 0.1
             is FightUse -> {
                 val target = game.opponent(player).creatures.find { it.instanceId == type.targetInstanceId } ?: return -1.0
-                val skirmish = creature.hasKeyword(Keyword.SKIRMISH)
-                val elusive = target.hasKeyword(Keyword.ELUSIVE)
-                val dealt = if (elusive) 0 else (creature.power - target.armor).coerceAtLeast(0)
-                val taken = if (skirmish || elusive) 0 else target.power
-                val kills = dealt >= target.power - target.damage || (dealt > 0 && creature.hasKeyword(Keyword.POISON))
-                val dies = taken >= creature.power - creature.damage
-                (if (kills) target.power / 2.0 + 0.5 + target.capturedAmber else dealt * 0.1) -
-                    (if (dies) creature.power / 2.0 + 0.5 else 0.0) +
+                val fight = fightRules.preview(game, creature, target)
+                val victim = fight.receiver
+                (if (fight.kills) victim.power / 2.0 + 0.5 + victim.capturedAmber else fight.dealt * 0.1) -
+                    (if (fight.dies) creature.power / 2.0 + 0.5 else 0.0) +
                     (if (hasFight) 0.5 else 0.0)
             }
         }
@@ -144,7 +141,7 @@ class ActionExecutor(
         val cardId = action.cardId
         require(player.hand.remove(cardId)) { "Card $cardId not in hand" }
 
-        val catalog = library.cardData(cardId)
+        val catalog = library.cardData(cardId, player.deck)
             ?: throw IllegalStateException("Unknown card: $cardId")
         logCardFidelity(game, cardId, "play")
 
@@ -418,12 +415,12 @@ class ActionExecutor(
         val player = game.activePlayer()
         require(player.hand.remove(cardId)) { "Card $cardId not in hand" }
         player.discard.add(cardId)
-        library.cardData(cardId)?.let { player.discardedHousesThisTurn.add(it.house) }
+        library.cardData(cardId, player.deck)?.let { player.discardedHousesThisTurn.add(it.house) }
         game.log("${player.name} discards $cardId")
         player.cardNamesPlayedOrUsedThisRound[cardId] = (player.cardNamesPlayedOrUsedThisRound[cardId] ?: 0) + 1
         player.statistics.cardsDiscarded++
         game.actionsThisPhase++
-        val catalog = library.cardData(cardId)
+        val catalog = library.cardData(cardId, player.deck)
         if (catalog != null) {
             EventBus.emit(library, game, CardDiscarded(player.index, cardId, catalog.house))
         }
@@ -495,46 +492,42 @@ class ActionExecutor(
 
         // Elusive: first time this creature is attacked each turn, it is dealt no damage.
         // Niffle Ape-style attackers ignore elusive.
-        val elusive = defender.hasKeyword(Keyword.ELUSIVE) && !defender.elusiveUsed &&
-            !library.scriptOf(attacker).ignoresTauntAndElusiveWhenAttacking()
+        val elusive = fightRules.isElusive(attacker, defender)
         if (elusive) {
             defender.elusiveUsed = true
             game.log("${defender.cardId} uses elusive")
         }
 
-        // Skirmish: attacker takes no damage.
-        val skirmish = attacker.hasKeyword(Keyword.SKIRMISH)
-
-        // Normal fight damage. Cards may modify the damage they deal when fighting.
-        val attackerDamage = library.scriptOf(attacker).modifyFightDamage(true, attacker.power, game, defender)
-        val defenderDamage = library.scriptOf(defender).modifyFightDamage(false, if (skirmish) 0 else defender.power, game, attacker)
+        // Normal fight damage. Cards may modify the damage they deal when fighting; skirmish takes none.
+        val attackerDamage = fightRules.attackerDamage(game, attacker, defender)
+        val defenderDamage = fightRules.defenderDamage(game, attacker, defender)
 
         // Elusive (keyteki ResolveFightAction): no fight damage is dealt either way; only an
         // attacker whose damage was redirected away from the defender (Gabos Longarms) still deals it.
-        if (!elusive) dealDamage(game, attacker, defenderDamage)
+        // The creature each side's fight damage actually landed on: poison destroys that one (or none).
+        val hitByDefender = if (!elusive) dealDamage(game, attacker, defenderDamage) else null
         // Gabos Longarms: the attacker's damage may be redirected to another creature.
         val redirect = game.fightDamageRedirectId?.let { id ->
             game.players.asSequence().flatMap { it.creatures.asSequence() }.find { it.instanceId == id }
         }
         game.fightDamageRedirectId = null
-        if (redirect != null) {
-            dealDamage(game, redirect, attackerDamage)
-            game.log("$attackerDamage damage goes to ${redirect.cardId} instead of ${defender.cardId}")
-        } else if (!elusive) {
-            dealDamage(game, defender, attackerDamage)
-        }
+        val hitByAttacker = if (redirect != null) {
+            dealDamage(game, redirect, attackerDamage).also {
+                game.log("$attackerDamage damage goes to ${redirect.cardId} instead of ${defender.cardId}")
+            }
+        } else if (!elusive) dealDamage(game, defender, attackerDamage) else null
 
         // Poison: any damage dealt by this creature's power during a fight destroys the
-        // damaged creature, even if it survives the damage itself.
-        val attackerPoison = attacker.hasKeyword(Keyword.POISON) ||
-            library.scriptOf(attacker).poisonWhenAttacking(game, defender)
-        if (!elusive && attackerDamage > 0 && attackerPoison) {
-            game.log("${defender.cardId} is destroyed by ${attacker.cardId}'s poison")
-            defender.damage = Int.MAX_VALUE
+        // damaged creature, even if it survives the damage itself. Damage stopped by armor,
+        // ward or immunity is not dealt, and redirected damage poisons whoever takes it.
+        val attackerPoison = fightRules.attackerIsPoisonous(game, attacker, defender)
+        if (hitByAttacker != null && attackerPoison) {
+            game.log("${hitByAttacker.cardId} is destroyed by ${attacker.cardId}'s poison")
+            hitByAttacker.damage = Int.MAX_VALUE
         }
-        if (!elusive && defenderDamage > 0 && defender.hasKeyword(Keyword.POISON)) {
-            game.log("${attacker.cardId} is destroyed by ${defender.cardId}'s poison")
-            attacker.damage = Int.MAX_VALUE
+        if (hitByDefender != null && defender.hasKeyword(Keyword.POISON)) {
+            game.log("${hitByDefender.cardId} is destroyed by ${defender.cardId}'s poison")
+            hitByDefender.damage = Int.MAX_VALUE
         }
 
         // A creature destroyed during the fight does not resolve its own Fight / After Fight
@@ -574,36 +567,26 @@ class ActionExecutor(
         }
     }
 
-    private fun dealDamage(game: GameState, card: InPlayCard, amount: Int) {
-        if (amount <= 0) return
-        val actualTarget = resolveDamageTarget(game, card)
-        if (actualTarget.immuneToDamageThisTurn) {
+    /** Returns the creature that took damage (after redirects), or null when none was dealt. */
+    private fun dealDamage(game: GameState, card: InPlayCard, amount: Int): InPlayCard? {
+        if (amount <= 0) return null
+        val actualTarget = fightRules.damageReceiver(game, card)
+        val hit = fightRules.hit(actualTarget, amount)
+        if (hit.immune) {
             game.log("${actualTarget.cardId} cannot be dealt damage this turn")
-            return
+            return null
         }
-        if (actualTarget.ward) {
+        if (hit.warded) {
             actualTarget.ward = false
             game.log("${actualTarget.cardId}'s ward prevents $amount damage")
-            return
+            return null
         }
-        val total = amount + actualTarget.bonusDamageThisTurn
-        val effective = (total - actualTarget.armor).coerceAtLeast(0)
-        actualTarget.damage += effective
-        if (total > effective) library.scriptOf(actualTarget).onArmorPrevented(game, actualTarget, total - effective)
+        actualTarget.damage += hit.effective
+        if (hit.prevented > 0) library.scriptOf(actualTarget).onArmorPrevented(game, actualTarget, hit.prevented)
         if (actualTarget.instanceId != card.instanceId) {
             game.log("$amount damage redirected from ${card.cardId} to ${actualTarget.cardId}")
         }
-    }
-
-    private fun resolveDamageTarget(game: GameState, card: InPlayCard): InPlayCard {
-        if (card.traits.contains("specter")) return card
-        val controller = game.player(card.controllerIndex)
-        val idx = controller.creatures.indexOf(card)
-        if (idx == -1) return card
-        val left = controller.creatures.getOrNull(idx - 1)
-        val right = controller.creatures.getOrNull(idx + 1)
-        val redirector = listOfNotNull(left, right).find { library.scriptOf(it).redirectsNeighborDamage() }
-        return redirector ?: card
+        return actualTarget.takeIf { hit.effective > 0 }
     }
 
     private fun stateCheck(game: GameState) {

@@ -131,7 +131,7 @@ internal fun EffectResolver.registerCardEffects() {
         }
         game.log("${player.name} chooses $chosen and reveals ${opponent.name}'s hand")
         val discarded = opponent.hand.filter { cardId ->
-            val data = library?.cardData(cardId)
+            val data = library?.cardData(cardId, opponent.deck)
             data?.type == CardType.CREATURE && data.house == chosen
         }
         discarded.forEach { cardId -> opponent.hand.remove(cardId); opponent.discard.add(cardId) }
@@ -142,7 +142,7 @@ internal fun EffectResolver.registerCardEffects() {
         var found: String? = null
         while (player.library.isNotEmpty()) {
             val cardId = player.library.removeFirst()
-            val data = library?.cardData(cardId)
+            val data = library?.cardData(cardId, player.deck)
             if (data?.type == CardType.CREATURE && data.house == effect.house) {
                 found = cardId
                 break
@@ -250,7 +250,7 @@ internal fun EffectResolver.registerCardEffects() {
             ownerIndex = player.index,
             controllerIndex = player.index,
             zone = Zone.PLAY_AREA,
-            house = library?.cardData(chosen)?.house ?: House.BROBNAR,
+            house = library?.cardData(chosen, opponent.deck)?.house ?: House.BROBNAR,
             type = CardType.ACTION
         )
         game.playCopyDepth++
@@ -307,7 +307,7 @@ internal fun EffectResolver.registerCardEffects() {
         }
     }
     register<ArchiveHouseCreatureFromHand> { game, player, _, effect ->
-        val candidates = player.hand.filter { library?.cardData(it)?.type == CardType.CREATURE && library.cardData(it)?.house == effect.house }
+        val candidates = player.hand.filter { library?.cardData(it)?.type == CardType.CREATURE && library.cardData(it, player.deck)?.house == effect.house }
         val cardId = candidates.firstOrNull()
         if (cardId == null) {
             game.log("${player.name} has no ${effect.house.name.lowercase()} creature to archive from hand")
@@ -379,7 +379,7 @@ internal fun EffectResolver.registerCardEffects() {
         leavePlay(game, ready, LeaveDestination.HAND, "${ready.cardId} returns to hand (${game.player(ready.controllerIndex).name})")
         // A different-named creature of that house enters play (real play path) and readies.
         val handMatch = player.hand.filter { cardId ->
-            val data = library?.cardData(cardId)
+            val data = library?.cardData(cardId, player.deck)
             data?.type == CardType.CREATURE && data.house == effect.house && cardId != ready.cardId
         }.maxByOrNull { library?.cardData(it)?.power ?: 0 }
         if (handMatch == null) {
@@ -482,7 +482,7 @@ internal fun EffectResolver.registerCardEffects() {
     }
     register<PurgeEnemyHandCardOfHouse> { game, player, _, effect ->
         val opponent = game.opponent(player)
-        val cardId = opponent.hand.firstOrNull { library?.cardData(it)?.house == effect.house }
+        val cardId = opponent.hand.firstOrNull { library?.cardData(it, opponent.deck)?.house == effect.house }
         if (cardId == null) {
             game.log("${player.name} finds no ${effect.house.name.lowercase()} card in ${opponent.name}'s hand")
             return@register
@@ -640,7 +640,7 @@ internal fun returnAllCreaturesOfHouseToHand(game: GameState, effect: ReturnAllC
 
 internal fun EffectResolver.returnCreaturesOfHouseFromDiscardToHand(game: GameState, player: PlayerState) {
     // The player would choose a house; we approximate by picking the house with the most creatures in discard.
-    val creaturesInDiscard = player.discard.mapNotNull { library?.cardData(it) }
+    val creaturesInDiscard = player.discard.mapNotNull { library?.cardData(it, player.deck) }
         .filter { it.type == CardType.CREATURE }
     val chosenHouse = creaturesInDiscard
         .groupingBy { it.house }
@@ -655,7 +655,7 @@ internal fun EffectResolver.returnCreaturesOfHouseFromDiscardToHand(game: GameSt
     val iterator = player.discard.iterator()
     while (iterator.hasNext()) {
         val cardId = iterator.next()
-        val card = library?.cardData(cardId)
+        val card = library?.cardData(cardId, player.deck)
         if (card?.type == CardType.CREATURE && card.house == chosenHouse) {
             iterator.remove()
             player.hand.add(cardId)
@@ -973,7 +973,7 @@ internal fun EffectResolver.deepProbeHouse(game: GameState, opponent: PlayerStat
     if (total.isEmpty()) return null
     val seen = mutableMapOf<com.aember.analyzer.domain.model.House, Int>()
     (opponent.discard + opponent.purged).forEach { id ->
-        val data = lib.cardData(id)
+        val data = lib.cardData(id, opponent.deck)
         if (data?.type == CardType.CREATURE) seen.merge(data.house, 1, Int::plus)
     }
     opponent.creatures.forEach { seen.merge(it.house, 1, Int::plus) }

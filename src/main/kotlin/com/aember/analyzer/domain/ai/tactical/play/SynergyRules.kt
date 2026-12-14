@@ -30,7 +30,7 @@ internal class SynergyRules(
         val timed = play.context.knowledge.playTiming.has(play.cardId, PlayTiming.BEFORE_CREATURES)
         if (!cards.creatureTriggerSequencing || !timed) return@PlayRule null
         val others = play.player.hand.count {
-            it != play.cardId && play.context.traits.isCreatureOf(it, play.player.activeHouse)
+            it != play.cardId && play.context.traits.isCreatureOf(it, play.player.activeHouse, play.player.deck)
         }
         val bonus = minOf(cards.creatureTriggerBonusCap, others * cards.creatureTriggerBonus)
         Adjustment(bonus, if (bonus > 0) "sequencingBonus=${format(bonus)}" else null)
@@ -107,7 +107,7 @@ internal class SynergyRules(
         if (!cards.grommidTiming) return 0.0
         val player = play.player
         val house = player.activeHouse
-        val sameHouseInHand = player.hand.count { it != play.cardId && play.context.traits.isCreatureOf(it, house) }
+        val sameHouseInHand = player.hand.count { it != play.cardId && play.context.traits.isCreatureOf(it, house, player.deck) }
         val marsStrength = player.creatures.count { it.house == House.MARS && it.cardId != play.cardId } + sameHouseInHand
         val behind = play.game.opponent().creatures.sumOf { play.context.creatureValue.creatureWorth(it) } -
             player.creatures.sumOf { play.context.creatureValue.creatureWorth(it) } > cards.grommidBehindMargin

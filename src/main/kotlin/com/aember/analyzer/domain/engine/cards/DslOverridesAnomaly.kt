@@ -69,7 +69,7 @@ val dslCardOverridesAnomaly: List<Pair<String, CardDefinition>> = listOf(
                 val before = p.discard.size
                 r.discardTopDeck(g, p)
                 val top = if (p.discard.size > before) p.discard.last() else null
-                val logos = top != null && r.library?.cardData(top)?.house == House.LOGOS
+                val logos = top != null && r.library?.cardData(top, p.deck)?.house == House.LOGOS
                 val again = top != null && !logos
             } while (again && ++rounds < 8)
         }
@@ -150,9 +150,9 @@ val dslCardOverridesAnomaly: List<Pair<String, CardDefinition>> = listOf(
         reap(CustomEffect("name a house, reveal the top card") { r, g, p, _ ->
             val lib = r.library ?: return@CustomEffect
             if (p.library.isEmpty()) return@CustomEffect
-            val named = p.library.mapNotNull { lib.cardData(it)?.house }.groupingBy { it }.eachCount().maxByOrNull { it.value }?.key
+            val named = p.library.mapNotNull { lib.cardData(it, p.deck)?.house }.groupingBy { it }.eachCount().maxByOrNull { it.value }?.key
             val top = p.library.removeFirst()
-            if (lib.cardData(top)?.house == named) {
+            if (lib.cardData(top, p.deck)?.house == named) {
                 p.archives.add(top)
                 g.log("${p.name} reveals and archives ${r.cardName(top)} (${named}) and gains 1 amber")
                 g.gainAmber(p, 1, "${p.name} gains 1 amber")
@@ -239,7 +239,7 @@ val dslCardOverridesAnomaly: List<Pair<String, CardDefinition>> = listOf(
     card("martians-make-bad-allies") {
         play(CustomEffect("purge non-Mars creatures from hand, gain 1A each") { r, g, p, _ ->
             val lib = r.library ?: return@CustomEffect
-            val purged = p.hand.filter { lib.cardData(it)?.let { d -> d.type == CardType.CREATURE && d.house != House.MARS } == true }
+            val purged = p.hand.filter { lib.cardData(it, p.deck)?.let { d -> d.type == CardType.CREATURE && d.house != House.MARS } == true }
             purged.forEach { p.hand.remove(it); p.purged.add(it) }
             if (purged.isNotEmpty()) g.gainAmber(p, purged.size, "${p.name} purges ${purged.size} card(s) and gains ${purged.size} amber")
         })

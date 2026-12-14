@@ -13,6 +13,7 @@ import com.aember.analyzer.domain.engine.dsl.SelfPlayer
 import com.aember.analyzer.domain.engine.dsl.Sequence
 import com.aember.analyzer.domain.engine.dsl.ShuffleCreaturesIntoDeck
 import com.aember.analyzer.domain.model.CardType
+import com.aember.analyzer.domain.model.Deck
 import com.aember.analyzer.domain.model.CatalogCard
 import com.aember.analyzer.domain.model.House
 
@@ -32,8 +33,8 @@ class CardTraits(private val library: CardLibrary) {
     fun hasKeyword(cardId: String, keyword: String): Boolean =
         library.cardData(cardId)?.keywords?.any { it.startsWith(keyword) } == true
 
-    fun isCreatureOf(cardId: String, house: House?): Boolean =
-        library.cardData(cardId)?.let { it.type == CardType.CREATURE && it.house == house } == true
+    fun isCreatureOf(cardId: String, house: House?, owner: Deck): Boolean =
+        library.cardData(cardId, owner)?.let { it.type == CardType.CREATURE && it.house == house } == true
 
     fun hasPlayEffect(cardId: String): Boolean {
         val card = library.cardData(cardId) ?: return false

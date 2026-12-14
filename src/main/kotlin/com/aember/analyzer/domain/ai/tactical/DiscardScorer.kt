@@ -39,7 +39,7 @@ class DiscardScorer(private val context: AiContext, private val combo: DamageCom
     /** Situational full wipes are kept while other cards of their house are in hand (the house is coming back). */
     private fun wipeHeld(me: PlayerState, id: String): Double {
         if (!settings.wipes.situationalValuation || context.wipeValue.tagFor(id) != SituationalTag.WIPE_FULL) return 0.0
-        val house = library.cardData(id)?.house ?: return 0.0
+        val house = library.cardData(id, me.deck)?.house ?: return 0.0
         return if (context.wipeValue.houseComesBack(me, house, excludeCardId = id)) settings.wipes.wipeKeepValue else 0.0
     }
 
@@ -53,7 +53,7 @@ class DiscardScorer(private val context: AiContext, private val combo: DamageCom
     /** A ready-count card waits for the creatures already on board to ready again instead of being thrown away. */
     private fun readyCountHold(me: PlayerState, id: String): Double {
         if (!settings.cards.useCountTiming || !context.knowledge.playTiming.has(id, PlayTiming.BEFORE_USE)) return 0.0
-        val house = library.cardData(id)?.house
+        val house = library.cardData(id, me.deck)?.house
         return if (me.creatures.any { it.house == house }) settings.cards.readyCountKeep else 0.0
     }
 

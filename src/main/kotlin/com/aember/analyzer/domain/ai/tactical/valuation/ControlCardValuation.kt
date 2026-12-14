@@ -51,12 +51,12 @@ class ControlCardValuation(
      */
     private fun tmtpComboDeniesForge(game: GameState, player: PlayerState): Boolean {
         val opp = game.opponent(player)
-        val house = player.activeHouse ?: library.cardData("too-much-to-protect")?.house
+        val house = player.activeHouse ?: library.cardData("too-much-to-protect", player.deck)?.house
         var remaining = 6
         var skippedSelf = false
         for (id in player.hand) {
             if (id == "too-much-to-protect" && !skippedSelf) { skippedSelf = true; continue }
-            if (library.cardData(id)?.house != house) continue
+            if (library.cardData(id, player.deck)?.house != house) continue
             val effect = (library.scriptFor(id) as? DslCardScript)?.definition?.playEffect ?: continue
             remaining = amberAfter(effect, remaining)
         }

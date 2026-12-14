@@ -66,7 +66,7 @@ internal val aoaUntamedCards: List<Pair<String, CardDefinition>> = listOf(
     card("soldiers-to-flowers") {
         play(custom("Purge Untamed creatures from each discard pile; owners gain 1A each") {
             listOf(p, opp).forEach { player ->
-                val flowers = player.discard.filter { data(it)?.type == CardType.CREATURE && house(it) == House.UNTAMED }
+                val flowers = player.discard.filter { data(it)?.type == CardType.CREATURE && house(it, player) == House.UNTAMED }
                 flowers.forEach {
                     player.discard.remove(it)
                     player.purged.add(it)

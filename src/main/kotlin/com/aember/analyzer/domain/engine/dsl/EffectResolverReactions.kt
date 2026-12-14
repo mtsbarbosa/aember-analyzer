@@ -132,7 +132,7 @@ private fun EffectResolver.remoteUseValue(game: GameState, user: PlayerState, ow
 }
 
 internal fun EffectResolver.dealDamagePerHouseCardInHand(game: GameState, player: PlayerState, effect: DealDamagePerHouseCardInHand) {
-    val count = player.hand.count { library?.cardData(it)?.house == effect.house }
+    val count = player.hand.count { library?.cardData(it, player.deck)?.house == effect.house }
     if (count == 0) {
         game.log("${player.name} reveals no ${effect.house} cards from hand")
         return
@@ -205,7 +205,7 @@ internal fun EffectResolver.returnArtifactOrFlankCreatureToHand(game: GameState,
 internal fun EffectResolver.returnChosenHouseCreaturesFromDiscard(game: GameState, player: PlayerState, effect: ReturnChosenHouseCreaturesFromDiscard) {
     val candidates = com.aember.analyzer.domain.model.House.entries.associateWith { house ->
         player.discard.filter { cardId ->
-            val data = library?.cardData(cardId)
+            val data = library?.cardData(cardId, player.deck)
             data?.type == CardType.CREATURE && data.house == house
         }
     }.filterValues { it.isNotEmpty() }
@@ -221,7 +221,7 @@ internal fun EffectResolver.returnChosenHouseCreaturesFromDiscard(game: GameStat
         return
     }
     val returned = player.discard.filter { cardId ->
-        val data = library?.cardData(cardId)
+        val data = library?.cardData(cardId, player.deck)
         data?.type == CardType.CREATURE && data.house == chosen
     }
     player.discard.removeAll(returned)

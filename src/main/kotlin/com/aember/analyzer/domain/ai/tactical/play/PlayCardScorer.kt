@@ -67,7 +67,7 @@ class PlayCardScorer(
     )
 
     fun score(game: GameState, action: PlayCardAction): ScoredAction {
-        val catalog = context.library.cardData(action.cardId)
+        val catalog = context.library.cardData(action.cardId, game.activePlayer().deck)
             ?: return ScoredAction(action, 0.0, "play unknown card")
         val play = PlayContext(context, game, action, catalog, baseValue(catalog))
         val adjustments = rules.mapNotNull { it.evaluate(play) }

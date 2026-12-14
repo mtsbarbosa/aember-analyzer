@@ -57,13 +57,13 @@ internal fun EffectResolver.registerControlEffects() {
     register<PlayTopCardIfChosenHouse> { game, player, _, _ ->
         ensureLibraryNotEmpty(game, player)
         // Greedy house: the one with the most cards in the deck.
-        val chosen = player.library.mapNotNull { library?.cardData(it) }
+        val chosen = player.library.mapNotNull { library?.cardData(it, player.deck) }
             .groupingBy { it.house }
             .eachCount()
             .maxByOrNull { it.value }?.key
             ?: return@register
         val top = player.library.firstOrNull()
-        val topData = top?.let { library?.cardData(it) }
+        val topData = top?.let { library?.cardData(it, player.deck) }
         game.log("${player.name} chooses $chosen and reveals ${top?.let { cardName(it) } ?: "nothing"}")
         if (topData == null || topData.house != chosen) return@register
         // Play the revealed card through the real play path when bridged.
@@ -249,7 +249,7 @@ internal fun EffectResolver.playTopCardOfHouse(game: GameState, player: PlayerSt
     var played: String? = null
     while (player.library.isNotEmpty()) {
         val cardId = player.library.removeFirst()
-        val card = library?.cardData(cardId)
+        val card = library?.cardData(cardId, player.deck)
         if (card?.house == house && card.type == CardType.CREATURE) {
             played = cardId
             break
@@ -262,7 +262,7 @@ internal fun EffectResolver.playTopCardOfHouse(game: GameState, player: PlayerSt
         game.log("${player.name} discards ${discarded.size} card(s) from Invasion Portal: ${discarded.joinToString(", ") { cardName(it) }}")
     }
     if (played != null) {
-        val catalog = library?.cardData(played) ?: return
+        val catalog = library?.cardData(played, player.deck) ?: return
         val inPlay = InPlayCard(
             instanceId = java.util.UUID.randomUUID().toString(),
             cardId = played,
@@ -290,7 +290,7 @@ internal fun EffectResolver.addTopCardOfHouseToHand(game: GameState, player: Pla
     var found: String? = null
     while (player.library.isNotEmpty()) {
         val cardId = player.library.removeFirst()
-        val card = library?.cardData(cardId)
+        val card = library?.cardData(cardId, player.deck)
         if (card?.house == house && card.type == CardType.CREATURE) {
             found = cardId
             break

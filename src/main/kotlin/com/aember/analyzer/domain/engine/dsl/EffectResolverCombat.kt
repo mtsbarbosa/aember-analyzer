@@ -206,7 +206,7 @@ internal fun EffectResolver.registerCombatEffects() {
         }
         attackerController.discard.add(top)
         game.log("Evasion Sigil discards the top card of ${attackerController.name}'s deck: ${cardName(top)}")
-        val topData = library?.cardData(top)
+        val topData = library?.cardData(top, attackerController.deck)
         val activeHouse = game.activePlayer().activeHouse
         if (topData != null && activeHouse != null && topData.house == activeHouse) {
             game.cancelCurrentFight = true

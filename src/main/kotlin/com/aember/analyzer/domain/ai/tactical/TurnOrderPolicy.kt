@@ -55,7 +55,7 @@ class TurnOrderPolicy(private val context: AiContext) {
         val denies = opponent.amber >= cost && opponent.amber - stolen < cost
         val house = player.activeHouse
         val reapers = player.creatures.count { it.house == house && !it.exhausted && !it.stun }
-        val others = player.hand.count { it != cardId && library.cardData(it)?.house == house }
+        val others = player.hand.count { it != cardId && library.cardData(it, player.deck)?.house == house }
         // A steal is worth twice its amber (theirs down, ours up).
         return if (denies || stolen * 2 > reapers + others * 0.5) score + settings.cards.alphaFirstBonus else -1.0
     }

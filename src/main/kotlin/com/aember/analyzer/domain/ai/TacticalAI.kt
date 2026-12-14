@@ -56,7 +56,7 @@ class TacticalAI(
     override fun chooseMulligan(game: GameState, player: PlayerState): Boolean {
         if (!settings.cards.mulligan) return false
         val seed = player.hand.hashCode().toLong() * 31 + player.library.size * 7 + player.index
-        val v = mulliganEvaluator.evaluate(player.hand, player.library, settings.cards.mulliganMargin, seed)
+        val v = mulliganEvaluator.evaluate(player.hand, player.library, settings.cards.mulliganMargin, seed, player.deck)
         game.log("${player.name}'s tactical AI ${if (v.mulligan) "mulligans" else "keeps"} " +
             "(hand=${format(v.handScore)}, expected after mulligan=${format(v.expected)})")
         return v.mulligan

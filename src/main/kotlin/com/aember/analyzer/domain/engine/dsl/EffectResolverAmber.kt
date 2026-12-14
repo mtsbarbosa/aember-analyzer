@@ -35,8 +35,8 @@ internal fun EffectResolver.registerAmberEffects() {
             ensureLibraryNotEmpty(game, victim)
             val top = victim.library.removeFirstOrNull() ?: continue
             victim.discard.add(top)
-            val house = library?.cardData(top)?.house ?: continue
-            val n = victim.hand.count { library?.cardData(it)?.house == house }
+            val house = library?.cardData(top, victim.deck)?.house ?: continue
+            val n = victim.hand.count { library?.cardData(it, victim.deck)?.house == house }
             game.log("${gainer.name} discards ${cardName(top)} from the top of ${victim.name}'s deck (${house}); ${n} matching card(s) revealed")
             if (n > 0) game.gainAmber(gainer, n, "${gainer.name} gains $n amber from A Fair Game")
         }

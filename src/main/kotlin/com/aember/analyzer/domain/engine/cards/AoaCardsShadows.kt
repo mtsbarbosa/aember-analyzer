@@ -18,7 +18,7 @@ private fun Ctx.discardTop(who: com.aember.analyzer.domain.engine.model.PlayerSt
         val top = who.library.removeFirstOrNull() ?: return@repeat
         who.discard.add(top)
         log("${who.name} discards $top from their deck")
-        if (house(top) == House.SHADOWS) shadows++
+        if (house(top, who) == House.SHADOWS) shadows++
     }
     return shadows
 }

@@ -108,7 +108,7 @@ class ActionGenerator(
         // Play cards from hand
         if (!playLimitReached) {
             player.hand.distinct().forEach { cardId ->
-                val card = library.cardData(cardId) ?: return@forEach
+                val card = library.cardData(cardId, player.deck) ?: return@forEach
                 val houseOk = (activeHouseOpen && isHouseMatch(card.house, activeHouse)) || mayPlayHouse(card.house) || mayPlayNonHouse(card.house) ||
                     (player.offHouseAllowance[card.house] ?: 0) > 0
                 val typeDenied = player.deniedCardTypeNextTurn == card.type
@@ -219,7 +219,7 @@ class ActionGenerator(
 
         // Discard from hand
         player.hand.distinct().forEach { cardId ->
-            val card = library.cardData(cardId) ?: return@forEach
+            val card = library.cardData(cardId, player.deck) ?: return@forEach
             if (activeHouseOpen && isHouseMatch(card.house, activeHouse) && canUseCardName(player, cardId)) {
                 actions.add(DiscardAction(cardId))
             }

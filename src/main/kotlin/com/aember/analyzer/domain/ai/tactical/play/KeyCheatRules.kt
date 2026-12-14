@@ -43,7 +43,7 @@ internal object KeyCheatRules {
         val waits = play.settings.keys.drawBeforeCheat && play.cardId == "key-abduction" &&
             need != null && player.amber < need && player.hand.any {
                 it != play.cardId && play.context.knowledge.playTiming.has(it, PlayTiming.BEFORE_KEY_CHEAT) &&
-                    play.context.library.cardData(it)?.house == player.activeHouse
+                    play.context.library.cardData(it, player.deck)?.house == player.activeHouse
             }
         if (!waits) null else Adjustment(-play.settings.keys.drawBeforeCheatBonus)
     }

@@ -149,6 +149,6 @@ class WipeValuation(
 
     /** True when another card of [house] is in hand (the wipe's house is coming back). */
     fun houseComesBack(player: PlayerState, house: House, excludeCardId: String?): Boolean {
-        return player.hand.any { it != excludeCardId && library.cardData(it)?.house == house }
+        return player.hand.any { it != excludeCardId && library.cardData(it, player.deck)?.house == house }
     }
 }
