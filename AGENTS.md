@@ -36,9 +36,9 @@ Publishing: `tools/ladder-publish.sh` needs a previous ladder over the same pool
 
 ### Open items
 
-- `./gradlew specDriftCheck` fails for CotA: 28 keyteki card files and the specs changed since `core-inventory.csv` (mostly the sacrifice-to-destroy rename and lint). Not reviewed, inventory not regenerated.
+- `./gradlew specDriftCheck` passes (reviewed and regenerated after batch 70): the 28 changed CotA card files and 21 specs were the sacrifice-to-destroy rename (batch 67), lint and log text. The keyteki engine fixes since the old baseline need nothing from us. The check covers card files, specs, pack and overrides, **not** keyteki's engine (`server/game`).
 - 10 decks added on 2026-12-13 because they hold cards the earlier pool tracked poorly. Not yet audited. Largest gaps between hand tier and ladder: Franca (S+, #43 of 52), Trapper No Dapker (S, #28), The Braggart that Mortifies Carnivals (C, #52).
-- Cards not declared `FULL` in `f93f9250` (not rechecked since): `inka-the-spider`, `spectral-tunneler`, `spangler-box`, `fertility-chant`, `brain-stem-antenna`, `fuzzy-gruen` (all `PARTIAL`; `dust-pixie` is vanilla). Not yet mapped to the new decks.
+- CotA cards not declared `FULL` (`core-inventory.csv`): `inka-the-spider`, `spectral-tunneler`, `spangler-box`, `fertility-chant`, `brain-stem-antenna`, `fuzzy-gruen`, `random-access-archives`, `stampede` (all `PARTIAL`; `dust-pixie` and `virtuous-works` are vanilla). Not yet mapped to the new decks.
 - `docs/deck-pool/cota-pool-coverage.md` and the "Reference ladder runs" table in `cota.md` do not include the 52-deck pool yet.
 - Ideas left open in individual table rows are marked "Not done" or "Open".
 

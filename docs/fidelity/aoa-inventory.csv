@@ -1,7 +1,6 @@
 id,name,house,type,source,level,verified,no_effect,tags,cluster_size,pool_decks,priority,keyteki_features,keyteki_sha,text
-quantum-fingertrap,Quantum Fingertrap,logos,artifact,set-dsl,PARTIAL,0,0,omni-action,2,2,2.04,action,ce95b7567d,Action: Swap the positions of two creatures in a battleline.
 song-of-spring,Song of Spring,untamed,action,set-dsl,PARTIAL,0,0,play-trigger;discard,2,2,2.04,play;target,74d2052123,"Play: Shuffle any number of friendly Untamed creatures from your hand, discard pile, or battleline back into your deck."
-the-sting,The Sting,shadows,artifact,dsl,PARTIAL,0,1,omni-action,2,1,1.02,,,"Skip your “forge a key” step.You get all A spent by your opponent when forging keys.Action: Sacrifice The Sting."
+quantum-fingertrap,Quantum Fingertrap,logos,artifact,set-dsl,PARTIAL,0,0,omni-action,1,2,2.02,action,ce95b7567d,Action: Swap the positions of two creatures in a battleline.
 1-2-punch,1-2 Punch,brobnar,action,set-dsl,FULL,0,0,,0,0,0,play;target,631f5e04cc,"Play: Stun an enemy creature.If that creature was already stunned, destroy it instead."
 a-fair-game,A Fair Game,dis,action,dsl-override,FULL,0,0,,0,0,0,,,Play: Discard the top card of your opponent’s deck and reveal their hand. You gain 1A for each card of the discarded card’s house revealed this way. Your opponent repeats the preceding effect on you.
 abond-the-armorsmith,Abond the Armorsmith,sanctum,creature,set-dsl,FULL,1,0,,0,2,0,persistentEffect;action;target,1e5bc79656,"Other friendly creatures get +1 armor.Action: For the remainder of the turn, other friendly creatures get +1 armor."
@@ -331,6 +330,7 @@ the-flex,The Flex,brobnar,action,set-dsl,FULL,1,0,,0,3,0,play;target,cfad9987f6,
 the-grey-rider,The Grey Rider,sanctum,creature,set-dsl,FULL,1,0,,0,3,0,play;fight;target;optional,4648c6e110,"Deploy. (This creature can enter play anywhere in your battleline.)Play/Fight/Reap: You may ready and fight with a neighboring creature."
 the-harder-they-come,The Harder They Come,sanctum,action,dsl-override,FULL,0,0,,0,1,0,,,Play: Purge a creature with power 5 or higher.
 the-spirit-s-way,The Spirit’s Way,sanctum,action,dsl-override,FULL,0,0,,0,1,0,,,Play: Destroy each creature with power 3 or higher.
+the-sting,The Sting,shadows,artifact,manual,FULL,0,0,,0,1,0,,,"Skip your “forge a key” step.You get all A spent by your opponent when forging keys.Action: Sacrifice The Sting."
 the-vaultkeeper,The Vaultkeeper,sanctum,creature,dsl-override,FULL,1,0,,0,0,0,,,Your A cannot be stolen.
 the-warchest,The Warchest,brobnar,artifact,dsl-override,FULL,0,0,,0,1,0,,,Action: Gain 1A for each enemy creature that was destroyed in a fight this turn.
 they-re-everywhere,They’re Everywhere!,untamed,action,set-dsl,FULL,1,0,,0,2,0,play;target,c45f9b7b14,Play: Deal 2D to each enemy flank creature. Deal 1D to each enemy creature not on a flank.

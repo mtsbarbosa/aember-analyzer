@@ -173,10 +173,10 @@ def parse_manual(core_cards_kt, config_kt, cards_dir=None):
                         not pathlib.Path(f).name.startswith("DslOverrides"))
     for path in files:
         src = open(path).read()
-        for name, body in re.findall(r"object (\w+) : CardScript \{(.*?)(?=\nobject |\nval |\Z)", src, re.S):
+        for name, body in re.findall(r"(?:object|class) (\w+)(?:\([^)]*\))? : CardScript \{(.*?)(?=\nobject |\nclass |\nval |\Z)", src, re.S):
             m = re.search(r"level = FidelityLevel\.(\w+)(?:,\s*notes = \"([^\"]*)\")?", body)
             objs[name] = (m.group(1), m.group(2) or "") if m else ("UNKNOWN", "")
-    return {cid: objs.get(obj, ("UNKNOWN", "")) for cid, obj in re.findall(r'library\.register\("([^"]+)", (\w+)\)', open(config_kt).read())}
+    return {cid: objs.get(obj, ("UNKNOWN", "")) for cid, obj in re.findall(r'library\.register\("([^"]+)", (\w+)(?:\([^()]*\))?\)', open(config_kt).read())}
 
 
 def parse_override_ids(core_cards_kt, cards_dir=None):
