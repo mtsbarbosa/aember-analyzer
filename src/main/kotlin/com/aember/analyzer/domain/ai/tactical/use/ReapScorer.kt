@@ -21,7 +21,7 @@ class ReapScorer(private val context: AiContext, private val combo: DamageComboP
         val amberValue = if (nothingToSteal) 0.0 else if (captured) settings.combat.capturedReapValue else 1.0
         val urgency = if (captured || nothingToSteal) 0.0 else ScoringFormulas.forgeUrgency(player.amber, settings.core)
         val bankRisk = if (!settings.keys.bankRestraint || captured) 0.0 else
-            context.situational.bankExposurePenalty(game, player, 1)
+            context.controlCards.bankExposurePenalty(game, player, 1)
         val comboReap = comboFirst(game, player, action.instanceId)
         val score = (amberValue + urgency - bankRisk + comboReap) * settings.core.reapWeight
         val rationale = buildString {

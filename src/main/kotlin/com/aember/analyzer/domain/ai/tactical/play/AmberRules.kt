@@ -23,7 +23,7 @@ internal object AmberRules {
     /** Amber left in our pool is exposed to the opponent's steals. */
     val bankRisk = PlayRule { play ->
         if (!play.settings.keys.bankRestraint || play.catalog.amber <= 0) return@PlayRule null
-        val risk = play.context.situational.bankExposurePenalty(play.game, play.player, play.catalog.amber)
+        val risk = play.context.controlCards.bankExposurePenalty(play.game, play.player, play.catalog.amber)
         Adjustment(-risk, if (risk > 0.0) "bankRisk=${format(risk)}" else null)
     }
 

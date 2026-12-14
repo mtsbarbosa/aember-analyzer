@@ -2,7 +2,7 @@ package com.aember.analyzer.engine.cota
 
 import com.aember.analyzer.domain.ai.AISettings
 import com.aember.analyzer.domain.ai.SituationalTag
-import com.aember.analyzer.domain.ai.SituationalValuation
+import com.aember.analyzer.domain.ai.tactical.valuation.WipeValuation
 import com.aember.analyzer.engine.support.CoreCardLibrary
 import com.aember.analyzer.engine.support.scenario
 import org.assertj.core.api.Assertions.assertThat
@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Test
 class WipeImpactTest {
 
     private val library = CoreCardLibrary.create()
-    private val valuation = SituationalValuation(library, AISettings.DEFAULT)
+    private val valuation = WipeValuation(library, AISettings.DEFAULT)
 
     @Test
     fun `Save the Pack only counts damaged creatures and favors us when only the enemy is damaged`() {

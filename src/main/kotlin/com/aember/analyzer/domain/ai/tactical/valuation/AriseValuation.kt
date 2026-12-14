@@ -10,7 +10,6 @@ import com.aember.analyzer.domain.model.House
 /** What an Arise! is worth: the creatures it would bring back to be replayed. */
 class AriseValuation(private val context: AiContext) {
     private val library = context.library
-    private val situational = context.situational
     private val picks = context.settings.picks
 
     fun replayValue(cardId: String): Double {
@@ -49,9 +48,9 @@ class AriseValuation(private val context: AiContext) {
     private fun feedingWipeInHand(game: GameState, player: PlayerState): Boolean {
         val wipeInHand = player.hand.any { id ->
             val card = library.cardData(id) ?: return@any false
-            card.house == player.activeHouse && situational.tagFor(card) == SituationalTag.WIPE_FULL &&
+            card.house == player.activeHouse && context.wipeValue.tagFor(card) == SituationalTag.WIPE_FULL &&
                 game.opponent().creatures.size >= context.settings.wipes.wipeFullMinEnemy &&
-                situational.wipeDelta(game, SituationalTag.WIPE_FULL, id) > situational.wipeChainCost(id)
+                context.wipeValue.wipeDelta(game, SituationalTag.WIPE_FULL, id) > context.wipeValue.wipeChainCost(id)
         }
         val valuable = player.creatures.any { replayValue(it.cardId) >= picks.ariseMinValue }
         return wipeInHand && (player.creatures.size >= 3 || valuable)

@@ -58,7 +58,7 @@ class ArtifactScorer(private val context: AiContext, private val cardValue: Card
     private fun beneathCheat(game: GameState, player: PlayerState, artifact: InPlayCard?): BeneathCheat? {
         if (!settings.keys.masterplanKeyCheat || artifact?.cardId != "masterplan") return null
         val id = artifact.beneathCardIds.firstOrNull() ?: return null
-        return context.situational.keyCheatNeed(id, game, player)?.let { BeneathCheat(id, it) }
+        return context.keyCheats.keyCheatNeed(id, game, player)?.let { BeneathCheat(id, it) }
     }
 
     /** A mandatory "deal damage to a creature" with no enemy to take it, or "use a friendly creature" with none ready. */

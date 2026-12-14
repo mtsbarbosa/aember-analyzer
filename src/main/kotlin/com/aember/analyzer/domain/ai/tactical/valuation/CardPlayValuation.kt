@@ -12,7 +12,6 @@ import com.aember.analyzer.domain.model.CatalogCard
 /** Rough worth, in amber, of playing a card now: what Mimicry and Nepenthe Seed choose between. */
 class CardPlayValuation(private val context: AiContext, private val arise: AriseValuation) {
     private val library = context.library
-    private val situational = context.situational
     private val picks = context.settings.picks
 
     /** [asCopy]: Mimicry copying it, so no bonus icons and no house restriction. */
@@ -23,7 +22,7 @@ class CardPlayValuation(private val context: AiContext, private val arise: Arise
         if (card.type == CardType.ARTIFACT) return 0.6 * houseFactor + card.amber
         if (card.type == CardType.UPGRADE) return 0.4 * houseFactor + card.amber
         val pip = if (asCopy) 0.0 else card.amber.toDouble()
-        val need = situational.keyCheatNeed(id, game, me)
+        val need = context.keyCheats.keyCheatNeed(id, game, me)
         if (need != null) return keyCheatValue(me.amber, need, pip) * houseFactor + pip
         return actionValue(card, game, me) * houseFactor + pip
     }
@@ -88,9 +87,9 @@ class CardPlayValuation(private val context: AiContext, private val arise: Arise
     }
 
     private fun boardValue(card: CatalogCard, text: String, game: GameState, opp: PlayerState): Double {
-        val tag = situational.tagFor(card)
+        val tag = context.wipeValue.tagFor(card)
         if (tag != null) {
-            return (situational.wipeDelta(game, tag, card.id) - situational.wipeChainCost(card.id)).coerceIn(0.0, 3.0)
+            return (context.wipeValue.wipeDelta(game, tag, card.id) - context.wipeValue.wipeChainCost(card.id)).coerceIn(0.0, 3.0)
         }
         if (!BOARD_EFFECT.containsMatchIn(text)) return 0.0
         return if (opp.creatures.size >= 2) 1.0 else if (opp.creatures.size == 1) 0.7 else 0.0

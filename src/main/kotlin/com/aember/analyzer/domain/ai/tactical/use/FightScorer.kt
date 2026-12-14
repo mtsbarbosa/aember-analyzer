@@ -14,7 +14,6 @@ import com.aember.analyzer.domain.engine.model.PlayerState
 /** Fight actions: by a forecast of the real fight, or (switched off) by printed power. */
 class FightScorer(private val context: AiContext) {
     private val library = context.library
-    private val situational = context.situational
     private val core = context.settings.core
     private val combat = context.settings.combat
     private val cards = context.settings.cards
@@ -49,7 +48,7 @@ class FightScorer(private val context: AiContext) {
             ?: return ScoredAction(action, 0.0, "fight missing target")
         val fight = Fight(game, attacker, target)
         val (score, rationale) = if (combat.fightForecast) forecastScore(fight) else powerScore(fight)
-        val threat = situational.amberControlThreat(library.cardData(target.cardId))
+        val threat = context.creatureValue.amberControlThreat(library.cardData(target.cardId))
         val note = if (threat > 0.0) ", amberControl=${format(threat)}" else ""
         return ScoredAction(action, score, rationale + note)
     }
@@ -57,11 +56,11 @@ class FightScorer(private val context: AiContext) {
     private fun powerScore(fight: Fight): Pair<Double, String> {
         val attacker = fight.attacker
         val target = fight.target
-        val targetThreat = situational.creatureWorth(target)
+        val targetThreat = context.creatureValue.creatureWorth(target)
         val willKill = attacker.power >= target.power
         val killValue = if (willKill) targetThreat * core.threatRemovalWeight else targetThreat * 0.3
         val survivalBonus = if (target.power < attacker.power) 0.5 else 0.0
-        val attackerThreat = situational.creatureWorth(attacker)
+        val attackerThreat = context.creatureValue.creatureWorth(attacker)
         val riskPenalty = if (target.power >= attacker.power) attackerThreat * 0.5 else 0.0
         val boardDelta = boardControlDelta(fight.game)
         val score = (killValue + survivalBonus - riskPenalty + boardDelta) * core.fightWeight
@@ -80,15 +79,15 @@ class FightScorer(private val context: AiContext) {
         val finisher = otherFighters(game, attacker).any { it.power >= target.power - target.damage }
         val hasTrigger = FIGHT_TRIGGER.containsMatchIn(library.cardData(attacker.cardId)?.text.orEmpty())
         val pop = if (!finisher) 0.0 else
-            situational.creatureWorth(target) * core.threatRemovalWeight * combat.elusivePopShare
+            context.creatureValue.creatureWorth(target) * core.threatRemovalWeight * combat.elusivePopShare
         val score = (pop + if (hasTrigger) 0.5 else 0.0) * core.fightWeight
         return score to "${fight.label}, elusive, finisher=$finisher, fightTrigger=$hasTrigger"
     }
 
     private fun landedScore(fight: Fight, f: FightForecast): Pair<Double, String> {
         val (game, attacker, target) = fight
-        val targetThreat = situational.creatureWorth(target)
-        val killedThreat = situational.creatureWorth(f.receiver)
+        val targetThreat = context.creatureValue.creatureWorth(target)
+        val killedThreat = context.creatureValue.creatureWorth(f.receiver)
         val gang = isGangKill(fight, f)
         val killValue = if (f.kills) killedThreat * core.threatRemovalWeight
             else if (gang) killedThreat * core.threatRemovalWeight * combat.gangKillShare
@@ -96,7 +95,7 @@ class FightScorer(private val context: AiContext) {
         val survivalBonus = if (!f.dies) 0.5 else 0.0
         val stuck = stuckBehindBan(fight)
         val exitGain = banExitGain(attacker, f, stuck)
-        val riskPenalty = if (f.dies && stuck == 0) situational.creatureWorth(attacker) * 0.5 else 0.0
+        val riskPenalty = if (f.dies && stuck == 0) context.creatureValue.creatureWorth(attacker) * 0.5 else 0.0
         // Fighting for board control only pays when the fight removes a creature: a fight that
         // neither kills nor survives just loses our creature (Silvertooth into a 6-power taunt).
         val boardDelta = if (!f.kills && !gang) 0.0 else boardControlDelta(game)

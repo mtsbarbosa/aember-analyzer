@@ -109,9 +109,8 @@ internal class SynergyRules(
         val house = player.activeHouse
         val sameHouseInHand = player.hand.count { it != play.cardId && play.context.traits.isCreatureOf(it, house) }
         val marsStrength = player.creatures.count { it.house == House.MARS && it.cardId != play.cardId } + sameHouseInHand
-        val situational = play.context.situational
-        val behind = play.game.opponent().creatures.sumOf { situational.creatureWorth(it) } -
-            player.creatures.sumOf { situational.creatureWorth(it) } > cards.grommidBehindMargin
+        val behind = play.game.opponent().creatures.sumOf { play.context.creatureValue.creatureWorth(it) } -
+            player.creatures.sumOf { play.context.creatureValue.creatureWorth(it) } > cards.grommidBehindMargin
         val canReady = player.hand.contains("squawker") && house == House.MARS
         val weak = behind || (!canReady && marsStrength < cards.grommidMinMars)
         return sameHouseInHand * cards.grommidPlayLastPenalty + if (weak) cards.grommidDiscardPenalty else 0.0

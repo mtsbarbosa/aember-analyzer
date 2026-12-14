@@ -372,7 +372,7 @@ class KeyCheatAITest {
 
     @Test
     fun `nature's call is worth the amber stored on the creatures it returns`() {
-        val sv = com.aember.analyzer.domain.ai.SituationalValuation(library, settings)
+        val sv = com.aember.analyzer.domain.ai.tactical.valuation.WipeValuation(library, settings)
         val g = gameWith(0, listOf("nature-s-call"), House.UNTAMED)
         assertThat(sv.bounceValue("nature-s-call", g)).isEqualTo(0.0)
         g.opponent().creatures.add(EngineTestHelper.creature("ether-spider", 0, owner = 1, power = 7).also { it.capturedAmber = 6 })
@@ -390,7 +390,7 @@ class KeyCheatAITest {
         val g = EngineTestHelper.makeGame(player1Deck = oppDeck, activePlayerIndex = 0)
         g.opponent().hand.add("routine-job")
         g.opponent().library.add("too-much-to-protect")
-        val sv = com.aember.analyzer.domain.ai.SituationalValuation(library, settings.withOverrides("bankRestraint=true"))
+        val sv = com.aember.analyzer.domain.ai.tactical.valuation.ControlCardValuation(library, settings.withOverrides("bankRestraint=true"))
         g.activePlayer().amber = 3
         assertThat(sv.bankExposurePenalty(g, g.activePlayer(), 1)).isEqualTo(0.0)   // 4 is below 6
         g.activePlayer().amber = 7

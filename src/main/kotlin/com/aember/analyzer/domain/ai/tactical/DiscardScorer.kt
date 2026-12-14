@@ -2,7 +2,7 @@ package com.aember.analyzer.domain.ai.tactical
 
 import com.aember.analyzer.domain.ai.PlayTiming
 import com.aember.analyzer.domain.ai.SituationalTag
-import com.aember.analyzer.domain.ai.SituationalValuation
+import com.aember.analyzer.domain.ai.tactical.valuation.ControlCardValuation
 import com.aember.analyzer.domain.ai.tactical.valuation.DamageComboPlanner
 import com.aember.analyzer.domain.engine.action.DiscardAction
 import com.aember.analyzer.domain.engine.model.GameState
@@ -14,15 +14,14 @@ import com.aember.analyzer.domain.engine.model.PlayerState
  */
 class DiscardScorer(private val context: AiContext, private val combo: DamageComboPlanner) {
     private val library = context.library
-    private val situational = context.situational
     private val settings = context.settings
 
     fun score(game: GameState, action: DiscardAction): ScoredAction {
         val me = game.activePlayer()
         val id = action.cardId
-        val cheatNeed = situational.keyCheatNeed(id, game, me)
+        val cheatNeed = context.keyCheats.keyCheatNeed(id, game, me)
         val cheatHold = keyCheatHold(me, cheatNeed)
-        val conditional = if (!settings.keys.conditionalHold) null else situational.conditionalCard(id, game, me)
+        val conditional = if (!settings.keys.conditionalHold) null else context.controlCards.conditionalCard(id, game, me)
 
         // Added in this order: the floating-point total depends on it.
         var keep = wipeHeld(me, id)
@@ -39,15 +38,15 @@ class DiscardScorer(private val context: AiContext, private val combo: DamageCom
 
     /** Situational full wipes are kept while other cards of their house are in hand (the house is coming back). */
     private fun wipeHeld(me: PlayerState, id: String): Double {
-        if (!settings.wipes.situationalValuation || situational.tagFor(id) != SituationalTag.WIPE_FULL) return 0.0
+        if (!settings.wipes.situationalValuation || context.wipeValue.tagFor(id) != SituationalTag.WIPE_FULL) return 0.0
         val house = library.cardData(id)?.house ?: return 0.0
-        return if (situational.houseComesBack(me, house, excludeCardId = id)) settings.wipes.wipeKeepValue else 0.0
+        return if (context.wipeValue.houseComesBack(me, house, excludeCardId = id)) settings.wipes.wipeKeepValue else 0.0
     }
 
     /** Key cheats wait in hand while the amber on hand is close to what they need. */
     private fun keyCheatHold(me: PlayerState, need: Int?): Double {
         if (need == null) return 0.0
-        val close = situational.holdsKeyCheatsAlways(me) || me.amber >= need - settings.keys.keyCheatHoldWindow
+        val close = context.keyCheats.holdsKeyCheatsAlways(me) || me.amber >= need - settings.keys.keyCheatHoldWindow
         return if (close) settings.keys.keyCheatKeepValue else 0.0
     }
 
@@ -70,9 +69,9 @@ class DiscardScorer(private val context: AiContext, private val combo: DamageCom
     private fun deadWipeFodder(game: GameState, me: PlayerState, id: String): Double {
         val wipes = settings.wipes
         if (!wipes.damagerCombo || !wipes.situationalValuation) return 0.0
-        if (situational.wipeChainCost(id) <= 0 || situational.tagFor(id) != SituationalTag.WIPE_SOFT) return 0.0
+        if (context.wipeValue.wipeChainCost(id) <= 0 || context.wipeValue.tagFor(id) != SituationalTag.WIPE_SOFT) return 0.0
         val comboNet = if (context.knowledge.damageCombo.isPayoffEach(id)) combo.bestNet(game, me, id) else null
-        val dead = situational.wipeDelta(game, SituationalTag.WIPE_SOFT, id) <= situational.wipeChainCost(id) &&
+        val dead = context.wipeValue.wipeDelta(game, SituationalTag.WIPE_SOFT, id) <= context.wipeValue.wipeChainCost(id) &&
             (comboNet == null || comboNet <= DamageComboPlanner.MIN_NET)
         return if (dead) wipes.deadChainWipeDiscard else 0.0
     }
@@ -83,7 +82,7 @@ class DiscardScorer(private val context: AiContext, private val combo: DamageCom
         keep: Double,
         cheatHold: Double,
         cheatNeed: Int?,
-        conditional: SituationalValuation.ConditionalCard?
+        conditional: ControlCardValuation.ConditionalCard?
     ): String = when {
         conditional != null -> "discard $id (conditional card, ${conditional.note}, keepValue=${format(keep)})"
         cheatHold > 0 -> "discard $id (holds key cheat: amber ${me.amber}, needs $cheatNeed, keepValue=${format(keep)})"
@@ -92,10 +91,10 @@ class DiscardScorer(private val context: AiContext, private val combo: DamageCom
     }
 
     private fun wipeNote(game: GameState, id: String): String {
-        if (!settings.wipes.situationalValuation || situational.tagFor(id) == null) return ""
+        if (!settings.wipes.situationalValuation || context.wipeValue.tagFor(id) == null) return ""
         val me = game.activePlayer()
         val enemy = game.player(1 - me.index)
-        val impact = situational.wipeImpact(id, game)
+        val impact = context.wipeValue.wipeImpact(id, game)
         val hits = impact?.let { ", hitsEnemy=${format(it.first)} hitsOwn=${format(it.second)}" }.orEmpty()
         return " $id wipe[creatures own=${me.creatures.size} enemy=${enemy.creatures.size}$hits]"
     }

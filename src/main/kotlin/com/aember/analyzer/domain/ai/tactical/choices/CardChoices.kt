@@ -14,7 +14,6 @@ class CardChoices(
     private val cardValue: CardPlayValuation
 ) {
     private val library = context.library
-    private val situational = context.situational
     private val picks = context.settings.picks
 
     /** Taking the archives is all or nothing: worth it when some card of ours there is wanted. */
@@ -33,7 +32,7 @@ class CardChoices(
         if (picks.archiveDeadArise && context.traits.isAriseCard(id)) {
             return arise.richestDiscard(player) < picks.ariseMinValue
         }
-        val need = situational.keyCheatNeed(id, game, player) ?: return false
+        val need = context.keyCheats.keyCheatNeed(id, game, player) ?: return false
         return player.amber < need - context.settings.keys.keyCheatHoldWindow
     }
 
@@ -69,7 +68,7 @@ class CardChoices(
     fun beneathCard(game: GameState, hand: List<String>): String? {
         if (!context.settings.keys.masterplanKeyCheat) return null
         val player = game.activePlayer()
-        return hand.firstOrNull { situational.keyCheatNeed(it, game, player) != null }
+        return hand.firstOrNull { context.keyCheats.keyCheatNeed(it, game, player) != null }
     }
 
     private fun isAmberController(id: String): Boolean {

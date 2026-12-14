@@ -22,7 +22,7 @@ class PlayContext(
     val settings get() = context.settings
 
     /** Amber needed to forge with this card, when it is a key cheat. */
-    val cheatNeed: Int? by lazy { context.situational.keyCheatNeed(cardId, game, player) }
+    val cheatNeed: Int? by lazy { context.keyCheats.keyCheatNeed(cardId, game, player) }
     val playEffect: Effect? by lazy { context.traits.playEffect(cardId) }
 }
 

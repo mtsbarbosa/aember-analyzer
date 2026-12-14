@@ -10,19 +10,18 @@ import com.aember.analyzer.domain.engine.model.PlayerState
 class ShuffleValuation(private val context: AiContext) {
     private val library = context.library
     private val traits = context.traits
-    private val situational = context.situational
     private val picks = context.settings.picks
 
     /** What shuffling one of our creatures away costs (a great Play: effect counts for shuffling it). */
     fun keepOwn(c: InPlayCard): Double =
-        situational.creatureWorth(c) + 0.3 + c.capturedAmber * 0.5 - replayDiscount(c.cardId)
+        context.creatureValue.creatureWorth(c) + 0.3 + c.capturedAmber * 0.5 - replayDiscount(c.cardId)
 
     /** What shuffling an enemy creature away is worth to us: its worth and captured amber, minus a harmful replay. */
     fun enemyScore(c: InPlayCard): Double {
         val text = library.cardData(c.cardId)?.text.orEmpty()
         val harmful = text.contains("Play:") && ENEMY_PLAY_HARM.containsMatchIn(text.substringAfter("Play:"))
         val harm = if (harmful) picks.shuffleEnemyPlayHarm else 0.0
-        return situational.creatureWorth(c) + 0.5 + c.capturedAmber * 0.5 - harm
+        return context.creatureValue.creatureWorth(c) + 0.5 + c.capturedAmber * 0.5 - harm
     }
 
     /**

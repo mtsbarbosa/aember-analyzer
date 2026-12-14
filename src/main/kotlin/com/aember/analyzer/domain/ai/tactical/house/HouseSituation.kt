@@ -19,7 +19,6 @@ import com.aember.analyzer.domain.model.House
  */
 class HouseSituation(private val context: AiContext) {
     private val library = context.library
-    private val situational = context.situational
     private val settings = context.settings.house
     private val wipes = context.settings.wipes
 
@@ -77,7 +76,7 @@ class HouseSituation(private val context: AiContext) {
 
     private fun isDenial(card: CatalogCard): Boolean {
         val text = card.text.lowercase()
-        return situational.amberControlThreat(card) > 0 ||
+        return context.creatureValue.amberControlThreat(card) > 0 ||
             (settings.houseDenialSymbol && CardTraits.symbolAmberDenial(text)) ||
             LOCKOUT.containsMatchIn(text)
     }
@@ -99,22 +98,22 @@ class HouseSituation(private val context: AiContext) {
 
     /** Removal and favorable wipes when the enemy board outweighs ours. */
     private fun threat(turn: Turn): Term? {
-        val enemyWorth = turn.opponent.creatures.sumOf { situational.creatureWorth(it) }
-        val ownWorth = turn.player.creatures.sumOf { situational.creatureWorth(it) }
+        val enemyWorth = turn.opponent.creatures.sumOf { context.creatureValue.creatureWorth(it) }
+        val ownWorth = turn.player.creatures.sumOf { context.creatureValue.creatureWorth(it) }
         val pressure = (enemyWorth - ownWorth).coerceAtLeast(0.0)
         var threat = 0.0
         turn.hand.forEach { (id, card) -> threat += cardThreat(turn, id, card, pressure) }
         if (wipes.bounceCaptured) {
-            val bounce = turn.hand.sumOf { (id, _) -> situational.bounceValue(id, turn.game) }
+            val bounce = turn.hand.sumOf { (id, _) -> context.wipeValue.bounceValue(id, turn.game) }
             if (bounce > 0) threat += bounce
         }
         return if (threat > 0) Term(threat, "threat+${format(threat)}") else null
     }
 
     private fun cardThreat(turn: Turn, id: String, card: CatalogCard, pressure: Double): Double {
-        val tag = situational.tagFor(card)
+        val tag = context.wipeValue.tagFor(card)
         if (tag != null && wipes.situationalValuation) {
-            val net = wipeNet(turn.game, tag, id) - situational.wipeChainCost(id)
+            val net = wipeNet(turn.game, tag, id) - context.wipeValue.wipeChainCost(id)
             return if (net > 0) minOf(wipes.wipeFavorCap, net * wipes.wipeFavorBonus) else 0.0
         }
         if (!isRemoval(card.text.lowercase()) || turn.opponent.creatures.isEmpty()) return 0.0
@@ -137,14 +136,14 @@ class HouseSituation(private val context: AiContext) {
     private fun deadness(turn: Turn, id: String, card: CatalogCard): Double {
         var d = ScoringFormulas.opponentAmberPenalty(card, turn.opponent.amber, context.settings.keys) +
             removalPenalty(card, turn.game)
-        val tag = situational.tagFor(card)
+        val tag = context.wipeValue.tagFor(card)
         if (tag != null && wipes.situationalValuation && wipeNet(turn.game, tag, id) <= 0) d += 0.5
         return d
     }
 
     private fun wipeNet(game: GameState, tag: SituationalTag, id: String): Double =
-        if (tag == SituationalTag.WIPE_FULL) situational.wipeDelta(game, tag, id)
-        else situational.wipeImpact(id, game)?.let { it.first - it.second } ?: 0.0
+        if (tag == SituationalTag.WIPE_FULL) context.wipeValue.wipeDelta(game, tag, id)
+        else context.wipeValue.wipeImpact(id, game)?.let { it.first - it.second } ?: 0.0
 
     private companion object {
         val LOCKOUT = Regex("cannot (fight|use|play|choose|forge)|must choose|skip")

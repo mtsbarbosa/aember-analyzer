@@ -1,5 +1,6 @@
 package com.aember.analyzer.domain.ai
 
+import com.aember.analyzer.domain.ai.tactical.valuation.WipeValuation
 import com.aember.analyzer.domain.engine.CardLibrary
 import com.aember.analyzer.domain.model.CardType
 
@@ -21,7 +22,7 @@ import com.aember.analyzer.domain.model.CardType
  */
 class MulliganEvaluator(
     private val library: CardLibrary,
-    private val situational: SituationalValuation,
+    private val wipes: WipeValuation,
     private val samples: Int = 300
 ) {
 
@@ -55,7 +56,7 @@ class MulliganEvaluator(
         val text = card.text
         val base = when {
             cardId in KEY_CHEATS -> 0.3
-            situational.tagFor(cardId) != null -> 0.3
+            wipes.tagFor(cardId) != null -> 0.3
             card.type == CardType.CREATURE -> 1.0 + (if ((card.power ?: 0) >= 4) 0.2 else 0.0)
             card.type == CardType.UPGRADE -> 0.3
             card.type == CardType.ARTIFACT -> 0.7

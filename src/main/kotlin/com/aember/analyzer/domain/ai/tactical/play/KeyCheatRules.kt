@@ -29,7 +29,7 @@ internal object KeyCheatRules {
         val player = play.player
         val waiting = player.hand.any { id ->
             id == "key-abduction" &&
-                play.context.situational.keyCheatNeed(id, play.game, player)?.let { player.amber < it } == true
+                play.context.keyCheats.keyCheatNeed(id, play.game, player)?.let { player.amber < it } == true
         }
         val applies = play.settings.keys.drawBeforeCheat && waiting &&
             play.context.knowledge.playTiming.has(play.cardId, PlayTiming.BEFORE_KEY_CHEAT)

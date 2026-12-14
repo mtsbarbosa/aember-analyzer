@@ -14,7 +14,7 @@ internal class WipeRules(private val arise: AriseValuation, private val combo: D
     /** A bounce that releases captured amber or strips a capture engine. */
     val bounce = PlayRule { play ->
         if (!play.settings.wipes.bounceCaptured) return@PlayRule null
-        val bonus = play.context.situational.bounceValue(play.cardId, play.game)
+        val bonus = play.context.wipeValue.bounceValue(play.cardId, play.game)
         Adjustment(bonus, if (bonus != 0.0) "bounce=${format(bonus)}" else null)
     }
 
@@ -41,8 +41,7 @@ internal class WipeRules(private val arise: AriseValuation, private val combo: D
     val waste = PlayRule { play ->
         val wipes = play.settings.wipes
         if (!wipes.situationalValuation) return@PlayRule null
-        val situational = play.context.situational
-        val tag = situational.tagFor(play.catalog) ?: return@PlayRule null
+        val tag = play.context.wipeValue.tagFor(play.catalog) ?: return@PlayRule null
         val penalty = if (wipes.wipeWasteAvoidance) wastePenalty(play, tag) else 0.0
         Adjustment(-penalty, wasteNote(play, penalty), wastesCard = penalty > 0)
     }
@@ -56,17 +55,16 @@ internal class WipeRules(private val arise: AriseValuation, private val combo: D
     }
 
     private fun wastePenalty(play: PlayContext, tag: SituationalTag): Double {
-        val situational = play.context.situational
         val board = WipeBoard(
-            tag, situational.wipeDelta(play.game, tag, play.cardId), situational.wipeImpact(play.cardId, play.game),
-            situational.wipeChainCost(play.cardId), play.opponent.creatures.size, play.player.creatures.size,
+            tag, play.context.wipeValue.wipeDelta(play.game, tag, play.cardId), play.context.wipeValue.wipeImpact(play.cardId, play.game),
+            play.context.wipeValue.wipeChainCost(play.cardId), play.opponent.creatures.size, play.player.creatures.size,
             play.catalog.type == CardType.ACTION
         )
         return WipeJudge.penalty(board, play.settings.wipes)
     }
 
     private fun wasteNote(play: PlayContext, penalty: Double): String {
-        val impact = play.context.situational.wipeImpact(play.cardId, play.game)
+        val impact = play.context.wipeValue.wipeImpact(play.cardId, play.game)
         val hits = impact?.let { ", hitsEnemy=${format(it.first)} hitsOwn=${format(it.second)}" }.orEmpty()
         val board = "wipe[creatures own=${play.player.creatures.size} enemy=${play.opponent.creatures.size}$hits]"
         return if (penalty > 0) "$board, wipeWaste=${format(penalty)}" else board

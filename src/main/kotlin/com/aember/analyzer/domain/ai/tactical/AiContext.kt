@@ -2,7 +2,10 @@ package com.aember.analyzer.domain.ai.tactical
 
 import com.aember.analyzer.domain.ai.AISettings
 import com.aember.analyzer.domain.ai.AiKnowledge
-import com.aember.analyzer.domain.ai.SituationalValuation
+import com.aember.analyzer.domain.ai.tactical.valuation.ControlCardValuation
+import com.aember.analyzer.domain.ai.tactical.valuation.CreatureValuation
+import com.aember.analyzer.domain.ai.tactical.valuation.KeyCheatValuation
+import com.aember.analyzer.domain.ai.tactical.valuation.WipeValuation
 import com.aember.analyzer.domain.engine.CardLibrary
 import com.aember.analyzer.domain.engine.model.GameState
 import com.aember.analyzer.domain.engine.model.PlayerState
@@ -15,7 +18,10 @@ class AiContext(
     val settings: AISettings,
     val knowledge: AiKnowledge = AiKnowledge.bundled
 ) {
-    val situational = SituationalValuation(library, settings, knowledge)
+    val creatureValue = CreatureValuation(library, settings)
+    val wipeValue = WipeValuation(library, settings, knowledge, creatureValue)
+    val keyCheats = KeyCheatValuation(library, settings, knowledge)
+    val controlCards = ControlCardValuation(library, settings)
     val traits = CardTraits(library)
 }
 

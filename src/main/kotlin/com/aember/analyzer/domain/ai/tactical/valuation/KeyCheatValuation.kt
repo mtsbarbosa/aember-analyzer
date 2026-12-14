@@ -1,0 +1,50 @@
+package com.aember.analyzer.domain.ai.tactical.valuation
+
+import com.aember.analyzer.domain.ai.AISettings
+import com.aember.analyzer.domain.ai.AiKnowledge
+import com.aember.analyzer.domain.engine.CardLibrary
+import com.aember.analyzer.domain.engine.ForgeRules
+import com.aember.analyzer.domain.engine.model.GameState
+import com.aember.analyzer.domain.engine.model.PlayerState
+import com.aember.analyzer.domain.model.House
+
+/** Cards that forge outside the forge phase: what they need, and the decks that hold them. */
+class KeyCheatValuation(
+    private val library: CardLibrary,
+    private val settings: AISettings,
+    private val knowledge: AiKnowledge = AiKnowledge.bundled
+) {
+
+    private val burstCache = java.util.concurrent.ConcurrentHashMap<String, Int>()
+
+    /**
+     * Amber the player needs on hand to play a key-cheat card for its forge, or null when
+     * [cardId] is not a (simple) key cheat. Key Charge / Chota Hazri lose 1A first, so they
+     * need the key cost plus one; Key of Darkness forges at +6 (+2 if the opponent has no amber).
+     */
+    fun keyCheatNeed(cardId: String, game: GameState, player: PlayerState): Int? {
+        val cost = ForgeRules.keyCost(library, game, player) + player.keyCostNextTurnBonus
+        return when (cardId) {
+            "key-charge", "chota-hazri" -> cost + 1
+            "key-of-darkness" -> cost + if (game.opponent(player).amber == 0) 2 else 6
+            // +9 cost reduced by 1 per card left in hand; its own amber icon pays 1 before the forge.
+            "key-abduction" -> {
+                // our Mars creatures return to hand first, so they shrink the cost as well
+                val returned = if (settings.keys.abductionCountsReturned)
+                    player.creatures.count { it.house == House.MARS } else 0
+                (cost + 9 - (player.hand.size - 1).coerceAtLeast(0) - returned - 1).coerceAtLeast(1)
+            }
+            else -> null
+        }
+    }
+
+    /** Sum of burst-card weights x copies in the player's deck (see ai/burst-cards.txt). */
+    fun burstScore(player: PlayerState): Int =
+        burstCache.getOrPut(player.deck.uuid) {
+            player.deck.cards.sumOf { (knowledge.burstWeights[it.cardId] ?: 0) * it.count }
+        }
+
+    /** True when this deck is a burst deck and the burst-hold rule is on: key cheats are kept from turn one. */
+    fun holdsKeyCheatsAlways(player: PlayerState): Boolean =
+        settings.keys.burstHold && burstScore(player) >= settings.keys.burstThreshold
+}

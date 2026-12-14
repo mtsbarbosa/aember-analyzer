@@ -2,7 +2,7 @@ package com.aember.analyzer.engine
 
 import com.aember.analyzer.domain.ai.AISettings
 import com.aember.analyzer.domain.ai.MulliganEvaluator
-import com.aember.analyzer.domain.ai.SituationalValuation
+import com.aember.analyzer.domain.ai.tactical.valuation.WipeValuation
 import com.aember.analyzer.engine.support.CoreCardLibrary
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test
 class MulliganAITest {
 
     private val library = CoreCardLibrary.create()
-    private val evaluator = MulliganEvaluator(library, SituationalValuation(library, AISettings.DEFAULT))
+    private val evaluator = MulliganEvaluator(library, WipeValuation(library, AISettings.DEFAULT))
 
     // A plain Shadows/Untamed/Dis deck: bodies and amber pips.
     private val deck = List(4) { listOf("urchin", "silvertooth", "dodger", "dew-faerie", "dust-pixie", "hunting-witch", "dust-imp", "pit-demon") }.flatten()

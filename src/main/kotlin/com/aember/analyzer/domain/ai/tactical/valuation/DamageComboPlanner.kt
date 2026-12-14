@@ -13,7 +13,6 @@ import com.aember.analyzer.domain.engine.model.PlayerState
  */
 class DamageComboPlanner(private val context: AiContext) {
     private val library = context.library
-    private val situational = context.situational
     private val tags = context.knowledge.damageCombo
     private val wipes = context.settings.wipes
 
@@ -61,9 +60,9 @@ class DamageComboPlanner(private val context: AiContext) {
     /** Every creature the spread touches (or already damaged) dies, minus the chain. */
     private fun net(game: GameState, player: PlayerState, payoffId: String, source: SpreadSource): Double {
         fun dies(c: InPlayCard) = c.damage > 0 || c.armor < source.tag.damage
-        val enemy = game.opponent(player).creatures.filter(::dies).sumOf { situational.creatureWorth(it) }
-        val own = player.creatures.filter { it !== source.creature && dies(it) }.sumOf { situational.creatureWorth(it) }
-        return enemy - own - situational.wipeChainCost(payoffId)
+        val enemy = game.opponent(player).creatures.filter(::dies).sumOf { context.creatureValue.creatureWorth(it) }
+        val own = player.creatures.filter { it !== source.creature && dies(it) }.sumOf { context.creatureValue.creatureWorth(it) }
+        return enemy - own - context.wipeValue.wipeChainCost(payoffId)
     }
 
     private fun hasDamagedEnemy(game: GameState, player: PlayerState) =

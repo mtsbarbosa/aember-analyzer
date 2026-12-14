@@ -74,7 +74,7 @@ internal object TargetRules {
         val victims = play.player.creatures.filter { it.house == purge.house }
         if (victims.isEmpty()) return 0.0
         val lost = victims.sumOf {
-            play.settings.cards.purgeOwnCreatureValue + play.context.situational.creatureWorth(it)
+            play.settings.cards.purgeOwnCreatureValue + play.context.creatureValue.creatureWorth(it)
         }
         val gained = minOf(victims.size, play.game.opponent().amber).toDouble()
         return maxOf(0.0, lost - gained)
