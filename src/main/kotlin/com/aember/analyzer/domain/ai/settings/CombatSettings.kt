@@ -37,5 +37,10 @@ data class CombatSettings(
     /** Extra value when taking that amber stops the opponent's next forge. */
     val actionForgeDenyBonus: Double = 1.0,
     /** Reap/Fight creatures whose amber is written <A> count as high value (worth placing behind a protector). */
-    val highValueAmberSymbol: Boolean = true
+    val highValueAmberSymbol: Boolean = true,
+    /**
+     * The board-control bonus of a killing fight goes to the side with more creatures. Off, it went to the
+     * outnumbered side (unused enemy creatures minus our unused ones), the opposite of how people fight.
+     */
+    val fightBoardAhead: Boolean = true
 )

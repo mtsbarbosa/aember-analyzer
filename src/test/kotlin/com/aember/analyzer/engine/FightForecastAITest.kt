@@ -54,4 +54,24 @@ class FightForecastAITest {
         }
         assertThat(isFight(best(s.game))).isFalse()
     }
+
+    @Test
+    fun `the side with more creatures trades them off`() {
+        val s = scenario {
+            player1 { house(House.BROBNAR); inPlay("troll", power = 3); inPlay("urchin"); inPlay("dust-imp"); inPlay("silvertooth") }
+            player2 { house(House.LOGOS); inPlay("doc-bookton", power = 3) }
+        }
+        assertThat(isFight(best(s.game))).isTrue()
+        assertThat(isFight(best(s.game, AISettings.DEFAULT.withOverrides("fightBoardAhead=false")))).isFalse()
+    }
+
+    @Test
+    fun `the outnumbered side reaps instead of trading`() {
+        val s = scenario {
+            player1 { house(House.BROBNAR); inPlay("troll", power = 3) }
+            player2 { house(House.SANCTUM); inPlay("doc-bookton", power = 3); inPlay("urchin"); inPlay("dust-imp"); inPlay("silvertooth") }
+        }
+        assertThat(isFight(best(s.game))).isFalse()
+        assertThat(isFight(best(s.game, AISettings.DEFAULT.withOverrides("fightBoardAhead=false")))).isTrue()
+    }
 }

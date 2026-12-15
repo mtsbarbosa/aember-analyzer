@@ -149,8 +149,15 @@ class FightScorer(private val context: AiContext) {
         return cards.grommidStuckValue * stuck * share
     }
 
-    private fun boardControlDelta(game: GameState): Double =
-        (readyCreatures(game.opponent()) - readyCreatures(game.activePlayer())) * core.boardControlWeight
+    private fun boardControlDelta(game: GameState): Double {
+        val player = game.activePlayer()
+        val delta = if (combat.fightBoardAhead) {
+            (player.creatures.size - game.opponent().creatures.size).coerceAtLeast(0)
+        } else {
+            readyCreatures(game.opponent()) - readyCreatures(player)
+        }
+        return delta * core.boardControlWeight
+    }
 
     private fun readyCreatures(player: PlayerState): Int = player.creatures.count { !it.exhausted && !it.stun }
 }
