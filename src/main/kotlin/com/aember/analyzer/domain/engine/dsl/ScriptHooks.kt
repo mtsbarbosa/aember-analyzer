@@ -26,6 +26,7 @@ class ScriptHooks {
     var paysFromSupply = false
     var entersReady = false
     var capturesOpponentAmberGains = false
+    var capturesOpponentReapGains = false
     var redirectsNeighborDamage = false
     var protectsNeighbors = false
     var purgesDestroyedCreatures = false
@@ -37,5 +38,6 @@ class ScriptHooks {
             forbidsForge, hostWouldBeDestroyed, hostDestroyed, neighborDestroyed, hostFight, armorPrevented,
             poisonWhenAttacking, grantsEntersReady, refillPenalty, fightDamage, playable
         ).any { it != null } || targetsEnemyCreatures || paysFromSupply || entersReady || capturesOpponentAmberGains ||
+            capturesOpponentReapGains ||
             redirectsNeighborDamage || protectsNeighbors || purgesDestroyedCreatures || staticBehaviors.isNotEmpty()
 }

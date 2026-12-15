@@ -40,11 +40,11 @@ class FightRules(private val library: CardLibrary) {
     }
 
     /** [amount] (above zero) against [receiver]: immunity, then ward, then armor. */
-    fun hit(receiver: InPlayCard, amount: Int, warded: Boolean = receiver.ward): DamageHit {
+    fun hit(receiver: InPlayCard, amount: Int, warded: Boolean = receiver.ward, armor: Int = receiver.armorLeft): DamageHit {
         if (receiver.immuneToDamageThisTurn) return DamageHit(0, immune = true)
         if (warded) return DamageHit(0, warded = true)
         val total = amount + receiver.bonusDamageThisTurn
-        val effective = (total - receiver.armor).coerceAtLeast(0)
+        val effective = (total - armor).coerceAtLeast(0)
         return DamageHit(effective, prevented = total - effective)
     }
 
@@ -73,12 +73,15 @@ class FightRules(private val library: CardLibrary) {
         val elusive = isElusive(attacker, defender)
         val damage = mutableMapOf<String, Int>()
         val unwarded = mutableSetOf<String>()
+        val armorSpent = mutableMapOf<String, Int>()
         val destroyed = mutableSetOf<String>()
 
         fun deal(target: InPlayCard, amount: Int): Pair<InPlayCard, Int> {
             val receiver = damageReceiver(game, target)
             if (amount <= 0) return receiver to 0
-            val result = hit(receiver, amount, receiver.ward && receiver.instanceId !in unwarded)
+            val armor = (receiver.armorLeft - (armorSpent[receiver.instanceId] ?: 0)).coerceAtLeast(0)
+            val result = hit(receiver, amount, receiver.ward && receiver.instanceId !in unwarded, armor)
+            armorSpent.merge(receiver.instanceId, result.prevented, Int::plus)
             if (result.warded) unwarded += receiver.instanceId
             damage.merge(receiver.instanceId, result.effective, Int::plus)
             return receiver to result.effective

@@ -18,5 +18,9 @@ data class HouseSettings(
     val houseStealCap: Double = 3.0,
     // Per removal card, scaled by how much enemy board worth exceeds ours (capped).
     val houseThreatWeight: Double = 0.2,
-    val houseThreatCap: Double = 0.6
+    val houseThreatCap: Double = 0.6,
+    // How much a ready artifact counts toward choosing its house (1.0 = like any action ability; 0.5 won the paired A/B on cota and aoa).
+    val houseArtifactFactor: Double = 0.5,
+    // Artifacts listed in ai/support-artifacts.txt do not count: their action is no reason to choose the house.
+    val houseSupportArtifacts: Boolean = true
 )

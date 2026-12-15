@@ -9,12 +9,9 @@ import com.aember.analyzer.domain.engine.events.TurnEnded
 import com.aember.analyzer.domain.engine.model.Keyword
 import com.aember.analyzer.domain.model.House
 
-private fun Ctx.shards() = p.cardsInPlay().count { it.has("shard") }
-
 private fun Ctx.discardTop(who: com.aember.analyzer.domain.engine.model.PlayerState, amount: Int): Int {
     var shadows = 0
     repeat(amount) {
-        r.ensureLibraryNotEmpty(g, who)
         val top = who.library.removeFirstOrNull() ?: return@repeat
         who.discard.add(top)
         log("${who.name} discards $top from their deck")
@@ -44,7 +41,7 @@ internal val aoaShadowsCards: List<Pair<String, CardDefinition>> = listOf(
     },
     card("lethal-distraction") {
         play(custom("A creature takes 2 extra damage whenever it is damaged this turn") {
-            val chosen = theirs.maxByOrNull { it.worth } ?: return@custom
+            val chosen = target() ?: return@custom
             chosen.bonusDamageThisTurn += 2
             log("${chosen.cardId} will take 2 extra damage this turn")
         })
@@ -88,9 +85,7 @@ internal val aoaShadowsCards: List<Pair<String, CardDefinition>> = listOf(
     card("sucker-punch") {
         play(custom("Deal 2D to an enemy creature; archive this if it dies") {
             val chosen = target(mandatory = false) { kills(it, 2) } ?: target(mandatory = false) ?: return@custom
-            val dies = kills(chosen, 2)
-            damage(chosen, 2)
-            if (dies) {
+            if (damageDestroys(chosen, 2)) {
                 c.relocated = true
                 p.archives.add(c.cardId)
                 log("${c.cardId} is archived")
@@ -105,9 +100,7 @@ internal val aoaShadowsCards: List<Pair<String, CardDefinition>> = listOf(
     card("throwing-stars") {
         play(custom("Deal 1D to up to 3 creatures; 1A per creature destroyed") {
             val chosen = theirs.sortedWith(compareByDescending<com.aember.analyzer.domain.engine.model.InPlayCard> { kills(it, 1) }.thenByDescending { it.worth }).take(3)
-            val dying = chosen.count { kills(it, 1) }
-            chosen.forEach { damage(it, 1) }
-            gain(dying)
+            gain(chosen.count { damageDestroys(it, 1) })
         })
         full()
     },
@@ -130,7 +123,7 @@ internal val aoaShadowsCards: List<Pair<String, CardDefinition>> = listOf(
         full()
     },
     card("shard-of-greed") {
-        action("Gain 1A per friendly Shard", custom("Gain per Shard") { gain(shards()) })
+        action("Gain 1A per friendly Shard", custom("Gain per Shard") { gain(shardCount()) })
         full()
     },
     card("brend-the-fanatic") {
@@ -163,9 +156,11 @@ internal val aoaShadowsCards: List<Pair<String, CardDefinition>> = listOf(
             val index = if (zone === opp.archives) g.rng.nextInt(zone.size) else 0
             val cardId = zone.removeAt(index)
             log("${p.name} takes $cardId from ${opp.name}")
-            if (!playNow(cardId)) opp.discard.add(cardId)
+            // A creature the opponent abducted is our own: it goes back to hand instead of being played.
+            if (zone === opp.archives && opp.abductedCardIds.remove(cardId)) p.hand.add(cardId)
+            else if (!playNow(cardId, owner = opp)) opp.discard.add(cardId)
         })
-        partial("A card played this way goes to the player's own discard pile afterwards, not the owner's")
+        full()
     },
     card("plague-rat") {
         play(custom("Each non-Rat creature takes 1D per Rat in play") {

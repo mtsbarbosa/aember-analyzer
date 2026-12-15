@@ -14,5 +14,6 @@ data class CatalogCard(
     val power: Int?,
     val text: String,
     val keywords: List<String>,
-    val traits: List<String>
+    val traits: List<String>,
+    val tags: CardTags = CardTagFile.of(id)
 )

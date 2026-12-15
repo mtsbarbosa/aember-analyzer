@@ -28,7 +28,8 @@ data class InPlayCard(
     var elusiveUsed: Boolean = false,
     var attackedThisTurn: Boolean = false,
     var immuneToDamageThisTurn: Boolean = false,
-    var armorStrippedThisTurn: Int = 0,
+    /** Armor already spent blocking damage (or stripped) this turn; keyteki `armorUsed`. */
+    var armorUsedThisTurn: Int = 0,
     /** Cards placed facedown beneath this card (Masterplan). */
     val beneathCardIds: MutableList<String> = mutableListOf(),
     val grantedKeywordsThisTurn: MutableMap<String, Int> = mutableMapOf(),
@@ -58,6 +59,16 @@ data class InPlayCard(
     /** Lethal Distraction: extra damage each time this creature takes damage this turn. */
     var bonusDamageThisTurn: Int = 0
     var armorBonusThisTurn: Int = 0
+
+    /** What armor can still block this turn. */
+    val armorLeft: Int get() = (armor - armorUsedThisTurn).coerceAtLeast(0)
+
+    /** Uses up armor against [amount] damage and returns what gets through. */
+    fun spendArmor(amount: Int): Int {
+        val used = minOf(amount, armorLeft)
+        armorUsedThisTurn += used
+        return amount - used
+    }
     /** Into the Fray: "Fight: Ready this creature" for the rest of the turn. */
     var readiesAfterFightThisTurn: Boolean = false
 }

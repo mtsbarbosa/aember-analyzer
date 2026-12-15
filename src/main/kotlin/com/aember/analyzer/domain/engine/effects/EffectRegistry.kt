@@ -54,7 +54,7 @@ object EffectRegistry {
         target.grantedKeywordsThisTurn.forEach { (kw, amount) ->
             keywords[kw] = maxOf(keywords[kw] ?: 0, amount)
         }
-        if (game.player(target.controllerIndex).creaturesElusiveUntilNextTurn && target.type == com.aember.analyzer.domain.model.CardType.CREATURE) {
+        if (game.player(target.controllerIndex).creaturesElusiveUntilNextTurn && !target.blanked && target.type == com.aember.analyzer.domain.model.CardType.CREATURE) {
             keywords.putIfAbsent("elusive", 1)
         }
         projected.forEach { (source, effect) ->

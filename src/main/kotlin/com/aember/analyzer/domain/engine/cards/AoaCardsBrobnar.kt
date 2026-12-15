@@ -1,5 +1,6 @@
 package com.aember.analyzer.domain.engine.cards
 
+import com.aember.analyzer.domain.model.CardTag
 import com.aember.analyzer.domain.ai.RemovalSides
 import com.aember.analyzer.domain.engine.dsl.*
 import com.aember.analyzer.domain.engine.effects.EffectRegistry
@@ -56,8 +57,9 @@ internal val aoaBrobnarCards: List<Pair<String, CardDefinition>> = listOf(
                 if (chosen.sumOf { it.power } >= 25) break
                 chosen += creature
             }
-            chosen.forEach { destroy(it) }
-            r.resolveInternal(g, p, c, ForgeKey(free = true))
+            val power = chosen.associateWith { it.power }
+            r.destroyCreaturesNow(g, chosen)
+            if (power.filterKeys { it !in p.creatures }.values.sum() >= 25) r.resolveInternal(g, p, c, ForgeKey(free = true))
         })
         full()
     },
@@ -96,7 +98,7 @@ internal val aoaBrobnarCards: List<Pair<String, CardDefinition>> = listOf(
     card("shard-of-strength") {
         action("+1 power counter per friendly Shard", custom("Give a friendly creature a +1 power counter per Shard") {
             val chosen = mine.maxByOrNull { it.worth } ?: return@custom
-            addPower(chosen, p.cardsInPlay().count { it.has("shard") })
+            addPower(chosen, shardCount())
         })
         full()
     },
@@ -131,8 +133,9 @@ internal val aoaBrobnarCards: List<Pair<String, CardDefinition>> = listOf(
     card("culf-the-quiet") { full("Keyword only (elusive)") },
     card("drummernaut") {
         playFightReap(custom("Return another friendly Giant to hand") {
-            val chosen = mine.filter { it !== c && it.has("giant") }
-                .maxByOrNull { (if (data(it.cardId)?.text?.contains("Play") == true) 10 else 0) + it.damage }
+            val giants = mine.filter { it !== c && it.has("giant") }
+            val chosen = g.returnCreatureChooser?.invoke(p, giants)?.takeIf { it in giants }
+                ?: giants.maxByOrNull { (if (data(it.cardId)?.tags?.contains(CardTag.MENTIONS_PLAY) == true) 10 else 0) + it.damage }
                 ?: return@custom
             bounce(chosen)
         })

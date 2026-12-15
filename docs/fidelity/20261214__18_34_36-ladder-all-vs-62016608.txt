@@ -1,0 +1,84 @@
+ladder comparison: 62016608-e1d6-46b3-84aa-faf079c54b88 -> 2ec7fb06-8602-4f00-a230-9c873fb3c494
+generated: 2026-12-14 18:34:50 UTC | old batch completed: 2026-12-14T17:38:47.588806256Z | new batch completed: 2026-12-14T18:34:36.994248861Z
+rank correlation between ladders: 0.999 | pairwise agreement: 99.4%
+
+rank tier deck                                          old  new  drk    old    new     dA   win%
+   1   S+ Seraphina, a Opulenta, Filósofa do Museu        1    1    0   68.6   68.5   -0.1   79.9
+   2   S+ Galilee el Obtuso, Canciller de la Estación     2    2    0   66.6   66.4   -0.2   77.3
+   3   S+ Fignor, the Crook of Carnivals                  3    3    0   66.0   66.0   -0.0   76.7
+   4   S+ Accomplished Porthos of the Bar                 4    4    0   65.7   65.4   -0.3   75.9
+   5   S+ Riddle the Aqueous                              5    5    0   63.2   63.3   +0.1   72.9
+   6    A Lazzaro “Ascia” lo Scaltro                      6    6    0   63.0   62.9   -0.1   72.3
+   7   S+ F. L. Pan, Vagabondo della Crudeltà             7    7    0   62.8   62.7   -0.1   72.0
+   8    A Pobożna Teresa z Odludzia                       8    8    0   62.6   62.5   -0.1   71.7
+   9   S+ Bertrand, inventeur de la jungle ardente        9    9    0   60.7   60.6   -0.1   68.7
+  10   S+ Giulia, Xamã do Monumento Vítreo               11   10    1   59.8   59.9   +0.1   67.7
+  11    S K. A. Queen, Diablotin de l'Incision           10   11   -1   60.0   59.7   -0.4   67.3
+  12   S+ Gold la Magnifique                             12   12    0   59.7   59.6   -0.1   67.2
+  13   S+ Chopibro, the Combatant of Gold                13   13    0   59.1   59.2   +0.1   66.5
+  14    A The Public Butcher Brewer of Quakehell         14   14    0   58.7   58.8   +0.0   65.8
+  15   S+ P. Crowe, Vicedirettrice di Cigliafugace       15   15    0   58.5   58.5   -0.1   65.3
+  16    B U. Smitheson, the Square Bard                  16   16    0   57.7   57.6   -0.1   64.0
+  17    A She who Furiously Conceives Fashion            17   17    0   57.3   57.5   +0.2   63.7
+  18    A Lady Wioletta „Sakwa” Hue                      19   18    1   56.9   56.8   -0.1   62.5
+  19   S+ Castipar, Citadel Musician                     18   19   -1   56.9   56.7   -0.2   62.4
+  20    S Mehitabel, a Raivosa, Protetora do Retiro      20   20    0   56.5   56.6   +0.0   62.1
+  21    B Clyde Finn, Incantatore di Sodiofacile         21   21    0   56.5   56.3   -0.2   61.7
+  22    B Boxmon, the Raving Tower Butcher               22   22    0   56.0   56.0   -0.0   61.1
+  23    S Galilee, o Engenhoso, Traidor da Loja          23   23    0   55.9   55.7   -0.1   60.7
+  24    A Violet, a Grosseira, Inventora do Cemitério    24   24    0   55.4   55.3   -0.1   60.0
+  25    S Wilhelmina, Władczyni Siedziby                 25   25    0   54.5   54.3   -0.2   58.1
+  26    A Dejeeye, the Hierophant Crook                  26   26    0   54.5   54.3   -0.2   58.1
+  27    B Destructive Malinda of the Alleyway            28   27    1   52.9   53.0   +0.2   55.9
+  28    A Chang, Tower Baroness                          27   28   -1   52.9   52.8   -0.2   55.5
+  29   S+ Everlasting “Linguini” Lewry                   29   29    0   52.8   52.7   -0.1   55.3
+  30    A Benedict, Oldhell's Eunuch                     30   30    0   52.3   52.3   -0.1   54.5
+  31    S Time-stopper Kadence Lockenpsen                31   31    0   51.9   51.7   -0.2   53.6
+  32    B Khan "Whirlwind" Helswarn                      32   32    0   51.8   51.7   -0.1   53.5
+  33    A The Boy who Basically Headbutts Heaven         35   33    2   51.0   51.1   +0.1   52.5
+  34    A Mustabos, Spawn of Bestispike                  34   34    0   51.0   50.9   -0.1   52.2
+  35    B Ingrid, Quanland Borrower                      36   35    1   50.8   50.8   +0.1   52.0
+  36    C Purportedly Bitter Macarius                    33   36   -3   51.0   50.5   -0.6   51.4
+  37    S O. U. Trapfold of the Nihilistic Township      38   37    1   50.0   50.2   +0.2   50.9
+  38    S Torsen, Duca Tossico                           37   38   -1   50.1   50.0   -0.1   50.5
+  39    S Jules Y. Laserson, Junior                      39   39    0   49.6   49.6   +0.0   49.8
+  40    C Heartly, the Watcher of Traffic                41   40    1   49.2   49.5   +0.3   49.5
+  41    B Rutherford a Dourada                           40   41   -1   49.4   49.2   -0.2   49.1
+  42    S Trapper No Dapker                              42   42    0   48.4   48.3   -0.1   47.4
+  43    C Juror Golightly                                43   43    0   47.7   47.6   -0.2   46.1
+  44    C Comaraven, the Thief Rookie                    44   44    0   47.5   47.4   -0.0   45.9
+  45    C Gideon "Dreaded Hellfire" de La Mare           45   45    0   46.9   46.9   -0.0   44.9
+  46    B Candleholder of Westworth                      46   46    0   46.8   46.8   +0.0   44.7
+  47    C "Greeneyes" Ulysses, Circuit Tickler           47   47    0   46.6   46.5   -0.1   44.3
+  48    S “Procione”, Scriba di Missilespezzato          48   48    0   45.6   45.6   -0.0   42.6
+  49    C Blindingly Shamed Olga                         49   49    0   45.6   45.6   -0.0   42.6
+  50    A Rivero, the Jeweler of Stars                   50   50    0   45.6   45.4   -0.1   42.3
+  51   S+ Die elektrische „Ratte“ Franca                 52   51    1   45.3   45.2   -0.1   41.9
+  52    B Katia Crowe, espionne de Beecanyon             54   52    2   44.9   45.0   +0.2   41.6
+  53    S Zetadrive, the Editor Designer                 53   53    0   44.9   44.8   -0.0   41.3
+  54    B Martínez, Marshcot's Painter                   55   54    1   44.8   44.8   +0.0   41.2
+  55    S Señor “Rignoche” Griffin                       51   55   -4   45.4   44.6   -0.8   40.8
+  56    S Fast Benedora of the Acropolis                 56   56    0   44.4   44.1   -0.3   39.9
+  57    C Zeb, Bandit of the Quirky Cell                 57   57    0   43.7   43.7   +0.1   39.4
+  58    Z Eraz-Toth, the Solid City Doctor               58   58    0   43.3   43.2   -0.1   38.4
+  59    A Parthenia “Garra”, a Precavida                 59   59    0   42.3   42.4   +0.1   37.1
+  60    B V. N. Kudo-egg of the Unhinged Mansion         60   60    0   42.2   42.3   +0.1   36.8
+  61    C Curtius, the Sycophant of Constellations       61   61    0   42.1   42.1   +0.1   36.6
+  62    C Zoe Molren, Khan di Timonebecero               62   62    0   41.6   41.6   -0.0   35.7
+  63    S The Quick Sycophant of Claybourne              63   63    0   41.4   41.3   -0.1   35.2
+  64    C Xzx. Z. Halfpalm                               64   64    0   40.9   40.9   -0.1   34.5
+  65    Z Naomi Smash, Musicista di Cenerebrutta         65   65    0   40.6   40.7   +0.1   34.2
+  66    A Grimolfr, Armorer of the Unstoppable Rock      68   66    2   38.3   38.9   +0.6   31.4
+  67    B González the Swiftly Secret                    66   67   -1   38.9   38.9   -0.0   31.3
+  68    C D. Ewing, the Canyon Rogue                     67   68   -1   38.4   38.4   +0.0   30.6
+  69    B Chaos, Baltiholt's Deuce                       69   69    0   35.9   35.9   -0.0   26.8
+  70    Z Xipty J. Buwaaoki, The Fifteenth               70   70    0   35.2   35.0   -0.2   25.5
+  71    Z Patricia, Hacker da Vila Primordial            71   71    0   32.7   32.6   -0.1   22.3
+  72    Z The Dreadful Arrowsmith of Giantpath           72   72    0   32.6   31.9   -0.7   21.4
+  73    C Vitositus, the Enchantress Traveller           73   73    0   31.5   31.2   -0.3   20.5
+  74    C The Braggart that Mortifies Carnivals          74   74    0   31.4   31.2   -0.3   20.5
+  75    Z Dr. B. Skinspider                              75   75    0   27.6   27.4   -0.2   16.2
+
+tier validation (old, 75 labelled decks): Spearman 0.67, pairwise agreement 78.8%
+
+tier validation (new, 75 labelled decks): Spearman 0.68, pairwise agreement 78.9%

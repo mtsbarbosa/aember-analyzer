@@ -15,8 +15,6 @@ import com.aember.analyzer.domain.engine.model.InPlayCard
 import com.aember.analyzer.domain.engine.model.Keyword
 import com.aember.analyzer.domain.model.House
 
-private fun Ctx.friendlyShardCount() = p.cardsInPlay().count { it.has("shard") }
-
 private fun Ctx.stunAll(targets: List<InPlayCard>) = targets.forEach {
     it.stun = true
     log("${it.cardId} is stunned")
@@ -32,6 +30,9 @@ internal val aoaMarsCards: List<Pair<String, CardDefinition>> = listOf(
     card("carpet-phloxem") {
         play(removal("4D to each creature when you control none", { g, p ->
             RemovalSides(p.creatures.isEmpty() && g.opponent(p).creatures.isNotEmpty(), false)
+        }, victims = { g, p ->
+            if (p.creatures.isNotEmpty()) emptyList()
+            else g.opponent(p).creatures.filter { it.power - it.damage <= (4 - it.armorLeft).coerceAtLeast(0) }
         }) { if (mine.isEmpty()) all.forEach { damage(it, 4) } })
         full()
     },
@@ -39,15 +40,18 @@ internal val aoaMarsCards: List<Pair<String, CardDefinition>> = listOf(
         play(removal("Destroy an artifact, a creature and an upgrade", anyCreatureSides) {
             (opp.artifacts.maxByOrNull { it.upgrades.size } ?: p.artifacts.firstOrNull())?.let { r.destroyArtifact(g, it) }
             val upgraded = theirs.firstOrNull { it.upgrades.isNotEmpty() }
-            val creature = target() ?: return@removal
+            val creature = target()
             val host = upgraded ?: mine.firstOrNull { it.upgrades.isNotEmpty() && it !== creature }
-            host?.upgrades?.firstOrNull()?.let { upgrade ->
+            val upgradeToDestroy = host?.upgrades?.firstOrNull()
+            // All three go at once: the creature is destroyed with its upgrades still attached, so they still apply.
+            creature?.let { r.destroyCreaturesNow(g, listOf(it)) }
+            if (host != null && upgradeToDestroy != null && host in all && upgradeToDestroy in host.upgrades) {
+                val upgrade = upgradeToDestroy
                 host.upgrades.remove(upgrade)
                 g.player(upgrade.ownerIndex).discard.add(upgrade.cardId)
                 log("${upgrade.cardId} is destroyed")
                 r.library?.let { EventBus.emit(it, g, CardLeftPlay(upgrade.instanceId, upgrade.cardId, upgrade.ownerIndex, upgrade.controllerIndex)) }
             }
-            destroy(creature)
         })
         full()
     },
@@ -151,7 +155,7 @@ internal val aoaMarsCards: List<Pair<String, CardDefinition>> = listOf(
     },
     card("shard-of-hate") {
         action("Stun an enemy creature per friendly Shard", custom("Stun per Shard") {
-            stunAll(theirs.filter { !it.stun }.sortedByDescending { it.worth }.take(friendlyShardCount()))
+            stunAll(theirs.filter { !it.stun }.sortedByDescending { it.worth }.take(shardCount()))
         })
         full()
     },

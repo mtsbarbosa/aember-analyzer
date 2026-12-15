@@ -1,5 +1,6 @@
 package com.aember.analyzer.engine.cota
 
+import com.aember.analyzer.engine.support.CardTagSuggester
 import com.aember.analyzer.domain.engine.CardLibrary
 import com.aember.analyzer.domain.engine.action.ActionExecutor
 import com.aember.analyzer.domain.engine.action.FightUse
@@ -243,7 +244,7 @@ class MadameCardsTest {
             amber = 0,
             armor = null,
             power = if (type == CardType.CREATURE) power else null,
-            text = text,
+            text = text, tags = CardTagSuggester.tags(text),
             keywords = emptyList(),
             traits = emptyList()
         )

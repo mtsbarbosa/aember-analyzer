@@ -23,13 +23,15 @@ data class PlayerState(
     var chains: Int = 0,
     val statistics: MatchStatistics = MatchStatistics(),
     var activeHouse: House? = null,
+    /** Every house was denied or banned: this turn is played without an active house (keyteki `HousePhase`). */
+    var noActiveHouse: Boolean = false,
     var canForgeSecondKey: Boolean = false,
     val cardNamesPlayedOrUsedThisRound: MutableMap<String, Int> = mutableMapOf(),
     val turnTriggerAmber: MutableMap<TurnTrigger, Int> = mutableMapOf(),
     var creaturesPlayedThisTurn: Int = 0,
     /** Creatures this player played on their most recent turn (Lifeweb reads the opponent's). */
     var creaturesPlayedPreviousTurn: Int = 0,
-    var deniedHouseNextTurn: House? = null,
+    val deniedHousesNextTurn: MutableSet<House> = mutableSetOf(),
     /** Control the Weak: this player must choose this house as their active house next turn (if able). */
     var forcedHouseNextTurn: House? = null,
     /** One entry per "draw when you play another card" effect in play this turn; null = any house. */
@@ -45,6 +47,8 @@ data class PlayerState(
     var nextPlaysEnterReady: Int = 0,
     /** Phase Shift: this player may play one card of a house other than this one this turn. */
     var mayPlayNonHouseThisTurn: House? = null,
+    /** How many such plays are left (Phase Shift and Helper Bot stack). */
+    var nonHousePlaysLeft: Int = 0,
     /** The Warchest: enemy creatures (from this player's view) destroyed in fights this turn. */
     var enemyCreaturesDestroyedInFightThisTurn: Int = 0,
     /** Treasure Map: no further plays this turn. */

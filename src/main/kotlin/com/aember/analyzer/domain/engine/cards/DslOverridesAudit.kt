@@ -63,7 +63,7 @@ private fun stealIf(notes: String, amount: Int, condition: (GameState, PlayerSta
 
 /** Kill value of dealing [amount] damage to [c] (its power when it dies, a sliver otherwise). */
 private fun killValue(c: InPlayCard, amount: Int): Double =
-    if (amount - c.armor >= c.power - c.damage) c.power + 2.0 * c.capturedAmber else 0.1 * amount
+    if (amount - c.armorLeft >= c.power - c.damage) c.power + 2.0 * c.capturedAmber else 0.1 * amount
 
 val dslCardOverridesAudit: List<Pair<String, CardDefinition>> = listOf(
     card("full-moon") {
@@ -147,10 +147,10 @@ val dslCardOverridesAudit: List<Pair<String, CardDefinition>> = listOf(
                 // Discard the card least likely to be played soon: from the house with the fewest cards in hand.
                 val lib = r.library
                 val byHouse = p.hand.groupingBy { lib?.cardData(it, p.deck)?.house }.eachCount()
-                val pick = p.hand.minByOrNull { byHouse[lib?.cardData(it, p.deck)?.house] ?: 0 } ?: return@CustomEffect
-                p.hand.remove(pick)
-                p.discard.add(pick)
+                val pick = g.handDiscardChooser?.invoke(p, p.hand.toList())?.takeIf { it in p.hand }
+                    ?: p.hand.minByOrNull { byHouse[lib?.cardData(it, p.deck)?.house] ?: 0 } ?: return@CustomEffect
                 g.log("${p.name} discards ${r.cardName(pick)}")
+                discardFromHand(r.library, g, p, pick)
             }
         )))
         fidelity(FidelityLevel.FULL, "Play: archive a card; discard a card")
@@ -255,9 +255,8 @@ val dslCardOverridesAudit: List<Pair<String, CardDefinition>> = listOf(
             val lib = r.library ?: return@CustomEffect
             val pick = p.hand.filter { lib.cardData(it)?.type == CardType.CREATURE }.minByOrNull { lib.cardData(it)?.power ?: 0 }
                 ?: return@CustomEffect g.log("${p.name} has no creature in hand to discard")
-            p.hand.remove(pick)
-            p.discard.add(pick)
             g.log("${p.name} discards ${r.cardName(pick)}")
+            discardFromHand(r.library, g, p, pick)
             g.gainAmber(p, 1, "${p.name} gains 1 amber from Feeding Pit")
         })
         fidelity(FidelityLevel.FULL, "Action: discard a creature from your hand; if you do, gain 1A")

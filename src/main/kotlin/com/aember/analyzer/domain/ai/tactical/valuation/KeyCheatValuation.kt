@@ -2,6 +2,7 @@ package com.aember.analyzer.domain.ai.tactical.valuation
 
 import com.aember.analyzer.domain.ai.AISettings
 import com.aember.analyzer.domain.ai.AiKnowledge
+import com.aember.analyzer.domain.ai.KeyCheat
 import com.aember.analyzer.domain.engine.CardLibrary
 import com.aember.analyzer.domain.engine.ForgeRules
 import com.aember.analyzer.domain.engine.model.GameState
@@ -24,19 +25,27 @@ class KeyCheatValuation(
      */
     fun keyCheatNeed(cardId: String, game: GameState, player: PlayerState): Int? {
         val cost = ForgeRules.keyCost(library, game, player) + player.keyCostNextTurnBonus
-        return when (cardId) {
-            "key-charge", "chota-hazri" -> cost + 1
-            "key-of-darkness" -> cost + if (game.opponent(player).amber == 0) 2 else 6
+        return when (KeyCheat.of(cardId, settings.keys.aoaKeyCheats)) {
+            KeyCheat.KEY_CHARGE, KeyCheat.CHOTA_HAZRI -> cost + 1
+            KeyCheat.KEY_OF_DARKNESS -> cost + if (game.opponent(player).amber == 0) 2 else 6
             // +9 cost reduced by 1 per card left in hand; its own amber icon pays 1 before the forge.
-            "key-abduction" -> {
+            KeyCheat.KEY_ABDUCTION -> {
                 // our Mars creatures return to hand first, so they shrink the cost as well
                 val returned = if (settings.keys.abductionCountsReturned)
                     player.creatures.count { it.house == House.MARS } else 0
                 (cost + 9 - (player.hand.size - 1).coerceAtLeast(0) - returned - 1).coerceAtLeast(1)
             }
-            else -> null
+            // Forges at +4A, only when no key was forged this turn (the play rule checks that).
+            KeyCheat.NIGHTFORGE -> cost + 4
+            // No amber sum: Epic Quest counts Sanctum plays, Might Makes Right counts power (forgesBySacrifice).
+            KeyCheat.EPIC_QUEST, KeyCheat.MIGHT_MAKES_RIGHT, null -> null
         }
     }
+
+    /** Might Makes Right forges for free by sacrificing creatures with 25 or more total power. */
+    fun forgesBySacrifice(cardId: String, player: PlayerState): Boolean =
+        KeyCheat.of(cardId, settings.keys.aoaKeyCheats) == KeyCheat.MIGHT_MAKES_RIGHT &&
+            player.creatures.sumOf { it.power } >= 25
 
     /** Sum of burst-card weights x copies in the player's deck (see ai/burst-cards.txt). */
     fun burstScore(player: PlayerState): Int =

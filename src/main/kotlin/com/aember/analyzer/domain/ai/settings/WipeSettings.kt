@@ -7,6 +7,8 @@ data class WipeSettings(
     val situationalValuation: Boolean = true,
     val wipeSoftFactor: Double = 0.5,
     val wipeWastePenalty: Double = 0.5,
+    /** Each victim of a wipe counts this much for its body on top of its worth, so numbers matter in a trade. */
+    val wipeBodyValue: Double = 1.0,
     val wipeKeepValue: Double = 0.0,
     // Ablation switch: waste-avoidance penalty on/off independent of the discard keep-value.
     val wipeWasteAvoidance: Boolean = true,

@@ -1,5 +1,7 @@
 package com.aember.analyzer.domain.ai.tactical
 
+import com.aember.analyzer.domain.model.CardTag
+import com.aember.analyzer.domain.ai.AISettings
 import com.aember.analyzer.domain.engine.CardLibrary
 import com.aember.analyzer.domain.engine.dsl.AllCreaturesMayFightThisTurn
 import com.aember.analyzer.domain.engine.dsl.ChosenHouseMayFightThisTurn
@@ -12,6 +14,7 @@ import com.aember.analyzer.domain.engine.dsl.ReturnChosenHouseCreaturesFromDisca
 import com.aember.analyzer.domain.engine.dsl.SelfPlayer
 import com.aember.analyzer.domain.engine.dsl.Sequence
 import com.aember.analyzer.domain.engine.dsl.ShuffleCreaturesIntoDeck
+import com.aember.analyzer.domain.model.CardTags
 import com.aember.analyzer.domain.model.CardType
 import com.aember.analyzer.domain.model.Deck
 import com.aember.analyzer.domain.model.CatalogCard
@@ -22,8 +25,8 @@ data class FightAllowance(val anyHouse: Boolean, val oneHouse: Boolean) {
     val opens get() = anyHouse || oneHouse
 }
 
-/** What a card is, read from its text, keywords and script. Nothing here looks at the game. */
-class CardTraits(private val library: CardLibrary) {
+/** What a card is, read from its tags, keywords and script. Nothing here looks at the game. */
+class CardTraits(private val library: CardLibrary, private val settings: AISettings = AISettings()) {
 
     fun playEffect(cardId: String): Effect? = (library.scriptFor(cardId) as? DslCardScript)?.definition?.playEffect
 
@@ -38,22 +41,25 @@ class CardTraits(private val library: CardLibrary) {
 
     fun hasPlayEffect(cardId: String): Boolean {
         val card = library.cardData(cardId) ?: return false
-        return card.text.contains("Play:") && PLAY_EFFECT.containsMatchIn(card.text)
+        return CardTag.PLAY in card.tags && (card.tags.any(
+            CardTag.CAPTURES, CardTag.STEALS, CardTag.GAIN, CardTag.DRAW, CardTag.DESTROY, CardTag.DAMAGE_WORD,
+            CardTag.STUN, CardTag.READY, CardTag.RETURN
+        ) || (settings.cards.playDamageSeen && CardTag.DEALS_DAMAGE in card.tags))
     }
 
     /** Amber the opponent steals back when this creature leaves play, for cards that also steal when played; else null. */
     fun leaveStealTax(cardId: String): Int? {
-        val text = library.cardData(cardId)?.text ?: return null
-        if (!PLAY_STEAL.containsMatchIn(text)) return null
-        return LEAVE_STEAL.find(text)?.groupValues?.get(1)?.toInt()
+        val tags = library.cardData(cardId)?.tags ?: return null
+        if (CardTag.PLAY_STEAL !in tags) return null
+        return tags.amount(CardTag.LEAVE_PLAY_OPPONENT_STEALS)
     }
 
     fun isHighValueCreature(catalog: CatalogCard): Boolean {
         if ((catalog.power ?: 0) >= 4) return true
-        val text = catalog.text.lowercase()
-        val recurringAmber = (text.contains("reap:") || text.contains("fight:")) &&
-            text.contains("amber") &&
-            (text.contains("gain") || text.contains("steal") || text.contains("capture"))
+        val tags = catalog.tags
+        val recurringAmber = tags.any(CardTag.REAP, CardTag.FIGHT) &&
+            (CardTag.AMBER_WORD in tags || (settings.combat.highValueAmberSymbol && CardTag.AMBER_SYMBOL in tags)) &&
+            tags.any(CardTag.GAIN, CardTag.STEALS, CardTag.CAPTURES)
         if (recurringAmber) return true
         val keywords = catalog.keywords.map { it.lowercase() }
         return keywords.contains("skirmish") || keywords.contains("assault") || keywords.contains("hazardous")
@@ -94,16 +100,12 @@ class CardTraits(private val library: CardLibrary) {
     private fun steps(effect: Effect): List<Effect> = (effect as? Sequence)?.effects ?: listOf(effect)
 
     companion object {
-        private val PLAY_EFFECT = Regex("capture|steal|gain|draw|destroy|damage|stun|ready|return", RegexOption.IGNORE_CASE)
-        private val LEAVE_STEAL = Regex("leaves play: your opponent steals (\\d+)", RegexOption.IGNORE_CASE)
-        private val PLAY_STEAL = Regex("play: steal (\\d+)", RegexOption.IGNORE_CASE)
-
         /**
          * Steal / capture / "opponent loses" written with the <A> symbol (Core text never says "amber").
-         * "Steal all but N" is excluded: it is credited by its actual steal size. [text] is lower case.
+         * "Steal all but N" is excluded: it is credited by its actual steal size.
          */
-        fun symbolAmberDenial(text: String): Boolean =
-            text.contains("<a>") && !text.contains("steal all but") &&
-                (text.contains("steal") || text.contains("capture") || text.contains("opponent loses"))
+        fun symbolAmberDenial(tags: CardTags): Boolean =
+            CardTag.AMBER_SYMBOL in tags && CardTag.STEAL_ALL_BUT !in tags &&
+                tags.any(CardTag.STEALS, CardTag.CAPTURES, CardTag.DRAINS_OPPONENT)
     }
 }

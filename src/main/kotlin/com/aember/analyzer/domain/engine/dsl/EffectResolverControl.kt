@@ -13,7 +13,7 @@ import com.aember.analyzer.domain.model.House
 internal fun EffectResolver.registerControlEffects() {
     register<DenyHouseNextTurn> { game, sourcePlayer, _, effect ->
         val target = targetPlayer(game, sourcePlayer, effect.target)
-        target.deniedHouseNextTurn = effect.house
+        target.deniedHousesNextTurn.add(effect.house)
         game.log("${sourcePlayer.name} names ${effect.house} with Control the Weak; ${target.name} cannot choose it next turn")
     }
     register<DenyCardUseNextTurn> { game, player, _, _ -> game.opponent(player).cannotUseCardsNextTurn = true }
@@ -33,6 +33,7 @@ internal fun EffectResolver.registerControlEffects() {
     }
     register<MayPlayNonHouseThisTurn> { game, player, _, effect ->
         player.mayPlayNonHouseThisTurn = effect.notHouse
+        player.nonHousePlaysLeft++
         game.log("${player.name} may play one card of a house other than ${effect.notHouse} this turn")
     }
     register<NextPlaysEnterReady> { _, player, _, effect ->
@@ -164,27 +165,47 @@ internal fun EffectResolver.registerControlEffects() {
         val sourceAttacked = event.attackerInstanceId == sourceCard.instanceId
         val victimDestroyed = if (sourceAttacked) event.defenderDestroyed else event.attackerDestroyed
         if (!victimDestroyed) return@register
-        val victimId = if (sourceAttacked) event.defenderInstanceId else event.attackerInstanceId
-        // The destroyed creature is still on the board at FightResolved time
-        // (moribund); take it directly instead of waiting for the state check.
-        val destroyed = findCreatureInPlay(game, victimId) ?: return@register
-        val controller = game.player(destroyed.controllerIndex)
-        controller.creatures.remove(destroyed)
-        game.releaseCapturedAmber(destroyed)
-        destroyed.upgrades.forEach { upgrade -> game.player(upgrade.ownerIndex).discard.add(upgrade.cardId) }
-        destroyed.upgrades.clear()
+        val cardId = if (sourceAttacked) event.defenderCardId else event.attackerCardId
+        val owner = game.player(if (sourceAttacked) event.defenderOwner else event.attackerOwner)
+        // The victim is destroyed by now (keyteki takes it from the discard pile): a Destroyed ability or a
+        // replacement that moved it elsewhere keeps it out of reach.
+        val at = owner.discard.lastIndexOf(cardId)
         if (effect.gainAmber > 0) {
-            game.player(destroyed.ownerIndex).purged.add(destroyed.cardId)
+            if (at >= 0) {
+                owner.discard.removeAt(at)
+                owner.purged.add(cardId)
+                game.log("$cardId is purged by ${player.name}")
+            }
             gainAmber(game, player, effect.gainAmber)
-            game.log("${destroyed.cardId} is purged and ${player.name} gains ${effect.gainAmber} amber")
-        } else {
-            // Permanent control (until it leaves play); not registered in temporaryControllers.
-            destroyed.controllerIndex = player.index
-            destroyed.damage = 0
-            destroyed.exhausted = true
-            player.creatures.add(destroyed)
-            game.log("${player.name} puts ${destroyed.cardId} into play under their control")
+            return@register
         }
+        val catalog = library?.cardData(cardId, owner.deck) ?: return@register
+        if (at < 0) return@register
+        owner.discard.removeAt(at)
+        // Permanent control (until it leaves play); not registered in temporaryControllers.
+        val claimed = InPlayCard(
+            instanceId = java.util.UUID.randomUUID().toString(),
+            cardId = cardId,
+            ownerIndex = owner.index,
+            controllerIndex = player.index,
+            zone = Zone.PLAY_AREA,
+            house = catalog.house,
+            type = CardType.CREATURE,
+            exhausted = true,
+            power = catalog.power ?: 0,
+            armor = catalog.armor ?: 0,
+            keywords = catalog.keywords.associate { entry ->
+                val parts = entry.split(":")
+                parts[0].lowercase() to (parts.getOrNull(1)?.toIntOrNull() ?: 1)
+            },
+            traits = catalog.traits.map { it.lowercase() }
+        )
+        if (player.creaturesBlanked) {
+            claimed.blanked = true
+            claimed.keywords = emptyMap()
+        }
+        player.creatures.add(claimed)
+        game.log("${player.name} puts $cardId into play under their control")
     }
 }
 

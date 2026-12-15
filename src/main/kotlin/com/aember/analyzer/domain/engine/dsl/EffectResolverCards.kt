@@ -1,5 +1,7 @@
 package com.aember.analyzer.domain.engine.dsl
 
+import com.aember.analyzer.domain.engine.CardLibrary
+import com.aember.analyzer.domain.engine.events.CardDiscarded
 import com.aember.analyzer.domain.engine.events.CardLeftPlay
 import com.aember.analyzer.domain.engine.events.EventBus
 import com.aember.analyzer.domain.engine.model.GameState
@@ -134,7 +136,7 @@ internal fun EffectResolver.registerCardEffects() {
             val data = library?.cardData(cardId, opponent.deck)
             data?.type == CardType.CREATURE && data.house == chosen
         }
-        discarded.forEach { cardId -> opponent.hand.remove(cardId); opponent.discard.add(cardId) }
+        discarded.forEach { cardId -> discardFromHand(library, game, opponent, cardId) }
         game.log("${opponent.name} discards ${discarded.size} $chosen creature(s): ${discarded.joinToString(", ") { cardName(it) }}")
     }
     register<ScanDeckForHouseCreatureToHand> { game, player, _, effect ->
@@ -400,25 +402,7 @@ internal fun EffectResolver.registerCardEffects() {
             game.log("${entered.cardId} readies")
         }
     }
-    register<UseArtifactAndDestroyIt> { game, player, _, _ ->
-        // Any player's artifact with an Action ability; greedy: the opponent's first.
-        val artifact = game.opponent(player).artifacts.firstOrNull { candidate ->
-            !candidate.exhausted &&
-                library?.scriptOf(candidate)?.actionAbilities()?.any { it != "Omni" } == true
-        } ?: player.artifacts.firstOrNull { candidate ->
-            !candidate.exhausted &&
-                library?.scriptOf(candidate)?.actionAbilities()?.any { it != "Omni" } == true
-        }
-        if (artifact == null) {
-            game.log("${player.name} finds no usable artifact")
-            return@register
-        }
-        val ability = library?.scriptOf(artifact)?.actionAbilities()?.first { it != "Omni" } ?: return@register
-        artifact.exhausted = true
-        game.log("${player.name} uses ${artifact.cardId} as if it were theirs")
-        library.scriptOf(artifact).resolveActionAbility(ability, game, player, artifact)
-        destroyArtifact(game, artifact)
-    }
+    register<UseArtifactAndDestroyIt> { game, player, _, _ -> useAndDestroyArtifact(game, player) }
     register<ReturnDiscardCreatureToTopOfDeck> { game, player, _, _ ->
         val cardId = player.discard.lastOrNull { library?.cardData(it)?.type == CardType.CREATURE }
         if (cardId == null) {
@@ -495,7 +479,8 @@ internal fun EffectResolver.registerCardEffects() {
 
 /** The bridge for playing a card through the real play path (ActionExecutor.playCard). */
 internal interface CardPlayBridge {
-    fun playCardFromHand(game: GameState, player: PlayerState, cardId: String, targetCreatureId: String? = null)
+    /** [ownerIndex] is set when [player] plays a card they do not own (Murkens); it goes back to the owner. */
+    fun playCardFromHand(game: GameState, player: PlayerState, cardId: String, targetCreatureId: String? = null, ownerIndex: Int? = null)
 
     /** Real keyword-aware fight (Scout's granted fights). */
     fun fightWith(game: GameState, player: PlayerState, attackerInstanceId: String, targetInstanceId: String): Boolean = false
@@ -505,6 +490,12 @@ internal interface CardPlayBridge {
      * creature when an effect lets it be used regardless of house (keyteki `use()`); null when it cannot be used.
      */
     fun effectUseValue(game: GameState, player: PlayerState, creatureInstanceId: String, fightOnly: Boolean): Double? = null
+
+    /**
+     * Destroy [creatures] now, in the middle of an effect: replacements, "Destroyed:" abilities and destroy
+     * reactions all apply. They leave together, so each keeps the neighbors it had before the first one left.
+     */
+    fun destroyNow(game: GameState, creatures: List<InPlayCard>)
 
     /** Perform that best use through the real use path (triggers, keywords, events). */
     fun useByEffect(game: GameState, player: PlayerState, creatureInstanceId: String, fightOnly: Boolean): Boolean = false
@@ -553,17 +544,28 @@ internal fun drawCards(game: GameState, player: PlayerState, amount: Int) {
     game.log("${player.name} draws $amount card(s)")
 }
 
-internal fun discardRandom(game: GameState, player: PlayerState, amount: Int) {
-    repeat(amount.coerceAtMost(player.hand.size)) {
-        val card = player.hand[game.rng.nextInt(player.hand.size)]
-        player.hand.remove(card)
-        player.discard.add(card)
-    }
+/**
+ * Moves a card from [player]'s hand to their discard pile as a discard: it counts for "you discarded a card this
+ * turn" and is seen by discard reactions, whatever caused it.
+ */
+internal fun discardFromHand(library: CardLibrary?, game: GameState, player: PlayerState, cardId: String): Boolean {
+    if (!player.hand.remove(cardId)) return false
+    player.discard.add(cardId)
+    val data = library?.cardData(cardId, player.deck) ?: return true
+    player.discardedHousesThisTurn.add(data.house)
+    EventBus.emit(library, game, CardDiscarded(player.index, cardId, data.house))
+    return true
+}
+
+internal fun EffectResolver.discardRandom(game: GameState, player: PlayerState, amount: Int) {
     game.log("${player.name} discards $amount card(s) at random")
+    repeat(amount.coerceAtMost(player.hand.size)) {
+        discardFromHand(library, game, player, player.hand[game.rng.nextInt(player.hand.size)])
+    }
 }
 
 internal fun EffectResolver.discardTopDeck(game: GameState, player: PlayerState) {
-    ensureLibraryNotEmpty(game, player)
+    // keyteki: only a draw reshuffles the discard pile; discarding from an empty deck does nothing.
     val cardId = player.library.removeFirstOrNull() ?: return
     player.discard.add(cardId)
     game.log("${player.name} destroys the top card of their deck: ${cardName(cardId)}")
@@ -860,6 +862,7 @@ internal enum class LeaveDestination { DISCARD, SHUFFLE_INTO_DECK, TOP_OF_DECK, 
  */
 internal fun EffectResolver.leavePlay(game: GameState, card: InPlayCard, destination: LeaveDestination, logLine: String) {
     val controller = game.player(card.controllerIndex)
+    val wasCreature = card in controller.creatures
     val removed = controller.creatures.remove(card) || controller.artifacts.remove(card)
     if (removed) game.releaseCapturedAmber(card)
     if (!removed) return
@@ -907,7 +910,7 @@ internal fun EffectResolver.leavePlay(game: GameState, card: InPlayCard, destina
             // …), do not also discard it.
             when {
                 alreadyRelocated -> game.log(logLine)
-                purgeReplacementActive(game) -> {
+                wasCreature && purgeReplacementActive(game) -> {
                     owner.purged.add(card.cardId)
                     game.log("${card.cardId} is purged instead of discarded")
                 }
@@ -932,8 +935,55 @@ internal fun EffectResolver.purgeReplacementActive(game: GameState): Boolean {
     }
 }
 
-internal fun EffectResolver.sacrificeCreature(game: GameState, card: InPlayCard) {
-    leavePlay(game, card, LeaveDestination.DISCARD, "${card.cardId} is sacrificed")
+/**
+ * Sacrificing is destroying (keyteki `DestroyAction`). Returns false when the card is still in play afterwards
+ * (Armageddon Cloak). Artifacts have no destroy abilities, so they just leave play.
+ */
+internal fun EffectResolver.sacrificeCreature(game: GameState, card: InPlayCard): Boolean {
+    if (card !in game.player(card.controllerIndex).creatures) {
+        leavePlay(game, card, LeaveDestination.DISCARD, "${card.cardId} is sacrificed")
+        return true
+    }
+    game.log("${card.cardId} is sacrificed")
+    destroyCreaturesNow(game, listOf(card))
+    return card !in game.player(card.controllerIndex).creatures
+}
+
+/** Destroys [creatures] in the middle of an effect, through the same path as lethal damage. */
+internal fun EffectResolver.destroyCreaturesNow(game: GameState, creatures: List<InPlayCard>) {
+    val bridge = game.playBridge ?: playBridge
+    if (bridge == null) {
+        creatures.forEach { leavePlay(game, it, LeaveDestination.DISCARD, "${it.cardId} is destroyed") }
+        return
+    }
+    // A "Destroyed:" ability resolves as an effect of its own; keep what the current effect has tracked so far.
+    val tracked = EffectTrackers.of(game)
+    bridge.destroyNow(game, creatures)
+    tracked.restore(game)
+}
+
+private data class EffectTrackers(
+    val stealAmount: Int,
+    val damageDestroyed: Boolean,
+    val damagedTargetId: String?,
+    val healAmount: Int,
+    val healedTargetId: String?,
+    val sacrificeSucceeded: Boolean
+) {
+    fun restore(game: GameState) {
+        game.lastStealAmount = stealAmount
+        game.lastDamageDestroyed = damageDestroyed
+        game.lastDamagedTargetId = damagedTargetId
+        game.lastHealAmount = healAmount
+        game.lastHealedTargetId = healedTargetId
+        game.lastSacrificeSucceeded = sacrificeSucceeded
+    }
+
+    companion object {
+        fun of(game: GameState) = with(game) {
+            EffectTrackers(lastStealAmount, lastDamageDestroyed, lastDamagedTargetId, lastHealAmount, lastHealedTargetId, lastSacrificeSucceeded)
+        }
+    }
 }
 
 /** Moves [creatures] from the board into [player]'s archives; leaving the archives returns them to their owner's hand. */

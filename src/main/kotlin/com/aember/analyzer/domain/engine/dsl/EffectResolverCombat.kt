@@ -56,8 +56,7 @@ internal fun EffectResolver.registerCombatEffects() {
         // Sacrificing is a cost: when the selector is friendly-only, give up the cheapest creature.
         val target = (if (effect.target is FriendlyCreature) targets.cheapestFirst() else targets).firstOrNull()
             ?: return@register
-        game.lastSacrificeSucceeded = true
-        sacrificeCreature(game, target)
+        game.lastSacrificeSucceeded = sacrificeCreature(game, target)
     }
     register<DealDamageIgnoringArmor> { game, _, sourceCard, effect ->
         targetChooser.chooseCreature(game, effect.target, sourceCard).forEach { target ->
@@ -148,9 +147,9 @@ internal fun EffectResolver.registerCombatEffects() {
     }
     register<StripEnemyArmorAndDamagePerLost> { game, player, sourceCard, _ ->
         game.opponent(player).creatures.forEach { enemy ->
-            val armor = (enemy.armor - enemy.armorStrippedThisTurn).coerceAtLeast(0)
+            val armor = enemy.armorLeft
             if (armor <= 0) return@forEach
-            enemy.armorStrippedThisTurn += armor
+            enemy.armorUsedThisTurn += armor
             applyDamage(game, enemy, armor)
             game.log("${enemy.cardId} loses $armor armor and takes $armor damage")
         }
@@ -253,7 +252,7 @@ internal fun EffectResolver.registerCombatEffects() {
     }
     register<DestroyCreatureNow> { game, player, sourceCard, _ ->
         val target = targetChooser.chooseCreature(game, EnemyCreature(), sourceCard).firstOrNull() ?: return@register
-        leavePlay(game, target, LeaveDestination.DISCARD, "${target.cardId} is destroyed (${game.player(target.controllerIndex).name})")
+        destroyCreaturesNow(game, listOf(target))
     }
 }
 
@@ -292,11 +291,12 @@ internal fun EffectResolver.applyDamage(game: GameState, card: InPlayCard, amoun
         actualTarget.ward = false
         return
     }
-    val armor = if (ignoreArmor) 0 else (actualTarget.armor - actualTarget.armorStrippedThisTurn).coerceAtLeast(0)
+    val armor = if (ignoreArmor) 0 else actualTarget.armorLeft
     val wasAlive = actualTarget.damage < actualTarget.power
     val total = amount + actualTarget.bonusDamageThisTurn
     actualTarget.damage += (total - armor).coerceAtLeast(0)
     val prevented = minOf(total, armor)
+    actualTarget.armorUsedThisTurn += prevented
     if (prevented > 0) library?.scriptOf(actualTarget)?.onArmorPrevented(game, actualTarget, prevented)
     game.lastDamagedTargetId = actualTarget.instanceId
     if (wasAlive && actualTarget.damage >= actualTarget.power) {
@@ -386,6 +386,8 @@ internal fun EffectResolver.readyAndFight(game: GameState, sourcePlayer: PlayerS
                 ?.let { it.exhausted = false; game.log("${it.cardId} readies but has nothing to fight") }
             return
         }
+        if (effect.optional && best.second < 0 &&
+            game.optionalFightDecliner?.invoke(sourcePlayer, best.second) == true) return
         // Relentless Assault's fights are optional: stop when the best one loses value.
         if (upTo > 1 && best.second < 0) return
         val creature = best.first
@@ -555,7 +557,7 @@ private fun chooseHealAndDamage(
     val own = game.player(source.controllerIndex).creatures
     val enemy = game.players[1 - source.controllerIndex].creatures
     fun amount(c: com.aember.analyzer.domain.engine.model.InPlayCard) = min(upTo, c.damage)
-    fun kills(c: com.aember.analyzer.domain.engine.model.InPlayCard, dmg: Int) = c.damage + (dmg - c.armor) >= c.power
+    fun kills(c: com.aember.analyzer.domain.engine.model.InPlayCard, dmg: Int) = c.damage + (dmg - c.armorLeft) >= c.power
     fun best(targets: List<com.aember.analyzer.domain.engine.model.InPlayCard>, dmg: Int) =
         targets.maxByOrNull { (if (kills(it, dmg)) 1000 else 0) + it.power }
 

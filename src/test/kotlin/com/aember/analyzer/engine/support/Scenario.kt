@@ -147,6 +147,7 @@ class ScenarioSpec {
         val executor = ActionExecutor(library, SeededIdGenerator(1L))
         // Masterplan/Chaos Portal play cards through the real play path.
         library.dslResolver?.playBridge = executor
+        game.playBridge = executor
         return Scenario(game, library, executor)
     }
 }

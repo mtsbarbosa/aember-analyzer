@@ -1,5 +1,6 @@
 package com.aember.analyzer.domain.ai.tactical.use
 
+import com.aember.analyzer.domain.model.CardTag
 import com.aember.analyzer.domain.ai.RemovalTargets
 import com.aember.analyzer.domain.ai.tactical.AiContext
 import com.aember.analyzer.domain.ai.tactical.ScoredAction
@@ -14,6 +15,8 @@ import com.aember.analyzer.domain.engine.dsl.UseCreature
 import com.aember.analyzer.domain.engine.model.GameState
 import com.aember.analyzer.domain.engine.model.InPlayCard
 import com.aember.analyzer.domain.engine.model.PlayerState
+import com.aember.analyzer.domain.model.CardType
+import com.aember.analyzer.domain.model.House
 
 class ArtifactScorer(private val context: AiContext, private val cardValue: CardPlayValuation) {
     private val settings = context.settings
@@ -24,14 +27,14 @@ class ArtifactScorer(private val context: AiContext, private val cardValue: Card
     fun score(game: GameState, action: UseArtifactAction): ScoredAction {
         val player = game.activePlayer()
         val artifact = player.artifacts.find { it.instanceId == action.instanceId }
-        val text = artifact?.let { context.library.cardData(it.cardId) }?.text?.lowercase() ?: ""
-        val wipesHand = text.contains("shuffle your hand") && text.contains("into your deck")
+        val tags = artifact?.let { context.library.cardData(it.cardId) }?.tags
+        val wipesHand = tags != null && CardTag.SHUFFLES_OWN_HAND in tags
         val beneath = beneathCheat(game, player, artifact)
         val effect = artifact?.let { context.traits.actionEffect(it.cardId, action.abilityId) }
         val ownOnly = settings.cards.ownRemovalGuard && effect != null && RemovalTargets.onlyOwn(effect, game, player)
         val seed = if (!settings.picks.seedTiming || artifact?.cardId != "nepenthe-seed") null else
-            cardValue.seedAdjust(game, player)
-        val pointless = settings.cards.ownRemovalGuard && artifact != null && isPointless(game, player, effect)
+            seedValue(game, player)
+        val pointless = settings.cards.ownRemovalGuard && artifact != null && isPointless(game, player, artifact.cardId, effect)
         val penalty = if (ownOnly || pointless) settings.cards.ownRemovalPenalty else 0.0
         val base = base(player, beneath, wipesHand)
         val score = (base + (seed?.first ?: 0.0) - penalty) * settings.core.actionAbilityWeight
@@ -44,6 +47,21 @@ class ArtifactScorer(private val context: AiContext, private val cardValue: Card
             if (wipesHand) append(", handWipe with ${player.hand.size} cards in hand")
         }
         return ScoredAction(action, score, rationale)
+    }
+
+    /** Nepenthe Seed: best card it would return, and whether a better card in hand should be played first. */
+    private fun seedValue(game: GameState, me: PlayerState): Pair<Double, String> {
+        val picks = settings.picks
+        val best = me.discard.distinct().maxOfOrNull { cardValue.value(it, game, me, false) } ?: 0.0
+        val incoming = me.hand.filter { id ->
+            context.library.cardData(id, me.deck)?.let { it.type == CardType.ACTION && it.house == me.activeHouse } == true
+        }.maxOfOrNull { cardValue.value(it, game, me, false) } ?: 0.0
+        val adjust = when {
+            best < picks.seedMinValue -> -1.2
+            incoming >= best + picks.seedWaitMargin && incoming >= 1.5 -> -0.8
+            else -> minOf(1.0, (best - picks.seedMinValue) * picks.pickValueWeight)
+        }
+        return adjust to ", seed[best return=${format(best)}, best in hand=${format(incoming)}]"
     }
 
     private fun base(player: PlayerState, beneath: BeneathCheat?, wipesHand: Boolean): Double = when {
@@ -61,8 +79,15 @@ class ArtifactScorer(private val context: AiContext, private val cardValue: Card
         return context.keyCheats.keyCheatNeed(id, game, player)?.let { BeneathCheat(id, it) }
     }
 
-    /** A mandatory "deal damage to a creature" with no enemy to take it, or "use a friendly creature" with none ready. */
-    private fun isPointless(game: GameState, player: PlayerState, effect: Effect?): Boolean {
+    /**
+     * A mandatory "deal damage to a creature" with no enemy to take it, "use a friendly creature" with none ready, or
+     * Signal Fire when it would only take reaping away (Brobnar turn) or has no fight to open.
+     */
+    private fun isPointless(game: GameState, player: PlayerState, cardId: String, effect: Effect?): Boolean {
+        if (cardId == "signal-fire") {
+            return player.activeHouse == House.BROBNAR || game.opponent(player).creatures.isEmpty() ||
+                player.creatures.none { it.house == House.BROBNAR && !it.exhausted }
+        }
         val target = (effect as? DealDamage)?.target
         return when {
             target is AnyCreature && target.scope == Scope.ONE ->

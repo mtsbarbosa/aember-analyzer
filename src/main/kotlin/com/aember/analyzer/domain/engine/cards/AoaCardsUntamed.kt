@@ -15,8 +15,6 @@ import com.aember.analyzer.domain.engine.model.Keyword
 import com.aember.analyzer.domain.model.CardType
 import com.aember.analyzer.domain.model.House
 
-private fun Ctx.shardTotal() = p.cardsInPlay().count { it.has("shard") }
-
 private fun Ctx.returnBestFromDiscard() {
     val chosen = p.discard.filter { it != c.cardId }.maxByOrNull { (if (house(it) == p.activeHouse) 100 else 0) + playValue(it) } ?: return
     p.discard.remove(chosen)
@@ -77,15 +75,31 @@ internal val aoaUntamedCards: List<Pair<String, CardDefinition>> = listOf(
         full()
     },
     card("song-of-spring") {
-        play(custom("Shuffle friendly Untamed creatures from the discard pile into the deck") {
-            val chosen = p.discard.filter { data(it)?.type == CardType.CREATURE && house(it) == House.UNTAMED }
-            if (chosen.isEmpty()) return@custom
-            chosen.forEach { p.discard.remove(it) }
-            p.library.addAll(chosen)
+        play(custom("Shuffle friendly Untamed creatures from hand, discard pile or battleline into the deck") {
+            fun untamedCreature(cardId: String) =
+                data(cardId)?.type == CardType.CREATURE && house(cardId) == House.UNTAMED
+            val inHand = p.hand.filter(::untamedCreature)
+            val inPlay = mine.filter { it.house == House.UNTAMED }
+            val inDiscard = p.discard.filter(::untamedCreature)
+            val options = inHand + inPlay.map { it.cardId } + inDiscard
+            // Any number: by default only the discard pile, which costs neither a card in hand nor a creature.
+            val picked = choose(options) { options.indices.drop(inHand.size + inPlay.size) }.toSet()
+            if (picked.isEmpty()) return@custom
+            var shuffled = 0
+            picked.sorted().forEach { at ->
+                when {
+                    at < inHand.size -> if (p.hand.remove(inHand[at])) { p.library.add(inHand[at]); shuffled++ }
+                    at < inHand.size + inPlay.size -> {
+                        remove(inPlay[at - inHand.size], LeaveDestination.SHUFFLE_INTO_DECK, "is shuffled into the deck")
+                        shuffled++
+                    }
+                    at < options.size -> if (p.discard.remove(options[at])) { p.library.add(options[at]); shuffled++ }
+                }
+            }
             p.library.shuffle(g.rng)
-            log("${p.name} shuffles ${chosen.size} Untamed creature(s) into the deck")
+            log("${p.name} shuffles $shuffled Untamed creature(s) into the deck")
         })
-        partial("The AI only picks creatures from the discard pile, not from the hand or battleline")
+        full()
     },
     card("they-re-everywhere") {
         play(custom("2D to enemy flank creatures, 1D to the others") {
@@ -108,7 +122,7 @@ internal val aoaUntamedCards: List<Pair<String, CardDefinition>> = listOf(
     },
     card("shard-of-life") {
         action("Shuffle a discard card into your deck per friendly Shard", custom("Shuffle per Shard") {
-            val chosen = p.discard.sortedByDescending { playValue(it) }.take(shardTotal())
+            val chosen = p.discard.sortedByDescending { playValue(it) }.take(shardCount())
             if (chosen.isEmpty()) return@custom
             chosen.forEach { p.discard.remove(it) }
             p.library.addAll(chosen)
@@ -203,7 +217,9 @@ internal val aoaUntamedCards: List<Pair<String, CardDefinition>> = listOf(
         fight(custom("Discard a random card from the opponent's archives") {
             if (opp.archives.isEmpty()) return@custom
             val cardId = opp.archives.removeAt(g.rng.nextInt(opp.archives.size))
-            opp.discard.add(cardId)
+            // A creature they abducted from us goes to our discard pile.
+            val owner = if (opp.abductedCardIds.remove(cardId)) p else opp
+            owner.discard.add(cardId)
             log("$cardId is discarded from ${opp.name}'s archives")
         })
         full()

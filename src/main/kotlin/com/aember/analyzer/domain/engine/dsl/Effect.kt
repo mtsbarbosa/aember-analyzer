@@ -111,7 +111,8 @@ data class DestroyLeastPowerful(val amount: Int) : Effect
 
 data class DestroyWeakCreatures(val powerThreshold: Int) : Effect
 
-data class ReadyAndFight(val target: CreatureSelector) : Effect
+/** [optional] is the card's "you may": the player can turn the fight down. */
+data class ReadyAndFight(val target: CreatureSelector, val optional: Boolean = false) : Effect
 
 data class ReadyAndUse(val target: CreatureSelector) : Effect
 

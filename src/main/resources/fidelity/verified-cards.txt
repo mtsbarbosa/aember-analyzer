@@ -4,10 +4,7 @@
 # not listed here as UNVERIFIED.
 #
 # Rule: a card is listed once every portable keyteki spec for it is ported and passing.
-# Specs that cannot be ported yet MUST be documented as blocked here until Phase 2's
-# event bus / targeting support unlocks them — e.g.:
-#   dodger: BLOCKED "should trigger after Neffru" (depends on the AoA card Neffru and
-#           reaction-to-amber-loss ordering; needs the Phase 2 event bus)
+# Specs that cannot be ported yet MUST be documented as blocked here.
 #
 # Phase 1 pilot (CoreParityPilotTest):
 punch
@@ -36,3 +33,223 @@ tireless-crocag
 #   witch-of-the-wilds: BLOCKED "should stack with Phase Shift" (Phase Shift's
 #           "may play one non-Logos card" is not implemented yet)
 witch-of-the-wilds
+
+# Age of Ascension, parity batch 1 (engine/aoa/AoaParityBatch1Test). keyteki cases that need the player to pick a
+# target our fixed choice would not pick are BLOCKED, as are gigantic cards (later sets) and playing Explo-rover
+# as an upgrade (exhume).
+helper-bot
+ronnie-wristclocks
+eyegor
+professor-sutterkin
+exhume
+sucker-punch
+cutthroat-research
+dusk-chronicles
+not-finished-with-you
+poke
+zyx-researcher
+binding-irons
+cowfyne
+groke
+hexpion
+life-for-a-life
+streke
+swindle
+aubade-the-grim
+binate-rupture
+bingle-bangbang
+brammo
+gamgee
+lion-bautrem
+lollop-the-titanic
+throwing-stars
+unlocked-gateway
+yurk
+brend-the-fanatic
+cull-the-weak
+dharna
+duskwitch
+eureka
+furtive-investors
+grump-buggy
+healing-blast
+memory-chip
+
+# Age of Ascension, parity batch 2 (engine/aoa/AoaParityBatch2Test). keyteki cases are BLOCKED when they need a
+# choice our fixed choice would not make, cards of later sets, maverick setup, or Deploy (lamindra, jargogle).
+archimedes
+standardized-testing
+jargogle
+lamindra
+misery-exploit
+proclamation-346e
+rustgnawer
+smite
+tezmal
+whistling-darts
+yantzee-gang
+backup-copy
+bordan-the-redeemed
+drummernaut
+foozle
+groggins
+gub
+into-the-fray
+knoxx
+little-rapscal
+murkens
+panpaca-anga
+pip-pip
+pound
+redlock
+seismo-entangler
+spyyyder
+the-flex
+the-grey-rider
+abond-the-armorsmith
+angwish
+banish
+barrister-joya
+director-of-zyx
+entropic-swirl
+first-blood
+gold-key-imp
+grovekeeper
+hallowed-shield
+marmo-swarm
+
+# AoA parity batch 3 (AoaParityBatch3Test). BLOCKED cases: where keyteki asks for a choice ours would make
+# differently; later-set cards (guji-dinosaur-hunter, obsidian-forge, gargantodon), maverick and enhancement
+# setups; a purged Scowly Caper coming back (Spangler Box returns it to hand).
+# Not listed: quantum-fingertrap and song-of-spring (PARTIAL).
+old-yurk
+pain-reaction
+prince-derric-unifier
+soldiers-to-flowers
+tantadlin
+they-re-everywhere
+titan-librarian
+agent-hoo-man
+bellowing-patrizate
+bonerot-venom
+camouflage
+collector-worm
+equalize
+fila-the-researcher
+flamethrower
+flamewake-shaman
+free-markets
+gargantes-scrapper
+glimmer
+golden-aura
+gravid-cycle
+guard-disguise
+haedroth-s-wall
+hideaway-hole
+lethal-distraction
+little-niff
+logos-ambassador
+nightforge
+nyzyk-resonator
+opal-knight
+ortannu-s-binding
+panpaca-jaga
+perplexing-sophistry
+persistence-hunting
+phloxem-spike
+po-s-pixies
+punctuated-equilibrium
+sack-of-coins
+scientifical-hack
+scowly-caper
+shadows-ambassador
+shard-of-pain
+shard-of-strength
+signal-fire
+silver-key-imp
+skybooster-squadron
+soulkeeper
+the-curator
+way-of-the-porcupine
+xanthyx-harvester
+maruck-the-marked
+
+# AoA parity batch 4 (AoaParityBatch4Test). BLOCKED cases: a choice our fixed one does not make (split captures,
+# ordering Containment Field before the creature's ability, Destructive Analysis purges that do not kill, Destroy Them
+# All on an own creature, Entropic Manipulator on "Mine", Extinction seeds), ward, bonus-icon enhancements, and later-set
+# cards (Borrow, Gebuk, Eldest Bear, Obsidian Forge: its Bronze Key Imp case is run with Key Charge).
+# Song of Spring and Quantum Fingertrap make their free choices through GameState.cardChooser.
+song-of-spring
+quantum-fingertrap
+shard-of-greed
+shard-of-hate
+shard-of-hope
+shard-of-knowledge
+shard-of-life
+brobnar-ambassador
+dis-ambassador
+mars-ambassador
+untamed-ambassador
+1-2-punch
+redacted
+anahita-the-trader
+ancient-yurk
+baron-mengevin
+bloodshard-imp
+bronze-key-imp
+bumblebird
+carpet-phloxem
+containment-field
+cybergiant-rig
+destroy-them-all
+destructive-analysis
+earthbind
+entropic-manipulator
+exterminate-exterminate
+extinction
+eye-of-judgment
+fetchdrones
+forgemaster-og
+glyxl-proliferator
+grumpus-tamer
+heart-of-the-forest
+heist-night
+
+# AoA parity batch 5 (engine/aoa/AoaParityBatch5Test).
+# BLOCKED: cases that need another choice than our fixed one, ward, Deploy, maverick or later-set cards
+# (hypnobeam/Mimic Gel, shadow-of-dis/Blossom Drake, Tachyon Manifold and Zealot, yzphyz-knowdrone/Scowly Caper).
+hypnobeam
+ixxyxli-fixfinger
+killzord-mk-9001
+mars-first
+martian-generosity
+martyr-s-end
+master-the-theory
+might-makes-right
+mindworm
+mother-northelle
+niffle-grounds
+ogopogo
+onyx-knight
+orb-of-invidius
+plague-rat
+project-zyx
+quicksand
+rigged-lottery
+roxador
+seraphic-armor
+shadow-of-dis
+sir-marrows
+skullion
+storm-crawler
+tyxl-beambuckler
+war-grumpus
+wretched-doll
+yxlyx-stimrager
+yzphyz-knowdrone
+zysysyx-shockworm
+
+# Fight death order (engine/aoa/AoaFightOrderTest; includes dodger's "should trigger after Neffru").
+# BLOCKED neffru: the two Obsidian Forge wipes (another choice than ours) and Soulkeeper with A Gift of Æmber
+# (later-set card).
+neffru

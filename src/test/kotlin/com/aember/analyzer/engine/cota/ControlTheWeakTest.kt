@@ -15,7 +15,7 @@ class ControlTheWeakTest {
         s.run {
             play("control-the-weak")
             assertThat(p2.forcedHouseNextTurn).isEqualTo(House.BROBNAR)
-            assertThat(p2.deniedHouseNextTurn).isNull()
+            assertThat(p2.deniedHousesNextTurn).isEmpty()
         }
     }
 

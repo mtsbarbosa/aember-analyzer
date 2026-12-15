@@ -1,4 +1,4 @@
-package com.aember.analyzer.domain.ai.tactical
+package com.aember.analyzer.domain.ai.tactical.play
 
 import com.aember.analyzer.domain.ai.SituationalTag
 import com.aember.analyzer.domain.ai.settings.WipeSettings

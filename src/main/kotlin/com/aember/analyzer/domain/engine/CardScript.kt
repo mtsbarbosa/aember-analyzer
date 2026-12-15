@@ -41,6 +41,8 @@ interface CardScript {
      * destroyed. Return true when the destruction was replaced (the host stays alive);
      * the upgrade's own removal is handled inside the replacement.
      */
+    fun replacesHostDestruction(): Boolean = false
+
     fun onHostWouldBeDestroyed(
         game: GameState,
         player: PlayerState,
@@ -103,6 +105,9 @@ interface CardScript {
      * Static ability: if true, amber gained by an opponent is captured by this card instead.
      */
     fun capturesOpponentAmberGains(): Boolean = false
+
+    /** Static ability: amber an opponent would gain by reaping is captured by this creature instead. */
+    fun capturesOpponentReapGains(): Boolean = false
 
     /** The card has a "Reap:" ability of its own (Replicator may only choose such a creature). */
     fun hasReapAbility(): Boolean = false

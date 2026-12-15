@@ -1,5 +1,6 @@
 package com.aember.analyzer.domain.engine.cards
 
+import com.aember.analyzer.domain.model.CardTag
 import com.aember.analyzer.domain.ai.RemovalSides
 import com.aember.analyzer.domain.engine.dsl.*
 import com.aember.analyzer.domain.engine.effects.PayerScope
@@ -48,8 +49,13 @@ internal val aoaDisCards: List<Pair<String, CardDefinition>> = listOf(
     },
     card("exhume") {
         play(custom("Play a creature from your discard pile") {
-            val chosen = p.discard.filter { data(it)?.type == CardType.CREATURE }
-                .maxByOrNull { (data(it)?.power ?: 0) + (if (data(it)?.text?.contains("Play") == true) 4 else 0) + (data(it)?.amber ?: 0) * 2 }
+            // keyteki offers only what can be played: not an Alpha card (Exhume came first), not a seventh copy.
+            val playable = p.discard.filter { id ->
+                data(id)?.type == CardType.CREATURE && data(id)?.keywords?.none { it.startsWith("alpha") } == true &&
+                    (p.cardNamesPlayedOrUsedThisRound[id] ?: 0) < 6
+            }
+            val chosen = g.playFromDiscardChooser?.invoke(p, playable)?.takeIf { it in playable }
+                ?: playable.maxByOrNull { (data(it)?.power ?: 0) + (if (data(it)?.tags?.contains(CardTag.MENTIONS_PLAY) == true) 4 else 0) + (data(it)?.amber ?: 0) * 2 }
                 ?: return@custom
             val bridge = g.playBridge ?: r.playBridge ?: return@custom
             p.discard.remove(chosen)
@@ -64,8 +70,11 @@ internal val aoaDisCards: List<Pair<String, CardDefinition>> = listOf(
     },
     card("not-finished-with-you") {
         play(custom("Shuffle the creatures of your discard pile into your deck") {
-            val creatures = p.discard.filter { data(it)?.type == CardType.CREATURE }
-            if (creatures.isEmpty()) return@custom
+            val all = p.discard.filter { data(it)?.type == CardType.CREATURE }
+            if (all.isEmpty()) return@custom
+            // "Any number": keeping to one house is a choice; without it everything goes back.
+            val byHouse = all.groupBy { data(it)!!.house }
+            val creatures = g.reshuffleHouseChooser?.invoke(p, byHouse)?.let { byHouse[it] } ?: all
             creatures.forEach { p.discard.remove(it) }
             p.library.addAll(creatures)
             p.library.shuffle(g.rng)
@@ -86,9 +95,7 @@ internal val aoaDisCards: List<Pair<String, CardDefinition>> = listOf(
                 if (!kills(t, 2)) 0 else t.worth + neighbors(t).sumOf { if (kills(it, 2)) it.worth else 0 }
             } ?: return@custom
             val beside = neighbors(chosen)
-            val dies = kills(chosen, 2)
-            damage(chosen, 2)
-            if (dies) beside.forEach { damage(it, 2) }
+            if (damageDestroys(chosen, 2)) beside.forEach { damage(it, 2) }
         })
         full()
     },
@@ -109,7 +116,7 @@ internal val aoaDisCards: List<Pair<String, CardDefinition>> = listOf(
     },
     card("shard-of-pain") {
         action("Deal 1D per friendly Shard among enemy creatures", custom("1D per Shard, divided among enemies") {
-            if (theirs.isNotEmpty()) divide(p.cardsInPlay().count { it.has("shard") }) { it.controllerIndex != p.index }
+            if (theirs.isNotEmpty()) divide(shardCount()) { it.controllerIndex != p.index }
         })
         full()
     },
@@ -212,10 +219,10 @@ internal val aoaDisCards: List<Pair<String, CardDefinition>> = listOf(
     },
     card("tezmal") {
         reap(custom("Opponent cannot choose a house next turn") {
-            val house = opp.deck.houses.maxByOrNull { house ->
+            val house = g.houseBanChooser?.invoke(p) ?: opp.deck.houses.maxByOrNull { house ->
                 opp.creatures.count { it.house == house } * 2 + opp.artifacts.count { it.house == house }
             } ?: return@custom
-            opp.deniedHouseNextTurn = house
+            opp.deniedHousesNextTurn.add(house)
             log("${opp.name} cannot choose $house next turn")
         })
         full()

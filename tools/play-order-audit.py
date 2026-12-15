@@ -21,7 +21,8 @@ import argparse, collections, json, os, random, re, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
 BASE = os.environ.get("BASE_URL", "http://localhost:8080")
-PACK = os.environ.get("PACK", os.path.expanduser("~/work/keyteki/master-vault-data/packs/CotA.json"))
+PACKS = os.environ.get("PACK") or ",".join(
+    os.path.expanduser(f"~/work/keyteki/master-vault-data/packs/{s}.json") for s in ("CotA", "AoA"))
 
 
 def get(path, debug=False):
@@ -116,10 +117,10 @@ def main():
     ap.add_argument("--pool", default="cota")
     ap.add_argument("--json")
     a = ap.parse_args()
-    pack = json.load(open(PACK))["cards"]
     cards = {}
-    for c in pack:
-        cards.setdefault(c["id"], c)
+    for path in PACKS.split(","):
+        for c in json.load(open(path))["cards"]:
+            cards.setdefault(c["id"], c)
     fam_cache = {}
     def fam_of(cid):
         if cid not in fam_cache: fam_cache[cid] = families_of(cards[cid]) if cid in cards else set()

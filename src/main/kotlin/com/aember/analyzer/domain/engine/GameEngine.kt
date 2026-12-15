@@ -33,6 +33,14 @@ class GameEngine(
         game.archiveFromPlayChooser = { p, options -> (if (p.index == 0) aiA else aiB).chooseArchiveFromPlay(game, p, options) }
         game.archiveCardChooser = { p, hand -> (if (p.index == 0) aiA else aiB).chooseArchiveCard(game, p, hand) }
         game.returnHouseChooser = { p, cands -> (if (p.index == 0) aiA else aiB).chooseReturnHouse(game, p, cands) }
+        game.optionalFightDecliner = { p, value -> (if (p.index == 0) aiA else aiB).declinesOptionalFight(value) }
+        game.returnCreatureChooser = { p, options -> (if (p.index == 0) aiA else aiB).chooseCreatureToReturn(game, p, options) }
+        game.flankChooser = { p, cardId -> (if (p.index == 0) aiA else aiB).chooseFlank(p, cardId) }
+        game.playFromDiscardChooser = { p, ids -> (if (p.index == 0) aiA else aiB).choosePlayFromDiscard(game, p, ids) }
+        game.reshuffleHouseChooser = { p, cands -> (if (p.index == 0) aiA else aiB).chooseReshuffleHouse(game, p, cands) }
+        game.handDiscardChooser = { p, hand -> (if (p.index == 0) aiA else aiB).chooseHandDiscard(game, p, hand) }
+        game.topCardChooser = { p, top -> (if (p.index == 0) aiA else aiB).chooseTopCard(game, p, top) }
+        game.houseBanChooser = { p -> (if (p.index == 0) aiA else aiB).chooseHouseBan(game, p) }
         game.shuffleChooser = { p, f, e, fc, ec -> (if (p.index == 0) aiA else aiB).chooseShuffleTargets(game, p, f, e, fc, ec) }
         game.copyChooser = { p, opts -> (if (p.index == 0) aiA else aiB).chooseCopyTarget(game, p, opts) }
         game.discardReturnChooser = { p, opts -> (if (p.index == 0) aiA else aiB).chooseDiscardReturn(game, p, opts) }
@@ -126,9 +134,13 @@ class GameEngine(
         val player = game.activePlayer()
         val ai = if (player.index == 0) aiA else aiB
         val choices = actionGenerator.generate(game)
-        val choice = ai.choose(game, choices)
-        require(choice is ChooseHouseAction) { "House phase must choose a house" }
-        executor.execute(game, choice)
+        if (choices.isEmpty()) {
+            executor.playWithoutActiveHouse(game)
+        } else {
+            val choice = ai.choose(game, choices)
+            require(choice is ChooseHouseAction) { "House phase must choose a house" }
+            executor.execute(game, choice)
+        }
 
         // Archives pickup is a free action in the house phase.
         if (player.archives.isNotEmpty()) {

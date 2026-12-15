@@ -1,0 +1,4 @@
+# Artifacts whose ready action is not worth choosing their house for (AISettings.house.houseSupportArtifacts).
+# Format: <card-id> SUPPORT. Found by ablation: with them counted, forbidding the card raised the deck's win rate.
+flamethrower    SUPPORT
+hallowed-shield SUPPORT

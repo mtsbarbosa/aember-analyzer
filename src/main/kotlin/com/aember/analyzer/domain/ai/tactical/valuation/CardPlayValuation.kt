@@ -1,12 +1,13 @@
 package com.aember.analyzer.domain.ai.tactical.valuation
 
+import com.aember.analyzer.domain.model.CardTag
 import com.aember.analyzer.domain.ai.PlayTiming
 import com.aember.analyzer.domain.ai.tactical.AiContext
-import com.aember.analyzer.domain.ai.tactical.format
 import com.aember.analyzer.domain.engine.ForgeRules
 import com.aember.analyzer.domain.engine.model.GameState
 import com.aember.analyzer.domain.engine.model.PlayerState
 import com.aember.analyzer.domain.model.CardType
+import com.aember.analyzer.domain.model.CardTags
 import com.aember.analyzer.domain.model.CatalogCard
 
 /** Rough worth, in amber, of playing a card now: what Mimicry and Nepenthe Seed choose between. */
@@ -27,32 +28,6 @@ class CardPlayValuation(private val context: AiContext, private val arise: Arise
         return actionValue(card, game, me) * houseFactor + pip
     }
 
-    /** Mimicry waits while the opponent's discard has nothing worth copying; a great copy is played first. */
-    fun mimicryAdjust(game: GameState, me: PlayerState): Pair<Double, String> {
-        val best = game.opponent(me).discard.filter { library.cardData(it)?.type == CardType.ACTION }
-            .maxOfOrNull { value(it, game, me, true) }
-        val adj = when {
-            best == null -> -1.5
-            best < picks.mimicryMinValue -> -(picks.mimicryMinValue - best) * 1.5 - 0.3
-            else -> minOf(1.0, (best - picks.mimicryMinValue) * picks.pickValueWeight)
-        }
-        return adj to "mimicry[best copy=${best?.let(::format) ?: "none"}]"
-    }
-
-    /** Nepenthe Seed: best card it would return, and whether a better card in hand should be played first. */
-    fun seedAdjust(game: GameState, me: PlayerState): Pair<Double, String> {
-        val best = me.discard.distinct().maxOfOrNull { value(it, game, me, false) } ?: 0.0
-        val incoming = me.hand.filter { id ->
-            library.cardData(id, me.deck)?.let { it.type == CardType.ACTION && it.house == me.activeHouse } == true
-        }.maxOfOrNull { value(it, game, me, false) } ?: 0.0
-        val adj = when {
-            best < picks.seedMinValue -> -1.2
-            incoming >= best + picks.seedWaitMargin && incoming >= 1.5 -> -0.8
-            else -> minOf(1.0, (best - picks.seedMinValue) * picks.pickValueWeight)
-        }
-        return adj to ", seed[best return=${format(best)}, best in hand=${format(incoming)}]"
-    }
-
     private fun keyCheatValue(amber: Int, need: Int, pip: Double): Double = when {
         amber + pip >= need -> 6.0
         amber >= need - context.settings.keys.keyCheatHoldWindow -> 1.0
@@ -62,51 +37,44 @@ class CardPlayValuation(private val context: AiContext, private val arise: Arise
     /** Terms are added in this order: the floating-point total depends on it. */
     private fun actionValue(card: CatalogCard, game: GameState, me: PlayerState): Double {
         val opp = game.opponent(me)
-        val text = card.text.lowercase()
-        var v = amberTaken(text, opp.amber)
-        if (text.contains("opponent skips the") && text.contains("forge")) {
+        val tags = card.tags
+        var v = amberTaken(tags, opp.amber)
+        if (CardTag.SKIPS_FORGE in tags) {
             v += if (opp.amber >= ForgeRules.keyCost(library, game, opp) - 1) 2.5 else 0.3
         }
-        OWN_GAIN.find(text)?.let { v += 0.8 * it.groupValues[1].toInt() }
-        v += boardValue(card, text, game, opp)
+        tags.amount(CardTag.PLAY_GAIN)?.let { v += 0.8 * it }
+        v += boardValue(card, game, opp)
         v += creatureTriggerValue(card.id, me)
-        if (text.contains("draw")) v += 0.5
+        if (CardTag.DRAW in tags) v += 0.5
         return if (v == 0.0) 0.3 else v
     }
 
     /** Steals, captures and losses count only what the opponent has to lose. */
-    private fun amberTaken(text: String, opponentAmber: Int): Double {
+    private fun amberTaken(tags: CardTags, opponentAmber: Int): Double {
         // A steal that only follows a condition ("if this damage destroys that creature, steal 1") is worth a fraction.
-        val stealShare = if (CONDITIONAL_STEAL.containsMatchIn(text)) picks.pickConditionalStealShare else 1.0
+        val stealShare = if (CardTag.CONDITIONAL_STEAL in tags) picks.pickConditionalStealShare else 1.0
         var v = 0.0
-        STEAL_ALL_BUT.find(text)?.let { v += maxOf(0, opponentAmber - it.groupValues[1].toInt()) }
-            ?: STEAL.find(text)?.let { v += minOf(it.groupValues[1].toInt(), opponentAmber) * stealShare }
-        CAPTURE.find(text)?.let { v += 0.8 * minOf(it.groupValues[1].toInt(), opponentAmber) }
-        LOSES.find(text)?.let { v += minOf(it.groupValues[1].toInt(), opponentAmber) }
+        tags.amount(CardTag.STEAL_ALL_BUT)?.let { v += maxOf(0, opponentAmber - it) }
+            ?: tags.amount(CardTag.STEAL)?.let { v += minOf(it, opponentAmber) * stealShare }
+        tags.amount(CardTag.CAPTURE)?.let { v += 0.8 * minOf(it, opponentAmber) }
+        tags.amount(CardTag.OPPONENT_LOSES)?.let { v += minOf(it, opponentAmber) }
         return v
     }
 
-    private fun boardValue(card: CatalogCard, text: String, game: GameState, opp: PlayerState): Double {
+    private fun boardValue(card: CatalogCard, game: GameState, opp: PlayerState): Double {
         val tag = context.wipeValue.tagFor(card)
         if (tag != null) {
             return (context.wipeValue.wipeDelta(game, tag, card.id) - context.wipeValue.wipeChainCost(card.id)).coerceIn(0.0, 3.0)
         }
-        if (!BOARD_EFFECT.containsMatchIn(text)) return 0.0
+        val touchesBoard = card.tags.any(
+            CardTag.DAMAGE_WORD, CardTag.DESTROY, CardTag.STUN, CardTag.EXHAUST, CardTag.RETURN, CardTag.ARCHIVE
+        )
+        if (!touchesBoard) return 0.0
         return if (opp.creatures.size >= 2) 1.0 else if (opp.creatures.size == 1) 0.7 else 0.0
     }
 
     private fun creatureTriggerValue(id: String, me: PlayerState): Double {
         if (!context.knowledge.playTiming.has(id, PlayTiming.BEFORE_CREATURES)) return 0.0
         return minOf(1.5, 0.4 * me.hand.count { context.traits.isCreatureOf(it, me.activeHouse, me.deck) })
-    }
-
-    private companion object {
-        val CONDITIONAL_STEAL = Regex("""if [^.]*,\s*steal""")
-        val STEAL_ALL_BUT = Regex("""steal all but (\d+)""")
-        val STEAL = Regex("""steal (\d+)""")
-        val CAPTURE = Regex("""capture (\d+)""")
-        val LOSES = Regex("""opponent loses (\d+)""")
-        val OWN_GAIN = Regex("""play:[^.]*gain (\d+)<a>""")
-        val BOARD_EFFECT = Regex("damage|destroy|stun|exhaust|return|archive")
     }
 }

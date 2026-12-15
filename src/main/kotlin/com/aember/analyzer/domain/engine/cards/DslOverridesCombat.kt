@@ -146,7 +146,7 @@ val dslCardOverridesCombat: List<Pair<String, CardDefinition>> = listOf(
     },
     card("sergeant-zakiel") {
 
-        play(ReadyAndFight(NeighborOfSelf))
+        play(ReadyAndFight(NeighborOfSelf, optional = true))
         fidelity(FidelityLevel.FULL, "Readies and fights with a neighboring creature")
     
     },

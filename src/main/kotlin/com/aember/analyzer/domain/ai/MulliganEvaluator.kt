@@ -1,5 +1,7 @@
 package com.aember.analyzer.domain.ai
 
+import com.aember.analyzer.domain.model.CardTag
+import java.util.concurrent.ConcurrentHashMap
 import com.aember.analyzer.domain.ai.tactical.valuation.WipeValuation
 import com.aember.analyzer.domain.engine.CardLibrary
 import com.aember.analyzer.domain.model.Deck
@@ -24,7 +26,9 @@ import com.aember.analyzer.domain.model.CardType
 class MulliganEvaluator(
     private val library: CardLibrary,
     private val wipes: WipeValuation,
-    private val samples: Int = 300
+    private val samples: Int = 300,
+    /** Count the AoA key forges as dead opening cards too. */
+    private val aoaKeyCheats: Boolean = true
 ) {
 
     data class Verdict(val mulligan: Boolean, val handScore: Double, val expected: Double)
@@ -54,18 +58,25 @@ class MulliganEvaluator(
         return byHouse.withIndex().sumOf { (i, v) -> v * HOUSE_WEIGHTS.getOrElse(i) { 0.0 } }
     }
 
-    fun cardValue(cardId: String): Double {
+    /** Asked for every card of every sampled hand, so remembered; the settings behind it do not change. */
+    private val values = ConcurrentHashMap<String, Double>()
+
+    fun cardValue(cardId: String): Double = values[cardId] ?: computeValue(cardId).also { values[cardId] = it }
+
+    private fun computeValue(cardId: String): Double {
         val card = library.cardData(cardId) ?: return 0.0
-        val text = card.text
         val base = when {
-            cardId in KEY_CHEATS -> 0.3
+            KeyCheat.of(cardId, aoaKeyCheats) != null -> 0.3
             wipes.tagFor(cardId) != null -> 0.3
             card.type == CardType.CREATURE -> 1.0 + (if ((card.power ?: 0) >= 4) 0.2 else 0.0)
             card.type == CardType.UPGRADE -> 0.3
             card.type == CardType.ARTIFACT -> 0.7
             // Removal-only actions have nothing to hit in an opening.
-            REMOVAL.containsMatchIn(text) && !OWN_GAIN.containsMatchIn(text) -> 0.4
-            text.isBlank() -> 0.0
+            card.tags.any(CardTag.DEALS_DAMAGE, CardTag.DESTROY, CardTag.PURGES_CREATURE, CardTag.RETURNS_CREATURE) &&
+                !card.tags.any(
+                    CardTag.GAINS_AMOUNT, CardTag.DRAW, CardTag.ARCHIVE, CardTag.STEALS, CardTag.CAPTURES
+                ) -> 0.4
+            card.text.isBlank() -> 0.0
             else -> 0.6
         }
         return base + card.amber
@@ -75,8 +86,5 @@ class MulliganEvaluator(
         val HOUSE_WEIGHTS = listOf(1.0, 0.5, 0.25)
         /** What a card is worth just for being cycled through the turn's refill. */
         const val CYCLE_VALUE = 0.5
-        val KEY_CHEATS = setOf("key-charge", "chota-hazri", "key-of-darkness", "key-abduction", "epic-quest")
-        private val REMOVAL = Regex("""(?i)\b(deal \d+<D>|destroy|purge a creature|return .* creature)""")
-        private val OWN_GAIN = Regex("""(?i)\b(gain \d|draw|archive|steal|capture)""")
     }
 }

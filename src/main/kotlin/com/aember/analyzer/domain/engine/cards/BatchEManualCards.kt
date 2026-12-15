@@ -32,6 +32,8 @@ object ArmageddonCloak : CardScript {
         StaticEffect(StaticEffectKind.ADD_KEYWORD, scope = HostCreatureScope, keyword = Keyword.HAZARDOUS, amount = 2)
     )
 
+    override fun replacesHostDestruction(): Boolean = true
+
     override fun onHostWouldBeDestroyed(game: GameState, player: PlayerState, upgrade: InPlayCard, host: InPlayCard): Boolean {
         host.damage = 0
         game.log("${host.cardId} is fully healed and ${upgrade.cardId} is destroyed instead")
@@ -55,8 +57,8 @@ object PhoenixHeart : CardScript {
         game.releaseCapturedAmber(host)
         game.player(host.ownerIndex).hand.add(host.cardId)
         game.log("${host.cardId} returns to its owner's hand instead of being destroyed")
-        // 3 damage to each creature in play (armor is not applied by this raw path).
-        game.players.flatMap { it.creatures }.forEach { creature -> creature.damage += 3 }
+        // 3 damage to each creature in play.
+        game.players.flatMap { it.creatures }.forEach { creature -> creature.damage += creature.spendArmor(3) }
         game.log("Phoenix Heart deals 3 damage to each creature in play")
         return true
     }
@@ -71,16 +73,27 @@ object CollarOfSubordination : CardScript {
     override fun onPlay(game: GameState, player: PlayerState, card: InPlayCard) {
         val host = card.hostId?.let { id -> game.players.asSequence().flatMap { it.creatures.asSequence() }.find { it.instanceId == id } }
             ?: return
-        host.controllerIndex = player.index
+        moveControl(game, host, player.index)
         game.log("${player.name} takes control of ${host.cardId} (Collar of Subordination)")
+    }
+
+    /** A controlled creature stands in its controller's battleline. */
+    private fun moveControl(game: GameState, creature: InPlayCard, to: Int) {
+        if (creature.controllerIndex == to) return
+        game.player(creature.controllerIndex).creatures.remove(creature)
+        creature.controllerIndex = to
+        game.player(to).creatures.add(creature)
     }
 
     override fun onEvent(game: GameState, player: PlayerState, card: InPlayCard, event: GameEvent) {
         if (event is CardLeftPlay && event.instanceId == card.instanceId) {
             val host = game.players.asSequence().flatMap { it.creatures.asSequence() }
                 .find { it.instanceId == card.hostId }
-            if (host != null && host.controllerIndex != host.ownerIndex) {
-                host.controllerIndex = host.ownerIndex
+            // Still among the host's upgrades means the host is leaving with it: nothing to hand back.
+            if (host != null && host.controllerIndex != host.ownerIndex &&
+                host.upgrades.none { it.instanceId == card.instanceId }
+            ) {
+                moveControl(game, host, host.ownerIndex)
                 game.log("${host.cardId} returns to ${game.player(host.ownerIndex).name}'s control")
             }
         }
@@ -236,9 +249,8 @@ object Restringuntus : CardScript {
     override fun onPlay(game: GameState, player: PlayerState, card: InPlayCard) {
         // Greedy: the opponent's most-played house (deck houses ordered by their creatures in play).
         val opponent = game.opponent(player)
-        val chosen = opponent.creatures.groupingBy { it.house }
-            .eachCount()
-            .maxByOrNull { it.value }?.key
+        val chosen = game.houseBanChooser?.invoke(player)
+            ?: opponent.creatures.groupingBy { it.house }.eachCount().maxByOrNull { it.value }?.key
             ?: opponent.deck.houses.firstOrNull()
             ?: return
         card.chosenHouse = chosen

@@ -85,9 +85,10 @@ val dslCardOverridesAnomaly: List<Pair<String, CardDefinition>> = listOf(
         val heal = CustomEffect("sacrifice another friendly creature to fully heal") { r, g, p, s ->
             val victim = p.creatures.filter { it !== s && !it.dying() }.minByOrNull { it.power } ?: return@CustomEffect
             if (s.damage >= 5 && victim.power <= 4) {
-                r.sacrificeCreature(g, victim)
-                s.damage = 0
-                g.log("${s.cardId} is fully healed")
+                if (r.sacrificeCreature(g, victim)) {
+                    s.damage = 0
+                    g.log("${s.cardId} is fully healed")
+                }
             }
         }
         reap(heal); fight(heal)
@@ -121,7 +122,7 @@ val dslCardOverridesAnomaly: List<Pair<String, CardDefinition>> = listOf(
     card("gongoozle") {
         play(CustomEffect("3 damage to a creature; if it survives its owner discards at random") { r, g, p, s ->
             val enemies = g.opponent(p).creatures.filter { !it.dying() }
-            val target = enemies.filter { it.power - it.damage <= 3 - it.armor }.maxByOrNull { it.power }
+            val target = enemies.filter { it.power - it.damage <= 3 - it.armorLeft }.maxByOrNull { it.power }
                 ?: enemies.maxByOrNull { it.power }
                 ?: p.creatures.minByOrNull { it.power } ?: return@CustomEffect
             r.applyDamage(g, target, 3)
@@ -259,12 +260,12 @@ val dslCardOverridesAnomaly: List<Pair<String, CardDefinition>> = listOf(
     card("one-stood-against-many") {
         play(CustomEffect("ready and fight three different enemy creatures") { r, g, p, s ->
             val bridge = g.playBridge ?: r.playBridge ?: return@CustomEffect
-            val attacker = p.creatures.filter { !it.dying() }.maxByOrNull { it.power + it.armor } ?: return@CustomEffect
+            val attacker = p.creatures.filter { !it.dying() }.maxByOrNull { it.power + it.armorLeft } ?: return@CustomEffect
             val fought = mutableSetOf<String>()
             repeat(3) {
                 if (attacker !in p.creatures || attacker.damage >= attacker.power) return@repeat
                 val options = g.opponent(p).creatures.filter { it.instanceId !in fought && !it.dying() }
-                val target = options.filter { it.power - it.damage <= attacker.power && it.power < attacker.power - attacker.damage + attacker.armor }
+                val target = options.filter { it.power - it.damage <= attacker.power && it.power < attacker.power - attacker.damage + attacker.armorLeft }
                     .maxByOrNull { it.power } ?: options.minByOrNull { it.power } ?: return@repeat
                 attacker.exhausted = false
                 fought.add(target.instanceId)

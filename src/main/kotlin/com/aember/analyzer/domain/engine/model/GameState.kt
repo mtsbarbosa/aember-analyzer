@@ -93,6 +93,41 @@ data class GameState(
     @get:com.fasterxml.jackson.annotation.JsonIgnore
     var archiveFromPlayChooser: ((PlayerState, List<InPlayCard>) -> InPlayCard?)? = null
 
+    /**
+     * Free card choices (source card id, offered card ids -> picked positions); null answer or unset = the card's
+     * own fixed choice. Lets tests make the choices keyteki prompts for.
+     */
+    @get:com.fasterxml.jackson.annotation.JsonIgnore
+    var cardChooser: ((String, List<String>) -> List<Int>?)? = null
+
+    /** Whether the player turns down a "you may" fight worth this much (their AI's call). */
+    var optionalFightDecliner: ((PlayerState, Double) -> Boolean)? = null
+
+    /** Not Finished with You: the only house whose creatures go back into the deck; null = all creatures. */
+    var reshuffleHouseChooser: ((PlayerState, Map<com.aember.analyzer.domain.model.House, List<String>>) -> com.aember.analyzer.domain.model.House?)? = null
+
+    /** Sloppy Labwork: the card of [hand] to discard; null = from the house with the fewest cards. */
+    var handDiscardChooser: ((PlayerState, List<String>) -> String?)? = null
+
+    /** Eyegor: the card of the looked-at [top] cards to keep; null = the card's default. */
+    var topCardChooser: ((PlayerState, List<String>) -> String?)? = null
+
+    /** House the player bans for their opponent (Tezmal, Restringuntus); null = the card's default. */
+    var houseBanChooser: ((PlayerState) -> com.aember.analyzer.domain.model.House?)? = null
+
+    /** Placement of a creature an effect puts into play (by card id); null = left flank. */
+    var flankChooser: ((PlayerState, String) -> Int?)? = null
+
+    /** Which of these discarded creatures the player plays; null = the card's default. */
+    var playFromDiscardChooser: ((PlayerState, List<String>) -> String?)? = null
+
+    /** Which of these creatures of theirs the player takes back to hand; null = the card's default. */
+    var returnCreatureChooser: ((PlayerState, List<InPlayCard>) -> InPlayCard?)? = null
+
+    /** Creatures being destroyed at the same time: they do not react to each other's destruction. */
+    @get:com.fasterxml.jackson.annotation.JsonIgnore
+    val dyingTogether: MutableSet<String> = mutableSetOf()
+
     /** Lost in the Woods picks per player (null answer = the resolver's default). Wired by GameEngine; not part of the state. */
     @get:com.fasterxml.jackson.annotation.JsonIgnore
     var shuffleChooser: ((PlayerState, List<InPlayCard>, List<InPlayCard>, Int, Int) -> Pair<List<InPlayCard>, List<InPlayCard>>?)? = null

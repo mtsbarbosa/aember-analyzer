@@ -22,6 +22,53 @@ interface AIPlayer {
     /** Whether [player] takes the mulligan on their starting hand (default: keep). */
     fun chooseMulligan(game: GameState, player: com.aember.analyzer.domain.engine.model.PlayerState): Boolean = false
 
+    /** Whether to turn down a "you may" fight whose best option is worth [value]. */
+    fun declinesOptionalFight(value: Double): Boolean = false
+
+    /** Which of [candidates] (our creatures in play) an effect takes back to hand; null = the card's default. */
+    fun chooseCreatureToReturn(
+        game: com.aember.analyzer.domain.engine.model.GameState,
+        player: com.aember.analyzer.domain.engine.model.PlayerState,
+        candidates: List<com.aember.analyzer.domain.engine.model.InPlayCard>
+    ): com.aember.analyzer.domain.engine.model.InPlayCard? = null
+
+    /** Placement index for a creature an effect puts into play; null = the engine's default (left flank). */
+    fun chooseFlank(player: com.aember.analyzer.domain.engine.model.PlayerState, cardId: String): Int? = null
+
+    /** Which of [candidates] (creatures in our discard) an effect plays; null = the card's default. */
+    fun choosePlayFromDiscard(
+        game: com.aember.analyzer.domain.engine.model.GameState,
+        player: com.aember.analyzer.domain.engine.model.PlayerState,
+        candidates: List<String>
+    ): String? = null
+
+    /** The only house whose discarded creatures [player] shuffles back into their deck; null = all of them. */
+    fun chooseReshuffleHouse(
+        game: com.aember.analyzer.domain.engine.model.GameState,
+        player: com.aember.analyzer.domain.engine.model.PlayerState,
+        candidates: Map<com.aember.analyzer.domain.model.House, List<String>>
+    ): com.aember.analyzer.domain.model.House? = null
+
+    /** Card of [hand] that a forced discard throws away; null = let the engine pick. */
+    fun chooseHandDiscard(
+        game: com.aember.analyzer.domain.engine.model.GameState,
+        player: com.aember.analyzer.domain.engine.model.PlayerState,
+        hand: List<String>
+    ): String? = null
+
+    /** Card of [top] (looked at from the deck) that goes to hand, the rest being discarded; null = engine pick. */
+    fun chooseTopCard(
+        game: com.aember.analyzer.domain.engine.model.GameState,
+        player: com.aember.analyzer.domain.engine.model.PlayerState,
+        top: List<String>
+    ): String? = null
+
+    /** House [player] stops their opponent from choosing; null = the card's default. */
+    fun chooseHouseBan(
+        game: com.aember.analyzer.domain.engine.model.GameState,
+        player: com.aember.analyzer.domain.engine.model.PlayerState
+    ): com.aember.analyzer.domain.model.House? = null
+
     /** Card of [hand] that Masterplan should tuck away; null = let the engine pick. */
     fun chooseBeneathCard(game: GameState, hand: List<String>): String? = null
 

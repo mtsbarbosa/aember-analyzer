@@ -6,7 +6,9 @@ class AiKnowledge private constructor(
     private val aoaSituational: Map<String, SituationalTag>,
     val playTiming: PlayTimingTags,
     val damageCombo: DamageComboTags,
-    val burstWeights: Map<String, Int>
+    val burstWeights: Map<String, Int>,
+    /** Artifacts whose ready action is no reason to choose their house. */
+    val supportArtifacts: Set<String>
 ) {
     fun situationalTags(includeAoa: Boolean): Map<String, SituationalTag> =
         if (includeAoa) situational + aoaSituational else situational
@@ -18,7 +20,8 @@ class AiKnowledge private constructor(
                 situationalTags("/ai/situational-cards-aoa.txt"),
                 PlayTimingTags(),
                 DamageComboTags(),
-                weights("/ai/burst-cards.txt")
+                weights("/ai/burst-cards.txt"),
+                pairs("/ai/support-artifacts.txt").map { it.first }.toSet()
             )
         }
 

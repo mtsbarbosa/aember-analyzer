@@ -1,5 +1,6 @@
 package com.aember.analyzer.engine.cota
 
+import com.aember.analyzer.engine.support.CardTagSuggester
 import com.aember.analyzer.domain.ai.AISettings
 import com.aember.analyzer.domain.ai.TacticalAI
 import com.aember.analyzer.domain.engine.CardLibrary
@@ -33,7 +34,7 @@ class TorsenControlCardsTest {
         return CatalogCard(
             id = cardId, name = cardId, number = "000", image = "", expansion = 341,
             house = House.DIS, type = type, rarity = Rarity.COMMON, amber = 0,
-            armor = null, power = null, text = text, keywords = emptyList(), traits = emptyList()
+            armor = null, power = null, text = text, tags = CardTagSuggester.tags(text), keywords = emptyList(), traits = emptyList()
         )
     }
 

@@ -11,6 +11,17 @@ data class CombatSettings(
     /** Protectors are played beside the valuable creature they shield, and its corner is kept free for a protector to come. */
     val protectorPlacement: Boolean = true,
     val protectorPlacementBonus: Double = 0.3,
+    /**
+     * Ganger Chieftain style creatures go beside the neighbor most worth readying (Drummernaut above all), and a
+     * creature that returns Giants is left on a flank while such a card may still come.
+     */
+    val neighborPlacement: Boolean = true,
+    val neighborPlacementWeight: Double = 0.3,
+    /**
+     * A creature put into play by an effect (Exhume, Wild Wormhole, Masterplan) takes its flank by the same rules
+     * as one played from hand. Off, it goes to the left flank.
+     */
+    val effectPlacement: Boolean = true,
     val capturedReapValue: Double = 0.3,
     /**
      * Fight scoring forecasts the real fight: unused elusive (no damage either way), Shadow Self
@@ -35,5 +46,14 @@ data class CombatSettings(
     /** Value of each amber the action takes from the opponent, on top of what we gain. */
     val actionDenyShare: Double = 0.5,
     /** Extra value when taking that amber stops the opponent's next forge. */
-    val actionForgeDenyBonus: Double = 1.0
+    val actionForgeDenyBonus: Double = 1.0,
+    /** Reap/Fight creatures whose amber is written <A> count as high value (worth placing behind a protector). */
+    val highValueAmberSymbol: Boolean = true,
+    /**
+     * The board-control bonus of a killing fight goes to the side with more creatures. Off, it went to the
+     * outnumbered side (unused enemy creatures minus our unused ones), the opposite of how people fight.
+     */
+    val fightBoardAhead: Boolean = true,
+    /** A "may ready and fight" (Ganger Chieftain, Sergeant Zakiel) is declined when the best fight loses value. */
+    val declineBadOptionalFight: Boolean = true
 )

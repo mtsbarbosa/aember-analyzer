@@ -66,16 +66,20 @@ tasks.withType<org.springframework.boot.gradle.tasks.run.BootRun> {
 // that mount the repo).
 tasks.register<Exec>("specDriftCheck") {
     group = "verification"
-    description = "Fails if keyteki sources drifted since docs/fidelity/core-inventory.csv was generated."
-    commandLine("python3", "tools/fidelity-inventory.py", "--check-drift")
+    description = "Fails if keyteki sources drifted since docs/fidelity/*-inventory.csv was generated."
+    commandLine(
+        "sh", "-c",
+        "python3 tools/fidelity-inventory.py --check-drift && python3 tools/fidelity-inventory.py --set aoa --check-drift"
+    )
 }
 
 // Deletes old simulation batches under .simulations/, keeping the newest batches that
-// produced a fidelity report (default 5; -PsimKeep=N to change). The pools/ directory
-// and the kept batches' files are never modified. -PsimDryRun=true only prints.
+// produced a fidelity report for each current deck pool (default 5; -PsimKeep=N to change).
+// Runs of a retired pool composition are deleted. The pools/ directory and the kept
+// batches' files are never modified. -PsimDryRun=true only prints, -PsimIds adds batch ids.
 tasks.register<Exec>("cleanSimulations") {
     group = "maintenance"
-    description = "Deletes old .simulations/ batches, keeping the newest ones with a fidelity report."
+    description = "Deletes old .simulations/ batches, keeping the newest ones with a fidelity report per current pool."
     doFirst {
         val keep = (findProperty("simKeep") as String?) ?: "5"
         val dryRun = (findProperty("simDryRun") as String?)?.toBooleanStrictOrNull() ?: false
@@ -83,7 +87,8 @@ tasks.register<Exec>("cleanSimulations") {
             "python3", "tools/clean-simulations.py",
             "--keep", keep,
             "--root", layout.projectDirectory.dir(".simulations").toString(),
-            *(if (dryRun) arrayOf("--dry-run") else emptyArray())
+            *(if (dryRun) arrayOf("--dry-run") else emptyArray()),
+            *(if (hasProperty("simIds")) arrayOf("--ids") else emptyArray())
         )
     }
 }

@@ -11,8 +11,6 @@ import com.aember.analyzer.domain.engine.model.InPlayCard
 import com.aember.analyzer.domain.model.CardType
 import com.aember.analyzer.domain.model.House
 
-private fun Ctx.friendlyShards() = p.cardsInPlay().count { it.has("shard") }
-
 private fun Ctx.archiveTopCard() {
     r.ensureLibraryNotEmpty(g, p)
     val top = p.library.removeFirstOrNull() ?: return
@@ -62,9 +60,7 @@ internal val aoaLogosCards: List<Pair<String, CardDefinition>> = listOf(
     card("poke") {
         play(custom("Deal 1D to an enemy creature; if destroyed, draw a card") {
             val chosen = target(mandatory = false) { kills(it, 1) } ?: target(mandatory = false) ?: return@custom
-            val dies = kills(chosen, 1)
-            damage(chosen, 1)
-            if (dies) draw(1)
+            if (damageDestroys(chosen, 1)) draw(1)
         })
         full()
     },
@@ -81,7 +77,6 @@ internal val aoaLogosCards: List<Pair<String, CardDefinition>> = listOf(
         action("Discard 2 from deck; capture 2A per Logos card", custom("Capture 2A per Logos card discarded from the deck") {
             var logos = 0
             repeat(2) {
-                r.ensureLibraryNotEmpty(g, p)
                 val top = p.library.removeFirstOrNull() ?: return@repeat
                 p.discard.add(top)
                 log("${p.name} discards $top from their deck")
@@ -100,14 +95,26 @@ internal val aoaLogosCards: List<Pair<String, CardDefinition>> = listOf(
         full()
     },
     card("quantum-fingertrap") {
-        action("Swap two creatures in a battleline", custom("Move the most valuable enemy taunt creature to a flank") {
-            val line = opp.creatures
-            val taunt = line.indices.filter { it in 1 until line.lastIndex && (line[it].keywords["taunt"] ?: 0) > 0 }
-                .maxByOrNull { line[it].worth } ?: return@custom
-            java.util.Collections.swap(line, taunt, 0)
-            log("${p.name} swaps two enemy creatures")
+        action("Swap two creatures in a battleline", custom("Swap two creatures, preferably pushing an enemy taunt creature to a flank") {
+            val creatures = all
+            val picked = choose(creatures.map { it.cardId }) {
+                val line = opp.creatures
+                val taunt = line.indices.filter { it in 1 until line.lastIndex && (line[it].keywords["taunt"] ?: 0) > 0 }
+                    .maxByOrNull { line[it].worth }
+                // Swapping is mandatory: with no taunt creature to move, two neighbors are swapped.
+                val pair = when {
+                    taunt != null -> listOf(line[taunt], line.first())
+                    line.size >= 2 -> line.take(2)
+                    else -> p.creatures.take(2)
+                }
+                pair.map { creatures.indexOf(it) }
+            }.mapNotNull { creatures.getOrNull(it) }
+            val (first, second) = picked.takeIf { it.size == 2 && it[0].controllerIndex == it[1].controllerIndex } ?: return@custom
+            val line = g.player(first.controllerIndex).creatures
+            java.util.Collections.swap(line, line.indexOf(first), line.indexOf(second))
+            log("${p.name} swaps ${first.cardId} and ${second.cardId}")
         })
-        partial("The AI only uses the swap to push an enemy taunt creature to a flank")
+        full()
     },
     card("redacted") {
         on("After choosing Logos, gain a token amber; at 4 forge a key at no cost",
@@ -138,7 +145,7 @@ internal val aoaLogosCards: List<Pair<String, CardDefinition>> = listOf(
         full()
     },
     card("shard-of-knowledge") {
-        action("Draw a card per friendly Shard", custom("Draw per Shard") { draw(friendlyShards()) })
+        action("Draw a card per friendly Shard", custom("Draw per Shard") { draw(shardCount()) })
         full()
     },
     card("archimedes") {
@@ -162,7 +169,8 @@ internal val aoaLogosCards: List<Pair<String, CardDefinition>> = listOf(
         play(custom("Take 1 of the top 3 cards, discard the others") {
             r.ensureLibraryNotEmpty(g, p)
             val top = (1..3).mapNotNull { p.library.removeFirstOrNull() }
-            val best = top.maxByOrNull { (if (house(it) == p.activeHouse) 100 else 0) + playValue(it) } ?: return@custom
+            val best = g.topCardChooser?.invoke(p, top)?.takeIf { it in top }
+                ?: top.maxByOrNull { (if (house(it) == p.activeHouse) 100 else 0) + playValue(it) } ?: return@custom
             p.hand.add(best)
             (top - best).forEach { p.discard.add(it) }
             top.toMutableList().also { it.remove(best) }.let { rest -> log("${p.name} takes a card and discards ${rest.size}") }
@@ -202,12 +210,14 @@ internal val aoaLogosCards: List<Pair<String, CardDefinition>> = listOf(
         })
         destroyed(custom("Play the card under Jargogle on your turn, otherwise archive it") {
             val under = c.beneathCardIds.toList()
-            c.beneathCardIds.clear()
-            under.forEach { cardId ->
-                if (g.activePlayerIndex == p.index && playNow(cardId)) return@forEach
-                p.archives.add(cardId)
-                log("${p.name} archives the card under Jargogle")
-            }
+            if (under.isEmpty()) return@custom
+            // Only one card is played or archived; any others are discarded as Jargogle leaves play.
+            val mine = g.activePlayerIndex == p.index
+            val cardId = if (mine) under.maxBy { playValue(it) } else under[g.rng.nextInt(under.size)]
+            c.beneathCardIds.remove(cardId)
+            if (mine && playNow(cardId)) return@custom
+            p.archives.add(cardId)
+            log("${p.name} archives the card under Jargogle")
         })
         on("Cards under Jargogle are discarded when it leaves play",
             { _, _, card, e -> e is CardLeftPlay && e.instanceId == card.instanceId && card.beneathCardIds.isNotEmpty() }) {
@@ -231,7 +241,9 @@ internal val aoaLogosCards: List<Pair<String, CardDefinition>> = listOf(
     },
     card("project-zyx") {
         fightReap(custom("Play one of your archived cards") {
-            val chosen = p.archives.filter { it !in p.abductedCardIds }.maxByOrNull { playValue(it) } ?: return@custom
+            // An Alpha card cannot be played this way, so it stays in the archives.
+            val chosen = p.archives.filter { it !in p.abductedCardIds && data(it)?.keywords?.none { k -> k.startsWith("alpha", true) } == true }
+                .maxByOrNull { playValue(it) } ?: return@custom
             p.archives.remove(chosen)
             if (!playNow(chosen)) p.archives.add(chosen)
         })

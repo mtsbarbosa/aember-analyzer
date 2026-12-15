@@ -1040,4 +1040,26 @@ class Phase3BatchETest {
             assertThat(enemy.power).isEqualTo(8)
         }
     }
+
+    @Test
+    fun `Collar of Subordination moves the creature to the new controller's battleline and it dies to its owner`() {
+        val scenario = scenario {
+            player1 { house(House.DIS); hand("collar-of-subordination") }
+            player2 { house(House.BROBNAR); inPlay("troll"); inPlay("bumpsy") }
+        }
+        scenario.run {
+            val bumpsy = p2.creatures.single { it.cardId == "bumpsy" }
+            play("collar-of-subordination", target = bumpsy.instanceId)
+            assertThat(p1.creatures.map { it.cardId }).containsExactly("bumpsy")
+            assertThat(p2.creatures.map { it.cardId }).containsExactly("troll")
+            endTurn()
+            chooseHouse(House.BROBNAR)
+            bumpsy.damage = bumpsy.power - 1
+            fight("troll", "bumpsy")
+            assertThat(p1.creatures).isEmpty()
+            assertThat(p2.discard).contains("bumpsy")
+            assertThat(p1.discard).contains("collar-of-subordination")
+        }
+    }
+
 }

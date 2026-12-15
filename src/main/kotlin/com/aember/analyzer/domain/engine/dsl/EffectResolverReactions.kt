@@ -1,5 +1,6 @@
 package com.aember.analyzer.domain.engine.dsl
 
+import com.aember.analyzer.domain.model.CardTag
 import com.aember.analyzer.domain.engine.ForgeRules
 import com.aember.analyzer.domain.engine.model.GameState
 import com.aember.analyzer.domain.engine.model.InPlayCard
@@ -57,14 +58,9 @@ internal fun EffectResolver.registerReactionEffects() {
         returnChosenHouseCreaturesFromDiscard(game, player, effect)
     }
     register<DestroyAllCreaturesAndArtifacts> { game, player, _, _ ->
-        game.players.forEach { p ->
-            p.creatures.toList().forEach { creature ->
-                // Removal is direct (the key phase has no state-check fixpoint) and
-                // mirrors the destroy path: upgrades fall off to their owner's discard.
-                leavePlay(game, creature, LeaveDestination.DISCARD, "${creature.cardId} is destroyed (${game.player(creature.controllerIndex).name})")
-            }
-            p.artifacts.toList().forEach { destroyArtifact(game, it) }
-        }
+        // Destroyed at once: the key phase has no state-check fixpoint.
+        destroyCreaturesNow(game, game.players.flatMap { it.creatures })
+        game.players.forEach { p -> p.artifacts.toList().forEach { destroyArtifact(game, it) } }
         game.log("${player.name} destroys each creature and artifact")
     }
     register<EmpBlastBurst> { game, player, _, _ ->
@@ -92,42 +88,89 @@ internal fun EffectResolver.readyHost(game: GameState, sourceCard: InPlayCard, e
 }
 
 internal fun EffectResolver.useOpponentArtifact(game: GameState, player: PlayerState) {
-    val opponent = game.opponent(player)
     // keyteki `use()` covers Action and Omni abilities alike (human logs: Remote Access fires the
     // opponent's Masterplan, playing the card beneath it). Greedy pick of the most valuable artifact.
-    val best = opponent.artifacts
-        .filter { !it.exhausted && library?.scriptOf(it)?.actionAbilities()?.isNotEmpty() == true }
-        .map { it to remoteUseValue(game, player, opponent, it) }
+    val best = game.opponent(player).artifacts
+        .filter { isUsableArtifact(it) }
+        .map { it to remoteUseValue(game, player, it) }
         .filter { it.second > 0.0 }
         .maxByOrNull { it.second }
     if (best == null) {
         game.log("${player.name} finds no usable opponent artifact")
         return
     }
-    val artifact = best.first
-    val script = library!!.scriptOf(artifact)
-    val ability = script.actionAbilities().firstOrNull { it != "Omni" } ?: "Omni"
-    artifact.exhausted = true
-    game.log("${player.name} uses ${opponent.name}'s ${artifact.cardId} as if it were theirs")
-    script.resolveActionAbility(ability, game, player, artifact)
+    useArtifactAsOwn(game, player, best.first)
 }
 
 /**
- * How much using [artifact] (controlled by [owner]) is worth to [user]. One-shot "Omni: Sacrifice"
- * artifacts are worth most: the user gets the effect and the owner loses the card.
+ * keyteki "Play: Use an artifact controlled by any player as if it were yours. Destroy that artifact."
+ * Any artifact may be chosen: one that is exhausted or has no ability is only destroyed. Greedy pick of
+ * the best use plus what losing the artifact does to each side.
  */
-private fun EffectResolver.remoteUseValue(game: GameState, user: PlayerState, owner: PlayerState, artifact: InPlayCard): Double {
-    val text = library?.cardData(artifact.cardId)?.text ?: ""
+internal fun EffectResolver.useAndDestroyArtifact(game: GameState, player: PlayerState) {
+    val artifact = game.players.flatMap { it.artifacts }.maxByOrNull { candidate ->
+        val use = if (isUsableArtifact(candidate)) remoteUseValue(game, player, candidate) else 0.0
+        val spentByItsUse = use > 0.0 &&
+            library?.cardData(candidate.cardId)?.tags?.contains(CardTag.OMNI_SACRIFICE) == true
+        val loss = when {
+            candidate.controllerIndex != player.index -> 1.0
+            spentByItsUse -> 0.0
+            else -> -1.0
+        }
+        use + loss
+    }
+    if (artifact == null) {
+        game.log("${player.name} finds no artifact")
+        return
+    }
+    if (isUsableArtifact(artifact)) useArtifactAsOwn(game, player, artifact)
+    destroyArtifact(game, artifact)
+}
+
+private fun EffectResolver.isUsableArtifact(artifact: InPlayCard): Boolean =
+    !artifact.exhausted && library?.scriptOf(artifact)?.actionAbilities()?.isNotEmpty() == true
+
+/**
+ * Resolves [artifact]'s ability for [user]. It is under their control meanwhile, so "friendly", "enemy"
+ * and "your opponent" in its text are theirs; it goes back afterwards unless the ability removed it.
+ */
+private fun EffectResolver.useArtifactAsOwn(game: GameState, user: PlayerState, artifact: InPlayCard) {
+    val controller = game.player(artifact.controllerIndex)
+    val script = library!!.scriptOf(artifact)
+    val ability = script.actionAbilities().firstOrNull { it != "Omni" } ?: "Omni"
+    val position = controller.artifacts.indexOf(artifact)
+    artifact.exhausted = true
+    game.log("${user.name} uses ${controller.name}'s ${artifact.cardId} as if it were theirs")
+    controller.artifacts.remove(artifact)
+    user.artifacts.add(artifact)
+    artifact.controllerIndex = user.index
+    script.resolveActionAbility(ability, game, user, artifact)
+    if (user.artifacts.remove(artifact)) {
+        artifact.controllerIndex = controller.index
+        controller.artifacts.add(position.coerceAtMost(controller.artifacts.size), artifact)
+    }
+}
+
+/**
+ * How much using [artifact] is worth to [user]. One-shot "Omni: Sacrifice" artifacts are worth most:
+ * the user gets the effect. Negative where the use would hurt the user.
+ */
+private fun EffectResolver.remoteUseValue(game: GameState, user: PlayerState, artifact: InPlayCard): Double {
+    val opponent = game.opponent(user)
     return when (artifact.cardId) {
         "masterplan" -> if (artifact.beneathCardIds.isNotEmpty()) 3.0 else 1.5
         "the-sting" -> 3.0
-        // Destroy each creature: only when it hurts the owner's board more than ours.
-        "key-to-dis" -> if (owner.creatures.size > user.creatures.size) 2.5 else 0.0
-        // "Your opponent" is now the artifact's owner: worth it when they could forge next turn.
-        "lash-of-broken-dreams" -> if (owner.amber >= ForgeRules.keyCost(library!!, game, owner) - 2) 1.5 else 0.6
+        // Destroy each creature: only when it hurts the opponent's board more than ours.
+        "key-to-dis" -> when {
+            opponent.creatures.size > user.creatures.size -> 2.5
+            opponent.creatures.size == user.creatures.size -> -0.1
+            else -> -2.5
+        }
+        // "Your opponent" is now the other player: worth it when they could forge next turn.
+        "lash-of-broken-dreams" -> if (opponent.amber >= ForgeRules.keyCost(library!!, game, opponent) - 2) 1.5 else 0.6
         "custom-virus" -> if (user.hand.any { library?.cardData(it)?.type == CardType.CREATURE }) 1.0 else 0.0
         "screaming-cave" -> 0.3
-        else -> if (text.contains("Omni: Sacrifice")) 2.0 else 1.0
+        else -> if (library?.cardData(artifact.cardId)?.tags?.contains(CardTag.OMNI_SACRIFICE) == true) 2.0 else 1.0
     }
 }
 

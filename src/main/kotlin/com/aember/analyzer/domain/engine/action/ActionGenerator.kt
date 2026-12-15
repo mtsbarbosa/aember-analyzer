@@ -23,7 +23,7 @@ class ActionGenerator(
     fun generate(game: GameState): List<Action> {
         val player = game.activePlayer()
         return when {
-            player.activeHouse == null -> generateHouseChoices(game, player)
+            player.activeHouse == null && !player.noActiveHouse -> generateHouseChoices(game, player)
             else -> generateMainPhaseActions(game, player)
         }
     }
@@ -35,7 +35,7 @@ class ActionGenerator(
             }
             .map { (_, restriction) -> (restriction as UseRestriction.ForcedHouse).house }
         val banned = EffectRegistry.bannedHouseChoices(library, game, player)
-        val available = player.deck.houses.distinct().filter { it != player.deniedHouseNextTurn && it !in banned }
+        val available = player.deck.houses.distinct().filter { it !in player.deniedHousesNextTurn && it !in banned }
         // A forced house only applies when it is actually choosable; otherwise the
         // restriction is ignored so the turn can never be left without a legal choice
         // (e.g. Pitlord controlled by a player without Dis, or Dis denied this turn).
@@ -46,7 +46,7 @@ class ActionGenerator(
 
     private fun generateMainPhaseActions(game: GameState, player: PlayerState): List<Action> {
         val actions = mutableListOf<Action>()
-        val activeHouse = player.activeHouse ?: return emptyList()
+        val activeHouse = player.activeHouse
         val restrictions = EffectRegistry.collectUseRestrictions(library, game)
 
         fun blockedByCannotPlay(type: CardType): Boolean =
@@ -71,18 +71,10 @@ class ActionGenerator(
                     (player.cardsPlayedThisTurnByHouse[house] ?: 0) < restriction.perTurn
             }
 
-        /**
-         * Phase Shift: may play one card of a house other than [cardHouse] this
-         * turn. The allowance is consumed by the first such play (plays of the
-         * active house or of [cardHouse] itself do not spend it).
-         */
+        /** Phase Shift / Helper Bot: plays of cards of another house, as long as any are left. */
         fun mayPlayNonHouse(cardHouse: House): Boolean {
             val notHouse = player.mayPlayNonHouseThisTurn ?: return false
-            if (cardHouse == notHouse || isHouseMatch(cardHouse, activeHouse)) return false
-            val used = player.cardsPlayedThisTurnByHouse.entries
-                .filter { it.key != notHouse && it.key != activeHouse }
-                .sumOf { it.value }
-            return used < 1
+            return cardHouse != notHouse && player.nonHousePlaysLeft > 0
         }
 
         val playLimitReached = playLimitReached()
@@ -152,6 +144,20 @@ class ActionGenerator(
                     }
                 }
             }
+        // Omni abilities may be used as if the card belonged to the active house.
+        player.creatures.filter { !it.exhausted && !it.stun }.forEach { creature ->
+            if (creature.house != player.fightOnlyHouseThisTurn && canUseCardName(player, creature.cardId)) {
+                library.scriptOf(creature).actionAbilities()
+                    .filter { it == "Omni" }
+                    .forEach { ability ->
+                        actions.add(UseCreatureAction(creature.instanceId, ActionAbilityUse(ability)))
+                    }
+            }
+        }
+        if (player.cannotFightNextTurn) {
+            actions.removeAll { it is UseCreatureAction && it.useType is FightUse }
+        }
+
         // Barrister Joya / Seismo-Entangler: reaping is off the table.
         val reapBanned = restrictions.any { (source, restriction) ->
             restriction is UseRestriction.OpponentCannotReap && source.controllerIndex != player.index
@@ -167,10 +173,6 @@ class ActionGenerator(
         if (restrictions.any { it.second is UseRestriction.CreaturesMustFight }) {
             val fighters = actions.filterIsInstance<UseCreatureAction>().filter { it.useType is FightUse }.map { it.instanceId }.toSet()
             actions.removeAll { it is UseCreatureAction && it.instanceId in fighters && it.useType !is FightUse }
-        }
-
-        if (player.cannotFightNextTurn) {
-            actions.removeAll { it is UseCreatureAction && it.useType is FightUse }
         }
 
         // Use artifacts (non-Omni abilities require the artifact's house)
@@ -190,16 +192,6 @@ class ActionGenerator(
             }
         }
 
-        // Omni abilities may be used as if the card belonged to the active house.
-        player.creatures.filter { !it.exhausted && !it.stun }.forEach { creature ->
-            if (canUseCardName(player, creature.cardId)) {
-                library.scriptOf(creature).actionAbilities()
-                    .filter { it == "Omni" }
-                    .forEach { ability ->
-                        actions.add(UseCreatureAction(creature.instanceId, ActionAbilityUse(ability)))
-                    }
-            }
-        }
         player.artifacts.filter { !it.exhausted }.forEach { artifact ->
             if (canUseCardName(player, artifact.cardId) && player.amber >= artifactUseCharge) {
                 library.scriptOf(artifact).actionAbilities()
@@ -271,12 +263,14 @@ class ActionGenerator(
         fightOnly: Boolean = false
     ): List<Action> {
         val actions = mutableListOf<Action>()
+        // Signal Fire: the creatures it calls up may only fight, on their own house's turn too.
+        val onlyFights = fightOnly || creature.house == game.activePlayer().fightOnlyHouseThisTurn
         if (creature.stun) {
             actions.add(UseCreatureAction(creature.instanceId, RemoveStunUse))
             return actions
         }
         val cannotReap = script.selfRestrictions().any { it is SelfRestriction.CannotReap }
-        if (!cannotReap && !fightOnly) {
+        if (!cannotReap && !onlyFights) {
             actions.add(UseCreatureAction(creature.instanceId, ReapUse))
         }
         val opponentCreatures = game.opponent().creatures
@@ -301,7 +295,7 @@ class ActionGenerator(
                 actions.add(UseCreatureAction(creature.instanceId, FightUse(target.instanceId)))
             }
         }
-        if (!fightOnly) {
+        if (!onlyFights) {
             library.scriptOf(creature).actionAbilities()
                 .filter { it != "Omni" }
                 .forEach { ability ->
@@ -311,7 +305,7 @@ class ActionGenerator(
         return actions
     }
 
-    private fun isHouseMatch(cardHouse: House, activeHouse: House): Boolean =
+    private fun isHouseMatch(cardHouse: House, activeHouse: House?): Boolean =
         cardHouse == activeHouse
 
     private fun canUseCardName(player: PlayerState, cardId: String): Boolean {

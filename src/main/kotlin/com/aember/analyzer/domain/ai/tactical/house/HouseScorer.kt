@@ -1,5 +1,6 @@
 package com.aember.analyzer.domain.ai.tactical.house
 
+import com.aember.analyzer.domain.model.CardTag
 import com.aember.analyzer.domain.ai.tactical.AiContext
 import com.aember.analyzer.domain.ai.tactical.effectiveHouseOf
 import com.aember.analyzer.domain.ai.tactical.handCountOfHouse
@@ -15,6 +16,7 @@ data class HouseScore(val house: House, val score: Double, val situation: String
 class HouseScorer(private val context: AiContext) {
     private val library = context.library
     private val core = context.settings.core
+    private val houses = context.settings.house
     private val situation = HouseSituation(context)
 
     fun score(game: GameState, house: House): HouseScore {
@@ -30,11 +32,13 @@ class HouseScorer(private val context: AiContext) {
             player.effectiveHouseOf(it) == house && library.cardData(it)?.type == CardType.CREATURE
         }
         val activeCreatures = player.creatures.count { !it.exhausted && !it.stun && it.house == house }
-        val activeArtifacts = player.artifacts.count { !it.exhausted && it.house == house }
+        val activeArtifacts = player.artifacts.count {
+            !it.exhausted && it.house == house && !(houses.houseSupportArtifacts && it.cardId in context.knowledge.supportArtifacts)
+        }
         val base = playable * core.playCardWeight +
             activeCreatures * (core.reapWeight + core.fightWeight) * 0.5 +
             creaturesInHand * core.playCardWeight * 0.7 +
-            activeArtifacts * core.actionAbilityWeight
+            activeArtifacts * core.actionAbilityWeight * houses.houseArtifactFactor
         // Small flat penalty for houses that offer plays but no creatures, unless the hand has chain synergy
         // (e.g. Library Access) that makes the turn productive anyway.
         val noTempo = activeCreatures == 0 && creaturesInHand == 0
@@ -45,8 +49,6 @@ class HouseScorer(private val context: AiContext) {
     private fun hasChainSynergy(player: PlayerState, house: House): Boolean = player.hand.any { id ->
         val card = library.cardData(id)
         if (player.effectiveHouseOf(id) != house || card == null) return@any false
-        val text = card.text.lowercase()
-        (text.contains("each time you play") && text.contains("draw a card")) ||
-            text.contains("play the top card of your deck")
+        card.tags.any(CardTag.DRAWS_PER_PLAY, CardTag.PLAYS_TOP_CARD)
     }
 }

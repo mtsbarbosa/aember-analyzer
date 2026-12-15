@@ -37,3 +37,21 @@ def load_batch(uuid):
 
 def load_names(uuid):
     return {d["uuid"]: d["name"] for d in load_batch(uuid).get("deckPool", [])}
+
+
+SETS = {"cota": "CotA", "aoa": "AoA"}
+
+
+def load_sets():
+    """{deckUuid: set name}, from the set pools: the seed file and, when present, the live pool."""
+    sets = {}
+    for pool, name in SETS.items():
+        seed = os.path.join(ROOT, f"{pool}-pool.txt")
+        if os.path.exists(seed):
+            for line in open(seed):
+                if uuid := line.split("#")[0].strip():
+                    sets[uuid] = name
+        live = os.path.join(ROOT, ".simulations", "pools", f"{pool}.json")
+        if os.path.exists(live):
+            sets.update(dict.fromkeys(json.load(open(live))["deckUuids"], name))
+    return sets

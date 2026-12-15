@@ -15,17 +15,23 @@ class AriseValuation(private val context: AiContext) {
     fun replayValue(cardId: String): Double {
         val card = library.cardData(cardId) ?: return 0.0
         val playEffect = context.traits.hasPlayEffect(cardId)
-        return 0.5 + 0.5 * card.amber + (if (playEffect) picks.ariseReplayValue else 0.0) + (card.power ?: 0) * 0.03
+        return 0.5 + 0.5 * card.amber +
+                (if (playEffect) picks.ariseReplayValue else 0.0) +
+                (card.power ?: 0) * 0.03
     }
 
     /** Creatures of the active house can be replayed this turn, the others wait for a turn of their house. */
     fun houseWorth(player: PlayerState, house: House, ids: List<String>): Double =
-        ids.sumOf(::replayValue) * (if (house == player.activeHouse) 1.0 else picks.ariseOffHouseShare)
+        ids.sumOf(::replayValue) *
+                (if (house == player.activeHouse) 1.0 else picks.ariseOffHouseShare)
 
     /** Replay value of the best house's creatures in the discard pile, whatever the active house. */
     fun richestDiscard(player: PlayerState): Double =
-        player.discard.mapNotNull { library.cardData(it, player.deck) }.filter { it.type == CardType.CREATURE }
-            .groupBy { it.house }.maxOfOrNull { (_, cards) -> cards.sumOf { replayValue(it.id) } } ?: 0.0
+        player.discard
+            .mapNotNull { library.cardData(it, player.deck) }
+            .filter { it.type == CardType.CREATURE }
+            .groupBy { it.house }
+            .maxOfOrNull { (_, cards) -> cards.sumOf { replayValue(it.id) } } ?: 0.0
 
     /**
      * What an Arise! played now would bring back (first), and what it would bring back after a full wipe of the
@@ -35,12 +41,14 @@ class AriseValuation(private val context: AiContext) {
         val byHouse = mutableMapOf<House, MutableList<String>>()
         fun add(id: String, onlyCreatures: Boolean) {
             val card = library.cardData(id, player.deck) ?: return
-            if (!onlyCreatures || card.type == CardType.CREATURE) byHouse.getOrPut(card.house) { mutableListOf() }.add(id)
+            if (!onlyCreatures || card.type == CardType.CREATURE)
+                byHouse.getOrPut(card.house) { mutableListOf() }.add(id)
         }
         fun best() = byHouse.maxOfOrNull { (house, ids) -> houseWorth(player, house, ids) } ?: 0.0
         player.discard.forEach { add(it, onlyCreatures = true) }
         val discardOnly = best()
-        if (feedingWipeInHand(game, player)) player.creatures.forEach { add(it.cardId, onlyCreatures = false) }
+        if (feedingWipeInHand(game, player))
+            player.creatures.forEach { add(it.cardId, onlyCreatures = false) }
         return discardOnly to best()
     }
 

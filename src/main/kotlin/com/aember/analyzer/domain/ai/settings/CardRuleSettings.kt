@@ -51,5 +51,9 @@ data class CardRuleSettings(
     val useCountTiming: Boolean = true,
     val readyCountBonus: Double = 2.0,
     val readyCountWastePenalty: Double = 1.0,
-    val readyCountKeep: Double = 0.2
+    val readyCountKeep: Double = 0.2,
+    /** "Play: Deal 4<D>" counts as a Play effect worth replaying (the text never says "damage"). */
+    val playDamageSeen: Boolean = true,
+    /** Binate Rupture is played with Interdimensional Graft in hand when the forge it gives the opponent pays us. */
+    val graftCombo: Boolean = true
 )

@@ -1,5 +1,6 @@
 package com.aember.analyzer.domain.ai.tactical.play
 
+import com.aember.analyzer.domain.model.CardTag
 import com.aember.analyzer.domain.ai.RemovalTargets
 import com.aember.analyzer.domain.ai.tactical.ScoringFormulas
 import com.aember.analyzer.domain.ai.tactical.format
@@ -57,7 +58,7 @@ internal object TargetRules {
     private fun upgradeValue(play: PlayContext): Double {
         val creatures = play.player.creatures
         val target = creatures.firstOrNull { it.instanceId == play.action.targetCreatureId } ?: return 0.0
-        val reapUpgrade = REAP_GRANT.containsMatchIn(play.catalog.text)
+        val reapUpgrade = CardTag.GRANTS_REAP in play.catalog.tags
         fun score(c: InPlayCard) = ScoringFormulas.upgradeHostScore(c, reapUpgrade, play.settings.picks)
         return score(target) - creatures.map(::score).average()
     }
@@ -79,6 +80,4 @@ internal object TargetRules {
         val gained = minOf(victims.size, play.game.opponent().amber).toDouble()
         return maxOf(0.0, lost - gained)
     }
-
-    private val REAP_GRANT = Regex("gains,?\\s*[“\"]?\\s*(Reap|Fight/Reap)", RegexOption.IGNORE_CASE)
 }

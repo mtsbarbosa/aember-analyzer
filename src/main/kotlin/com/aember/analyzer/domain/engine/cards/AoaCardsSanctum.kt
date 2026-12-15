@@ -1,5 +1,6 @@
 package com.aember.analyzer.domain.engine.cards
 
+import com.aember.analyzer.domain.engine.model.InPlayCard
 import com.aember.analyzer.domain.ai.RemovalSides
 import com.aember.analyzer.domain.engine.ForgeRules
 import com.aember.analyzer.domain.engine.dsl.*
@@ -12,8 +13,6 @@ import com.aember.analyzer.domain.engine.events.CardDiscarded
 import com.aember.analyzer.domain.engine.events.CreatureReaped
 import com.aember.analyzer.domain.model.CardType
 import com.aember.analyzer.domain.model.House
-
-private fun Ctx.shardCount() = p.cardsInPlay().count { it.has("shard") }
 
 /** "Fight/Reap: You may play or use a <house> card this turn." */
 private fun ambassador(cardId: String, house: House) = card(cardId) {
@@ -35,7 +34,7 @@ internal val aoaSanctumCards: List<Pair<String, CardDefinition>> = listOf(
                 val total = line.sumOf { it.capturedAmber }
                 if (total == 0) return@forEach
                 // Keep ours on the hardest creature to kill; put theirs on the easiest.
-                val sink = if (own) line.maxByOrNull { it.power - it.damage + it.armor } else line.minByOrNull { it.power - it.damage + it.armor }
+                val sink = if (own) line.maxByOrNull { it.power - it.damage + it.armorLeft } else line.minByOrNull { it.power - it.damage + it.armorLeft }
                 line.forEach { it.capturedAmber = 0 }
                 sink?.let {
                     it.capturedAmber = total
@@ -80,8 +79,10 @@ internal val aoaSanctumCards: List<Pair<String, CardDefinition>> = listOf(
             val need = cost - p.amber
             val spare = mine.filter { it.capturedAmber == 0 }.cheapestFirst()
             if (need in 1..spare.size) {
-                spare.take(need).forEach { destroy(it) }
-                gain(need)
+                val chosen = spare.take(need)
+                r.destroyCreaturesNow(g, chosen)
+                // Only creatures really destroyed count (Armageddon Cloak saves its creature).
+                gain(chosen.count { it !in p.creatures })
             }
         })
         full()
@@ -136,7 +137,7 @@ internal val aoaSanctumCards: List<Pair<String, CardDefinition>> = listOf(
     },
     card("shard-of-hope") {
         action("Capture 1A per friendly Shard", custom("A friendly creature captures per Shard") {
-            mine.maxByOrNull { it.power - it.damage + it.armor }?.let { capture(it, shardCount()) }
+            mine.maxByOrNull { it.power - it.damage + it.armorLeft }?.let { capture(it, shardCount()) }
         })
         full()
     },
@@ -155,8 +156,7 @@ internal val aoaSanctumCards: List<Pair<String, CardDefinition>> = listOf(
             opp.artifacts.add(artifact)
             val given = minOf(2, opp.amber)
             opp.amber -= given
-            p.amber += given
-            log("${p.name} trades ${artifact.cardId} to ${opp.name} for $given amber")
+            g.gainAmber(p, given, "${p.name} trades ${artifact.cardId} to ${opp.name} for $given amber")
         })
         full()
     },
@@ -220,24 +220,24 @@ internal val aoaSanctumCards: List<Pair<String, CardDefinition>> = listOf(
     card("rothais-the-fierce") { full("Keywords only (taunt, hazardous)") },
     ambassador("shadows-ambassador", House.SHADOWS),
     card("sir-marrows") {
-        on("Capture the amber the opponent gains by reaping", { _, p, _, e -> e is CreatureReaped && e.playerIndex != p.index }) {
-            capture(c, 1)
-        }
+        hooks { capturesOpponentReapGains = true }
         full()
     },
     card("the-grey-rider") {
         playFightReap(custom("Ready and fight with a neighboring creature") {
             val bridge = g.playBridge ?: r.playBridge ?: return@custom
-            if (theirs.isEmpty()) return@custom
-            val chosen = neighbors(c).filter { !it.stun }.maxByOrNull { it.power } ?: return@custom
+            // Ready, then fight if it can; with no legal fight the neighbor is still readied.
+            val chosen = neighbors(c).maxWithOrNull(compareBy<InPlayCard> { it.exhausted || it.stun }.thenBy { it.power })
+                ?: return@custom
             val was = chosen.exhausted
             chosen.exhausted = false
-            if ((bridge.effectUseValue(g, p, chosen.instanceId, fightOnly = true) ?: -1.0) < 0) {
+            val value = bridge.effectUseValue(g, p, chosen.instanceId, fightOnly = true)
+            if (value != null && value < 0) {
                 chosen.exhausted = was
                 return@custom
             }
             log("${c.cardId} readies ${chosen.cardId}")
-            bridge.useByEffect(g, p, chosen.instanceId, fightOnly = true)
+            if (value != null) bridge.useByEffect(g, p, chosen.instanceId, fightOnly = true)
         })
         full()
     },

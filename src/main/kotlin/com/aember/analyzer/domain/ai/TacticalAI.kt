@@ -5,6 +5,7 @@ import com.aember.analyzer.domain.ai.tactical.choices.*
 import com.aember.analyzer.domain.ai.tactical.house.*
 import com.aember.analyzer.domain.ai.tactical.play.*
 import com.aember.analyzer.domain.ai.tactical.use.*
+import com.aember.analyzer.domain.ai.tactical.valuation.HouseBanValuation
 import com.aember.analyzer.domain.ai.tactical.valuation.*
 import com.aember.analyzer.domain.engine.AIPlayer
 import com.aember.analyzer.domain.engine.CardLibrary
@@ -29,13 +30,14 @@ class TacticalAI(
 ) : AIPlayer {
 
     private val context = AiContext(library, settings)
-    private val mulliganEvaluator = MulliganEvaluator(library, context.wipeValue)
+    private val mulliganEvaluator = MulliganEvaluator(library, context.wipeValue, aoaKeyCheats = context.settings.keys.aoaKeyCheats)
     private val arise = AriseValuation(context)
     private val shuffle = ShuffleValuation(context)
     private val cardValue = CardPlayValuation(context, arise)
     private val combo = DamageComboPlanner(context)
     private val cardChoices = CardChoices(context, arise, cardValue)
     private val boardChoices = BoardChoices(context, shuffle)
+    private val houseBan = HouseBanValuation(context)
     private val fights = FightScorer(context)
     private val reaps = ReapScorer(context, combo)
     private val creatureActions = CreatureActionScorer(context, reaps)
@@ -75,8 +77,31 @@ class TacticalAI(
                                       friendlyCount: Int, enemyCount: Int): Pair<List<InPlayCard>, List<InPlayCard>>? =
         boardChoices.shuffleTargets(friendly, enemy, friendlyCount, enemyCount)
 
+    override fun declinesOptionalFight(value: Double): Boolean = settings.combat.declineBadOptionalFight && value < 0
+
+    override fun chooseCreatureToReturn(game: GameState, player: PlayerState, candidates: List<InPlayCard>): InPlayCard? =
+        boardChoices.creatureToReturn(player, candidates)
+
+    override fun chooseFlank(player: PlayerState, cardId: String): Int? = boardChoices.flank(player, cardId)
+
+    override fun choosePlayFromDiscard(game: GameState, player: PlayerState, candidates: List<String>): String? =
+        boardChoices.playFromDiscard(game, player, candidates)
+
+    override fun chooseReshuffleHouse(game: GameState, player: PlayerState, candidates: Map<House, List<String>>): House? {
+        if (!context.settings.picks.recursionOneHouse) return null
+        return candidates.maxByOrNull { (_, ids) -> ids.sumOf(arise::replayValue) }?.key
+    }
+
+    override fun chooseHouseBan(game: GameState, player: PlayerState): House? = houseBan.choose(game, player)
+
     override fun chooseArchiveCard(game: GameState, player: PlayerState, hand: List<String>): String? =
         cardChoices.archiveCard(game, player, hand)
+
+    override fun chooseHandDiscard(game: GameState, player: PlayerState, hand: List<String>): String? =
+        cardChoices.handDiscard(game, player, hand)
+
+    override fun chooseTopCard(game: GameState, player: PlayerState, top: List<String>): String? =
+        cardChoices.topCard(game, player, top)
 
     override fun chooseBeneathCard(game: GameState, hand: List<String>): String? = cardChoices.beneathCard(game, hand)
 

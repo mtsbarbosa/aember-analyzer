@@ -1,9 +1,9 @@
 package com.aember.analyzer.domain.engine.cards
 
+import com.aember.analyzer.domain.model.CardTag
 import com.aember.analyzer.domain.ai.RemovalSides
 import com.aember.analyzer.domain.engine.dsl.*
 import com.aember.analyzer.domain.engine.effects.EffectRegistry
-import com.aember.analyzer.domain.engine.events.CardDiscarded
 import com.aember.analyzer.domain.engine.events.EventBus
 import com.aember.analyzer.domain.engine.fidelity.FidelityLevel
 import com.aember.analyzer.domain.engine.model.GameState
@@ -20,9 +20,14 @@ import com.aember.analyzer.domain.model.CatalogCard
 /** Context handed to a custom ability. */
 internal class Ctx(val r: EffectResolver, val g: GameState, val p: PlayerState, val c: InPlayCard) {
     val opp: PlayerState get() = g.opponent(p)
-    val mine: List<InPlayCard> get() = p.creatures.filter { !it.gone }
-    val theirs: List<InPlayCard> get() = opp.creatures.filter { !it.gone }
+    // Lethally damaged creatures are destroyed at the next state check: they are no longer targets (keyteki).
+    val mine: List<InPlayCard> get() = p.creatures.filter { it.damage < it.power }
+    val theirs: List<InPlayCard> get() = opp.creatures.filter { it.damage < it.power }
     val all: List<InPlayCard> get() = mine + theirs
+
+    /** Positions picked from [options] (card ids): the match's scripted choice, else [default]. */
+    fun choose(options: List<String>, default: () -> Collection<Int>): Collection<Int> =
+        g.cardChooser?.invoke(c.cardId, options) ?: default()
 
     fun data(cardId: String): CatalogCard? = r.library?.cardData(cardId)
     fun log(message: String) = g.log(message)
@@ -31,6 +36,16 @@ internal class Ctx(val r: EffectResolver, val g: GameState, val p: PlayerState, 
         if (splash > 0) r.splashToNeighbors(g, target, splash)
         r.applyDamage(g, target, amount, ignoreArmor)
         g.log("${c.cardId} deals $amount damage to ${target.cardId}")
+    }
+
+    /**
+     * Deals damage and says whether that destroys [target]: not when the damage was redirected, warded or prevented,
+     * nor when an upgrade saves it (Armageddon Cloak).
+     */
+    fun damageDestroys(target: InPlayCard, amount: Int): Boolean {
+        damage(target, amount)
+        return target.damage >= target.power &&
+            target.upgrades.none { r.library?.scriptOf(it)?.replacesHostDestruction() == true }
     }
 
     fun destroy(target: InPlayCard) {
@@ -65,17 +80,16 @@ internal class Ctx(val r: EffectResolver, val g: GameState, val p: PlayerState, 
             return
         }
         val supply = r.paysFromSupply(from)
-        val stolen = if (supply) amount else minOf(amount, from.amber)
+        val stolen = minOf(amount, from.amber)
         if (!supply) from.amber -= stolen
-        by.amber += stolen
         g.lastStealAmount = stolen
-        g.log("${by.name} steals $stolen amber from ${from.name} (${by.name}: ${by.amber}, ${from.name}: ${from.amber})")
+        g.gainAmber(by, stolen, "${by.name} steals $stolen amber from ${from.name} (${from.name}: ${from.amber})")
     }
 
     /** [creature] captures [amount] from [from] (its controller's opponent by default). */
     fun capture(creature: InPlayCard, amount: Int, from: PlayerState = g.opponent(g.player(creature.controllerIndex))) {
         val supply = r.paysFromSupply(from)
-        val captured = if (supply) amount else minOf(amount, from.amber)
+        val captured = minOf(amount, from.amber)
         if (captured <= 0) return
         if (!supply) from.amber -= captured
         creature.capturedAmber += captured
@@ -92,6 +106,9 @@ internal class Ctx(val r: EffectResolver, val g: GameState, val p: PlayerState, 
         target.powerCounters = (target.powerCounters + amount).coerceAtLeast(0)
         g.log("${target.cardId} ${if (amount >= 0) "gets $amount" else "loses ${-amount}"} +1 power counter(s)")
     }
+
+    /** "1 for this Shard and 1 per other friendly Shard" (also when it is used from the other side). */
+    fun shardCount() = 1 + p.cardsInPlay().count { it !== c && it.has("shard") }
 
     fun isFlank(target: InPlayCard) = EffectRegistry.isFlank(g, target)
 
@@ -113,12 +130,9 @@ internal class Ctx(val r: EffectResolver, val g: GameState, val p: PlayerState, 
         who.hand.sortedWith(compareBy<String> { house(it, who) == who.activeHouse }.thenBy { data(it)?.type == CardType.CREATURE })
 
     fun discardFromHand(cardId: String, who: PlayerState = p) {
-        if (!who.hand.remove(cardId)) return
-        who.discard.add(cardId)
-        val data = r.library?.cardData(cardId, who.deck) ?: return
-        who.discardedHousesThisTurn.add(data.house)
+        if (cardId !in who.hand) return
         log("${who.name} discards $cardId")
-        r.library?.let { EventBus.emit(it, g, CardDiscarded(who.index, cardId, data.house)) }
+        com.aember.analyzer.domain.engine.dsl.discardFromHand(r.library, g, who, cardId)
     }
 
     fun archiveFromHand(cardId: String) {
@@ -128,18 +142,18 @@ internal class Ctx(val r: EffectResolver, val g: GameState, val p: PlayerState, 
     }
 
     /** Plays a card already taken out of its zone, through the real play path; an upgrade goes on our best creature. */
-    fun playNow(cardId: String): Boolean {
+    fun playNow(cardId: String, owner: PlayerState = p): Boolean {
         val bridge = g.playBridge ?: r.playBridge ?: return false
         val host = if (data(cardId)?.type == CardType.UPGRADE) mine.maxByOrNull { it.worth }?.instanceId ?: return false else null
         p.hand.add(cardId)
-        bridge.playCardFromHand(g, p, cardId, host)
+        bridge.playCardFromHand(g, p, cardId, host, owner.index)
         return true
     }
 
     /** How much we would like to play this card right now. */
     fun playValue(cardId: String): Int {
         val data = data(cardId) ?: return 0
-        return (data.power ?: 0) + 3 * data.amber + (if (data.text?.contains("Play:") == true) 4 else 0) +
+        return (data.power ?: 0) + 3 * data.amber + (if (CardTag.PLAY in data.tags) 4 else 0) +
             (if (data.type == CardType.CREATURE) 2 else 0)
     }
 
@@ -183,7 +197,7 @@ internal class Ctx(val r: EffectResolver, val g: GameState, val p: PlayerState, 
         plan.forEach { (target, amount) -> damage(target, amount) }
     }
 
-    private fun needed(target: InPlayCard) = (target.power - target.damage + target.armor).coerceAtLeast(1)
+    private fun needed(target: InPlayCard) = (target.power - target.damage + target.armorLeft).coerceAtLeast(1)
 
     fun kills(target: InPlayCard, amount: Int) = amount >= needed(target)
 }
@@ -199,9 +213,16 @@ internal fun InPlayCard.has(trait: String) = trait in traits
 internal fun custom(notes: String, run: Ctx.() -> Unit): Effect =
     CustomEffect(notes) { r, g, p, c -> Ctx(r, g, p, c).run() }
 
-/** A custom removal effect; [sides] tells the AI whose creatures it could hit right now. */
-internal fun removal(notes: String, sides: (GameState, PlayerState) -> RemovalSides, run: Ctx.() -> Unit): Effect =
-    CustomEffect(notes, sides) { r, g, p, c -> Ctx(r, g, p, c).run() }
+/**
+ * A custom removal effect; [sides] tells the AI whose creatures it could hit right now, and [victims], for a board
+ * wipe, which creatures would die.
+ */
+internal fun removal(
+    notes: String,
+    sides: (GameState, PlayerState) -> RemovalSides,
+    victims: ((GameState, PlayerState) -> List<InPlayCard>)? = null,
+    run: Ctx.() -> Unit
+): Effect = CustomEffect(notes, sides, victims) { r, g, p, c -> Ctx(r, g, p, c).run() }
 
 /** A board wipe defined by its victims: they are destroyed, and the AI can weigh both sides' losses. */
 internal fun wipe(notes: String, victims: (GameState, PlayerState) -> List<InPlayCard>): Effect = CustomEffect(
