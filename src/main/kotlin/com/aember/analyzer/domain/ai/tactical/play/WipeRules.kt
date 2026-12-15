@@ -1,8 +1,6 @@
 package com.aember.analyzer.domain.ai.tactical.play
 
 import com.aember.analyzer.domain.ai.SituationalTag
-import com.aember.analyzer.domain.ai.tactical.WipeBoard
-import com.aember.analyzer.domain.ai.tactical.WipeJudge
 import com.aember.analyzer.domain.ai.tactical.format
 import com.aember.analyzer.domain.ai.tactical.valuation.AriseValuation
 import com.aember.analyzer.domain.ai.tactical.valuation.DamageComboPlanner
@@ -49,9 +47,24 @@ internal class WipeRules(private val arise: AriseValuation, private val combo: D
     /** A spread source goes first, its payoff waits for it. */
     val damageCombo = PlayRule { play ->
         if (!play.settings.wipes.damagerCombo) return@PlayRule null
-        combo.adjust(play.game, play.player, play.cardId)?.let { (adjust, note) ->
+        comboValue(play)?.let { (adjust, note) ->
             Adjustment(adjust, "$note adj=${format(adjust)}")
         }
+    }
+
+    /** A payoff waits for its spread source; the source gets a bonus for going first. */
+    private fun comboValue(play: PlayContext): Pair<Double, String>? {
+        val tags = play.context.knowledge.damageCombo
+        val wait = play.settings.wipes.comboWaitPenalty
+        if (tags.isPayoffEach(play.cardId)) {
+            val net = combo.bestNet(play.game, play.player, play.cardId) ?: return null
+            return if (net > DamageComboPlanner.MIN_NET) -wait to "comboWait[net=${format(net)}]" else null
+        }
+        if (tags.isPayoffOne(play.cardId)) {
+            if (!combo.awaitsDamage(play.game, play.player, play.cardId)) return null
+            return -wait * 0.8 to "comboWait[no damaged target]"
+        }
+        return combo.firstBonus(play.game, play.player, play.cardId)?.let { it to "comboFirst" }
     }
 
     private fun wastePenalty(play: PlayContext, tag: SituationalTag): Double {

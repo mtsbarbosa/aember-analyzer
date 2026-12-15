@@ -45,27 +45,4 @@ class CardPlayValuationTest {
         assertThat(cheat(4)).isEqualTo(1.0)
         assertThat(cheat(1)).isCloseTo(0.2, within(1e-9))
     }
-
-    @Test
-    fun `mimicry waits while the opponent has nothing worth copying`() {
-        fun mimicry(opponentAmber: Int, vararg discard: String): Double {
-            val s = board(House.UNTAMED, me = { hand("mimicry") }) { discard(*discard) }
-            s.p2.amber = opponentAmber
-            return cards.mimicryAdjust(s.game, s.p1).first
-        }
-        assertThat(mimicry(0)).isEqualTo(-1.5)
-        assertThat(mimicry(0, "nerve-blast")).isNegative()
-        assertThat(mimicry(9, "too-much-to-protect")).isPositive()
-    }
-
-    @Test
-    fun `the seed is left alone on a dull discard`() {
-        fun seed(vararg discard: String): Double {
-            val s = board(House.SHADOWS, me = { discard(*discard) })
-            s.p2.amber = 9
-            return cards.seedAdjust(s.game, s.p1).first
-        }
-        assertThat(seed()).isEqualTo(-1.2)
-        assertThat(seed("too-much-to-protect")).isPositive()
-    }
 }

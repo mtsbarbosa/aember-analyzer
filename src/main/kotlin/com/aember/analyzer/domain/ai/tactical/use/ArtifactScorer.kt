@@ -15,6 +15,7 @@ import com.aember.analyzer.domain.engine.dsl.UseCreature
 import com.aember.analyzer.domain.engine.model.GameState
 import com.aember.analyzer.domain.engine.model.InPlayCard
 import com.aember.analyzer.domain.engine.model.PlayerState
+import com.aember.analyzer.domain.model.CardType
 import com.aember.analyzer.domain.model.House
 
 class ArtifactScorer(private val context: AiContext, private val cardValue: CardPlayValuation) {
@@ -32,7 +33,7 @@ class ArtifactScorer(private val context: AiContext, private val cardValue: Card
         val effect = artifact?.let { context.traits.actionEffect(it.cardId, action.abilityId) }
         val ownOnly = settings.cards.ownRemovalGuard && effect != null && RemovalTargets.onlyOwn(effect, game, player)
         val seed = if (!settings.picks.seedTiming || artifact?.cardId != "nepenthe-seed") null else
-            cardValue.seedAdjust(game, player)
+            seedValue(game, player)
         val pointless = settings.cards.ownRemovalGuard && artifact != null && isPointless(game, player, artifact.cardId, effect)
         val penalty = if (ownOnly || pointless) settings.cards.ownRemovalPenalty else 0.0
         val base = base(player, beneath, wipesHand)
@@ -46,6 +47,21 @@ class ArtifactScorer(private val context: AiContext, private val cardValue: Card
             if (wipesHand) append(", handWipe with ${player.hand.size} cards in hand")
         }
         return ScoredAction(action, score, rationale)
+    }
+
+    /** Nepenthe Seed: best card it would return, and whether a better card in hand should be played first. */
+    private fun seedValue(game: GameState, me: PlayerState): Pair<Double, String> {
+        val picks = settings.picks
+        val best = me.discard.distinct().maxOfOrNull { cardValue.value(it, game, me, false) } ?: 0.0
+        val incoming = me.hand.filter { id ->
+            context.library.cardData(id, me.deck)?.let { it.type == CardType.ACTION && it.house == me.activeHouse } == true
+        }.maxOfOrNull { cardValue.value(it, game, me, false) } ?: 0.0
+        val adjust = when {
+            best < picks.seedMinValue -> -1.2
+            incoming >= best + picks.seedWaitMargin && incoming >= 1.5 -> -0.8
+            else -> minOf(1.0, (best - picks.seedMinValue) * picks.pickValueWeight)
+        }
+        return adjust to ", seed[best return=${format(best)}, best in hand=${format(incoming)}]"
     }
 
     private fun base(player: PlayerState, beneath: BeneathCheat?, wipesHand: Boolean): Double = when {

@@ -1,6 +1,7 @@
 package com.aember.analyzer.domain.ai.tactical.choices
 
 import com.aember.analyzer.domain.model.CardTag
+import com.aember.analyzer.domain.ai.KeyCheat
 import com.aember.analyzer.domain.ai.tactical.AiContext
 import com.aember.analyzer.domain.ai.tactical.valuation.AriseValuation
 import com.aember.analyzer.domain.ai.tactical.valuation.CardPlayValuation
@@ -55,7 +56,7 @@ class CardChoices(
      */
     fun archiveCard(game: GameState, player: PlayerState, hand: List<String>): String? {
         if (!picks.archiveDeadArise) return null
-        hand.firstOrNull { it in ARCHIVED_KEY_CHEATS || (context.settings.keys.aoaKeyCheats && it == "nightforge") }
+        hand.firstOrNull { KeyCheat.of(it, context.settings.keys.aoaKeyCheats)?.archivedFirst == true }
             ?.let { return it }
         hand.firstOrNull(::isAmberController)?.let { return it }
         return hand.firstOrNull {
@@ -75,9 +76,5 @@ class CardChoices(
 
     private fun isAmberController(id: String): Boolean {
         return library.cardData(id)?.tags?.any(CardTag.STEAL_ALL_BUT, CardTag.REDUCES_AMBER) == true
-    }
-
-    private companion object {
-        val ARCHIVED_KEY_CHEATS = setOf("key-charge", "chota-hazri", "key-of-darkness")
     }
 }

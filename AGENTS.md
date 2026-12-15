@@ -130,14 +130,20 @@ domain/ai/AiKnowledge.kt       card tags from src/main/resources/ai/, loaded onc
 domain/ai/tactical/
   AiContext.kt                 library, settings, tags, traits and the four valuations
   CardTraits.kt                pure card text / effect queries
-  ScoringFormulas.kt, WipeJudge.kt   pure arithmetic (unit tests: ScoringFormulasTest)
+  ScoringFormulas.kt           pure arithmetic (unit tests: ScoringFormulasTest)
   play/                        PlayCardScorer: base value + ordered list of PlayRule
-  DiscardScorer.kt, TurnOrderPolicy.kt (Alpha / Omega)
+  play/DiscardScorer.kt        the other thing to do with a hand card; play/WipeJudge.kt: a wipe's penalty
+  TurnOrderPolicy.kt           Alpha / Omega
   house/                       HouseScorer (hand and board) + HouseSituation (key race, threats)
   use/                         reap, fight (previewed by engine/action/FightRules), creature action, artifact scorers
   choices/                     resolver choices (archive, copy, return, shuffle, beneath)
   valuation/                   worth of creatures, wipes, key cheats, control cards, card plays
 ```
+
+A scorer answers "should I do this?" (an action in, a score and log text out); a valuation answers "what is this
+worth?" and exists because more than one place asks. A score adjustment with a single caller is a `PlayRule` or part
+of its scorer, not a valuation method. Cards that forge outside the forge step are listed once, in
+`domain/ai/KeyCheat.kt`.
 
 To add a heuristic for playing a card: write a `PlayRule` in the matching `play/*Rules.kt` file, give it its settings
 switch and log note, and add it to `PlayCardScorer.rules`. Penalties are negative deltas; set `wastesCard` when the

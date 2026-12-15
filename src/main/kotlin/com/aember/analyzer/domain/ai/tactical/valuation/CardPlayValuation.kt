@@ -3,7 +3,6 @@ package com.aember.analyzer.domain.ai.tactical.valuation
 import com.aember.analyzer.domain.model.CardTag
 import com.aember.analyzer.domain.ai.PlayTiming
 import com.aember.analyzer.domain.ai.tactical.AiContext
-import com.aember.analyzer.domain.ai.tactical.format
 import com.aember.analyzer.domain.engine.ForgeRules
 import com.aember.analyzer.domain.engine.model.GameState
 import com.aember.analyzer.domain.engine.model.PlayerState
@@ -27,32 +26,6 @@ class CardPlayValuation(private val context: AiContext, private val arise: Arise
         val need = context.keyCheats.keyCheatNeed(id, game, me)
         if (need != null) return keyCheatValue(me.amber, need, pip) * houseFactor + pip
         return actionValue(card, game, me) * houseFactor + pip
-    }
-
-    /** Mimicry waits while the opponent's discard has nothing worth copying; a great copy is played first. */
-    fun mimicryAdjust(game: GameState, me: PlayerState): Pair<Double, String> {
-        val best = game.opponent(me).discard.filter { library.cardData(it)?.type == CardType.ACTION }
-            .maxOfOrNull { value(it, game, me, true) }
-        val adj = when {
-            best == null -> -1.5
-            best < picks.mimicryMinValue -> -(picks.mimicryMinValue - best) * 1.5 - 0.3
-            else -> minOf(1.0, (best - picks.mimicryMinValue) * picks.pickValueWeight)
-        }
-        return adj to "mimicry[best copy=${best?.let(::format) ?: "none"}]"
-    }
-
-    /** Nepenthe Seed: best card it would return, and whether a better card in hand should be played first. */
-    fun seedAdjust(game: GameState, me: PlayerState): Pair<Double, String> {
-        val best = me.discard.distinct().maxOfOrNull { value(it, game, me, false) } ?: 0.0
-        val incoming = me.hand.filter { id ->
-            library.cardData(id, me.deck)?.let { it.type == CardType.ACTION && it.house == me.activeHouse } == true
-        }.maxOfOrNull { value(it, game, me, false) } ?: 0.0
-        val adj = when {
-            best < picks.seedMinValue -> -1.2
-            incoming >= best + picks.seedWaitMargin && incoming >= 1.5 -> -0.8
-            else -> minOf(1.0, (best - picks.seedMinValue) * picks.pickValueWeight)
-        }
-        return adj to ", seed[best return=${format(best)}, best in hand=${format(incoming)}]"
     }
 
     private fun keyCheatValue(amber: Int, need: Int, pip: Double): Double = when {

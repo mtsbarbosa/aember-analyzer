@@ -1,7 +1,11 @@
-package com.aember.analyzer.domain.ai.tactical
+package com.aember.analyzer.domain.ai.tactical.play
 
 import com.aember.analyzer.domain.ai.PlayTiming
 import com.aember.analyzer.domain.ai.SituationalTag
+import com.aember.analyzer.domain.ai.tactical.AiContext
+import com.aember.analyzer.domain.ai.tactical.ScoredAction
+import com.aember.analyzer.domain.ai.tactical.ScoringFormulas
+import com.aember.analyzer.domain.ai.tactical.format
 import com.aember.analyzer.domain.ai.tactical.valuation.ControlCardValuation
 import com.aember.analyzer.domain.ai.tactical.valuation.DamageComboPlanner
 import com.aember.analyzer.domain.engine.action.DiscardAction

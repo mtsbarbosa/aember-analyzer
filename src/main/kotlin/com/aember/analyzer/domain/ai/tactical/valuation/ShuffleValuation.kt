@@ -2,12 +2,9 @@ package com.aember.analyzer.domain.ai.tactical.valuation
 
 import com.aember.analyzer.domain.model.CardTag
 import com.aember.analyzer.domain.ai.tactical.AiContext
-import com.aember.analyzer.domain.ai.tactical.format
-import com.aember.analyzer.domain.engine.model.GameState
 import com.aember.analyzer.domain.engine.model.InPlayCard
-import com.aember.analyzer.domain.engine.model.PlayerState
 
-/** Lost in the Woods: which creatures are best shuffled away, and whether now is the time. */
+/** Lost in the Woods: which creatures are best shuffled away. */
 class ShuffleValuation(private val context: AiContext) {
     private val library = context.library
     private val traits = context.traits
@@ -24,23 +21,8 @@ class ShuffleValuation(private val context: AiContext) {
         return context.creatureValue.creatureWorth(c) + 0.5 + c.capturedAmber * 0.5 - harm
     }
 
-    /**
-     * Timing and value (owner): the mandatory friendly picks make it a card to play after cheap creatures (they
-     * become the fodder), or first when the board is empty. Returns (adjustment, note).
-     */
-    fun adjust(game: GameState, player: PlayerState, opponent: PlayerState): Pair<Double, String> {
-        fun lowest(keeps: List<Double>) = keeps.sorted().take(2).sum()
-        val board = player.creatures.map(::keepOwn)
-        val inHand = player.hand.filter { traits.isCreatureOf(it, player.activeHouse, player.deck) }.map(::keepOwnInHand)
-        val now = lowest(board)
-        val after = lowest(board + inHand)
-        val gain = opponent.creatures.map(::enemyScore).sortedDescending().take(2).sum()
-        val raw = picks.shuffleWeight * (gain - now + (after - now))
-        val adj = raw.coerceIn(-picks.shuffleCap, picks.shuffleCap)
-        return adj to "shuffle[gain=${format(gain)} lossNow=${format(now)} lossAfterPlays=${format(after)}]"
-    }
-
-    private fun keepOwnInHand(id: String): Double {
+    /** [keepOwn] for a creature still in hand, which could be played first to become fodder. */
+    fun keepOwnInHand(id: String): Double {
         val card = library.cardData(id) ?: return 0.0
         var worth = (card.power ?: 0) * 0.1 + 0.3
         if (CardTag.SKIRMISH_TEXT in card.tags) worth += 1.0

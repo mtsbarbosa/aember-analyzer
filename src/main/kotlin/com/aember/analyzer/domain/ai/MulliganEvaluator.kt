@@ -66,7 +66,7 @@ class MulliganEvaluator(
     private fun computeValue(cardId: String): Double {
         val card = library.cardData(cardId) ?: return 0.0
         val base = when {
-            cardId in KEY_CHEATS || (aoaKeyCheats && cardId in AOA_KEY_CHEATS) -> 0.3
+            KeyCheat.of(cardId, aoaKeyCheats) != null -> 0.3
             wipes.tagFor(cardId) != null -> 0.3
             card.type == CardType.CREATURE -> 1.0 + (if ((card.power ?: 0) >= 4) 0.2 else 0.0)
             card.type == CardType.UPGRADE -> 0.3
@@ -86,7 +86,5 @@ class MulliganEvaluator(
         val HOUSE_WEIGHTS = listOf(1.0, 0.5, 0.25)
         /** What a card is worth just for being cycled through the turn's refill. */
         const val CYCLE_VALUE = 0.5
-        val KEY_CHEATS = setOf("key-charge", "chota-hazri", "key-of-darkness", "key-abduction", "epic-quest")
-        val AOA_KEY_CHEATS = setOf("nightforge", "might-makes-right")
     }
 }

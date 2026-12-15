@@ -2,8 +2,8 @@ package com.aember.analyzer.ai
 
 import com.aember.analyzer.domain.ai.SituationalTag
 import com.aember.analyzer.domain.ai.settings.WipeSettings
-import com.aember.analyzer.domain.ai.tactical.WipeBoard
-import com.aember.analyzer.domain.ai.tactical.WipeJudge
+import com.aember.analyzer.domain.ai.tactical.play.WipeBoard
+import com.aember.analyzer.domain.ai.tactical.play.WipeJudge
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.within
 import org.junit.jupiter.api.Test

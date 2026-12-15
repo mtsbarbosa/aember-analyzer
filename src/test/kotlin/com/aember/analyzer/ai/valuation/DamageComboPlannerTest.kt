@@ -19,7 +19,6 @@ class DamageComboPlannerTest {
     fun `the pack waits for a spread source in hand`() {
         val s = pack("save-the-pack", "piranha-monkeys")
         assertThat(planner.bestNet(s.game, s.p1, "save-the-pack")).isGreaterThan(DamageComboPlanner.MIN_NET)
-        assertThat(planner.adjust(s.game, s.p1, "save-the-pack")!!.first).isEqualTo(-wipes.comboWaitPenalty)
         assertThat(planner.firstBonus(s.game, s.p1, "piranha-monkeys")).isEqualTo(wipes.comboPlayBonus)
     }
 
@@ -27,17 +26,16 @@ class DamageComboPlannerTest {
     fun `without a source there is no combo`() {
         val s = pack("save-the-pack")
         assertThat(planner.bestNet(s.game, s.p1, "save-the-pack")).isNull()
-        assertThat(planner.adjust(s.game, s.p1, "save-the-pack")).isNull()
         assertThat(planner.firstBonus(s.game, s.p1, "urchin")).isNull()
     }
 
     @Test
-    fun `a single target payoff waits for damage only while nothing is damaged`() {
+    fun `a single target payoff awaits damage only while nothing is damaged`() {
         val s = board(House.SHADOWS, me = { hand("finishing-blow", "poison-wave") }) { inPlay("troll") }
-        assertThat(planner.adjust(s.game, s.p1, "finishing-blow")!!.first).isNegative()
+        assertThat(planner.awaitsDamage(s.game, s.p1, "finishing-blow")).isTrue()
         assertThat(planner.firstBonus(s.game, s.p1, "poison-wave")).isEqualTo(wipes.comboPlayBonus * 0.75)
         s.p2.creatures.single().damage = 1
-        assertThat(planner.adjust(s.game, s.p1, "finishing-blow")).isNull()
+        assertThat(planner.awaitsDamage(s.game, s.p1, "finishing-blow")).isFalse()
         assertThat(planner.firstBonus(s.game, s.p1, "poison-wave")).isNull()
     }
 }

@@ -40,13 +40,13 @@ internal class SynergyRules(
         val applies = play.settings.picks.shuffleSmart && play.catalog.type == CardType.ACTION &&
             play.context.traits.isShuffleCard(play.cardId)
         if (!applies) return@PlayRule null
-        val (adjust, note) = shuffle.adjust(play.game, play.player, play.opponent)
+        val (adjust, note) = shuffleValue(play)
         Adjustment(adjust, "$note adj=${format(adjust)}")
     }
 
     val mimicry = PlayRule { play ->
         if (!play.settings.picks.mimicryHold || play.cardId != "mimicry") return@PlayRule null
-        val (adjust, note) = cardValue.mimicryAdjust(play.game, play.player)
+        val (adjust, note) = mimicryValue(play)
         Adjustment(adjust, "$note adj=${format(adjust)}")
     }
 
@@ -76,6 +76,39 @@ internal class SynergyRules(
         val exit = if (readied) cards.grommidSquawkerShare else 1.0
         val ban = (0.2 * stuck * exit).coerceAtMost(play.base + 0.2)
         Adjustment(-(ban + banTiming(play)))
+    }
+
+    /**
+     * Lost in the Woods, timing and value (owner): the mandatory friendly picks make it a card to play after cheap
+     * creatures (they become the fodder), or first when the board is empty.
+     */
+    private fun shuffleValue(play: PlayContext): Pair<Double, String> {
+        fun lowest(keeps: List<Double>) = keeps.sorted().take(2).sum()
+        val picks = play.settings.picks
+        val player = play.player
+        val board = player.creatures.map(shuffle::keepOwn)
+        val inHand = player.hand.filter { play.context.traits.isCreatureOf(it, player.activeHouse, player.deck) }
+            .map(shuffle::keepOwnInHand)
+        val now = lowest(board)
+        val after = lowest(board + inHand)
+        val gain = play.opponent.creatures.map(shuffle::enemyScore).sortedDescending().take(2).sum()
+        val raw = picks.shuffleWeight * (gain - now + (after - now))
+        val adjust = raw.coerceIn(-picks.shuffleCap, picks.shuffleCap)
+        return adjust to "shuffle[gain=${format(gain)} lossNow=${format(now)} lossAfterPlays=${format(after)}]"
+    }
+
+    /** Mimicry waits while the opponent's discard has nothing worth copying; a great copy is played first. */
+    private fun mimicryValue(play: PlayContext): Pair<Double, String> {
+        val picks = play.settings.picks
+        val best = play.game.opponent(play.player).discard
+            .filter { play.context.library.cardData(it)?.type == CardType.ACTION }
+            .maxOfOrNull { cardValue.value(it, play.game, play.player, true) }
+        val adjust = when {
+            best == null -> -1.5
+            best < picks.mimicryMinValue -> -(picks.mimicryMinValue - best) * 1.5 - 0.3
+            else -> minOf(1.0, (best - picks.mimicryMinValue) * picks.pickValueWeight)
+        }
+        return adjust to "mimicry[best copy=${best?.let(::format) ?: "none"}]"
     }
 
     private fun fightTimingValue(play: PlayContext): Double {
