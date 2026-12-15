@@ -595,10 +595,16 @@ class ActionExecutor(
             hitByDefender.damage = Int.MAX_VALUE
         }
 
-        // A creature destroyed during the fight does not resolve its own Fight / After Fight
-        // triggers (keyteki: destroyed fighting creatures are moribund).
-        val attackerDestroyed = attacker.damage >= attacker.power
-        if (!attackerDestroyed) {
+        // keyteki destroys the creatures that died in the fight before any Fight ability resolves: their
+        // Destroyed abilities and the reactions to them go first. A replacement (Armageddon Cloak) saves one.
+        val attackerLethal = attacker.damage >= attacker.power
+        val defenderLethal = defender.damage >= defender.power
+        stateCheck(game)
+        val attackerDestroyed = attackerLethal && !inPlay(game, attacker)
+        val defenderDestroyed = defenderLethal && !inPlay(game, defender)
+
+        // Only an attacker still in play resolves its Fight / After Fight abilities.
+        if (inPlay(game, attacker)) {
             library.scriptOf(attacker).onFight(game, player, attacker, defender)
             library.scriptOf(attacker).onAfterFight(game, player, attacker, defender)
             attacker.upgrades.toList().forEach { library.scriptOf(it).onHostFight(game, player, it, attacker) }
@@ -609,7 +615,7 @@ class ActionExecutor(
         }
 
         // The Warchest bookkeeping: credit each side for enemy creatures destroyed in this fight.
-        if (defender.damage >= defender.power) game.player(1 - defender.controllerIndex).enemyCreaturesDestroyedInFightThisTurn++
+        if (defenderDestroyed) game.player(1 - defender.controllerIndex).enemyCreaturesDestroyedInFightThisTurn++
         if (attackerDestroyed) game.player(1 - attacker.controllerIndex).enemyCreaturesDestroyedInFightThisTurn++
 
         EventBus.emit(
@@ -621,8 +627,10 @@ class ActionExecutor(
                 defenderInstanceId = defender.instanceId,
                 defenderCardId = defender.cardId,
                 defenderController = defender.controllerIndex,
-                defenderDestroyed = defender.damage >= defender.power,
-                attackerDestroyed = attackerDestroyed
+                defenderDestroyed = defenderDestroyed,
+                attackerDestroyed = attackerDestroyed,
+                attackerOwner = attacker.ownerIndex,
+                defenderOwner = defender.ownerIndex
             )
         )
 
@@ -631,6 +639,9 @@ class ActionExecutor(
             game.gainAmber(player, amberPerFight, "${player.name} gains $amberPerFight amber from friendly creature fighting")
         }
     }
+
+    private fun inPlay(game: GameState, creature: InPlayCard): Boolean =
+        game.players.any { player -> player.creatures.any { it === creature } }
 
     /** Returns the creature that took damage (after redirects), or null when none was dealt. */
     private fun dealDamage(game: GameState, card: InPlayCard, amount: Int): InPlayCard? {

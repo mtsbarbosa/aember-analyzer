@@ -31,10 +31,8 @@ data class CreatureReaped(
 ) : GameEvent
 
 /**
- * A fight fully resolved. Emitted at the end of the fight, before the
- * post-action state check destroys moribund creatures. `defenderDestroyed` /
- * `attackerDestroyed` flag creatures that are moribund (lethal damage, aura
- * included) and will be destroyed by the state check.
+ * A fight fully resolved, after the creatures that died in it were destroyed and the Fight abilities ran.
+ * `defenderDestroyed` / `attackerDestroyed` flag creatures that lethal damage removed from play.
  */
 data class FightResolved(
     val attackerInstanceId: String,
@@ -44,7 +42,9 @@ data class FightResolved(
     val defenderCardId: String,
     val defenderController: Int,
     val defenderDestroyed: Boolean,
-    val attackerDestroyed: Boolean
+    val attackerDestroyed: Boolean,
+    val attackerOwner: Int = attackerController,
+    val defenderOwner: Int = defenderController
 ) : GameEvent
 
 /**

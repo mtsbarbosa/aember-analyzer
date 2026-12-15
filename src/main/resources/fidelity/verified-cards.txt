@@ -4,10 +4,7 @@
 # not listed here as UNVERIFIED.
 #
 # Rule: a card is listed once every portable keyteki spec for it is ported and passing.
-# Specs that cannot be ported yet MUST be documented as blocked here until Phase 2's
-# event bus / targeting support unlocks them — e.g.:
-#   dodger: BLOCKED "should trigger after Neffru" (depends on the AoA card Neffru and
-#           reaction-to-amber-loss ordering; needs the Phase 2 event bus)
+# Specs that cannot be ported yet MUST be documented as blocked here.
 #
 # Phase 1 pilot (CoreParityPilotTest):
 punch
@@ -221,7 +218,6 @@ heist-night
 # AoA parity batch 5 (engine/aoa/AoaParityBatch5Test).
 # BLOCKED: cases that need another choice than our fixed one, ward, Deploy, maverick or later-set cards
 # (hypnobeam/Mimic Gel, shadow-of-dis/Blossom Drake, Tachyon Manifold and Zealot, yzphyz-knowdrone/Scowly Caper).
-# neffru is left out: it must pay before the attacker's Fight ability, but we destroy fighters after it.
 hypnobeam
 ixxyxli-fixfinger
 killzord-mk-9001
@@ -252,3 +248,8 @@ wretched-doll
 yxlyx-stimrager
 yzphyz-knowdrone
 zysysyx-shockworm
+
+# Fight death order (engine/aoa/AoaFightOrderTest; includes dodger's "should trigger after Neffru").
+# BLOCKED neffru: the two Obsidian Forge wipes (another choice than ours) and Soulkeeper with A Gift of Æmber
+# (later-set card).
+neffru

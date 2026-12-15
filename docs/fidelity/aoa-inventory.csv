@@ -200,7 +200,7 @@ mothership-support,Mothership Support,mars,action,dsl-override,FULL,0,0,,0,0,0,,
 mugwump,Mugwump,brobnar,creature,dsl-override,FULL,0,0,,0,0,0,,,"After an enemy creature is destroyed fighting Mugwump, fully heal Mugwump and give it a +1 power counter."
 murkens,Murkens,shadows,creature,set-dsl,FULL,1,0,,0,3,0,play;target;condition,0cbabebc1a,Play: Choose a random card in your opponent’s archives or the top card of your opponent’s deck. Play that card as if it were yours.
 nature-s-call,Nature’s Call,untamed,action,dsl-override,FULL,0,0,,0,3,0,,,Play: Return up to 3 creatures to their owners’ hands.
-neffru,Neffru,dis,creature,set-dsl,FULL,0,0,,0,0,0,reaction;target,bd1729575c,"Each time a creature is destroyed,its owner gains 1A."
+neffru,Neffru,dis,creature,set-dsl,FULL,1,0,,0,0,0,reaction;target,bd1729575c,"Each time a creature is destroyed,its owner gains 1A."
 nepenthe-seed,Nepenthe Seed,untamed,artifact,dsl-override,FULL,0,0,,0,3,0,,,Omni: Sacrifice Nepenthe Seed. Return a card from your discard pile to your hand.
 nerve-blast,Nerve Blast,shadows,action,dsl-override,FULL,0,0,,0,6,0,,,"Play: Steal 1A. If you do, deal 2D to a creature."
 neutron-shark,Neutron Shark,logos,creature,dsl-override,FULL,0,0,,0,3,0,,,"Play/Fight/Reap: Destroy an enemy creature or artifact and a friendly creature or artifact. Discard the top card of your deck. If that card is not a Logos card, trigger this effect again."

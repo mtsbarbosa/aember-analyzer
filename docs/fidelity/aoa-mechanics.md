@@ -29,7 +29,7 @@ a flank; Untamed creatures from the discard pile only); tests can choose otherwi
 
 The 140 new AoA cards in the `aoa` pool were read against their keyteki implementations (the other 64 were not). Fixed: `skullion` and `life-for-a-life` skipped the victim's "Destroyed:" ability; `soulkeeper` could pick an already dying creature. `AoaCardAuditTest` covers these and Neffru.
 
-Fight abilities resolve before fight deaths, so Neffru pays after the attacker's Fight ability (batch 72).
+Creatures that die in a fight are destroyed before Fight abilities resolve, as in keyteki (batch 73).
 
 Smaller deviations seen and left:
 
@@ -45,7 +45,7 @@ Owner and opponent direction (destroyed, bounced and archived cards going to the
 
 - `AoaMechanicsTest` covers the mechanics with 25 scenarios; most of the 204 cards have no test of their own.
 - `AoaRandomMatchTest` plays random AoA decks (crash and negative-amber check only).
-- keyteki specs are ported in `engine/aoa/AoaParity*Test`; 193 of the new cards are in `verified-cards.txt`.
+- keyteki specs are ported in `engine/aoa/AoaParity*Test`; 194 of the new cards are in `verified-cards.txt`.
 
 ## Audit of the AoA-only cards outside the pool (2026-12-13)
 
