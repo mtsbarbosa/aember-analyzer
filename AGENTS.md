@@ -6,7 +6,7 @@ Last updated: 2026-12-14
 
 Read this section first. The rest of the file is reference and history; where they disagree, this section wins.
 
-### State (2026-12-13)
+### State (2026-12-14, after batch 80)
 
 - Branch `feature/fidelity-deck-audits`. Check `git status` for uncommitted work.
 - Pool `cota`: 52 decks (`cota-pool.txt` seed, tiers in `docs/deck-pool/cota-tiers.json`, tracker `docs/deck-pool/cota.md`). The live pool is `.simulations/pools/cota.json` (gitignored).
@@ -17,9 +17,15 @@ Read this section first. The rest of the file is reference and history; where th
 
 - **AI layout changed (2026-12-13, no behaviour change).** `TacticalAI` is now a ~150-line facade over `domain/ai/tactical/`; see "The tactical AI" below before touching AI code. `AISettings` is grouped (`settings.core / house / wipes / keys / combat / picks / cards`, classes in `domain/ai/settings/`) because the flat class had hit the JVM's 255-slot limit; `withOverrides("name=value")` keys stay flat. `SituationalValuation` no longer exists: it is `CreatureValuation`, `WipeValuation`, `KeyCheatValuation` and `ControlCardValuation` in `tactical/valuation/`. Older rows and notes below still use the old names.
 
+### Next steps
+
+1. **Card and combo reviews (current work, owner-driven).** The owner names a card or combo and how they would play it (batches 76 to 80). For each: read keyteki, measure what the sim does now, put the change behind a switch, A/B it, then ladders and a table row. Rankings the owner gave that can be revisited if they say so: `SCALING_CONTROL` / `GREAT_CONTROL` tags (batch 79; great = can take 3 or more in one play or use; conditional ones such as Brend, Guard Disguise, Fetchdrones and Unguarded Camp were left out).
+2. **Next set, Worlds Collide (`WC_PLAN.md`, not started).** It needs the owner's WC deck pool for priorities; Phases A and B can start without it. Its baseline is the last batch in the table below.
+
 ### How the owner wants the work done
 
-- Do **not** commit unless explicitly asked.
+- Do **not** commit unless explicitly asked. Ask at the end of each batch.
+- A tested change that was rejected is removed from the code and recorded only in the table row. (Older switched-off flags such as `conditionalHold`, `burstHold` and `bankRestraint` are still there.)
 - The goal is realism and keyteki fidelity. Do not tune or judge a change by agreement with the SAS-based tiers.
 - When a human result differs from the sim, rule out engine, card and AI causes against keyteki before putting it down to human play.
 
@@ -30,25 +36,34 @@ Read this section first. The rest of the file is reference and history; where th
 3. Fix in a small batch with tests. AI behaviour goes behind an `AISettings` switch.
 4. `./gradlew test`. For an AI change, run a paired A/B (`tools/ai-ab.py`).
 5. Start the app (`./gradlew bootRun`; `podman start aember-postgres` if needed), run `tools/rerun-ladder.sh`, then publish.
-6. Add one row to the anomaly-fix table, before the "Key-cheat hold:" line, including results that were neutral or negative.
+6. Add one row to the anomaly-fix table, after the last row (before the "Key-cheat hold:" line), including results that were neutral or negative. Update "State" above with the batch number and the three ladder ids.
+
+Ladders: run all three pools when a change can touch both sets (`POOL=cota|aoa|all tools/rerun-ladder.sh`), only `aoa` and `all` for an AoA-only card. Publish with `tools/ladder-publish.sh <new batch> <previous batch> <pool>`, using full ids; the previous one is the last listed under "State". Those batches live in `.simulations/` (gitignored): keep them. In `ai-ab.py` output B is the `--b` variant, so with a new default tested as `--b switch=false` a negative B - A favours the change.
 
 Publishing: `tools/ladder-publish.sh` needs a previous ladder over the same pool and settings. Without one (first run after the pool changes) it fails; use `python3 tools/ladder-report.py <batch> --tiers docs/deck-pool/cota-tiers.json --out docs/deck-pool/cota-ladder.md` and check the batch id in the file header. `rerun-ladder.sh` prints a status line before the JSON if stderr is merged into the output.
 
 ### Open items
 
 - Fighting (batch 74): the sim still differs from the human logs per deck (The Quick Sycophant fights 4.1 times a game, the owner 1.1). A lower `fightWeight` wins more AI-vs-AI games, but only by fighting far less than people do, so it was not adopted.
+- Holding cards: tested many times. Waiting for a bigger effect has lost (batches 7, 12, 14, 33, 78, 80); short waits that get the order right have paid (41, 53, 54). Do not retry a hold without a new idea or new human logs. The owner has begun to doubt the human habit; the sim cannot settle it, since both sides are the same AI.
+- Standardized Testing (batch 80) is discarded 2% of the time; the owner discards it often in real play. Unexplained.
+- Not Finished with You (batch 78): the house choice counts it like any card, whatever the discard pile holds.
+- Taking control of a creature always puts it on the right flank; keyteki lets the player choose (batch 76).
+- `hasPlayEffect` misses "Play/Fight/Reap:" creatures, in both sets (`AOA_PLAN.md`, batch 64).
+- A borrowed artifact does not count as used for Veylan Analyst (batch 75).
+- The house-ban weights (batch 77) are untuned judgement; human bans would check them.
+- Hand tier against ladder, largest gaps (batch 80 ladders): Franca (S+, #30 of 52), The Braggart that Mortifies Carnivals (C, #52), Trapper No Dapker (S, #23); `aoa`: Grimolfr (A, #20 of 23). All audited (batches 54, 57 to 59, 75). Tiers are not the target.
 - keyteki only reshuffles the discard pile on a draw. Since batch 71 discarding from an empty deck does nothing here too, but other top-of-deck effects (archive or play the top card, deck searches by discarding) still reshuffle first; not reviewed.
-- `./gradlew specDriftCheck` passes (reviewed and regenerated after batch 70): the 28 changed CotA card files and 21 specs were the sacrifice-to-destroy rename (batch 67), lint and log text. The keyteki engine fixes since the old baseline need nothing from us. The check covers card files, specs, pack and overrides, **not** keyteki's engine (`server/game`).
-- 10 decks added on 2026-12-13 because they hold cards the earlier pool tracked poorly. Not yet audited. Largest gaps between hand tier and ladder: Franca (S+, #43 of 52), Trapper No Dapker (S, #28), The Braggart that Mortifies Carnivals (C, #52).
-- CotA cards not declared `FULL` (`core-inventory.csv`): `inka-the-spider`, `spectral-tunneler`, `spangler-box`, `fertility-chant`, `brain-stem-antenna`, `fuzzy-gruen`, `random-access-archives`, `stampede` (all `PARTIAL`; `dust-pixie` and `virtuous-works` are vanilla). Not yet mapped to the new decks.
-- `docs/deck-pool/cota-pool-coverage.md` and the "Reference ladder runs" table in `cota.md` do not include the 52-deck pool yet.
+- CotA cards not declared `FULL` (`core-inventory.csv`): `inka-the-spider`, `spectral-tunneler`, `spangler-box`, `fertility-chant`, `brain-stem-antenna`, `fuzzy-gruen`, `random-access-archives`, `stampede` (all `PARTIAL`; `dust-pixie` and `virtuous-works` are vanilla).
+- `docs/deck-pool/cota-pool-coverage.md` and the "Reference ladder runs" table in `cota.md` do not include the 52-deck pool.
+- `./gradlew specDriftCheck` passes as of batch 80. It covers card files, specs, pack and overrides, **not** keyteki's engine (`server/game`).
 - Ideas left open in individual table rows are marked "Not done" or "Open".
 
 ### Where the evidence lives
 
 - Human game logs (outside the repo): `~/everlastin_ezra_logs`, `~/torsen_smitheson_logs`, `~/Downloads/keyteki-companion`. Batches 20, 32, 33, 36 and 50 describe what was read from them.
 - Investigations: `docs/fidelity/key-cheat-hold-investigation.md`, `docs/fidelity/tmtp-hold-investigation.md`.
-- Plans: `PLAN.md` (fidelity), `AOA_PLAN.md` (next set), `docs/ab-speed.md` (A/B speed improvements).
+- Plans: `PLAN.md` (fidelity), `WC_PLAN.md` (next set), `AOA_PLAN.md` (done, for reference), `docs/ab-speed.md` (A/B speed improvements).
 
 ## Fidelity Plan Progress (PLAN.md)
 
@@ -163,6 +178,13 @@ over the `all` pool with several AI profiles and compares the logs (app running;
 scoring of rejected actions matters, log every candidate temporarily on both sides. Baselines are kept in
 `.simulations/ai-trace/`.
 
+Added in batches 76 to 80: `play/NeighborCombo.kt` (where "ready a neighbor" creatures and their partners go),
+`choices/HandPicks.kt` (which card to take, archive or discard), `valuation/HouseBanValuation.kt` (Tezmal,
+Restringuntus) and `GraftCombo.kt` (Binate Rupture with Interdimensional Graft). A card choice the engine cannot make
+alone is an `AIPlayer.choose...` hook, wired to a `GameState` chooser in `GameEngine`; with no chooser the resolver
+keeps its default, so scenario tests wire the chooser themselves.
+
+
 ## Analysis Scripts (anomaly investigation)
 
 Small, reusable probes — run these instead of writing one-off scripts (app + Postgres must be up; `podman start aember-postgres` if "Connection refused" on 54320):
@@ -242,13 +264,9 @@ Small, reusable probes — run these instead of writing one-off scripts (app + P
 | 60 | **Poison** (engine, found checking the AI fight forecast): a poisonous fighter destroyed the original defender even when armor absorbed the damage, a ward blocked it, or it was redirected (Shadow Self survived and its neighbor died). keyteki `ApplyDamageAction` destroys only a creature that takes damage; now poison follows the damage. Tests `PoisonDamageTest` | `33d35bac` (`docs/fidelity/20261214__03_02_26-ladder-cota-vs-3c4ff125.txt`, vs batch 59) | 1.000 / 99.8% | 0.674 / 78.8% | none above ±0.2. 0 failures/draws |
 | 61 | **Maverick and anomaly houses** (engine and AI): plays, discards, cards entering play, house-based effects and most AI heuristics read the printed house, so a maverick could not be played on its own house turn. `CardLibrary.cardData(id, deck)` now gives the house the deck lists; use it wherever the house of a card in hand, discard or deck matters. No pool deck has one, so this matters for rate-a-deck. Tests `MaverickHouseTest` | `0d448697` (`docs/fidelity/20261214__03_06_17-ladder-cota-vs-33d35bac.txt`, vs batch 60) | 1.000 / 100% (identical) | 0.674 / 78.8% | none. 0 failures/draws |
 | 62 | **One copy of the fight rules**: the AI forecast (and `effectUseScore`, which picks uses for effects like Anger) had their own damage rules and had drifted: assault against an elusive creature, hazardous killing the attacker first, ward, immunity, bonus damage, redirects. `engine/action/FightRules` now holds them; `ActionExecutor.fight` applies them and `preview` reads them (triggered abilities are not simulated). Tests `FightPreviewTest` compare each preview with a real fight | `7536ccbc` (`docs/fidelity/20261214__03_08_34-ladder-cota-vs-0d448697.txt`, vs batch 61) | 0.999 / 99.1% | 0.671 / 78.5% | Parthenia -1.1, Martínez -1.0, Mehitabel -0.9. 0 failures/draws |
-
 | 63 | **Ready artifacts over-weighted in house choice** (found by AoA per-card ablation: forbidding Flamethrower or Hallowed Shield raised their decks' win rate, +4.0 and +3.2). A ready artifact counted like a full action ability when choosing a house. `AISettings.house.houseArtifactFactor` 1.0 -> 0.5 (default); `houseSupportArtifacts` (default on, `ai/support-artifacts.txt`: flamethrower, hallowed-shield) gives those two no weight. Paired A/B of the factor, 600 games per deck: `cota` **+0.94% ±0.28** (52 decks), `aoa` **+1.51% ±0.43** (23 decks); 0.25 gave +1.21 / +1.63 and 0.75 +0.59 / +0.88, so 0.5 was kept, not tuned on overlapping intervals. Support list on top of 0.5, 3 decks: +0.70% ±0.44. With it, forbidding the two cards no longer gains (-0.8, -1.6). Tests `ArtifactHouseWeightTest` | `3ac70ffc` (`docs/fidelity/20261214__16_06_54-ladder-cota-vs-7536ccbc.txt`, vs batch 62), `45ded900` (`aoa`), `174510c6` (`all`) | `cota` 0.996 / 97.8%; `aoa` 0.973 / 94.9% | `cota` 0.669 / 78.4%; `aoa` 0.63 -> 0.68 | `aoa`: Trapfold +2.2. 0 failures/draws |
-
 | 64 | **Two text blind spots in `CardTraits`** (found writing unit tests for it). `hasPlayEffect` looked for "damage" but damage is written "Deal 4<D>" (Mighty Tiger, four AoA creatures were not worth replaying to Arise!, shuffles and bounces); `isHighValueCreature` looked for "amber" but it is written `<A>`, so the recurring-amber branch never fired (same blind spot as batches 18 and 34). Switches `playDamageSeen` and `highValueAmberSymbol` (default on). Paired A/B, 600 games per deck, both on: `cota` -0.04% ±0.06, `aoa` +0.04% ±0.09 (neutral: the decisions rarely change), kept on as correct readings. Not done: `hasPlayEffect` still requires "Play:", so "Play/Fight/Reap:" creatures are missed. Tests `CardTraitsTest` | `e7f3bcbb` (`docs/fidelity/20261214__16_26_20-ladder-cota-vs-3ac70ffc.txt`, vs batch 63), `ab29d08b` (`aoa`), `53899c40` (`all`) | 1.000 / 99.8% | 0.669 / 78.5% | none above ±0.7. 0 failures/draws |
-
 | 65 (AoA) | **Rest of AoA AI coverage.** Carpet Phloxem was tagged as a wipe but declared no victims, so the AI judged it as clearing the whole board even when we had creatures (it then does nothing). `AISettings.keys.aoaKeyCheats` (default on): Nightforge is a key cheat (cost + 4, not after a forge this turn; kept, archived and mulligan-scored like one), Might Makes Right gets the forge bonus at 25+ own power (no `aoa` pool deck runs it: unit test only). Paired A/B on the one Nightforge deck, 4000 games: -0.10% ±0.42 (neutral). `play-order-audit.py` reads both packs; its `aoa` run (800 matches) showed no further AoA misplay. Tests in `ai/valuation/` | `e08f239f` (`aoa`), `0e147846` (`all`); `cota` identical to `e7f3bcbb` | `aoa` max change 0.74, `all` 0.27 | 0.680 (`aoa`) | none above ±0.8. 0 failures/draws |
-
 | 66 | **AoA keyteki parity, batch 1** (the 40 AoA cards most used in the `aoa` pool; specs ported by hand, 37 cards now verified). **Found and fixed:** neighbors of creatures destroyed together are those before the first one leaves (Archimedes archived one neighbor in a board wipe); Poke, Throwing Stars, Sucker Punch and Pain Reaction decided "it died" before the damage, ignoring Shadow Self and Armageddon Cloak; Phase Shift / Helper Bot allowances now stack and are used up by any other-house card played from hand (keyteki), and effect plays use none; an Alpha card played by an effect (Exhume as first play) was playable; **Collar of Subordination** (CotA) never moved the creature to the new controller's battleline, so its owner kept using it. Also: inventory and spec porter take `--set aoa`; drift check covers both sets | `a75f15af` (`cota`), `204088ca` (`aoa`), `50e90ea1` (`all`) | `cota` max change 0.8, `aoa` 2.5 | 0.677 / 0.692 (`aoa`) | `aoa`: Bertrand +2.5, Dejeeye +2.4. 0 failures/draws |
 | 67 | **Sacrifice is destroying** (keyteki `DestroyAction`). A sacrificed creature skipped its "Destroyed:" ability, destroy reactions and upgrade replacements. Sacrifices, Numquid's destroy and Strange Gizmo's destroy-all now use the lethal-damage destroy path (`CardPlayBridge.destroyNow`); Armageddon Cloak saves the victim and the "if you do" part does not happen; Annihilation Ritual no longer purges a sacrificed artifact. **Crash found by the random AoA test** (older than this batch, about 1 in 50,000 games): with every house denied or banned (two Restringuntus and Tezmal) no house could be chosen; the turn is now played without an active house (`PlayerState.noActiveHouse`). Tests `SacrificeTest`, `NoActiveHouseTest` | `16468464` (`cota`), `ead1a410` (`aoa`), `62016608` (`all`) | `cota` 0.999 / 99.5%, max mover 1.1 | 0.672 / 0.692 (`aoa`) | Benedict +1.1; nothing else above ±1.2. 0 failures/draws |
 | 68 | **AoA keyteki parity, batch 2** (the next 40 cards by use in the `aoa` pool, all 40 verified; `AoaParityBatch2Test`). **Found and fixed:** The Grey Rider did not ready its neighbor without a fight and skipped stunned neighbors; a card Murkens took from the opponent became ours (it now stays theirs, and an abducted creature of ours returns to hand); Jargogle played every card underneath instead of one; Little Rapscal did not stop Omni actions and blocked reaping under Fogbank although nobody could fight. keyteki cases that need another choice than our fixed one, later-set cards, maverick setups and Deploy are BLOCKED | `552d7d02` (`cota`), `116de6f0` (`aoa`), `2ec7fb06` (`all`) | `cota` identical; `aoa` 0.991 / 98.0% | 0.672 / 0.656 (`aoa`) | `aoa`: Heartly +1.4, Chopibro +1.0, Teresa +1.0. 0 failures/draws |
@@ -515,7 +533,7 @@ src/main/kotlin/com/aember/analyzer/
 ## Current State
 
 ### What works
-- PostgreSQL catalog seeded with Core set (`CotA`, expansion 341) card definitions.
+- PostgreSQL catalog seeded with Core set (`CotA`, expansion 341) and Age of Ascension (`AoA`, 435) card definitions.
 - Master Vault deck import by UUID or local JSON file; decks persisted via JPA.
 - Full turn structure: setup, key phase, house phase, main phase, ready/draw/end phases.
 - Creatures enter play **exhausted** (per keyteki `PutIntoPlayAction`), except when a card says otherwise: Speed Sigil readies the first creature played each turn and Silvertooth readies itself. Out-of-turn plays (e.g. `playTopCard` effects) also enter exhausted.
@@ -882,14 +900,15 @@ Open an issue or fix directly if you see:
 6. **Deploy**: only flank placement is enforced; no in-battleline placement yet.
 7. **Upgrades**: attached upgrades project static effects through `EffectRegistry` and receive events; check a card's own implementation for anything beyond that.
 8. **Reference ladder**: ratings are pool-relative; no curated cross-set ladder exists yet.
-9. **More sets** beyond Core (`CotA`) are not seeded.
+9. **More sets** beyond `CotA` and `AoA` are not seeded (`WC_PLAN.md`).
 10. **Effect-driven fights bypass keyword handling**: `ReadyAndFight` now uses the real fight resolution (batch 28); the plain `Fight` effect still swaps raw power damage without elusive/skirmish/assault/hazardous.
 11. **Armor — RESOLVED (batch 70).** `InPlayCard.armorUsedThisTurn` is spent by every damage instance and stripped by Red Hot Armor, and resets each turn (keyteki `armorUsed`). Predict damage with `armorLeft`, not `armor`; script damage goes through `spendArmor`.
 12. **Generator drift — RESOLVED.** All hand-edited DSL blocks now live in `dslCardOverrides`, aggregated in `CoreCards.kt` from per-mechanic files (`DslOverridesStatic/Restrictions/Reactions/Artifacts/Amber/Combat/CardFlow/Control.kt`, registered after the generated set so overrides always win); `tools/generate-core-cards.py` carries the matching `OVERRIDDEN_ELSEWHERE` skip-list and regenerating produces a byte-identical file; `tools/fidelity-inventory.py` parses all `DslOverrides*.kt` files. Ids that live in `marsEngineDslCardOverrides`/`keyCheatDslCardOverrides` are skipped by `dslCardOverrides` to avoid double registration (an inert stub registered later would win). New handwritten cards must be added to BOTH the override list and the generator skip-list.
 
 ## Importing Cards from a New Set (keyteki → engine)
 
-Only Core (`CotA`, expansion 341) is wired today. This is the checklist for adding another set
+Core (`CotA`, 341) and Age of Ascension (`AoA`, 435) are wired. This checklist was written before AoA, so parts
+marked **(code change)** are since done; for WC, `WC_PLAN.md` wins where they differ. It covers adding another set
 (e.g. `AoA` 435, `WC` 452, `MM` 479, `DT` 496). It follows PLAN.md Phase 7 ("keep the harness
 set-agnostic; one pool and one ladder per set") and the Core workflow (Phases 0–4), except that new
 sets do not use the generator. For AoA, `AOA_PLAN.md` is the detailed plan and wins where they differ.
