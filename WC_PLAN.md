@@ -1,0 +1,152 @@
+# Plan — Add Worlds Collide (WC)
+
+Written 2026-12-14 against AGENTS.md, AOA_PLAN.md, `docs/fidelity/aoa-mechanics.md`, the code and the keyteki checkout
+(`695400f37`).
+
+## Goal
+
+Import WC (expansion 452, plus its anomalies, 453), simulate WC decks, rate them in a new `wc` pool, and add that pool
+to `all`. A newly imported WC deck gets two Aember Scores, as CotA and AoA decks do today.
+
+AGENTS.md "Importing Cards from a New Set" is the base checklist; this plan overrides it where they differ. Project
+rules apply: realism and keyteki fidelity decide, not agreement with tiers; do not commit unless asked.
+
+## Facts checked (2026-12-14)
+
+| Fact | Consequence |
+|---|---|
+| `WC.json`: 415 cards with unique ids, 405 in expansion 452 and 10 anomalies in 453 | Two expansion rows |
+| Houses: Brobnar, Dis, Logos, Shadows, Untamed, Saurian, Star Alliance. No Mars or Sanctum | Two new houses in play |
+| 121 reprints of CotA / AoA; house, type, power, armor, pips, keywords and traits match. Only `quantum-fingertrap`'s wording differs | Reprints reuse their scripts |
+| Reprints not `FULL` today: `fuzzy-gruen`, `inka-the-spider`, `quantum-fingertrap` | Small debt carried in |
+| 294 new cards; 290 have a keyteki card file and spec. Without: `brutodon-auxiliary`, `lieutenant-khrkhar`, `xenos-bloodshadow` (keywords only), `universal-recycle-bin` (has an Action) | Parity can be ported card by card |
+| `parseHouse` (catalog loader and deck parser) strips spaces and compares with the enum name: `staralliance` does not match `STAR_ALLIANCE` | The pack does not load (A1) |
+| Expansion 453 has no `pack` in `expansions.json`; `loadExpansions` requires one | Adding 453 naively crashes (A2) |
+| `sanitizeId` drops `æ` / `ö`: `skll`, `cndle-unit`, `mbertracker`. Existing ids already follow it (`mber-imp`, `irradiated-mber`) | Keep the rule; changing it renames existing cards |
+| `InPlayCard.ward` blocks damage, but nothing sets it, and keyteki's ward also cancels destroy, purge and leaving play | New engine work (B) |
+| No enrage, exalt, graft or invulnerable in the engine | New engine work (B) |
+| 46 new cards say "may"; `AIPlayer` has a hook per specific choice and none for a plain yes / no | New choice hook (B) |
+| `CardTraits.hasPlayEffect` needs a plain "Play:"; WC has many "Play/Fight/Reap:" cards | Replay and bounce valuations miss them (D) |
+| The 75-deck `all` ladder (83,250 matches) took 39 s and 656 MB | With 35 WC decks: about 180,000 matches, 1.5 min, 1.4 GB per run |
+| `deck-cards.py` reads only `CotA.json` | Fix with the other tools (C1) |
+
+## Owner input
+
+1. **WC pool** (needed for priorities in C and for E): 30–40 deck UUIDs spanning S+ … Z in `wc-pool.txt` and
+   `docs/deck-pool/wc-tiers.json` (`{deckUuid: tier}`, S+=6 … Z=0). The AoA pool's 23 decks held 140 of its 204 new
+   cards, so WC, with more new cards, wants more decks. Include a deck with a maverick, a legacy card and an anomaly if
+   one is at hand; they serve as import fixtures. Phases A and B do not wait for this.
+2. **Anomalies** (10 cards): the default is to implement them in the last batch. Until then a deck holding one shows it
+   as a gap. They alone need graft, invulnerable, key colours and the tide.
+
+## Lessons from AoA that change the order
+
+- AoA wrote all 204 cards first and ported specs later; parity batches 66, 68 and 69 then found real bugs. **In WC a
+  card is done only when its spec is ported and passing**, or listed as `BLOCKED` with a reason.
+- AoA had no inert cards long before the AI could play them (Alpha / Omega alone was worth +4.8%). AI coverage is part
+  of the set, not an extra.
+- Pools, `rate`, per-pool retention and exact-deck-set anchoring already exist (AOA_PLAN E and F). WC only registers
+  itself in them.
+
+## Phase 0 — Baseline
+
+- References: `cota` `b2039fc4`, `aoa` `5eeedadd`, `all` `99c6e64a` (seed 12345, 30 per pairing).
+- `./gradlew test` and `./gradlew specDriftCheck` pass on a clean tree; note the keyteki commit.
+- **Regression gate for every phase:** work meant only for WC leaves the `cota` and `aoa` ladders bit-identical. A
+  change is either a found bug (log it as an anomaly-fix row in AGENTS.md) or a mistake. `all` changes only when `wc`
+  joins it.
+
+## Phase A — Catalog and import
+
+- **A1. Houses.** Both `parseHouse` functions accept `staralliance`, `Star Alliance` and `StarAlliance` (ignore spaces
+  and underscores on both sides). Check the Master Vault spelling with a real deck. Test the round trip through the
+  `houses` table.
+- **A2. Expansions.** Add 452 and 453 to `SUPPORTED_EXPANSIONS`; 453 has no pack of its own, its cards come from
+  `WC.json`. A deck stays `expansion = 452` when it holds an anomaly.
+- **A3. Text.** Run `CardText.normalize` over every WC card and read the results for bare amber ("A on it", "1 A",
+  "–2A"). Test the odd ones.
+- **A4. Deck import.** The three non-ASCII names resolve by catalog name. Fixtures in `src/test/resources/decks/`: a
+  plain WC deck, a maverick, a legacy card, an anomaly (owner input). Maverick and anomaly houses already go through
+  `CardLibrary.cardData(id, deck)` (batch 61).
+- Tests: card counts, reprints not moved or duplicated, second start is a no-op, all titles of the pack resolve.
+
+## Phase B — Engine mechanics
+
+First write `docs/fidelity/wc-mechanics.md`: read the keyteki file of every new card and confirm or correct this list,
+which comes from the card texts. Implement by mechanic before the cards that need it.
+
+| Mechanic | New cards (examples) |
+|---|---|
+| **Ward**: stops the next damage, destroy, purge or leave-play | ~13: `medic-ingram`, `imperium`, `the-feathered-shaman`. Gate every leave-play path (the places that call `releaseCapturedAmber`) |
+| **Exalt** (1A from the supply onto a creature; reuses `capturedAmber`) and effects scaling with it | ~22 Saurian: `primus-unguis`, `tribute`, `triumph` |
+| **Spend amber on creatures** as your own | `senator-bracchus`, `senator-shrix`, `the-callipygian-ideal`; extends forging and costs |
+| **Enrage**: must fight if able, removed by fighting | 8: `shorty`, `irestaff`, `pestering-blow` |
+| **Off-house play / use** by type or "non-X" | `com-officer-kirby`, `cxo-taber`, `quant`, `united-action`, `book-of-leq` |
+| **Move an upgrade** to a named creature | the nine officer blasters |
+| **Play as creature or upgrade** | `calv-1n`, `explo-rover` |
+| **Retrigger or convert abilities** (play again, play→reap, fight↔reap) | `sci-officer-morpheus`, `favor-of-rex`, `kompsos-haruspex`, `livia-the-elder` |
+| **Copy a card or its text box; artifact as creature** | `mimic-gel`, `creed-of-nurture`, `auto-legionary` |
+| **Destroy replacements** (move to flank, return in place) | `reassembling-automaton`, `self-bolstering-automata`, `gebuk` |
+| **Named counters** on cards | `the-big-one`, `the-colosseum`, `vineapple-tree`, `disruption-field` |
+| **Forge from a card, forge interrupts and "after a key is forged"** | `data-forge`, `imperial-forge`, `obsidian-forge`, `keyforgery`, `universal-keylock` |
+| **House-choice and turn-step hooks** (opponent choices included) | the `*-plant` cycle, `snag-s-mirror`, `gambling-den`, `general-order-24`, `zenzizenzizenzic` |
+| **Optional effects**: one "may" hook with a default per card | 46 cards |
+| **Anomaly only**: graft, invulnerable, key colour, haunted, tide | `memolith`, `ghostform`, `the-red-baron` |
+
+Also check which Known Gaps WC reaches: #3 matters now (`quixxle-stone` and `stealth-mode` must also stop cards played
+by effects, and several WC cards play cards), and #4 / #10 as cards need them. `deploy` already exists (AoA).
+
+Fixes to shared rules that change CotA or AoA results are separate anomaly-fix rows with their own ladder.
+
+## Phase C — The 294 new cards
+
+No generator (owner, 2026-12-13): every card is written by hand from its keyteki file.
+
+- **C1. Tooling first.** `wc` in `fidelity-inventory.py` (→ `docs/fidelity/wc-inventory.csv`, own sources digest),
+  `port-keyteki-specs.mjs`, `specDriftCheck`, `play-order-audit.py`, `deck-cards.py`, `ratings_io.py`,
+  `ladder-report.py`, `ladder-compare.py`. A `WcRandomMatchTest` (crash, negative amber) from the first batch.
+- **C2. Files.** `WcCards*.kt` by house, shared helpers in `WcSupport.kt`, registered in `CardLibraryConfig`. A card id
+  is implemented once.
+- **C3. Tests.** Registration, verified registry, coverage ratchet and the lint tests cover WC. The WC inert allowlist
+  starts full and only shrinks. Parity tests in `engine/wc/`.
+- **C4. Batches of 30–40** with their mechanic. Before the pool arrives, order by mechanic cluster; afterwards by pool
+  impact. Per card: read keyteki, implement, port the spec, add a `card-tags.txt` line, add to `verified-cards.txt`
+  when all portable specs pass. `FULL` only when every sentence is done.
+- **Exit:** every `wc` pool card is implemented and verified or explicitly `BLOCKED`; remaining `PARTIAL` cards are
+  listed with reasons. Then audit the cards outside the pool.
+
+## Phase D — AI coverage
+
+Each item behind a switch, measured with `tools/ai-ab.py`.
+
+- **Saurian amber:** whether to exalt (it feeds the opponent when the creature dies), spending from creatures, and
+  keep the valuation of captured amber right for amber we put there ourselves.
+- **Ward and enrage targets;** fight scoring against warded creatures (the forecast in `FightRules` must know ward).
+- **Star Alliance:** off-house allowances in house choice and play order.
+- **Keys:** WC forge cards as key cheats (as `aoaKeyCheats` does), key-cost timing.
+- **Wipes:** `ai/situational-cards-wc.txt` with victim lists (`tertiate`, `ragnarok`, `quintrino-flux`, …), and
+  damage-combo and play-timing tags.
+- **"May" choices:** a sensible answer for each, not "always yes".
+- **"Play/Fight/Reap" replay value** (`hasPlayEffect`); affects AoA too, so measure it on all pools.
+- Then per-card ablation (`avoidPlays`) on the `wc` pool, and a misplay audit of what it flags.
+
+## Phase E — Pool, ladders and rating
+
+- `452 → wc` in `DeckRatingService`, `cota,aoa,wc` in `aember.pools.all-members`, tracker `docs/deck-pool/wc.md`.
+- A ladder before the Phase C exit is a smoke run and is not published.
+- Publish `wc`, then `all`. Re-check that `cota` and `aoa` are bit-identical.
+
+## Order
+
+A → C1 → B and C together, mechanic by mechanic → pool smoke runs once the owner's decks are in → D → E.
+
+## Verification
+
+1. `./gradlew test` (import, registration, WC parity, anchoring, composite pool).
+2. `wc-inventory.csv` and `wc-mechanics.md` have no unexplained gaps; `specDriftCheck` passes for all three sets.
+3. `cota` and `aoa` ladders bit-identical to the references, or every difference explained by a logged fix.
+4. `wc` ladder, then `all`: 0 failures; look into draws and round counts far from the other pools. Read verbose logs of
+   WC matches for exalt, ward, enrage, blasters and off-house plays.
+5. `rate` on a WC deck returns `set` and `all` scores.
+6. `tools/smoke-test.py` covers a WC deck.
+7. Update AGENTS.md (state, DSL coverage, tests, Known Gaps, new-set checklist).
