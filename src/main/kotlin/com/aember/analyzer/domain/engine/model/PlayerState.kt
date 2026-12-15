@@ -31,7 +31,7 @@ data class PlayerState(
     var creaturesPlayedThisTurn: Int = 0,
     /** Creatures this player played on their most recent turn (Lifeweb reads the opponent's). */
     var creaturesPlayedPreviousTurn: Int = 0,
-    var deniedHouseNextTurn: House? = null,
+    val deniedHousesNextTurn: MutableSet<House> = mutableSetOf(),
     /** Control the Weak: this player must choose this house as their active house next turn (if able). */
     var forcedHouseNextTurn: House? = null,
     /** One entry per "draw when you play another card" effect in play this turn; null = any house. */

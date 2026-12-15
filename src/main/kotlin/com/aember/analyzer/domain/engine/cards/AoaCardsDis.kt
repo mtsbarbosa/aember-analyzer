@@ -216,10 +216,10 @@ internal val aoaDisCards: List<Pair<String, CardDefinition>> = listOf(
     },
     card("tezmal") {
         reap(custom("Opponent cannot choose a house next turn") {
-            val house = opp.deck.houses.maxByOrNull { house ->
+            val house = g.houseBanChooser?.invoke(p) ?: opp.deck.houses.maxByOrNull { house ->
                 opp.creatures.count { it.house == house } * 2 + opp.artifacts.count { it.house == house }
             } ?: return@custom
-            opp.deniedHouseNextTurn = house
+            opp.deniedHousesNextTurn.add(house)
             log("${opp.name} cannot choose $house next turn")
         })
         full()

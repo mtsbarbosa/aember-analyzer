@@ -35,7 +35,7 @@ class ActionGenerator(
             }
             .map { (_, restriction) -> (restriction as UseRestriction.ForcedHouse).house }
         val banned = EffectRegistry.bannedHouseChoices(library, game, player)
-        val available = player.deck.houses.distinct().filter { it != player.deniedHouseNextTurn && it !in banned }
+        val available = player.deck.houses.distinct().filter { it !in player.deniedHousesNextTurn && it !in banned }
         // A forced house only applies when it is actually choosable; otherwise the
         // restriction is ignored so the turn can never be left without a legal choice
         // (e.g. Pitlord controlled by a player without Dis, or Dis denied this turn).

@@ -161,7 +161,7 @@ class ActionExecutor(
     fun playWithoutActiveHouse(game: GameState) {
         val player = game.activePlayer()
         player.noActiveHouse = true
-        player.deniedHouseNextTurn = null
+        player.deniedHousesNextTurn.clear()
         player.forcedHouseNextTurn = null
         game.log("${player.name} has no house to choose and plays without an active house")
     }
@@ -169,7 +169,7 @@ class ActionExecutor(
     private fun chooseHouse(game: GameState, house: House) {
         val player = game.activePlayer()
         player.activeHouse = house
-        player.deniedHouseNextTurn = null
+        player.deniedHousesNextTurn.clear()
         player.forcedHouseNextTurn = null
         game.log("${player.name} chooses $house")
         player.statistics.housesChosen[house.name] = (player.statistics.housesChosen[house.name] ?: 0) + 1

@@ -13,7 +13,7 @@ import com.aember.analyzer.domain.model.House
 internal fun EffectResolver.registerControlEffects() {
     register<DenyHouseNextTurn> { game, sourcePlayer, _, effect ->
         val target = targetPlayer(game, sourcePlayer, effect.target)
-        target.deniedHouseNextTurn = effect.house
+        target.deniedHousesNextTurn.add(effect.house)
         game.log("${sourcePlayer.name} names ${effect.house} with Control the Weak; ${target.name} cannot choose it next turn")
     }
     register<DenyCardUseNextTurn> { game, player, _, _ -> game.opponent(player).cannotUseCardsNextTurn = true }

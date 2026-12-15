@@ -54,5 +54,10 @@ data class ChoiceSettings(
      * Exhume picks by what the creature does now (a fight, a Giant back to hand, an off-house play). Off, it takes
      * the most power plus a bonus for a Play: ability, whatever is on the board.
      */
-    val exhumeSmart: Boolean = true
+    val exhumeSmart: Boolean = true,
+    /**
+     * Tezmal and Restringuntus ban the house that costs the opponent most: what it has in play, a rough guess at
+     * what they hold, and their steal and capture cards when we are about to forge. Off, only creatures in play count.
+     */
+    val houseBanSmart: Boolean = true
 )

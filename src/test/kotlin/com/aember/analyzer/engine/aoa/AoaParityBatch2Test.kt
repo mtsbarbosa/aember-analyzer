@@ -190,7 +190,7 @@ class AoaParityBatch2Test {
     fun `tezmal stops the opponent from choosing a house for one turn`() {
         val s = scenario { player1 { house(House.DIS); inPlay("tezmal") }; player2 { inPlay("doc-bookton"); inPlay("shooler"); inPlay("troll") } }
         s.reap("tezmal")
-        assertThat(s.p2.deniedHouseNextTurn).isNotNull()
+        assertThat(s.p2.deniedHousesNextTurn).isNotEmpty()
     }
 
     // whistling-darts
@@ -653,7 +653,7 @@ class AoaParityBatch2Test {
     fun `tezmal's house is missing from the opponent's choices`() {
         val s = scenario { player1 { house(House.DIS); inPlay("tezmal") }; player2 { house(House.LOGOS, House.BROBNAR, House.DIS); inPlay("doc-bookton") } }
         s.reap("tezmal")
-        val banned = s.p2.deniedHouseNextTurn!!
+        val banned = s.p2.deniedHousesNextTurn.single()
         s.endTurn()
         assertThat(s.actions()).hasSize(2).noneMatch { it == com.aember.analyzer.domain.engine.action.ChooseHouseAction(banned) }
     }

@@ -249,9 +249,8 @@ object Restringuntus : CardScript {
     override fun onPlay(game: GameState, player: PlayerState, card: InPlayCard) {
         // Greedy: the opponent's most-played house (deck houses ordered by their creatures in play).
         val opponent = game.opponent(player)
-        val chosen = opponent.creatures.groupingBy { it.house }
-            .eachCount()
-            .maxByOrNull { it.value }?.key
+        val chosen = game.houseBanChooser?.invoke(player)
+            ?: opponent.creatures.groupingBy { it.house }.eachCount().maxByOrNull { it.value }?.key
             ?: opponent.deck.houses.firstOrNull()
             ?: return
         card.chosenHouse = chosen

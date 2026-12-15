@@ -42,6 +42,12 @@ interface AIPlayer {
         candidates: List<String>
     ): String? = null
 
+    /** House [player] stops their opponent from choosing; null = the card's default. */
+    fun chooseHouseBan(
+        game: com.aember.analyzer.domain.engine.model.GameState,
+        player: com.aember.analyzer.domain.engine.model.PlayerState
+    ): com.aember.analyzer.domain.model.House? = null
+
     /** Card of [hand] that Masterplan should tuck away; null = let the engine pick. */
     fun chooseBeneathCard(game: GameState, hand: List<String>): String? = null
 

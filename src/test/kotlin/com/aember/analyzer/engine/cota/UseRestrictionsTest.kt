@@ -510,7 +510,7 @@ class UseRestrictionsTest {
         }
         scenario.run {
             // Dis denied by Control the Weak: restriction yields rather than leaving no choice.
-            p1.deniedHouseNextTurn = House.DIS
+            p1.deniedHousesNextTurn.add(House.DIS)
             assertThat(generator.generate(game).filterIsInstance<ChooseHouseAction>().map { it.house })
                 .containsExactly(House.BROBNAR)
         }
