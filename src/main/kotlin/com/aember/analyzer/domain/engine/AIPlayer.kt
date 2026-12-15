@@ -22,6 +22,16 @@ interface AIPlayer {
     /** Whether [player] takes the mulligan on their starting hand (default: keep). */
     fun chooseMulligan(game: GameState, player: com.aember.analyzer.domain.engine.model.PlayerState): Boolean = false
 
+    /** Whether to turn down a "you may" fight whose best option is worth [value]. */
+    fun declinesOptionalFight(value: Double): Boolean = false
+
+    /** Which of [candidates] (our creatures in play) an effect takes back to hand; null = the card's default. */
+    fun chooseCreatureToReturn(
+        game: com.aember.analyzer.domain.engine.model.GameState,
+        player: com.aember.analyzer.domain.engine.model.PlayerState,
+        candidates: List<com.aember.analyzer.domain.engine.model.InPlayCard>
+    ): com.aember.analyzer.domain.engine.model.InPlayCard? = null
+
     /** Card of [hand] that Masterplan should tuck away; null = let the engine pick. */
     fun chooseBeneathCard(game: GameState, hand: List<String>): String? = null
 

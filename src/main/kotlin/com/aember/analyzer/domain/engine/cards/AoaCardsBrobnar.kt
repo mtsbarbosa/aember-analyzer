@@ -133,8 +133,9 @@ internal val aoaBrobnarCards: List<Pair<String, CardDefinition>> = listOf(
     card("culf-the-quiet") { full("Keyword only (elusive)") },
     card("drummernaut") {
         playFightReap(custom("Return another friendly Giant to hand") {
-            val chosen = mine.filter { it !== c && it.has("giant") }
-                .maxByOrNull { (if (data(it.cardId)?.tags?.contains(CardTag.MENTIONS_PLAY) == true) 10 else 0) + it.damage }
+            val giants = mine.filter { it !== c && it.has("giant") }
+            val chosen = g.returnCreatureChooser?.invoke(p, giants)?.takeIf { it in giants }
+                ?: giants.maxByOrNull { (if (data(it.cardId)?.tags?.contains(CardTag.MENTIONS_PLAY) == true) 10 else 0) + it.damage }
                 ?: return@custom
             bounce(chosen)
         })

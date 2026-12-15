@@ -42,5 +42,7 @@ data class CombatSettings(
      * The board-control bonus of a killing fight goes to the side with more creatures. Off, it went to the
      * outnumbered side (unused enemy creatures minus our unused ones), the opposite of how people fight.
      */
-    val fightBoardAhead: Boolean = true
+    val fightBoardAhead: Boolean = true,
+    /** A "may ready and fight" (Ganger Chieftain, Sergeant Zakiel) is declined when the best fight loses value. */
+    val declineBadOptionalFight: Boolean = true
 )

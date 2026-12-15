@@ -44,5 +44,10 @@ data class ChoiceSettings(
     val upgradeSurvivalWeight: Double = 1.0,
     val upgradeReadyBonus: Double = 0.8,
     /** Vezyma Thinkdrone archives only when replaying or healing the card beats losing it from the board. */
-    val vezymaSelective: Boolean = true
+    val vezymaSelective: Boolean = true,
+    /**
+     * Drummernaut and the like: of our creatures to take back, pick the one worth replaying. Off, the card takes
+     * one with a Play: effect or the most damage, which could be an Alpha card that cannot be replayed.
+     */
+    val giantReturnSmart: Boolean = true
 )

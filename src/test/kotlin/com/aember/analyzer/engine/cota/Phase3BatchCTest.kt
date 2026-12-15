@@ -412,10 +412,9 @@ class Phase3BatchCTest {
         }
         scenario.run {
             reap("nexus")
-            // The cannon fires for the Nexus controller; the greedy AnyCreature
-            // pick resolves relative to the cannon's controller, so the Nexus
-            // itself (strongest creature on that side) takes the damage.
-            assertThat(p1.creatures.first { it.cardId == "nexus" }.damage).isEqualTo(2)
+            // The cannon fires for the Nexus controller, so it aims at the other side.
+            assertThat(p1.creatures.first { it.cardId == "nexus" }.damage).isZero()
+            assertThat(p2.creatures.first { it.cardId == "umbra" }.damage).isEqualTo(2)
             val cannon = p2.artifacts.first { it.cardId == "cannon" }
             assertThat(cannon.exhausted).isTrue()
         }

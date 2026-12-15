@@ -100,6 +100,12 @@ data class GameState(
     @get:com.fasterxml.jackson.annotation.JsonIgnore
     var cardChooser: ((String, List<String>) -> List<Int>?)? = null
 
+    /** Whether the player turns down a "you may" fight worth this much (their AI's call). */
+    var optionalFightDecliner: ((PlayerState, Double) -> Boolean)? = null
+
+    /** Which of these creatures of theirs the player takes back to hand; null = the card's default. */
+    var returnCreatureChooser: ((PlayerState, List<InPlayCard>) -> InPlayCard?)? = null
+
     /** Creatures being destroyed at the same time: they do not react to each other's destruction. */
     @get:com.fasterxml.jackson.annotation.JsonIgnore
     val dyingTogether: MutableSet<String> = mutableSetOf()

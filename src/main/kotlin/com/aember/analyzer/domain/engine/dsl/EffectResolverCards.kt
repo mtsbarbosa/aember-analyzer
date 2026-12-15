@@ -402,25 +402,7 @@ internal fun EffectResolver.registerCardEffects() {
             game.log("${entered.cardId} readies")
         }
     }
-    register<UseArtifactAndDestroyIt> { game, player, _, _ ->
-        // Any player's artifact with an Action ability; greedy: the opponent's first.
-        val artifact = game.opponent(player).artifacts.firstOrNull { candidate ->
-            !candidate.exhausted &&
-                library?.scriptOf(candidate)?.actionAbilities()?.any { it != "Omni" } == true
-        } ?: player.artifacts.firstOrNull { candidate ->
-            !candidate.exhausted &&
-                library?.scriptOf(candidate)?.actionAbilities()?.any { it != "Omni" } == true
-        }
-        if (artifact == null) {
-            game.log("${player.name} finds no usable artifact")
-            return@register
-        }
-        val ability = library?.scriptOf(artifact)?.actionAbilities()?.first { it != "Omni" } ?: return@register
-        artifact.exhausted = true
-        game.log("${player.name} uses ${artifact.cardId} as if it were theirs")
-        library.scriptOf(artifact).resolveActionAbility(ability, game, player, artifact)
-        destroyArtifact(game, artifact)
-    }
+    register<UseArtifactAndDestroyIt> { game, player, _, _ -> useAndDestroyArtifact(game, player) }
     register<ReturnDiscardCreatureToTopOfDeck> { game, player, _, _ ->
         val cardId = player.discard.lastOrNull { library?.cardData(it)?.type == CardType.CREATURE }
         if (cardId == null) {

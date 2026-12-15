@@ -41,7 +41,7 @@ val dslCardOverridesAmber: List<Pair<String, CardDefinition>> = listOf(
         fidelity(FidelityLevel.FULL, "Play: archive one enemy creature per opposing key; they return to their owner's hand")
     },
     card("ganger-chieftain") {
-        play(ReadyAndFight(NeighborOfSelf))
+        play(ReadyAndFight(NeighborOfSelf, optional = true))
         fidelity(FidelityLevel.FULL, "Play: ready and fight with a neighboring creature")
     },
     card("research-smoko") {

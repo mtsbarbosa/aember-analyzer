@@ -1,0 +1,61 @@
+ladder comparison: 791d50ce-7c0c-4baa-a3e0-c695c8dd6c13 -> 8dad325e-47cc-45de-b2c6-0f4b5a1ca2ff
+generated: 2026-12-15 01:33:51 UTC | old batch completed: 2026-12-15T01:11:01.727756765Z | new batch completed: 2026-12-15T01:32:55.123942865Z
+rank correlation between ladders: 0.999 | pairwise agreement: 99.5%
+
+rank  set tier deck                                          old  new  drk    old    new     dA   win%
+   1 CotA   S+ Seraphina, a Opulenta, Filósofa do Museu        1    1    0   68.8   68.8   -0.0   80.7
+   2 CotA   S+ Accomplished Porthos of the Bar                 2    2    0   65.8   65.9   +0.1   76.9
+   3 CotA   S+ Galilee el Obtuso, Canciller de la Estación     3    3    0   65.2   65.2   +0.0   76.0
+   4 CotA   S+ Riddle the Aqueous                              4    4    0   63.6   64.3   +0.7   74.8
+   5 CotA   S+ Fignor, the Crook of Carnivals                  5    5    0   63.3   63.5   +0.2   73.7
+   6 CotA    A Lazzaro “Ascia” lo Scaltro                      6    6    0   61.6   61.7   +0.1   70.8
+   7 CotA   S+ Gold la Magnifique                              7    7    0   61.4   61.5   +0.1   70.6
+   8 CotA   S+ Giulia, Xamã do Monumento Vítreo                8    8    0   60.4   60.2   -0.2   68.6
+   9 CotA   S+ P. Crowe, Vicedirettrice di Cigliafugace        9    9    0   58.2   58.1   -0.1   65.2
+  10 CotA    S Mehitabel, a Raivosa, Protetora do Retiro      10   10    0   57.7   57.7   +0.0   64.5
+  11 CotA    B U. Smitheson, the Square Bard                  12   11    1   57.3   57.4   +0.1   63.9
+  12 CotA    S K. A. Queen, Diablotin de l'Incision           11   12   -1   57.5   57.4   -0.1   63.9
+  13 CotA    A The Public Butcher Brewer of Quakehell         13   13    0   56.5   56.3   -0.1   62.1
+  14 CotA    A Lady Wioletta „Sakwa” Hue                      14   14    0   56.4   56.2   -0.1   62.0
+  15 CotA    S Galilee, o Engenhoso, Traidor da Loja          15   15    0   53.9   53.9   +0.1   57.8
+  16 CotA    B Boxmon, the Raving Tower Butcher               16   16    0   53.5   53.6   +0.1   57.3
+  17 CotA   S+ Everlasting “Linguini” Lewry                   17   17    0   52.7   52.8   +0.1   55.9
+  18 CotA    A Violet, a Grosseira, Inventora do Cemitério    18   18    0   52.4   52.6   +0.2   55.5
+  19 CotA    S Torsen, Duca Tossico                           19   19    0   51.8   51.8   +0.1   54.1
+  20 CotA    B Khan "Whirlwind" Helswarn                      20   20    0   51.3   51.5   +0.2   53.5
+  21 CotA    S Jules Y. Laserson, Junior                      23   21    2   50.8   51.0   +0.2   52.6
+  22 CotA    A Benedict, Oldhell's Eunuch                     22   22    0   50.9   50.9   +0.1   52.5
+  23 CotA    S Trapper No Dapker                              21   23   -2   50.9   50.8   -0.1   52.3
+  24 CotA    S Time-stopper Kadence Lockenpsen                24   24    0   50.7   50.8   +0.1   52.2
+  25 CotA    A The Boy who Basically Headbutts Heaven         25   25    0   50.4   50.5   +0.1   51.6
+  26 CotA    A Mustabos, Spawn of Bestispike                  26   26    0   50.2   50.3   +0.1   51.3
+  27 CotA    B Rutherford a Dourada                           27   27    0   49.8   49.7   -0.1   50.3
+  28 CotA    C Comaraven, the Thief Rookie                    29   28    1   49.6   49.7   +0.1   50.3
+  29 CotA    A Chang, Tower Baroness                          28   29   -1   49.6   49.6   -0.0   50.1
+  30 CotA    B Ingrid, Quanland Borrower                      30   30    0   48.5   48.3   -0.2   47.8
+  31 CotA    C "Greeneyes" Ulysses, Circuit Tickler           31   31    0   47.2   47.3   +0.1   45.8
+  32 CotA    A Parthenia “Garra”, a Precavida                 34   32    2   45.9   46.2   +0.3   43.9
+  33 CotA    C Gideon "Dreaded Hellfire" de La Mare           32   33   -1   46.0   46.2   +0.2   43.9
+  34 CotA    A Rivero, the Jeweler of Stars                   33   34   -1   46.0   45.7   -0.3   43.0
+  35 CotA    B Candleholder of Westworth                      35   35    0   45.7   45.6   -0.1   42.9
+  36 CotA   S+ Die elektrische „Ratte“ Franca                 36   36    0   45.4   45.4   +0.1   42.5
+  37 CotA    S “Procione”, Scriba di Missilespezzato          37   37    0   45.1   45.0   -0.1   41.8
+  38 CotA    C Blindingly Shamed Olga                         38   38    0   44.8   44.8   +0.1   41.4
+  39 CotA    S Fast Benedora of the Acropolis                 39   39    0   43.8   43.9   +0.2   39.9
+  40 CotA    B Martínez, Marshcot's Painter                   40   40    0   43.5   43.4   -0.1   39.0
+  41 CotA    S The Quick Sycophant of Claybourne              41   41    0   42.9   42.7   -0.2   37.8
+  42 CotA    C Zoe Molren, Khan di Timonebecero               42   42    0   42.6   42.6   -0.0   37.5
+  43 CotA    C Zeb, Bandit of the Quirky Cell                 43   43    0   42.1   42.6   +0.4   37.5
+  44 CotA    Z Eraz-Toth, the Solid City Doctor               44   44    0   40.1   40.3   +0.2   33.7
+  45 CotA    C D. Ewing, the Canyon Rogue                     45   45    0   40.1   40.3   +0.1   33.6
+  46 CotA    C Curtius, the Sycophant of Constellations       46   46    0   40.0   40.2   +0.2   33.5
+  47 CotA    B González the Swiftly Secret                    47   47    0   39.2   38.8   -0.3   31.3
+  48 CotA    B Chaos, Baltiholt's Deuce                       48   48    0   35.3   35.2   -0.1   25.8
+  49 CotA    Z Xipty J. Buwaaoki, The Fifteenth               49   49    0   33.0   33.3   +0.3   23.1
+  50 CotA    Z Patricia, Hacker da Vila Primordial            50   50    0   33.0   33.0   +0.1   22.7
+  51 CotA    C Vitositus, the Enchantress Traveller           51   51    0   32.2   32.3   +0.2   21.8
+  52 CotA    C The Braggart that Mortifies Carnivals          52   52    0   29.3   29.9   +0.6   18.8
+
+tier validation (old, 52 labelled decks): Spearman 0.73, pairwise agreement 82.1%
+
+tier validation (new, 52 labelled decks): Spearman 0.73, pairwise agreement 81.9%

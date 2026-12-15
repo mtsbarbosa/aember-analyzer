@@ -386,6 +386,8 @@ internal fun EffectResolver.readyAndFight(game: GameState, sourcePlayer: PlayerS
                 ?.let { it.exhausted = false; game.log("${it.cardId} readies but has nothing to fight") }
             return
         }
+        if (effect.optional && best.second < 0 &&
+            game.optionalFightDecliner?.invoke(sourcePlayer, best.second) == true) return
         // Relentless Assault's fights are optional: stop when the best one loses value.
         if (upTo > 1 && best.second < 0) return
         val creature = best.first

@@ -22,6 +22,26 @@ class BoardChoices(private val context: AiContext, private val shuffle: ShuffleV
             enemy.sortedByDescending(shuffle::enemyScore).take(enemyCount)
     }
 
+    /**
+     * Drummernaut: the creature that gains most from being played again. A Play: ability is worth repeating, unless
+     * the card is Alpha (we have already acted this step); captured amber would go to the opponent.
+     */
+    fun creatureToReturn(player: PlayerState, candidates: List<InPlayCard>): InPlayCard? {
+        if (!context.settings.picks.giantReturnSmart) return null
+        return candidates.maxByOrNull { returnValue(player, it) }
+    }
+
+    private fun returnValue(player: PlayerState, card: InPlayCard): Double {
+        val alpha = context.traits.hasKeyword(card.cardId, "alpha")
+        val replay = when {
+            alpha -> -1.0
+            library.cardData(card.cardId)?.tags?.contains(CardTag.PLAY) != true -> 0.0
+            card.house == player.activeHouse -> 2.0
+            else -> 0.5
+        }
+        return replay + 0.2 * card.damage - 0.2 * card.power - card.capturedAmber - 0.5 * card.upgrades.size
+    }
+
     /** Vezyma Thinkdrone: archive only when replaying (or healing) the card beats losing it from the board. */
     fun archiveFromPlay(game: GameState, player: PlayerState, candidates: List<InPlayCard>): InPlayCard? =
         candidates.map { it to archiveValue(game, player, it) }

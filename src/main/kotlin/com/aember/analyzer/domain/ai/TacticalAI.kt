@@ -75,6 +75,11 @@ class TacticalAI(
                                       friendlyCount: Int, enemyCount: Int): Pair<List<InPlayCard>, List<InPlayCard>>? =
         boardChoices.shuffleTargets(friendly, enemy, friendlyCount, enemyCount)
 
+    override fun declinesOptionalFight(value: Double): Boolean = settings.combat.declineBadOptionalFight && value < 0
+
+    override fun chooseCreatureToReturn(game: GameState, player: PlayerState, candidates: List<InPlayCard>): InPlayCard? =
+        boardChoices.creatureToReturn(player, candidates)
+
     override fun chooseArchiveCard(game: GameState, player: PlayerState, hand: List<String>): String? =
         cardChoices.archiveCard(game, player, hand)
 
