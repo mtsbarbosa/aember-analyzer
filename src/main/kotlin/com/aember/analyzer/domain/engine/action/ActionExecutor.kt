@@ -54,7 +54,9 @@ class ActionExecutor(
             game.log("${player.name} cannot play $cardId after other actions (Alpha); it is discarded")
             return
         }
-        playCard(game, PlayCardAction(cardId, targetCreatureId = targetCreatureId), byEffect = true, ownerIndex = ownerIndex)
+        val flank = game.flankChooser?.invoke(player, cardId)?.coerceIn(0, player.creatures.size) ?: 0
+        playCard(game, PlayCardAction(cardId, targetCreatureId = targetCreatureId, placementIndex = flank),
+            byEffect = true, ownerIndex = ownerIndex)
     }
 
     override fun destroyNow(game: GameState, creatures: List<InPlayCard>) {

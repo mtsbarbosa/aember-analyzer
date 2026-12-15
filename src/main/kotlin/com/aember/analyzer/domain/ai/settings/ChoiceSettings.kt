@@ -49,5 +49,10 @@ data class ChoiceSettings(
      * Drummernaut and the like: of our creatures to take back, pick the one worth replaying. Off, the card takes
      * one with a Play: effect or the most damage, which could be an Alpha card that cannot be replayed.
      */
-    val giantReturnSmart: Boolean = true
+    val giantReturnSmart: Boolean = true,
+    /**
+     * Exhume picks by what the creature does now (a fight, a Giant back to hand, an off-house play). Off, it takes
+     * the most power plus a bonus for a Play: ability, whatever is on the board.
+     */
+    val exhumeSmart: Boolean = true
 )

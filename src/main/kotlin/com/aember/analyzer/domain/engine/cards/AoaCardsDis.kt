@@ -49,8 +49,13 @@ internal val aoaDisCards: List<Pair<String, CardDefinition>> = listOf(
     },
     card("exhume") {
         play(custom("Play a creature from your discard pile") {
-            val chosen = p.discard.filter { data(it)?.type == CardType.CREATURE }
-                .maxByOrNull { (data(it)?.power ?: 0) + (if (data(it)?.tags?.contains(CardTag.MENTIONS_PLAY) == true) 4 else 0) + (data(it)?.amber ?: 0) * 2 }
+            // keyteki offers only what can be played: not an Alpha card (Exhume came first), not a seventh copy.
+            val playable = p.discard.filter { id ->
+                data(id)?.type == CardType.CREATURE && data(id)?.keywords?.none { it.startsWith("alpha") } == true &&
+                    (p.cardNamesPlayedOrUsedThisRound[id] ?: 0) < 6
+            }
+            val chosen = g.playFromDiscardChooser?.invoke(p, playable)?.takeIf { it in playable }
+                ?: playable.maxByOrNull { (data(it)?.power ?: 0) + (if (data(it)?.tags?.contains(CardTag.MENTIONS_PLAY) == true) 4 else 0) + (data(it)?.amber ?: 0) * 2 }
                 ?: return@custom
             val bridge = g.playBridge ?: r.playBridge ?: return@custom
             p.discard.remove(chosen)

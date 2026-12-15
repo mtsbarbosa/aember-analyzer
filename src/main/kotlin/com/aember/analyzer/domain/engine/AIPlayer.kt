@@ -32,6 +32,16 @@ interface AIPlayer {
         candidates: List<com.aember.analyzer.domain.engine.model.InPlayCard>
     ): com.aember.analyzer.domain.engine.model.InPlayCard? = null
 
+    /** Placement index for a creature an effect puts into play; null = the engine's default (left flank). */
+    fun chooseFlank(player: com.aember.analyzer.domain.engine.model.PlayerState, cardId: String): Int? = null
+
+    /** Which of [candidates] (creatures in our discard) an effect plays; null = the card's default. */
+    fun choosePlayFromDiscard(
+        game: com.aember.analyzer.domain.engine.model.GameState,
+        player: com.aember.analyzer.domain.engine.model.PlayerState,
+        candidates: List<String>
+    ): String? = null
+
     /** Card of [hand] that Masterplan should tuck away; null = let the engine pick. */
     fun chooseBeneathCard(game: GameState, hand: List<String>): String? = null
 

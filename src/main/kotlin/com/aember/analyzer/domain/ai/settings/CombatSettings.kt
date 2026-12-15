@@ -11,6 +11,17 @@ data class CombatSettings(
     /** Protectors are played beside the valuable creature they shield, and its corner is kept free for a protector to come. */
     val protectorPlacement: Boolean = true,
     val protectorPlacementBonus: Double = 0.3,
+    /**
+     * Ganger Chieftain style creatures go beside the neighbor most worth readying (Drummernaut above all), and a
+     * creature that returns Giants is left on a flank while such a card may still come.
+     */
+    val neighborPlacement: Boolean = true,
+    val neighborPlacementWeight: Double = 0.3,
+    /**
+     * A creature put into play by an effect (Exhume, Wild Wormhole, Masterplan) takes its flank by the same rules
+     * as one played from hand. Off, it goes to the left flank.
+     */
+    val effectPlacement: Boolean = true,
     val capturedReapValue: Double = 0.3,
     /**
      * Fight scoring forecasts the real fight: unused elusive (no damage either way), Shadow Self

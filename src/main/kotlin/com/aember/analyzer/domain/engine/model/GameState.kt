@@ -103,6 +103,12 @@ data class GameState(
     /** Whether the player turns down a "you may" fight worth this much (their AI's call). */
     var optionalFightDecliner: ((PlayerState, Double) -> Boolean)? = null
 
+    /** Placement of a creature an effect puts into play (by card id); null = left flank. */
+    var flankChooser: ((PlayerState, String) -> Int?)? = null
+
+    /** Which of these discarded creatures the player plays; null = the card's default. */
+    var playFromDiscardChooser: ((PlayerState, List<String>) -> String?)? = null
+
     /** Which of these creatures of theirs the player takes back to hand; null = the card's default. */
     var returnCreatureChooser: ((PlayerState, List<InPlayCard>) -> InPlayCard?)? = null
 

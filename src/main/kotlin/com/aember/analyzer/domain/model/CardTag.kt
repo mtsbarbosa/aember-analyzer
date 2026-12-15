@@ -5,6 +5,14 @@ package com.aember.analyzer.domain.model
  * A tag describes the printed card: whether it applies to the current board is the caller's question.
  */
 enum class CardTag {
+    // Combos
+    /** "Ready and fight with a neighboring creature". */
+    READIES_NEIGHBOR,
+    /** Returns a friendly Giant to hand, so a Giant beside it can be played again. */
+    RETURNS_GIANT,
+    /** Lets one card of another house be played this turn. */
+    ALLOWS_OFF_HOUSE_PLAY,
+
     // Abilities the card has or grants
     /** A "Play:" ability on its own, not "Play/Fight:" and the like. */
     PLAY,

@@ -80,6 +80,11 @@ class TacticalAI(
     override fun chooseCreatureToReturn(game: GameState, player: PlayerState, candidates: List<InPlayCard>): InPlayCard? =
         boardChoices.creatureToReturn(player, candidates)
 
+    override fun chooseFlank(player: PlayerState, cardId: String): Int? = boardChoices.flank(player, cardId)
+
+    override fun choosePlayFromDiscard(game: GameState, player: PlayerState, candidates: List<String>): String? =
+        boardChoices.playFromDiscard(game, player, candidates)
+
     override fun chooseArchiveCard(game: GameState, player: PlayerState, hand: List<String>): String? =
         cardChoices.archiveCard(game, player, hand)
 

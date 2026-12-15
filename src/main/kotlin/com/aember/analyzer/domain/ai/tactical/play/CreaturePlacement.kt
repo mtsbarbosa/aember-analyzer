@@ -19,9 +19,15 @@ internal object CreaturePlacement {
         Adjustment(bonus, if (bonus != 0.0) "placementBonus=${format(bonus)}" else null)
     }
 
-    private fun score(context: AiContext, action: PlayCardAction, catalog: CatalogCard, player: PlayerState): Double {
+    /** What [action]'s flank is worth, on top of playing the card at all. */
+    fun score(context: AiContext, action: PlayCardAction, catalog: CatalogCard, player: PlayerState): Double {
         if (catalog.type != CardType.CREATURE) return 0.0
         if (player.creatures.isEmpty()) return 0.0
+        val combo = if (context.settings.combat.neighborPlacement) NeighborCombo.score(context, action, catalog, player) else 0.0
+        return combo + protection(context, action, catalog, player)
+    }
+
+    private fun protection(context: AiContext, action: PlayCardAction, catalog: CatalogCard, player: PlayerState): Double {
         if (context.settings.combat.protectorPlacement) {
             val flank = flankNeighborScore(context, action, catalog, player)
             if (flank != 0.0) return flank
