@@ -38,6 +38,8 @@ class GameEngine(
         game.flankChooser = { p, cardId -> (if (p.index == 0) aiA else aiB).chooseFlank(p, cardId) }
         game.playFromDiscardChooser = { p, ids -> (if (p.index == 0) aiA else aiB).choosePlayFromDiscard(game, p, ids) }
         game.reshuffleHouseChooser = { p, cands -> (if (p.index == 0) aiA else aiB).chooseReshuffleHouse(game, p, cands) }
+        game.handDiscardChooser = { p, hand -> (if (p.index == 0) aiA else aiB).chooseHandDiscard(game, p, hand) }
+        game.topCardChooser = { p, top -> (if (p.index == 0) aiA else aiB).chooseTopCard(game, p, top) }
         game.houseBanChooser = { p -> (if (p.index == 0) aiA else aiB).chooseHouseBan(game, p) }
         game.shuffleChooser = { p, f, e, fc, ec -> (if (p.index == 0) aiA else aiB).chooseShuffleTargets(game, p, f, e, fc, ec) }
         game.copyChooser = { p, opts -> (if (p.index == 0) aiA else aiB).chooseCopyTarget(game, p, opts) }

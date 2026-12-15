@@ -5,6 +5,11 @@ package com.aember.analyzer.domain.model
  * A tag describes the printed card: whether it applies to the current board is the caller's question.
  */
 enum class CardTag {
+    /** Amber control that grows with what the opponent holds: worth keeping or finding. */
+    SCALING_CONTROL,
+    /** Amber control that can take 3 or more in one play or use: one level below [SCALING_CONTROL]. */
+    GREAT_CONTROL,
+
     // Combos
     /** "Ready and fight with a neighboring creature". */
     READIES_NEIGHBOR,

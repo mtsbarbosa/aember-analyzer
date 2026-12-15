@@ -169,7 +169,8 @@ internal val aoaLogosCards: List<Pair<String, CardDefinition>> = listOf(
         play(custom("Take 1 of the top 3 cards, discard the others") {
             r.ensureLibraryNotEmpty(g, p)
             val top = (1..3).mapNotNull { p.library.removeFirstOrNull() }
-            val best = top.maxByOrNull { (if (house(it) == p.activeHouse) 100 else 0) + playValue(it) } ?: return@custom
+            val best = g.topCardChooser?.invoke(p, top)?.takeIf { it in top }
+                ?: top.maxByOrNull { (if (house(it) == p.activeHouse) 100 else 0) + playValue(it) } ?: return@custom
             p.hand.add(best)
             (top - best).forEach { p.discard.add(it) }
             top.toMutableList().also { it.remove(best) }.let { rest -> log("${p.name} takes a card and discards ${rest.size}") }

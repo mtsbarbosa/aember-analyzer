@@ -17,6 +17,7 @@ class CardChoices(
 ) {
     private val library = context.library
     private val picks = context.settings.picks
+    private val handPicks = HandPicks(context, cardValue)
 
     /** Taking the archives is all or nothing: worth it when some card of ours there is wanted. */
     fun archivePickup(game: GameState): Boolean {
@@ -55,14 +56,27 @@ class CardChoices(
      * then an Arise! with nothing to return yet.
      */
     fun archiveCard(game: GameState, player: PlayerState, hand: List<String>): String? {
+        if (picks.handPickPriorities) return handPicks.archive(game, player, hand) { deadArise(game, player, hand) }
         if (!picks.archiveDeadArise) return null
         hand.firstOrNull { KeyCheat.of(it, context.settings.keys.aoaKeyCheats)?.archivedFirst == true }
             ?.let { return it }
         hand.firstOrNull(::isAmberController)?.let { return it }
+        return deadArise(game, player, hand)
+    }
+
+    /** An Arise! with nothing to return yet waits in the archives. */
+    private fun deadArise(game: GameState, player: PlayerState, hand: List<String>): String? {
+        if (!picks.archiveDeadArise) return null
         return hand.firstOrNull {
             context.traits.isAriseCard(it) && arise.worth(game, player).first < picks.ariseMinValue
         }
     }
+
+    fun handDiscard(game: GameState, player: PlayerState, hand: List<String>): String? =
+        if (picks.handPickPriorities) handPicks.discard(game, player, hand) else null
+
+    fun topCard(game: GameState, player: PlayerState, top: List<String>): String? =
+        if (picks.handPickPriorities) handPicks.take(game, player, top) else null
 
     /**
      * Masterplan tucks a key cheat (human logs, Torsen vs Ingrid: 3 of 5 Key Charge forges came from beneath

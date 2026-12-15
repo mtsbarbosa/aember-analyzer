@@ -49,6 +49,20 @@ interface AIPlayer {
         candidates: Map<com.aember.analyzer.domain.model.House, List<String>>
     ): com.aember.analyzer.domain.model.House? = null
 
+    /** Card of [hand] that a forced discard throws away; null = let the engine pick. */
+    fun chooseHandDiscard(
+        game: com.aember.analyzer.domain.engine.model.GameState,
+        player: com.aember.analyzer.domain.engine.model.PlayerState,
+        hand: List<String>
+    ): String? = null
+
+    /** Card of [top] (looked at from the deck) that goes to hand, the rest being discarded; null = engine pick. */
+    fun chooseTopCard(
+        game: com.aember.analyzer.domain.engine.model.GameState,
+        player: com.aember.analyzer.domain.engine.model.PlayerState,
+        top: List<String>
+    ): String? = null
+
     /** House [player] stops their opponent from choosing; null = the card's default. */
     fun chooseHouseBan(
         game: com.aember.analyzer.domain.engine.model.GameState,

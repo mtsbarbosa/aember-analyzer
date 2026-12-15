@@ -64,5 +64,10 @@ data class ChoiceSettings(
      * Not Finished with You shuffles back only the creatures of the house with the most to replay, so they are
      * drawn together. Off, every creature goes back.
      */
-    val recursionOneHouse: Boolean = true
+    val recursionOneHouse: Boolean = true,
+    /**
+     * Cards taken to hand, archived or thrown away (Eyegor, Sloppy Labwork, any archive from hand) by one ranking:
+     * scaling amber control and reachable key cheats first, then a card to play now, then the strongest house.
+     */
+    val handPickPriorities: Boolean = true
 )

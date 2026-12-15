@@ -106,6 +106,12 @@ data class GameState(
     /** Not Finished with You: the only house whose creatures go back into the deck; null = all creatures. */
     var reshuffleHouseChooser: ((PlayerState, Map<com.aember.analyzer.domain.model.House, List<String>>) -> com.aember.analyzer.domain.model.House?)? = null
 
+    /** Sloppy Labwork: the card of [hand] to discard; null = from the house with the fewest cards. */
+    var handDiscardChooser: ((PlayerState, List<String>) -> String?)? = null
+
+    /** Eyegor: the card of the looked-at [top] cards to keep; null = the card's default. */
+    var topCardChooser: ((PlayerState, List<String>) -> String?)? = null
+
     /** House the player bans for their opponent (Tezmal, Restringuntus); null = the card's default. */
     var houseBanChooser: ((PlayerState) -> com.aember.analyzer.domain.model.House?)? = null
 

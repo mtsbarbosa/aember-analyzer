@@ -147,7 +147,8 @@ val dslCardOverridesAudit: List<Pair<String, CardDefinition>> = listOf(
                 // Discard the card least likely to be played soon: from the house with the fewest cards in hand.
                 val lib = r.library
                 val byHouse = p.hand.groupingBy { lib?.cardData(it, p.deck)?.house }.eachCount()
-                val pick = p.hand.minByOrNull { byHouse[lib?.cardData(it, p.deck)?.house] ?: 0 } ?: return@CustomEffect
+                val pick = g.handDiscardChooser?.invoke(p, p.hand.toList())?.takeIf { it in p.hand }
+                    ?: p.hand.minByOrNull { byHouse[lib?.cardData(it, p.deck)?.house] ?: 0 } ?: return@CustomEffect
                 g.log("${p.name} discards ${r.cardName(pick)}")
                 discardFromHand(r.library, g, p, pick)
             }

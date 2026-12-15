@@ -97,6 +97,12 @@ class TacticalAI(
     override fun chooseArchiveCard(game: GameState, player: PlayerState, hand: List<String>): String? =
         cardChoices.archiveCard(game, player, hand)
 
+    override fun chooseHandDiscard(game: GameState, player: PlayerState, hand: List<String>): String? =
+        cardChoices.handDiscard(game, player, hand)
+
+    override fun chooseTopCard(game: GameState, player: PlayerState, top: List<String>): String? =
+        cardChoices.topCard(game, player, top)
+
     override fun chooseBeneathCard(game: GameState, hand: List<String>): String? = cardChoices.beneathCard(game, hand)
 
     override fun choose(game: GameState, actions: List<Action>): Action {

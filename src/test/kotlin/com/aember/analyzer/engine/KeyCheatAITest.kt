@@ -475,7 +475,7 @@ class KeyCheatAITest {
     @Test
     fun `an archive effect hides a dead arise after key cheats and scalable controllers`() {
         val g = gameWith(0, listOf("arise", "too-much-to-protect", "dust-imp"), House.DIS)
-        val ai = TacticalAI(library, settings)
+        val ai = TacticalAI(library, settings.withOverrides("handPickPriorities=false"))
         val hand = g.activePlayer().hand.toList()
         assertThat(ai.chooseArchiveCard(g, g.activePlayer(), hand)).isEqualTo("too-much-to-protect")
         assertThat(ai.chooseArchiveCard(g, g.activePlayer(), listOf("arise", "dust-imp"))).isEqualTo("arise")
