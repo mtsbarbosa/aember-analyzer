@@ -142,6 +142,8 @@ class DslCardScript(
 
     override fun capturesOpponentAmberGains(): Boolean = hooks.capturesOpponentAmberGains
 
+    override fun capturesOpponentReapGains(): Boolean = hooks.capturesOpponentReapGains
+
     override fun redirectsNeighborDamage(): Boolean = hooks.redirectsNeighborDamage
 
     override fun protectsNeighbors(): Boolean = hooks.protectsNeighbors

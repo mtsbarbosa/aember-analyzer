@@ -106,6 +106,9 @@ interface CardScript {
      */
     fun capturesOpponentAmberGains(): Boolean = false
 
+    /** Static ability: amber an opponent would gain by reaping is captured by this creature instead. */
+    fun capturesOpponentReapGains(): Boolean = false
+
     /** The card has a "Reap:" ability of its own (Replicator may only choose such a creature). */
     fun hasReapAbility(): Boolean = false
 

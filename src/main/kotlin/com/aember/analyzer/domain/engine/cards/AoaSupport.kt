@@ -20,8 +20,9 @@ import com.aember.analyzer.domain.model.CatalogCard
 /** Context handed to a custom ability. */
 internal class Ctx(val r: EffectResolver, val g: GameState, val p: PlayerState, val c: InPlayCard) {
     val opp: PlayerState get() = g.opponent(p)
-    val mine: List<InPlayCard> get() = p.creatures.filter { !it.gone }
-    val theirs: List<InPlayCard> get() = opp.creatures.filter { !it.gone }
+    // Lethally damaged creatures are destroyed at the next state check: they are no longer targets (keyteki).
+    val mine: List<InPlayCard> get() = p.creatures.filter { it.damage < it.power }
+    val theirs: List<InPlayCard> get() = opp.creatures.filter { it.damage < it.power }
     val all: List<InPlayCard> get() = mine + theirs
 
     /** Positions picked from [options] (card ids): the match's scripted choice, else [default]. */

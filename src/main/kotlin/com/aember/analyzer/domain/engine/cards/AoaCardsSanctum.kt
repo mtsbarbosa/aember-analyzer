@@ -79,8 +79,10 @@ internal val aoaSanctumCards: List<Pair<String, CardDefinition>> = listOf(
             val need = cost - p.amber
             val spare = mine.filter { it.capturedAmber == 0 }.cheapestFirst()
             if (need in 1..spare.size) {
-                spare.take(need).forEach { destroy(it) }
-                gain(need)
+                val chosen = spare.take(need)
+                r.destroyCreaturesNow(g, chosen)
+                // Only creatures really destroyed count (Armageddon Cloak saves its creature).
+                gain(chosen.count { it !in p.creatures })
             }
         })
         full()
@@ -218,9 +220,7 @@ internal val aoaSanctumCards: List<Pair<String, CardDefinition>> = listOf(
     card("rothais-the-fierce") { full("Keywords only (taunt, hazardous)") },
     ambassador("shadows-ambassador", House.SHADOWS),
     card("sir-marrows") {
-        on("Capture the amber the opponent gains by reaping", { _, p, _, e -> e is CreatureReaped && e.playerIndex != p.index }) {
-            capture(c, 1)
-        }
+        hooks { capturesOpponentReapGains = true }
         full()
     },
     card("the-grey-rider") {

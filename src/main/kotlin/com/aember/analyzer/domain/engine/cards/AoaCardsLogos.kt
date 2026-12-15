@@ -240,7 +240,9 @@ internal val aoaLogosCards: List<Pair<String, CardDefinition>> = listOf(
     },
     card("project-zyx") {
         fightReap(custom("Play one of your archived cards") {
-            val chosen = p.archives.filter { it !in p.abductedCardIds }.maxByOrNull { playValue(it) } ?: return@custom
+            // An Alpha card cannot be played this way, so it stays in the archives.
+            val chosen = p.archives.filter { it !in p.abductedCardIds && data(it)?.keywords?.none { k -> k.startsWith("alpha", true) } == true }
+                .maxByOrNull { playValue(it) } ?: return@custom
             p.archives.remove(chosen)
             if (!playNow(chosen)) p.archives.add(chosen)
         })

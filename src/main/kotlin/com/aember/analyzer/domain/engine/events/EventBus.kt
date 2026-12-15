@@ -17,9 +17,13 @@ object EventBus {
     fun emit(library: CardLibrary, game: GameState, event: GameEvent) {
         traceBoard(library, game, event)
         game.players.forEach { player ->
-            player.cardsInPlay().forEach { dispatch(library, game, player, it, event) }
+            // keyteki "after a creature is destroyed" is a reaction: cards destroyed at the same time are gone by then.
+            player.cardsInPlay()
+                .filterNot { event is CreatureDestroyed && it.instanceId in game.dyingTogether }
+                .forEach { dispatch(library, game, player, it, event) }
             player.creatures.forEach { creature ->
-                creature.upgrades.forEach { dispatch(library, game, player, it, event) }
+                // A blank creature also loses the abilities its upgrades give it (Shadow of Dis).
+                if (!creature.blanked) creature.upgrades.forEach { dispatch(library, game, player, it, event) }
             }
         }
         // Turn-scoped subscriptions (e.g. Looter Goblin, Loot the Bodies) fire

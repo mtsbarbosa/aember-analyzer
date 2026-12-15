@@ -100,6 +100,10 @@ data class GameState(
     @get:com.fasterxml.jackson.annotation.JsonIgnore
     var cardChooser: ((String, List<String>) -> List<Int>?)? = null
 
+    /** Creatures being destroyed at the same time: they do not react to each other's destruction. */
+    @get:com.fasterxml.jackson.annotation.JsonIgnore
+    val dyingTogether: MutableSet<String> = mutableSetOf()
+
     /** Lost in the Woods picks per player (null answer = the resolver's default). Wired by GameEngine; not part of the state. */
     @get:com.fasterxml.jackson.annotation.JsonIgnore
     var shuffleChooser: ((PlayerState, List<InPlayCard>, List<InPlayCard>, Int, Int) -> Pair<List<InPlayCard>, List<InPlayCard>>?)? = null

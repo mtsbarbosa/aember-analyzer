@@ -57,8 +57,9 @@ internal val aoaBrobnarCards: List<Pair<String, CardDefinition>> = listOf(
                 if (chosen.sumOf { it.power } >= 25) break
                 chosen += creature
             }
-            chosen.forEach { destroy(it) }
-            r.resolveInternal(g, p, c, ForgeKey(free = true))
+            val power = chosen.associateWith { it.power }
+            r.destroyCreaturesNow(g, chosen)
+            if (power.filterKeys { it !in p.creatures }.values.sum() >= 25) r.resolveInternal(g, p, c, ForgeKey(free = true))
         })
         full()
     },

@@ -217,3 +217,38 @@ glyxl-proliferator
 grumpus-tamer
 heart-of-the-forest
 heist-night
+
+# AoA parity batch 5 (engine/aoa/AoaParityBatch5Test).
+# BLOCKED: cases that need another choice than our fixed one, ward, Deploy, maverick or later-set cards
+# (hypnobeam/Mimic Gel, shadow-of-dis/Blossom Drake, Tachyon Manifold and Zealot, yzphyz-knowdrone/Scowly Caper).
+# neffru is left out: it must pay before the attacker's Fight ability, but we destroy fighters after it.
+hypnobeam
+ixxyxli-fixfinger
+killzord-mk-9001
+mars-first
+martian-generosity
+martyr-s-end
+master-the-theory
+might-makes-right
+mindworm
+mother-northelle
+niffle-grounds
+ogopogo
+onyx-knight
+orb-of-invidius
+plague-rat
+project-zyx
+quicksand
+rigged-lottery
+roxador
+seraphic-armor
+shadow-of-dis
+sir-marrows
+skullion
+storm-crawler
+tyxl-beambuckler
+war-grumpus
+wretched-doll
+yxlyx-stimrager
+yzphyz-knowdrone
+zysysyx-shockworm

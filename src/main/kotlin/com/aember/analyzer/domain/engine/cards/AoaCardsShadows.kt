@@ -12,7 +12,6 @@ import com.aember.analyzer.domain.model.House
 private fun Ctx.discardTop(who: com.aember.analyzer.domain.engine.model.PlayerState, amount: Int): Int {
     var shadows = 0
     repeat(amount) {
-        r.ensureLibraryNotEmpty(g, who)
         val top = who.library.removeFirstOrNull() ?: return@repeat
         who.discard.add(top)
         log("${who.name} discards $top from their deck")

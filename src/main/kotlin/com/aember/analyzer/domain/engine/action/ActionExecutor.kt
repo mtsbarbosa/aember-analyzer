@@ -69,7 +69,15 @@ class ActionExecutor(
             val at = player.creatures.indexOf(creature)
             creature.instanceId to listOfNotNull(player.creatures.getOrNull(at - 1), player.creatures.getOrNull(at + 1))
         }
-        dying.forEach { (player, creature) -> destroyCreature(game, player, creature, neighbors.getValue(creature.instanceId)) }
+        val leaving = dying.map { it.second }
+            .filter { creature -> creature.upgrades.none { library.scriptOf(it).replacesHostDestruction() } }
+            .map { it.instanceId }
+            .filter { game.dyingTogether.add(it) }
+        try {
+            dying.forEach { (player, creature) -> destroyCreature(game, player, creature, neighbors.getValue(creature.instanceId)) }
+        } finally {
+            game.dyingTogether.removeAll(leaving.toSet())
+        }
     }
 
     /** Scout: fight through the real fight resolution (keywords, triggers, events). */
@@ -93,7 +101,10 @@ class ActionExecutor(
         val script = library.scriptOf(creature)
         var uses = effectUseGenerator.generateCreatureUses(game, creature, script, fightOnly)
         if (player.cannotFightNextTurn) uses = uses.filter { (it as UseCreatureAction).useType !is FightUse }
-        return uses.map { it as UseCreatureAction }.map { it to effectUseScore(game, player, creature, it) }
+        val dying = game.opponent(player).creatures.filter { it.damage >= it.power }.map { it.instanceId }.toSet()
+        return uses.map { it as UseCreatureAction }
+            .filterNot { (it.useType as? FightUse)?.targetInstanceId in dying }
+            .map { it to effectUseScore(game, player, creature, it) }
     }
 
     /**
@@ -299,7 +310,7 @@ class ActionExecutor(
             game.log("${player.name} draws 1 card from effect")
         }
 
-        if (catalog.keywords.any { it.startsWith("omega") }) {
+        if (catalog.keywords.any { it.startsWith("omega") } && !(catalog.type == CardType.CREATURE && player.creaturesBlanked)) {
             game.endPhaseRightNow = true
             game.log("Omega ends the main phase")
         }
@@ -336,7 +347,7 @@ class ActionExecutor(
                             "(${opponent.name} -> ${opponent.amber})"
                     )
                 } else {
-                    game.gainAmber(player, 1, "${player.name} reaps with ${creature.cardId} for 1 amber")
+                    gainByReaping(game, player, creature)
                 }
                 (player.turnTriggerAmber[TurnTrigger.CREATURE_REAPS] ?: 0).takeIf { it > 0 }?.let {
                     game.gainAmber(player, it, "${player.name} gains $it amber from a creature reaping (Crystal Hive)")
@@ -444,6 +455,25 @@ class ActionExecutor(
             game.gainAmber(game.player(ownerIndex), per + if (index == 0) remainder else 0, "${game.player(ownerIndex).name} gains amber from artifact taxes")
         }
         game.log("${player.name} pays $charge amber for an artifact (${player.name}: $before -> ${player.amber})")
+    }
+
+    /**
+     * The amber of a reap. Sir Marrows takes it instead of the pool; only one of them can, and Ether Spider comes first.
+     * While it is captured from the common supply (Po's Pixies) every Sir Marrows gets one and the pool still does.
+     */
+    private fun gainByReaping(game: GameState, player: PlayerState, creature: InPlayCard) {
+        val message = "${player.name} reaps with ${creature.cardId} for 1 amber"
+        val marrows = game.opponent(player).creatures.filter { library.scriptOf(it).capturesOpponentReapGains() }
+        if (marrows.isEmpty() || game.amberRedirector?.invoke(player, 1) != null) {
+            game.gainAmber(player, 1, message)
+            return
+        }
+        val fromSupply = player.creatures.any { library.scriptOf(it).paysFromSupply() }
+        (if (fromSupply) marrows else marrows.take(1)).forEach {
+            it.capturedAmber += 1
+            game.log("${it.cardId} captures 1 amber (${it.cardId}: ${it.capturedAmber})")
+        }
+        if (fromSupply) game.gainAmber(player, 1, message) else game.log("$message, but Sir Marrows captures it")
     }
 
     private fun discard(game: GameState, cardId: String) {
