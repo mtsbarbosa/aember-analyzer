@@ -13,6 +13,7 @@ class TurnOrderPolicy(private val context: AiContext) {
     private val library = context.library
     private val traits = context.traits
     private val settings = context.settings
+    private val graft = GraftCombo(context)
 
     /** The best action, except that an Omega play (it ends the step) waits for everything else worth doing. */
     fun pickBest(scored: List<ScoredAction>): ScoredAction {
@@ -42,6 +43,7 @@ class TurnOrderPolicy(private val context: AiContext) {
         val opponent = game.opponent()
         val cost = ForgeRules.keyCost(library, game, opponent)
         val gives = opponent.amber < cost && opponent.amber * 2 >= cost
+        if (graft.binatePays(game, player)) return score + settings.cards.alphaFirstBonus + 1.0
         return if (player.amber > opponent.amber && !gives) score + settings.cards.alphaFirstBonus else -1.0
     }
 

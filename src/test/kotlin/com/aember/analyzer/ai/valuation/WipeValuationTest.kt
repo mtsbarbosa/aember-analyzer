@@ -6,10 +6,10 @@ import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.within
 import org.junit.jupiter.api.Test
 
-/** Worth used below: troll 0.8, urchin 0.6. */
+/** Worth used below, without the body value: troll 0.8, urchin 0.6. */
 class WipeValuationTest {
 
-    private val wipe = context().wipeValue
+    private val wipe = context("wipeBodyValue=0.0").wipeValue
 
     private fun trollsAgainstUrchin(trolls: Int = 2) =
         board(House.DIS, me = { inPlay("urchin") }) { repeat(trolls) { inPlay("troll") } }
@@ -37,6 +37,13 @@ class WipeValuationTest {
         assertThat(enemy).isCloseTo(1.6, within(1e-9))
         assertThat(own).isCloseTo(0.6, within(1e-9))
         assertThat(wipe.wipeImpact("urchin", trollsAgainstUrchin().game)).isNull()
+    }
+
+    @Test
+    fun `each victim also counts for its body`() {
+        val (enemy, own) = context().wipeValue.wipeImpact("gateway-to-dis", trollsAgainstUrchin().game)!!
+        assertThat(enemy).isCloseTo(3.6, within(1e-9))
+        assertThat(own).isCloseTo(1.6, within(1e-9))
     }
 
     @Test

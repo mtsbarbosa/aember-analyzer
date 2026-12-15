@@ -81,7 +81,7 @@ class WipeValuation(
                 // Captured amber on a dying creature goes to the other side: a full point of swing, not the half point
                 // creatureWorth carries (chain wipes: "with a lot of amber captured it is definitely not worth it").
                 val capturedSwing = if (settings.wipes.wipeChainAware) it.capturedAmber * (settings.wipes.wipeCapturedWeight - 0.5) else 0.0
-                val worth = (creatures.creatureWorth(it) + capturedSwing) * weight
+                val worth = (creatures.creatureWorth(it) + capturedSwing + settings.wipes.wipeBodyValue) * weight
                 if (it.controllerIndex == me) own += worth else enemy += worth
             }
         }

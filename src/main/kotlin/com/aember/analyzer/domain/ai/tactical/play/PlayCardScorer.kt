@@ -1,6 +1,7 @@
 package com.aember.analyzer.domain.ai.tactical.play
 
 import com.aember.analyzer.domain.ai.tactical.AiContext
+import com.aember.analyzer.domain.ai.tactical.GraftCombo
 import com.aember.analyzer.domain.ai.tactical.ScoredAction
 import com.aember.analyzer.domain.ai.tactical.TurnOrderPolicy
 import com.aember.analyzer.domain.ai.tactical.format
@@ -30,6 +31,7 @@ class PlayCardScorer(
     private val wipes = WipeRules(arise, combo)
     private val synergy = SynergyRules(fights, cardValue, shuffle)
     private val conditional = ConditionalHoldRule()
+    private val graft = GraftCombo(context)
 
     /** Summed in this order: the floating-point total depends on it, and the log lists the notes in it. */
     private val rules: List<PlayRule> = listOf(
@@ -63,7 +65,13 @@ class PlayCardScorer(
         TargetRules.onlyOwnTargets,
         AmberRules.reapSteal,
         AmberRules.readyCount,
-        synergy.fightTiming
+        synergy.fightTiming,
+        PlayRule { play ->
+            // After the doubling Graft goes while they are sure to forge and leave something.
+            if (!play.settings.cards.graftCombo || play.cardId != GraftCombo.GRAFT) return@PlayRule null
+            val surplus = graft.surplus(play.game, play.player)
+            if (surplus <= 0) null else Adjustment(0.3 * minOf(surplus, 6), "takes their surplus")
+        }
     )
 
     fun score(game: GameState, action: PlayCardAction): ScoredAction {
