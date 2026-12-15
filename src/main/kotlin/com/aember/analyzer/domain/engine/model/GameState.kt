@@ -103,6 +103,9 @@ data class GameState(
     /** Whether the player turns down a "you may" fight worth this much (their AI's call). */
     var optionalFightDecliner: ((PlayerState, Double) -> Boolean)? = null
 
+    /** Not Finished with You: the only house whose creatures go back into the deck; null = all creatures. */
+    var reshuffleHouseChooser: ((PlayerState, Map<com.aember.analyzer.domain.model.House, List<String>>) -> com.aember.analyzer.domain.model.House?)? = null
+
     /** House the player bans for their opponent (Tezmal, Restringuntus); null = the card's default. */
     var houseBanChooser: ((PlayerState) -> com.aember.analyzer.domain.model.House?)? = null
 

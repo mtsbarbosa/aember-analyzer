@@ -87,6 +87,11 @@ class TacticalAI(
     override fun choosePlayFromDiscard(game: GameState, player: PlayerState, candidates: List<String>): String? =
         boardChoices.playFromDiscard(game, player, candidates)
 
+    override fun chooseReshuffleHouse(game: GameState, player: PlayerState, candidates: Map<House, List<String>>): House? {
+        if (!context.settings.picks.recursionOneHouse) return null
+        return candidates.maxByOrNull { (_, ids) -> ids.sumOf(arise::replayValue) }?.key
+    }
+
     override fun chooseHouseBan(game: GameState, player: PlayerState): House? = houseBan.choose(game, player)
 
     override fun chooseArchiveCard(game: GameState, player: PlayerState, hand: List<String>): String? =

@@ -70,8 +70,11 @@ internal val aoaDisCards: List<Pair<String, CardDefinition>> = listOf(
     },
     card("not-finished-with-you") {
         play(custom("Shuffle the creatures of your discard pile into your deck") {
-            val creatures = p.discard.filter { data(it)?.type == CardType.CREATURE }
-            if (creatures.isEmpty()) return@custom
+            val all = p.discard.filter { data(it)?.type == CardType.CREATURE }
+            if (all.isEmpty()) return@custom
+            // "Any number": keeping to one house is a choice; without it everything goes back.
+            val byHouse = all.groupBy { data(it)!!.house }
+            val creatures = g.reshuffleHouseChooser?.invoke(p, byHouse)?.let { byHouse[it] } ?: all
             creatures.forEach { p.discard.remove(it) }
             p.library.addAll(creatures)
             p.library.shuffle(g.rng)

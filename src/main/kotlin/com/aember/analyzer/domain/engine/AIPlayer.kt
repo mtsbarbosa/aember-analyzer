@@ -42,6 +42,13 @@ interface AIPlayer {
         candidates: List<String>
     ): String? = null
 
+    /** The only house whose discarded creatures [player] shuffles back into their deck; null = all of them. */
+    fun chooseReshuffleHouse(
+        game: com.aember.analyzer.domain.engine.model.GameState,
+        player: com.aember.analyzer.domain.engine.model.PlayerState,
+        candidates: Map<com.aember.analyzer.domain.model.House, List<String>>
+    ): com.aember.analyzer.domain.model.House? = null
+
     /** House [player] stops their opponent from choosing; null = the card's default. */
     fun chooseHouseBan(
         game: com.aember.analyzer.domain.engine.model.GameState,

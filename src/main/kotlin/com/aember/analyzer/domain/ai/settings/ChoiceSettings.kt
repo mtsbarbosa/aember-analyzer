@@ -59,5 +59,10 @@ data class ChoiceSettings(
      * Tezmal and Restringuntus ban the house that costs the opponent most: what it has in play, a rough guess at
      * what they hold, and their steal and capture cards when we are about to forge. Off, only creatures in play count.
      */
-    val houseBanSmart: Boolean = true
+    val houseBanSmart: Boolean = true,
+    /**
+     * Not Finished with You shuffles back only the creatures of the house with the most to replay, so they are
+     * drawn together. Off, every creature goes back.
+     */
+    val recursionOneHouse: Boolean = true
 )
