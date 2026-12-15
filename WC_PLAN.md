@@ -50,7 +50,9 @@ rules apply: realism and keyteki fidelity decide, not agreement with tiers; do n
 
 ## Phase 0 — Baseline
 
-- References: `cota` `b2039fc4`, `aoa` `5eeedadd`, `all` `99c6e64a` (seed 12345, 30 per pairing).
+- **Baseline: the last batch listed in the AGENTS.md anomaly-fix table**, whatever its number is when WC work starts;
+  compare with that batch's ladders (seed 12345, 30 per pairing). At the time of writing that is batch 74: `cota`
+  `791d50ce`, `aoa` `75268a1c`, `all` `1f5dea6e`.
 - `./gradlew test` and `./gradlew specDriftCheck` pass on a clean tree; note the keyteki commit.
 - **Regression gate for every phase:** work meant only for WC leaves the `cota` and `aoa` ladders bit-identical. A
   change is either a found bug (log it as an anomaly-fix row in AGENTS.md) or a mistake. `all` changes only when `wc`
