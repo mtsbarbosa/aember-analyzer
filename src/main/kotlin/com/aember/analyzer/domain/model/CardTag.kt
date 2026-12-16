@@ -54,6 +54,11 @@ enum class CardTag {
     // Keys
     BLOCKS_FORGE,
     KEY_COST,
+    /**
+     * A creature that restricts or taxes the opponent for as long as it is in play: killing it frees them. The number
+     * is how much that is worth to them, set per card by paired A/B.
+     */
+    LOCKS_OPPONENT,
     SKIPS_FORGE,
     REDUCES_AMBER,
 

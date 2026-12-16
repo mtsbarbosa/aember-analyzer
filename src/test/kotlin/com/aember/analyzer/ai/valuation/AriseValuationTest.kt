@@ -37,7 +37,7 @@ class AriseValuationTest {
     fun `a full wipe in hand adds our creatures to what arise would return`() {
         fun worth(wipeInHand: Boolean): Pair<Double, Double> {
             val cards = if (wipeInHand) arrayOf("gateway-to-dis") else emptyArray()
-            val s = board(House.DIS, me = { hand(*cards); repeat(3) { inPlay("ember-imp") } }) {
+            val s = board(House.DIS, me = { hand(*cards); repeat(3) { inPlay("dust-imp") } }) {
                 repeat(3) { inPlay("troll") }
             }
             return arise.worth(s.game, s.p1)
@@ -45,6 +45,6 @@ class AriseValuationTest {
         assertThat(worth(wipeInHand = false)).isEqualTo(0.0 to 0.0)
         val (now, afterWipe) = worth(wipeInHand = true)
         assertThat(now).isZero()
-        assertThat(afterWipe).isCloseTo(3 * arise.replayValue("ember-imp"), within(1e-9))
+        assertThat(afterWipe).isCloseTo(3 * arise.replayValue("dust-imp"), within(1e-9))
     }
 }

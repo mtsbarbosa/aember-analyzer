@@ -3,6 +3,9 @@ package com.aember.analyzer.domain.ai.settings
 /** Fighting, reaping and using creatures. */
 data class CombatSettings(
     /** A fight that cannot kill alone counts when the other ready fighters finish the target (Ether Spider deals no damage). */
+    /** A creature tagged LOCKS_OPPONENT=N (Ember Imp) is worth N x [lockWorthPerLevel] more than its body, so we attack it. */
+    val lockTargets: Boolean = true,
+    val lockWorthPerLevel: Double = 0.5,
     val gangKill: Boolean = true,
     val gangKillShare: Double = 0.8,
     val gangKillMinCaptured: Int = 3,
