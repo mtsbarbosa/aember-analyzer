@@ -5,6 +5,7 @@ import com.aember.analyzer.domain.ai.tactical.choices.*
 import com.aember.analyzer.domain.ai.tactical.house.*
 import com.aember.analyzer.domain.ai.tactical.play.*
 import com.aember.analyzer.domain.ai.tactical.use.*
+import com.aember.analyzer.domain.ai.tactical.valuation.ForcedHouseValuation
 import com.aember.analyzer.domain.ai.tactical.valuation.HouseBanValuation
 import com.aember.analyzer.domain.ai.tactical.valuation.*
 import com.aember.analyzer.domain.engine.AIPlayer
@@ -38,6 +39,7 @@ class TacticalAI(
     private val cardChoices = CardChoices(context, arise, cardValue)
     private val boardChoices = BoardChoices(context, shuffle)
     private val houseBan = HouseBanValuation(context)
+    private val forcedHouse = ForcedHouseValuation(context)
     private val fights = FightScorer(context)
     private val reaps = ReapScorer(context, combo)
     private val creatureActions = CreatureActionScorer(context, reaps)
@@ -93,6 +95,8 @@ class TacticalAI(
     }
 
     override fun chooseHouseBan(game: GameState, player: PlayerState): House? = houseBan.choose(game, player)
+
+    override fun chooseForcedHouse(game: GameState, player: PlayerState): House? = forcedHouse.choose(game, player)
 
     override fun chooseArchiveCard(game: GameState, player: PlayerState, hand: List<String>): String? =
         cardChoices.archiveCard(game, player, hand)

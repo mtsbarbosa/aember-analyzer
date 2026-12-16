@@ -61,6 +61,13 @@ data class ChoiceSettings(
      */
     val houseBanSmart: Boolean = true,
     /**
+     * Control the Weak names the house the opponent gets least out of: what it has in play plus a rough guess at what
+     * they hold, little of it right after they called it. Off, the card's own rule (board, then fewest discarded).
+     */
+    val forcedHouseSmart: Boolean = true,
+    /** How much the opponent's creatures and artifacts count against that guess at their hand. */
+    val forcedHouseBoardWeight: Double = 0.5,
+    /**
      * Not Finished with You shuffles back only the creatures of the house with the most to replay, so they are
      * drawn together. Off, every creature goes back.
      */

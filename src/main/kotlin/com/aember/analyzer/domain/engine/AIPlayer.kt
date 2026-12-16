@@ -63,6 +63,12 @@ interface AIPlayer {
         top: List<String>
     ): String? = null
 
+    /** House [player] makes their opponent choose next turn; null = the card's default. */
+    fun chooseForcedHouse(
+        game: com.aember.analyzer.domain.engine.model.GameState,
+        player: com.aember.analyzer.domain.engine.model.PlayerState
+    ): com.aember.analyzer.domain.model.House? = null
+
     /** House [player] stops their opponent from choosing; null = the card's default. */
     fun chooseHouseBan(
         game: com.aember.analyzer.domain.engine.model.GameState,
