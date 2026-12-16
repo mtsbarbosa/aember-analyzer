@@ -216,7 +216,7 @@ val dslCardOverridesAmber: List<Pair<String, CardDefinition>> = listOf(
     },
     card("hypnotic-command") {
 
-        play(CaptureEach(1, EnemyCreature(Scope.ALL), maxTargets = { _, player ->
+        play(CaptureEach(1, EnemyCreature(Scope.ALL), repeatTargets = true, maxTargets = { _, player ->
             player.creatures.count { it.house == House.MARS }
         }))
         fidelity(FidelityLevel.FULL, "Play: for each friendly Mars creature, an enemy creature captures 1A from its own side")

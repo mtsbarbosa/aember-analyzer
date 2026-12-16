@@ -62,12 +62,16 @@ data class CaptureAmberDynamic(
     val from: TargetPlayer = OpponentPlayer
 ) : Effect
 
-/** [maxTargets] limits how many creatures capture (Unguarded Camp: one per excess creature). */
+/**
+ * [maxTargets] limits how many creatures capture (Unguarded Camp: one per excess creature). With [repeatTargets] it is
+ * the number of captures instead, and one creature takes them all (Hypnotic Command).
+ */
 data class CaptureEach(
     val amountPerEach: Int = 1,
     val target: CreatureSelector,
     val maxTargets: ((GameState, PlayerState) -> Int)? = null,
-    val from: TargetPlayer = OpponentPlayer
+    val from: TargetPlayer = OpponentPlayer,
+    val repeatTargets: Boolean = false
 ) : Effect
 
 /** The fight participant referenced by the dispatched event captures (Francus, Take Hostages). */

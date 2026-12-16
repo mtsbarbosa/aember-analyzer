@@ -1,5 +1,7 @@
 package com.aember.analyzer.domain.engine.dsl
 
+import com.aember.analyzer.domain.engine.model.Keyword
+import com.aember.analyzer.domain.engine.model.hasKeyword
 import com.aember.analyzer.domain.engine.effects.EffectRegistry
 import com.aember.analyzer.domain.engine.events.CreatureDestroyed
 import com.aember.analyzer.domain.engine.events.FightResolved
@@ -154,7 +156,10 @@ internal fun EffectResolver.captureEach(game: GameState, player: PlayerState, so
     val poolOwner = targetPlayer(game, player, effect.from)
     val poolBefore = poolOwner.amber
     var targets = targetChooser.chooseCreature(game, effect.target, sourceCard)
-    effect.maxTargets?.let { max -> targets = targets.take(max(game, player).coerceAtLeast(0)) }
+    effect.maxTargets?.let { max ->
+        val count = max(game, player).coerceAtLeast(0)
+        targets = if (effect.repeatTargets) captureHosts(targets, count) else targets.take(count)
+    }
     var total = 0
     for (target in targets) {
         val captured = min(effect.amountPerEach, poolOwner.amber)
@@ -167,6 +172,17 @@ internal fun EffectResolver.captureEach(game: GameState, player: PlayerState, so
     if (total == 0) {
         game.log("${poolOwner.name} has no amber to capture (${poolOwner.name}: $poolBefore -> ${poolOwner.amber})")
     }
+}
+
+/**
+ * Who takes each of [count] captures from the opponent's creatures. Captured amber comes back when its creature leaves
+ * play, so all of them go on the one that is easiest to kill (won the paired A/B against spreading them out).
+ */
+private fun captureHosts(candidates: List<InPlayCard>, count: Int): List<InPlayCard> {
+    val host = candidates.minByOrNull {
+        it.power - it.damage + it.armorLeft + (if (it.hasKeyword(Keyword.ELUSIVE)) 3 else 0)
+    } ?: return emptyList()
+    return List(count) { host }
 }
 
 internal fun EffectResolver.eventSubjectCaptures(game: GameState, effect: EventSubjectCaptures) {
