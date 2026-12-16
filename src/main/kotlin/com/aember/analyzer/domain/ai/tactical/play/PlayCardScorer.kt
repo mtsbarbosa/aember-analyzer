@@ -60,6 +60,7 @@ class PlayCardScorer(
         KeyCheatRules.drawBeforeCheat,
         KeyCheatRules.abductionWaitsForDraw,
         AmberRules.halving,
+        AmberRules.capBoth,
         AmberRules.jammer,
         KeyCheatRules.ownAmberCost,
         TargetRules.onlyOwnTargets,

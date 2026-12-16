@@ -4,6 +4,7 @@ import com.aember.analyzer.domain.ai.PlayTiming
 import com.aember.analyzer.domain.ai.tactical.ScoringFormulas
 import com.aember.analyzer.domain.ai.tactical.format
 import com.aember.analyzer.domain.engine.ForgeRules
+import com.aember.analyzer.domain.model.CardTag
 
 /** What a play does to the two amber pools and the next forge. */
 internal object AmberRules {
@@ -31,6 +32,16 @@ internal object AmberRules {
     val halving = PlayRule { play ->
         if (!play.settings.keys.halvingGate || play.cardId != "effervescent-principle") null
         else Adjustment(-ScoringFormulas.halvingAdjust(play.opponent.amber, play.player.amber, play.settings.keys))
+    }
+
+    /** Doorstep to Heaven cuts both banks to 5: while that favours us it goes ahead of the reaps that would spoil it. */
+    val capBoth = PlayRule { play ->
+        val keys = play.settings.keys
+        if (!keys.doorstepEager || CardTag.REDUCES_AMBER !in play.catalog.tags) return@PlayRule null
+        val swing = (play.opponent.amber - 5).coerceAtLeast(0) - (play.player.amber - 5).coerceAtLeast(0)
+        if (swing <= 0) return@PlayRule null
+        val bonus = keys.doorstepBonusPerPoint * minOf(swing, keys.doorstepSwingCap)
+        Adjustment(bonus, "doorstep +${format(bonus)}(swing $swing)")
     }
 
     /** Jammer Pack: +2 key cost. Worth most when the opponent could forge now and not after it. */

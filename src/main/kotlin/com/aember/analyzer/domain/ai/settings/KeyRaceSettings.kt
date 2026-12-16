@@ -25,6 +25,13 @@ data class KeyRaceSettings(
     val jammerDenyBonus: Double = 1.0,
     val jammerEarlyPenalty: Double = 0.3,
     val jammerEarlyAmber: Int = 3,
+    /**
+     * Doorstep to Heaven is played at once while it takes more from the opponent than from us, before our own reaps
+     * put us over the cap. A bad Doorstep is not held back: that lost.
+     */
+    val doorstepEager: Boolean = true,
+    val doorstepBonusPerPoint: Double = 2.0,
+    val doorstepSwingCap: Int = 4,
     val halvingMinSwing: Int = 2,
     val halvingPenaltyPerPoint: Double = 0.5,
     val halvingBonusPerPoint: Double = 0.3,
