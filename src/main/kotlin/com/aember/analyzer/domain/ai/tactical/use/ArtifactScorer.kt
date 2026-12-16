@@ -35,7 +35,9 @@ class ArtifactScorer(private val context: AiContext, private val cardValue: Card
         val seed = if (!settings.picks.seedTiming || artifact?.cardId != "nepenthe-seed") null else
             seedValue(game, player)
         val pointless = settings.cards.ownRemovalGuard && artifact != null && isPointless(game, player, artifact.cardId, effect)
-        val penalty = if (ownOnly || pointless) settings.cards.ownRemovalPenalty else 0.0
+        val omni = if (artifact != null && action.abilityId == "Omni") context.traits.omniEffect(artifact.cardId) else null
+        val badWipe = context.wipeValue.holdsOmniWipe(omni, game)
+        val penalty = if (ownOnly || pointless || badWipe) settings.cards.ownRemovalPenalty else 0.0
         val base = base(player, beneath, wipesHand)
         val score = (base + (seed?.first ?: 0.0) - penalty) * settings.core.actionAbilityWeight
         val rationale = buildString {
@@ -44,6 +46,7 @@ class ArtifactScorer(private val context: AiContext, private val cardValue: Card
             if (beneath != null) append(", beneath ${beneath.cardId} needs ${beneath.need} (amber ${player.amber})")
             if (ownOnly) append(", onlyOwnTargets")
             if (pointless) append(", pointless")
+            if (badWipe) append(", board not worth wiping")
             if (wipesHand) append(", handWipe with ${player.hand.size} cards in hand")
         }
         return ScoredAction(action, score, rationale)

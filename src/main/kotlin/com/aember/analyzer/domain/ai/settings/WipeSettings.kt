@@ -10,6 +10,9 @@ data class WipeSettings(
     /** Each victim of a wipe counts this much for its body on top of its worth, so numbers matter in a trade. */
     val wipeBodyValue: Double = 1.0,
     val wipeKeepValue: Double = 0.0,
+    /** "Omni: sacrifice, destroy each creature" (Key to Dis) is fired only when they lose `omniWipeMinWorth` more board worth than we do. */
+    val omniWipeGuard: Boolean = true,
+    val omniWipeMinWorth: Double = 2.5,
     // Ablation switch: waste-avoidance penalty on/off independent of the discard keep-value.
     val wipeWasteAvoidance: Boolean = true,
     // A full wipe must beat its chain cost (Gateway: 3 chains) by this much worth to be played.

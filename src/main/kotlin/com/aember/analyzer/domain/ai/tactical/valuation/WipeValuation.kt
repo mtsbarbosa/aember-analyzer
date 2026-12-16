@@ -62,9 +62,22 @@ class WipeValuation(
      */
     fun wipeImpact(cardId: String, game: GameState): Pair<Double, Double>? {
         val effect = (library.scriptFor(cardId) as? DslCardScript)?.definition?.playEffect ?: return null
+        return impactOf(effect, game)
+    }
+
+    private fun impactOf(effect: Effect, game: GameState): Pair<Double, Double>? {
         val tally = Tally(game)
         walk(effect, tally)
         return if (tally.understood) tally.enemy to tally.own else null
+    }
+
+    /** True for a one-shot artifact ability that sacrifices itself to destroy each creature, on a board not worth it. */
+    fun holdsOmniWipe(effect: Effect?, game: GameState): Boolean {
+        val wipes = settings.wipes
+        if (!wipes.omniWipeGuard || effect !is Sequence || SacrificeSelf !in effect.effects) return false
+        if (effect.effects.none { it is Destroy && (it.target as? AnyCreature)?.scope == Scope.ALL }) return false
+        val (enemy, own) = impactOf(effect, game) ?: return false
+        return enemy - own < wipes.omniWipeMinWorth
     }
 
     /** Worth of the victims on each side, filled while walking the effect. */
