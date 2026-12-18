@@ -41,6 +41,7 @@ class GameEngine(
         game.handDiscardChooser = { p, hand -> (if (p.index == 0) aiA else aiB).chooseHandDiscard(game, p, hand) }
         game.topCardChooser = { p, top -> (if (p.index == 0) aiA else aiB).chooseTopCard(game, p, top) }
         game.forcedHouseChooser = { p -> (if (p.index == 0) aiA else aiB).chooseForcedHouse(game, p) }
+        game.stunHouseChooser = { p -> (if (p.index == 0) aiA else aiB).chooseStunHouse(game, p) }
         game.houseBanChooser = { p -> (if (p.index == 0) aiA else aiB).chooseHouseBan(game, p) }
         game.shuffleChooser = { p, f, e, fc, ec -> (if (p.index == 0) aiA else aiB).chooseShuffleTargets(game, p, f, e, fc, ec) }
         game.copyChooser = { p, opts -> (if (p.index == 0) aiA else aiB).chooseCopyTarget(game, p, opts) }

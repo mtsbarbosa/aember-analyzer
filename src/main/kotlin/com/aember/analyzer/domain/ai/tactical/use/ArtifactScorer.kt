@@ -8,6 +8,8 @@ import com.aember.analyzer.domain.ai.tactical.format
 import com.aember.analyzer.domain.ai.tactical.valuation.CardPlayValuation
 import com.aember.analyzer.domain.engine.action.UseArtifactAction
 import com.aember.analyzer.domain.engine.dsl.AnyCreature
+import com.aember.analyzer.domain.engine.dsl.CardsOfHousePlayedThisTurn
+import com.aember.analyzer.domain.engine.dsl.Conditional
 import com.aember.analyzer.domain.engine.dsl.DealDamage
 import com.aember.analyzer.domain.engine.dsl.Effect
 import com.aember.analyzer.domain.engine.dsl.Scope
@@ -37,7 +39,8 @@ class ArtifactScorer(private val context: AiContext, private val cardValue: Card
         val pointless = settings.cards.ownRemovalGuard && artifact != null && isPointless(game, player, artifact.cardId, effect)
         val omni = if (artifact != null && action.abilityId == "Omni") context.traits.omniEffect(artifact.cardId) else null
         val badWipe = context.wipeValue.holdsOmniWipe(omni, game)
-        val penalty = if (ownOnly || pointless || badWipe) settings.cards.ownRemovalPenalty else 0.0
+        val deadOmni = omni != null && settings.wipes.omniConditionGuard && omniCountMissing(omni, player) != null
+        val penalty = if (ownOnly || pointless || badWipe || deadOmni) settings.cards.ownRemovalPenalty else 0.0
         val base = base(player, beneath, wipesHand)
         val score = (base + (seed?.first ?: 0.0) - penalty) * settings.core.actionAbilityWeight
         val rationale = buildString {
@@ -47,9 +50,16 @@ class ArtifactScorer(private val context: AiContext, private val cardValue: Card
             if (ownOnly) append(", onlyOwnTargets")
             if (pointless) append(", pointless")
             if (badWipe) append(", board not worth wiping")
+            if (deadOmni) append(", condition not met")
             if (wipesHand) append(", handWipe with ${player.hand.size} cards in hand")
         }
         return ScoredAction(action, score, rationale)
+    }
+
+    /** The count of cards of a house still missing for an Omni gated on it ("if you have played N or more X cards this turn"); null when met or not gated. */
+    private fun omniCountMissing(omni: Effect, player: PlayerState): Int? {
+        val condition = (omni as? Conditional)?.condition as? CardsOfHousePlayedThisTurn ?: return null
+        return (condition.amount - (player.cardsPlayedThisTurnByHouse[condition.house] ?: 0)).takeIf { it > 0 }
     }
 
     /** Nepenthe Seed: best card it would return, and whether a better card in hand should be played first. */

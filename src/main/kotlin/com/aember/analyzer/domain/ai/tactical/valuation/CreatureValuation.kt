@@ -27,7 +27,15 @@ class CreatureValuation(
         if (creature.hasKeyword(Keyword.ASSAULT)) worth += 0.5
         worth += amberControlThreat(library.cardData(creature.cardId)) * settings.core.amberControlThreatWeight
         worth += lockThreat(creature.cardId)
+        worth += engineThreat(creature.cardId)
         return worth
+    }
+
+    private fun engineThreat(cardId: String): Double {
+        val combat = settings.combat
+        if (!combat.engineTargets) return 0.0
+        val level = library.cardData(cardId)?.tags?.amount(CardTag.AMBER_ENGINE) ?: return 0.0
+        return level * combat.engineWorthPerLevel
     }
 
     private fun lockThreat(cardId: String): Double {

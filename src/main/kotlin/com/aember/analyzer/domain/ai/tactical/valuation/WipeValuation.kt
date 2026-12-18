@@ -24,7 +24,8 @@ class WipeValuation(
     private val library: CardLibrary,
     private val settings: AISettings,
     private val knowledge: AiKnowledge = AiKnowledge.bundled,
-    private val creatures: CreatureValuation = CreatureValuation(library, settings)
+    private val creatures: CreatureValuation = CreatureValuation(library, settings),
+    private val stuns: StunValuation = StunValuation(settings)
 ) {
 
     val tags: Map<String, SituationalTag> by lazy { knowledge.situationalTags(settings.wipes.aoaWipes) }
@@ -120,6 +121,23 @@ class WipeValuation(
             is ReturnToHand -> if ((e.target as? AnyCreature)?.scope == Scope.ALL) {
                 tally.hit(all, 0.5)
                 if (settings.wipes.replayBounce) tally.own -= replayCredit(game, all.filter { it.controllerIndex == tally.me })
+            }
+            // Epic Quest: our own creatures leave the board; they come back through the archives, so only part of them is lost.
+            is Archive -> if (settings.wipes.archiveOwnGuard) {
+                val target = e.target
+                if (target is FriendlyCreatureWithTrait && target.scope == Scope.ALL) {
+                    val mine = game.activePlayer().creatures.filter { target.trait.lowercase() in it.traits }
+                    tally.hit(mine, 0.5)
+                    tally.own -= replayCredit(game, mine)
+                    tally.understood = true
+                }
+            }
+            // Blinding Light: not a wipe; what it costs is the stun of the best house to name.
+            is Stun -> if (settings.wipes.stunHouseSmart && e.target is AllCreaturesOfChosenHouse) {
+                val pick = stuns.best(game, game.activePlayer())
+                tally.understood = true
+                tally.enemy += pick.enemy
+                tally.own += pick.own
             }
             is CustomEffect -> if (settings.wipes.aoaWipes) e.victims?.let { tally.hit(it(game, game.activePlayer())) }
             else -> Unit

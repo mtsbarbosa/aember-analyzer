@@ -40,6 +40,7 @@ class TacticalAI(
     private val boardChoices = BoardChoices(context, shuffle)
     private val houseBan = HouseBanValuation(context)
     private val forcedHouse = ForcedHouseValuation(context)
+    private val stuns = context.stunValue
     private val fights = FightScorer(context)
     private val reaps = ReapScorer(context, combo)
     private val creatureActions = CreatureActionScorer(context, reaps)
@@ -93,6 +94,9 @@ class TacticalAI(
         if (!context.settings.picks.recursionOneHouse) return null
         return candidates.maxByOrNull { (_, ids) -> ids.sumOf(arise::replayValue) }?.key
     }
+
+    override fun chooseStunHouse(game: GameState, player: PlayerState): House? =
+        if (settings.wipes.stunHouseSmart) stuns.best(game, player).house else null
 
     override fun chooseHouseBan(game: GameState, player: PlayerState): House? = houseBan.choose(game, player)
 

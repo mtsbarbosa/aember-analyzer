@@ -17,6 +17,9 @@ data class WipeBoard(
 /** Waste avoidance (Phase 6a): what playing a wipe on this board costs (negative: a bonus). */
 object WipeJudge {
 
+    /** The base play value of an artifact (see `CardPlayValuation`). */
+    private const val ARTIFACT_EFFECT_VALUE = 0.8
+
     fun penalty(board: WipeBoard, wipes: WipeSettings): Double {
         val full = board.tag == SituationalTag.WIPE_FULL
         val unworthy = isUnworthy(board, wipes)
@@ -25,7 +28,8 @@ object WipeJudge {
         val net = if (full) board.delta else board.impact?.let { it.first - it.second } ?: 0.0
         val favor = if (!unworthy && net > 0.0) minOf(wipes.wipeFavorCap, net * wipes.wipeFavorBonus) else 0.0
         val loss = if (full && wipes.wipeByCount && !unworthy) 0.0 else maxOf(0.0, -board.delta)
-        val effectValue = if (board.isAction) 1.0 else 0.0
+        // An artifact's only value here is its effect (Epic Quest: archive our Knights, a dud Omni): it is worth a discard, not a play.
+        val effectValue = if (board.isAction) 1.0 else if (wipes.archiveOwnGuard) ARTIFACT_EFFECT_VALUE else 0.0
         return loss + waste(board, wipes) + (if (unworthy) effectValue else 0.0) - favor
     }
 

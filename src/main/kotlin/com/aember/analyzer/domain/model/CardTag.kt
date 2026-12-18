@@ -59,6 +59,11 @@ enum class CardTag {
      * is how much that is worth to them, set per card by paired A/B.
      */
     LOCKS_OPPONENT,
+    /**
+     * A creature that pays out amber for as long as it stays in play (Hunting Witch, Veylan Analyst): killing it stops
+     * the income. The number is how much that is worth, set per card by paired A/B.
+     */
+    AMBER_ENGINE,
     SKIPS_FORGE,
     REDUCES_AMBER,
 
