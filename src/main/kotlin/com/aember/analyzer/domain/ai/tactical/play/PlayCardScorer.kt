@@ -46,6 +46,8 @@ class PlayCardScorer(
         KeyCheatRules.abductionWithoutForge,
         conditional,
         KeyCheatRules.forgesNow,
+        EpicQuestRules.rule,
+        EngineOrderRules.rule,
         AmberRules.forgeBonus,
         synergy.chain,
         AmberRules.wastedOnEmptyPool,

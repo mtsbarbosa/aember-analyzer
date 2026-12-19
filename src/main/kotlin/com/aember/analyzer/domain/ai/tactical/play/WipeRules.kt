@@ -83,6 +83,7 @@ internal class WipeRules(private val arise: AriseValuation, private val combo: D
     /** Epic Quest: its Omni forges a key once 7 Sanctum cards were played, which this hand can still do this turn. */
     private fun omniReachable(play: PlayContext): Boolean {
         if (!play.settings.wipes.omniConditionGuard) return false
+        if (play.settings.keys.epicQuestEarly && play.context.epicQuest.startable(play.player)) return true
         val condition = (play.context.traits.omniEffect(play.cardId) as? Conditional)?.condition as? CardsOfHousePlayedThisTurn ?: return false
         val playedAlready = play.player.cardsPlayedThisTurnByHouse[condition.house] ?: 0
         val inHand = play.player.hand.count { play.player.effectiveHouseOf(it) == condition.house }

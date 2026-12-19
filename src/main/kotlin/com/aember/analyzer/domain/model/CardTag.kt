@@ -64,6 +64,10 @@ enum class CardTag {
      * the income. The number is how much that is worth, set per card by paired A/B.
      */
     AMBER_ENGINE,
+    /** "At the end of your turn, if this is not on a flank, archive a card" (Titan Librarian): it needs a creature on each side. */
+    OFF_FLANK_ENGINE,
+    /** "Reap: draw a card for each friendly Logos creature" (Professor Sutterkin): the creatures are played before it reaps. */
+    REAP_DRAW_PER_CREATURE,
     SKIPS_FORGE,
     REDUCES_AMBER,
 

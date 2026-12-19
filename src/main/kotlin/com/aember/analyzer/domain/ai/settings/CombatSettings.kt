@@ -61,5 +61,19 @@ data class CombatSettings(
      */
     val fightBoardAhead: Boolean = true,
     /** A "may ready and fight" (Ganger Chieftain, Sergeant Zakiel) is declined when the best fight loses value. */
-    val declineBadOptionalFight: Boolean = true
+    val declineBadOptionalFight: Boolean = true,
+    /**
+     * Titan Librarian archives only off a flank (human Griffin logs): a creature played onto the side where it stands on
+     * the flank covers it, and it is played before the creatures that cover it. Off, 46% of its end-of-turn archives found it on a flank.
+     */
+    val offFlankEngine: Boolean = true,
+    val offFlankCoverBonus: Double = 0.8,
+    val offFlankFirstBonus: Double = 0.3,
+    /**
+     * Professor Sutterkin draws per friendly Logos creature at the time of the reap: creatures of the house are played
+     * first (509 of 600 sim turns with a reap played a Logos creature afterwards).
+     */
+    val reapDrawOrder: Boolean = true,
+    val reapDrawBonus: Double = 0.5,
+    val reapDrawCap: Double = 1.0
 )

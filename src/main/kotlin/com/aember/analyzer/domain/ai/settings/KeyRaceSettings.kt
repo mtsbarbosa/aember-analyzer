@@ -66,6 +66,30 @@ data class KeyRaceSettings(
     // key cheats from turn one instead of only while the amber on hand is close.
     val burstHold: Boolean = false,
     val burstThreshold: Int = 4,
+    /**
+     * Epic Quest plan (human Griffin logs): with Epic Quest and archive power in the deck, play the artifact early,
+     * archive Sanctum cards (our Knights included), pick the archive up on the turn 7 Sanctum plays are in reach
+     * and play them all before the Omni forges. `epicQuestEarly`, `epicQuestStock` and `epicQuestFinish` switch the
+     * three parts separately.
+     */
+    val epicQuestPlan: Boolean = true,
+    val epicQuestEarly: Boolean = true,
+    val epicQuestStock: Boolean = true,
+    val epicQuestFinish: Boolean = true,
+    val epicQuestMinArchivers: Int = 2,
+    /** Epic Quest goes down early only when this many goal-house cards (hand, archive, own Knights) are in reach. */
+    val epicQuestStartStock: Int = 6,
+    /** Weight of an own Knight archived by Epic Quest while the plan is on (it comes back with the archive). */
+    val epicQuestKnightWeight: Double = 0.15,
+    /** The archive is taken at once when it holds a wipe or stun (Blinding Light) worth this much against the enemy board. */
+    val epicQuestRelease: Boolean = true,
+    val epicQuestReleaseMin: Double = 2.0,
+    val epicQuestReleaseBonus: Double = 2.0,
+    val epicQuestHouseBonus: Double = 3.0,
+    val epicQuestPlayBonus: Double = 1.0,
+    val epicQuestKeep: Double = 0.5,
+    /** The wait for the count ends when the opponent has this many keys. */
+    val epicQuestOpponentKeys: Int = 2,
     /** The AoA key forges from hand (Nightforge, Might Makes Right) are treated as key cheats. */
     val aoaKeyCheats: Boolean = true
 )

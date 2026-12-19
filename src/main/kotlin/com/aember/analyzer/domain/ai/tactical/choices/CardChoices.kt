@@ -22,9 +22,26 @@ class CardChoices(
     /** Taking the archives is all or nothing: worth it when some card of ours there is wanted. */
     fun archivePickup(game: GameState): Boolean {
         val player = game.activePlayer()
+        epicQuestPickup(game, player)?.let { return it }
         val abducted = player.abductedCardIds.toMutableList()
         // Abducted creatures alone stay (taking them hands them back).
         return player.archives.filterNot { abducted.remove(it) }.any { !keptInArchives(it, game, player) }
+    }
+
+    /**
+     * Epic Quest plan: the archive waits until it is Sanctum's turn, the artifact is ready and the archive plus the
+     * hand reach the count; it is not kept once the opponent is about to win. Null when the plan does not apply.
+     */
+    private fun epicQuestPickup(game: GameState, player: PlayerState): Boolean? {
+        val quest = context.epicQuest
+        if (!context.settings.keys.epicQuestStock || !quest.active(player)) return null
+        if (player.archives.none { player.deck.cards.find { c -> c.cardId == it }?.effectiveHouse == quest.goal?.house }) return null
+        if (game.opponent(player).keys >= context.settings.keys.epicQuestOpponentKeys) return null
+        context.epicQuest.archivedWipe(game, player, context.wipeValue)?.let { (house, _) ->
+            if (player.activeHouse == house) return true
+        }
+        val ready = quest.usable(player) && player.activeHouse == quest.goal?.house && quest.reachableWithArchive(player)
+        return ready
     }
 
     /**
@@ -56,12 +73,25 @@ class CardChoices(
      * then an Arise! with nothing to return yet.
      */
     fun archiveCard(game: GameState, player: PlayerState, hand: List<String>): String? {
+        epicQuestArchive(game, player, hand)?.let { return it }
         if (picks.handPickPriorities) return handPicks.archive(game, player, hand) { deadArise(game, player, hand) }
         if (!picks.archiveDeadArise) return null
         hand.firstOrNull { KeyCheat.of(it, context.settings.keys.aoaKeyCheats)?.archivedFirst == true }
             ?.let { return it }
         hand.firstOrNull(::isAmberController)?.let { return it }
         return deadArise(game, player, hand)
+    }
+
+    /**
+     * Epic Quest plan: the least useful card of the goal house goes into the archive (human Griffin logs), until
+     * the stock is enough for the count with one spare. Null when the plan does not apply.
+     */
+    private fun epicQuestArchive(game: GameState, player: PlayerState, hand: List<String>): String? {
+        val quest = context.epicQuest
+        if (!context.settings.keys.epicQuestStock || !quest.active(player) || !quest.needsMoreStock(player)) return null
+        val house = quest.goal?.house ?: return null
+        return hand.filter { it != "epic-quest" && player.deck.cards.find { c -> c.cardId == it }?.effectiveHouse == house }
+            .minByOrNull { cardValue.value(it, game, player, asCopy = false) }
     }
 
     /** An Arise! with nothing to return yet waits in the archives. */

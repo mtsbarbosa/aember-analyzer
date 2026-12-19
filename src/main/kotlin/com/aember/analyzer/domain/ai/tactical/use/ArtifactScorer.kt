@@ -42,7 +42,9 @@ class ArtifactScorer(private val context: AiContext, private val cardValue: Card
         val deadOmni = omni != null && settings.wipes.omniConditionGuard && omniCountMissing(omni, player) != null
         val penalty = if (ownOnly || pointless || badWipe || deadOmni) settings.cards.ownRemovalPenalty else 0.0
         val base = base(player, beneath, wipesHand)
-        val score = (base + (seed?.first ?: 0.0) - penalty) * settings.core.actionAbilityWeight
+        val questForge = if (omni != null && artifact?.cardId == "epic-quest" && settings.keys.epicQuestFinish &&
+            omniCountMissing(omni, player) == null) settings.keys.keyCheatPlayBonus else 0.0
+        val score = (base + (seed?.first ?: 0.0) - penalty + questForge) * settings.core.actionAbilityWeight
         val rationale = buildString {
             if (seed != null) append("seed adj=${format(seed.first)}${seed.second}; ")
             append("use artifact ${artifact?.cardId ?: action.instanceId}'s ${action.abilityId}")

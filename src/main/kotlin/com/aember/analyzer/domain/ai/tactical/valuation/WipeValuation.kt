@@ -25,7 +25,8 @@ class WipeValuation(
     private val settings: AISettings,
     private val knowledge: AiKnowledge = AiKnowledge.bundled,
     private val creatures: CreatureValuation = CreatureValuation(library, settings),
-    private val stuns: StunValuation = StunValuation(settings)
+    private val stuns: StunValuation = StunValuation(settings),
+    private val epicQuest: EpicQuestPlan = EpicQuestPlan(library, settings)
 ) {
 
     val tags: Map<String, SituationalTag> by lazy { knowledge.situationalTags(settings.wipes.aoaWipes) }
@@ -127,8 +128,13 @@ class WipeValuation(
                 val target = e.target
                 if (target is FriendlyCreatureWithTrait && target.scope == Scope.ALL) {
                     val mine = game.activePlayer().creatures.filter { target.trait.lowercase() in it.traits }
-                    tally.hit(mine, 0.5)
-                    tally.own -= replayCredit(game, mine)
+                    if (settings.keys.epicQuestEarly && epicQuest.startable(game.activePlayer())) {
+                        // The plan archives the Knights on purpose: they return with the archive and count as Sanctum plays.
+                        tally.hit(mine, settings.keys.epicQuestKnightWeight)
+                    } else {
+                        tally.hit(mine, 0.5)
+                        tally.own -= replayCredit(game, mine)
+                    }
                     tally.understood = true
                 }
             }

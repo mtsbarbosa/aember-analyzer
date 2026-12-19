@@ -1,5 +1,6 @@
 package com.aember.analyzer.domain.ai.tactical.play
 
+import com.aember.analyzer.domain.ai.tactical.effectiveHouseOf
 import com.aember.analyzer.domain.ai.PlayTiming
 import com.aember.analyzer.domain.ai.SituationalTag
 import com.aember.analyzer.domain.ai.tactical.AiContext
@@ -35,9 +36,17 @@ class DiscardScorer(private val context: AiContext, private val combo: DamageCom
         keep -= leaveStealFodder(game, me, id)
         keep -= deadWipeFodder(game, me, id)
         if (conditional != null && !conditional.useful && conditional.worthHolding) keep += settings.keys.conditionalHoldKeep
+        keep += epicQuestKeep(me, id)
 
         val reason = reason(id, me, keep, cheatHold, cheatNeed, conditional)
         return ScoredAction(action, settings.core.discardWeight - keep, reason + wipeNote(game, id))
+    }
+
+    /** Epic Quest plan: goal-house cards are the count the Omni needs, not fodder. */
+    private fun epicQuestKeep(me: PlayerState, id: String): Double {
+        val quest = context.epicQuest
+        if (!settings.keys.epicQuestStock || !quest.active(me) || id == "epic-quest") return 0.0
+        return if (me.effectiveHouseOf(id) == quest.goal?.house) settings.keys.epicQuestKeep else 0.0
     }
 
     /** Situational full wipes are kept while other cards of their house are in hand (the house is coming back). */
