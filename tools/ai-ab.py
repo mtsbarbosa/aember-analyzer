@@ -19,6 +19,7 @@ import argparse, json, math, os, re, statistics, urllib.parse, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
 BASE = os.environ.get("BASE_URL", "http://localhost:8080")
+import sim_stats; sim_stats.track("ab")  # counted in docs/statistics.md
 WEIGHTS = os.path.join(os.path.dirname(__file__), "..", "src/main/resources/ai/burst-cards.txt")
 
 

@@ -1,0 +1,311 @@
+#!/usr/bin/env python3
+"""Tests for the ladder report tools (no app, no database; fixture batches only).
+
+Run:  python3 tools/test-ladder-tools.py
+
+Covers ratings_io (legacy scale conversion), the shared stats (Spearman, pairwise
+agreement, tier merging), ladder-report.py output, ladder-h2h.py matrix and
+ladder-html.py data assembly + prev-batch detection + template rendering. All
+fixture batches live in a temp dir; the tools' ROOT is patched there, so the real
+`.simulations/` is never touched.
+"""
+import importlib.util
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+
+TOOLS = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(TOOLS)
+
+DECKS = [
+    ("u1", "Deck One"), ("u2", "Deck Two"), ("u3", "Deck Three"), ("u4", "Deck Four"),
+]
+UUIDS = [u for u, _ in DECKS]
+
+
+def load_mod(name, filename):
+    if name in sys.modules:
+        return sys.modules[name]
+    spec = importlib.util.spec_from_file_location(name, os.path.join(TOOLS, filename))
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[name] = mod
+    spec.loader.exec_module(mod)
+    return mod
+
+
+class Fixture:
+    """Builds a temp repo root with .simulations/<uuid>/ batches and a docs/deck-pool dir."""
+
+    def __init__(self):
+        self.root = tempfile.mkdtemp(prefix="ladder-tools-test-")
+        self.sim = os.path.join(self.root, ".simulations")
+        os.makedirs(self.sim)
+        os.makedirs(os.path.join(self.root, "docs", "deck-pool"))
+
+    def close(self):
+        shutil.rmtree(self.root, ignore_errors=True)
+
+    def batch(self, uuid, *, ratings=None, matches=(), completed="2026-01-01T00:00:00Z",
+              created="2026-01-01T00:00:00Z", failed=0, status="COMPLETED",
+              config=(30, "tactical", True), pool=UUIDS, scale=2, draw=0,
+              batch_type="MULTI_DECK"):
+        bdir = os.path.join(self.sim, uuid)
+        os.makedirs(os.path.join(bdir, "matches"))
+        pool_entries = [{"uuid": u, "name": n} for u, n in zip(pool, [d for _, d in DECKS[:len(pool)]])]
+        meta = {
+            "uuid": uuid, "status": status, "batchType": batch_type, "ai": config[1],
+            "matchesPerPairing": config[0], "seatAlternation": config[2],
+            "completedCount": len(matches), "failedCount": failed, "draws": draw,
+            "avgRounds": 10.0, "avgFidelity": 99.0, "completedAt": completed, "createdAt": created,
+            "deckPool": pool_entries,
+        }
+        json.dump(meta, open(os.path.join(bdir, "batch.json"), "w"))
+        if ratings:
+            out = []
+            for u, aember, wins in ratings:
+                r = {"deckUuid": u, "deckName": dict(DECKS)[u], "wins": wins, "losses": 0,
+                     "draws": 0, "matches": wins, "winRate": 1.0, "sos": 0.5,
+                     "bradleyTerry": 1.0, "aemberScore": aember,
+                     "aemberScoreLow": aember - 2, "aemberScoreHigh": aember + 2,
+                     "lowConfidence": False}
+                if scale == 2:
+                    r["scaleVersion"] = 2
+                out.append(r)
+            json.dump(out, open(os.path.join(bdir, "ratings.json"), "w"))
+        for i, (a, b, winner) in enumerate(matches, 1):
+            mdir = os.path.join(bdir, "matches", f"{i:04d}")
+            os.makedirs(mdir)
+            json.dump({"deckUuidA": a, "deckUuidB": b, "winnerIndex": winner,
+                       "endCause": "KEYS" if winner in (0, 1) else "TIMEOUT"},
+                      open(os.path.join(mdir, "result.json"), "w"))
+        return bdir
+
+
+class LadderToolsTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.io = load_mod("ratings_io", "ratings_io.py")
+
+    def setUp(self):
+        self.fx = Fixture()
+        # Patch the shared ROOT so the tools read the fixture root, not the repo.
+        self._patched = []
+        for mod_name in ("ratings_io",):
+            self._patched.append((sys.modules[mod_name], "ROOT", sys.modules[mod_name].ROOT))
+        sys.modules["ratings_io"].ROOT = self.fx.root
+
+    def tearDown(self):
+        for mod, attr, old in self._patched:
+            setattr(mod, attr, old)
+        self.fx.close()
+
+    def patch_root(self, mod):
+        self._patched.append((mod, "ROOT", mod.ROOT))
+        mod.ROOT = self.fx.root
+
+    # ---------- ratings_io ----------
+
+    def test_legacy_scale_conversion(self):
+        self.fx.batch("legacy", ratings=[(UUIDS[0], 60.0, 10)], scale=1)
+        r = self.io.load_ratings(UUIDS[0] if False else "legacy")[0]
+        expected = 50.0 + (60.0 - 50.0) * self.io.LEGACY_TO_CURRENT
+        self.assertAlmostEqual(r["aemberScore"], expected, places=9)
+        self.assertEqual(r["scaleVersion"], self.io.CURRENT_SCALE)
+
+    def test_current_scale_untouched(self):
+        self.fx.batch("modern", ratings=[(UUIDS[0], 61.5, 10)], scale=2)
+        r = self.io.load_ratings("modern")[0]
+        self.assertAlmostEqual(r["aemberScore"], 61.5)
+        self.assertAlmostEqual(r["aemberScoreLow"], 59.5)
+
+    # ---------- ladder-report stats ----------
+
+    def test_spearman_and_agreement(self):
+        rep = load_mod("ladder_report", "ladder-report.py")
+        scores = [1.0, 2.0, 3.0, 4.0]          # ladder-report's helpers take lists
+        tiers = [0, 1, 5, 6]                   # ascending with the scores
+        self.assertAlmostEqual(rep.spearman(scores, tiers), 1.0, places=9)
+        self.assertAlmostEqual(rep.agreement(scores, tiers), 1.0)
+        inverted = list(reversed(tiers))
+        self.assertAlmostEqual(rep.spearman(scores, inverted), -1.0, places=9)
+        self.assertAlmostEqual(rep.agreement(scores, inverted), 0.0)
+        html = load_mod("ladder_html", "ladder-html.py")
+        self.assertAlmostEqual(html.spearman({"a": 1.0, "b": 2.0}, {"a": 0, "b": 6}), 1.0, places=9)
+        self.assertAlmostEqual(html.pairwise_agreement({"a": 1.0, "b": 2.0}, {"a": 0, "b": 6}), 1.0)
+
+    def test_load_tiers_merges_all(self):
+        dp = os.path.join(self.fx.root, "docs", "deck-pool")
+        rep = load_mod("ladder_report", "ladder-report.py")
+        json.dump({"u1": 6}, open(os.path.join(dp, "cota-tiers.json"), "w"))
+        json.dump({"u2": 2}, open(os.path.join(dp, "aoa-tiers.json"), "w"))
+        self.assertEqual(rep.load_tiers(os.path.join(dp, "all-tiers.json")), {"u1": 6, "u2": 2})
+        self.assertEqual(rep.load_tiers(os.path.join(dp, "cota-tiers.json")), {"u1": 6})
+
+    # ---------- ladder-report.py output ----------
+
+    def test_ladder_report_output(self):
+        rep = load_mod("ladder_report", "ladder-report.py")
+        self.patch_root(rep)
+        self.fx.batch("rep", ratings=[("u1", 70.0, 30), ("u2", 60.0, 20), ("u3", 50.0, 10), ("u4", 40.0, 0)])
+        tiers_path = os.path.join(self.fx.root, "docs", "deck-pool", "cota-tiers.json")
+        json.dump({"u1": 6, "u2": 5, "u3": 2, "u4": 0}, open(tiers_path, "w"))
+        out = os.path.join(self.fx.root, "docs", "deck-pool", "cota-ladder.md")
+        argv = sys.argv
+        sys.argv = ["ladder-report.py", "rep", "--tiers", tiers_path, "--out", out]
+        try:
+            rep.main()
+        finally:
+            sys.argv = argv
+        md = open(out).read()
+        self.assertIn("4 decks", md)
+        data_rows = [l for l in md.splitlines() if l.startswith("| ") and "Rank" not in l and "---" not in l
+                     and not l.startswith("|\\*")]
+        self.assertEqual(len(data_rows), 4)
+        self.assertIn("Deck One", data_rows[0])   # rank 1: highest score
+        self.assertIn("Deck Four", data_rows[3])
+        self.assertIn("60.0", data_rows[1])
+        self.assertIn("Tier validation (4 labelled decks)", md)
+        self.assertIn("Spearman **1.00**", md)
+
+    # ---------- ladder-h2h.py ----------
+
+    def test_h2h_matrix_symmetric_and_counts(self):
+        h2h = load_mod("ladder_h2h", "ladder-h2h.py")
+        self.patch_root(h2h)
+        matches = [
+            ("u1", "u2", 0), ("u1", "u2", 0), ("u1", "u2", 1),      # u1 2-1 vs u2
+            ("u3", "u1", 0),                                        # seat alternation
+            ("u2", "u3", None),                                     # draw: not in matrix
+        ]
+        self.fx.batch("hh", ratings=[(u, 50.0, 0) for u in UUIDS], matches=matches)
+        out = os.path.join(self.fx.root, "out-h2h.md")
+        argv = sys.argv
+        sys.argv = ["ladder-h2h.py", "hh", "--out", out]
+        try:
+            h2h.main()
+        finally:
+            sys.argv = argv
+        md = open(out).read()
+        self.assertIn("| 1 | Deck One |", md)          # row includes rank before the name
+        self.assertIn("1 drawn matches are not shown", md)
+        matrix_rows = [l for l in md.splitlines() if re.match(r"^\| \d+ \| Deck (One|Two|Three|Four) \|.+—", l)]
+        self.assertEqual(len(matrix_rows), 4)          # matrix rows carry the diagonal
+        self.assertTrue(any("2-1" in l for l in matrix_rows))
+        self.assertTrue(any("1-2" in l for l in matrix_rows))
+
+    # ---------- ladder-html.py ----------
+
+    def build_two_ladders(self):
+        self.fx.batch("old", ratings=[(u, s, 0) for u, s in zip(UUIDS, (60.0, 55.0, 50.0, 45.0))],
+                      completed="2026-01-01T00:00:00Z")
+        self.fx.batch("new", ratings=[(u, s, 0) for u, s in zip(UUIDS, (65.0, 60.0, 55.0, 50.0))],
+                      completed="2026-01-02T00:00:00Z",
+                      matches=[("u1", "u2", 0), ("u1", "u2", 0), ("u1", "u2", 1),
+                               ("u2", "u3", 0), ("u3", "u2", 0), ("u3", "u2", 0)])
+        # decoys: failed batch, different config, non-multi
+        self.fx.batch("failed", ratings=[(u, 1.0, 0) for u in UUIDS], failed=3, completed="2026-01-03T00:00:00Z")
+        self.fx.batch("smoke", ratings=[(u, 1.0, 0) for u in UUIDS], config=(10, "tactical", True),
+                      completed="2026-01-04T00:00:00Z")
+        self.fx.batch("twodeck", ratings=[(u, 1.0, 0) for u in UUIDS[:2]], batch_type="TWO_DECK",
+                      completed="2026-01-05T00:00:00Z")
+
+    def test_detect_prev(self):
+        html = load_mod("ladder_html", "ladder-html.py")
+        self.patch_root(html)
+        self.build_two_ladders()
+        self.assertEqual(html.detect_prev("new"), "old")
+
+    def test_ladder_html_data_and_template(self):
+        html = load_mod("ladder_html", "ladder-html.py")
+        self.patch_root(html)
+        self.build_two_ladders()
+        tiers_path = os.path.join(self.fx.root, "docs", "deck-pool", "cota-tiers.json")
+        json.dump({"u1": 6, "u2": 5, "u3": 2, "u4": 0}, open(tiers_path, "w"))
+        out = os.path.join(self.fx.root, "docs", "deck-pool", "cota-ladder.html")
+        argv = sys.argv
+        sys.argv = ["ladder-html.py", "new", "--tiers", tiers_path, "--out", out]
+        try:
+            html.main()
+        finally:
+            sys.argv = argv
+        page = open(out).read()
+        self.assertNotIn("__DATA__", page)
+        self.assertNotIn("__TITLE__", page)
+        payload = json.loads(re.search(
+            r'<script id="data" type="application/json">(.*?)</script>', page, re.S).group(1))
+        # decks ordered by score, movement computed against the previous ladder
+        self.assertEqual([d["rank"] for d in payload["decks"]], [1, 2, 3, 4])
+        self.assertEqual([d["prevRank"] for d in payload["decks"]], [1, 2, 3, 4])
+        self.assertAlmostEqual(payload["decks"][0]["delta"], 5.0)
+        self.assertEqual(payload["decks"][0]["tier"], 6)
+        self.assertEqual(payload["corr"]["rankCorrelation"], 1.0)
+        # h2h matrix aligned with the deck order, mirror-symmetric
+        m = payload["h2h"]
+        self.assertIsNone(m[0][0])
+        self.assertEqual(m[0][1], [2, 1])     # u1 2-1 vs u2
+        self.assertEqual(m[1][0], [1, 2])
+        self.assertEqual(m[2][1], [2, 1])     # u3 beat u2 twice, lost once (seat alternated)
+        self.assertEqual(m[1][2], [1, 2])
+        self.assertEqual(payload["matches"], 6)
+        # previous batch detection skipped failed/smoke/two-deck decoys
+        self.assertEqual(payload["prev"]["uuid"], "old")
+        # the JS is at least syntactically valid when node is available
+        node = shutil.which("node")
+        if node:
+            js = re.findall(r"<script>(.*?)</script>", page, re.S)[-1]
+            with tempfile.NamedTemporaryFile("w", suffix=".js", delete=False) as f:
+                f.write("var document={getElementById:()=>null,createElement:()=>({style:{},classList:{add(){},setProperty(){}}}),addEventListener(){},};\nvar JSON={parse:()=>({})};\n")
+                f.write(js)
+                path = f.name
+            try:
+                subprocess.run([node, "--check", path], check=True, capture_output=True)
+            finally:
+                os.unlink(path)
+
+    def test_ladder_html_without_prev(self):
+        html = load_mod("ladder_html", "ladder-html.py")
+        self.patch_root(html)
+        self.fx.batch("solo", ratings=[(u, 50.0, 0) for u in UUIDS],
+                      matches=[("u1", "u2", 0), ("u2", "u1", 0)])
+        out = os.path.join(self.fx.root, "solo.html")
+        argv = sys.argv
+        sys.argv = ["ladder-html.py", "solo", "--out", out]
+        try:
+            html.main()
+        finally:
+            sys.argv = argv
+        payload = json.loads(re.search(
+            r'<script id="data" type="application/json">(.*?)</script>',
+            open(out).read(), re.S).group(1))
+        self.assertIsNone(payload["prev"])
+        self.assertIsNone(payload["corr"])
+
+    def test_ladder_html_stamp(self):
+        html = load_mod("ladder_html", "ladder-html.py")
+        self.patch_root(html)
+        self.fx.batch("stamped", ratings=[(u, 50.0, 0) for u in UUIDS],
+                      matches=[("u1", "u2", 0)], completed="2026-01-02T03:04:05.6Z")
+        out = os.path.join(self.fx.root, "docs", "deck-pool", "cota-ladder.html")
+        argv = sys.argv
+        sys.argv = ["ladder-html.py", "stamped", "--out", out, "--stamp"]
+        try:
+            html.main()
+            html.main()   # twice: the already-stamped name must not gain a second stamp
+        finally:
+            sys.argv = argv
+        stamped = os.path.join(self.fx.root, "docs", "deck-pool", "20260102__03_04_05-cota-ladder.html")
+        self.assertTrue(os.path.exists(stamped))
+        self.assertEqual([f for f in os.listdir(os.path.dirname(stamped)) if f.endswith(".html")],
+                         ["20260102__03_04_05-cota-ladder.html"])
+        page = open(stamped).read()
+        self.assertNotIn("__DATA__", page)
+        self.assertIn("Head-to-head matrix", page)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

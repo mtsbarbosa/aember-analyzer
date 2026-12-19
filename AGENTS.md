@@ -53,7 +53,7 @@ Publishing: `tools/ladder-publish.sh` needs a previous ladder over the same pool
 - A borrowed artifact does not count as used for Veylan Analyst (batch 75).
 - The house-ban weights (batch 77) are untuned judgement; human bans would check them.
 - Hand tier against ladder, largest gaps (batch 85 ladders): Franca (S+, #26 of 52), The Braggart that Mortifies Carnivals (C, #51), Trapper No Dapker (S, #30); `aoa`: Grimolfr (A, #20 of 23). All audited (batches 54, 57 to 59, 75). Tiers are not the target.
-- `RatingAggregator.pairAggregates` counts `winsA` / `winsB` by seat (`winnerIndex`), not by deck, so head-to-head records of seat-alternated batches are wrong in `GET /api/mass-simulations/{uuid}`. Ratings and ladders are not affected. Read `matches/*/result.json` for head-to-heads until it is fixed.
+- `RatingAggregator.pairAggregates` counts `winsA` / `winsB` by seat (`winnerIndex`), not by deck, so head-to-head records of seat-alternated batches are wrong in `GET /api/mass-simulations/{uuid}`. Ratings and ladders are not affected. Read `matches/*/result.json` for head-to-heads until it is fixed — `tools/ladder-html.py` and `tools/ladder-h2h.py` do.
 - Weird matchups in the `all` ladder (found before batch 81, confirmed at 600 games, unchanged or nearly by it): Galilee o Engenhoso (S) wins 46% against Heartly (C) where the ratings predicted 70%; Mustabos (A) 45% against Heartly (predicted 65%); Zetadrive (S) 27% against Boxmon (B) (predicted 45%); Griffin (S) 32% against Comaraven (C) (predicted 48%). Galilee vs Heartly was audited in batches 81 and 82 (48% over 6,000 games after both): Heartly makes half its amber on Untamed turns (Dharna in 71% of its 8+ turns), and on half the turns it is about to forge Galilee holds none of Drumble, Shatter Storm or Hypnotic Command.
 - Mustabos vs Heartly leftovers, both measured after batch 83 and not built: Proclamation 346E (a house bonus for getting a missing house onto the board: +0.28% ±0.13, nothing when larger; on 63% of the turns it is out Mustabos is two houses short) and Dharna (holding back damage that does not kill lost 1.0% to 5.3%: the damage is the removal).
 - Zetadrive vs Boxmon was audited in batch 85 (25% before, 31% after; the ratings predicted about 40%). What is left looks like the matchup: Zetadrive fights instead of reaping (6 amber from reaps against 10), and Boxmon kills the creatures holding its Pile of Skulls captures and gets the amber back.
@@ -393,11 +393,20 @@ python3 tools/ladder-report.py <batch-uuid>
 # generate comparison table
 python3 tools/ladder-compare.py <old-batch-uuid> <new-batch-uuid>
 
-# publish both in one step: standings (docs/deck-pool/<pool>-ladder.md) + comparison vs the
+# interactive analysis page (standalone HTML: standings, movement vs prev ladder, charts,
+# deck finder with per-matchups, head-to-head matrix; reads matches/*/result.json directly)
+python3 tools/ladder-html.py <batch-uuid> [prev-batch-uuid] --tiers docs/deck-pool/cota-tiers.json
+
+# publish all three in one step: standings md (docs/deck-pool/<pool>-ladder.md), the interactive
+# page (docs/deck-pool/<pool>-ladder.html: a stable "latest" copy; the stamped
+# yyyyMMdd__HH_mm_ss-<pool>-ladder.html is kept as an archive, one per run) + comparison vs the
 # previous ladder over the same pool/config (auto-detected from .simulations/), tiers included
 tools/ladder-publish.sh [batch-uuid] [prev-batch-uuid] [pool=cota]
   # no args = the latest two completed multi-deck batches on disk (failed-match runs are
   # skipped as baselines); one arg = previous ladder auto-detected by same pool/config
+
+# test the report tools (standings, h2h, html page; fixture batches, no app needed)
+python3 tools/test-ladder-tools.py
 
 # Clean up .simulations/: delete old batches, keep the newest 5 per current pool (plus `all`) that produced a
 # fidelity report (fidelity-cards.json); runs of a retired pool composition are deleted; pools/ and the kept

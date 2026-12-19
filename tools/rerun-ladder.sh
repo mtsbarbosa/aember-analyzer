@@ -19,6 +19,11 @@ BODY=$(printf '{"pool":"%s","matchesPerPairing":%s,"baseSeed":%s,"ai":"%s","time
   "$POOL" "$PAIRINGS" "$SEED" "$AI" "$TIMEOUT")
 
 echo "Rerunning ladder: pool=$POOL pairings=$PAIRINGS seed=$SEED ai=$AI (blocking)..." >&2
-curl -s -X POST "$BASE_URL/api/ladder/rerun" \
+RESPONSE=$(curl -s -X POST "$BASE_URL/api/ladder/rerun" \
   -H "Content-Type: application/json" \
-  -d "$BODY"
+  -d "$BODY")
+printf '%s\n' "$RESPONSE"
+
+# count the matches in docs/statistics.md; never fails the rerun
+N=$(printf '%s' "$RESPONSE" | python3 -c 'import json,sys; r=json.load(sys.stdin); print(r["completedCount"] + r["failedCount"])' 2>/dev/null || echo 0)
+python3 "$(dirname "$0")/sim_stats.py" add ladder "$N" || true

@@ -52,6 +52,8 @@ Rerun the ladder over the `cota` pool and write the standings (app running):
 tools/rerun-ladder.sh | jq
 python3 tools/ladder-report.py <batch-uuid> --tiers docs/deck-pool/cota-tiers.json \
   --out docs/deck-pool/cota-ladder.md
+python3 tools/ladder-html.py <batch-uuid> --tiers docs/deck-pool/cota-tiers.json \
+  --out docs/deck-pool/cota-ladder.html   # interactive analysis page (standalone)
 ```
 
 Rating a single new deck is described in [`docs/testing-a-new-deck.md`](docs/testing-a-new-deck.md).
