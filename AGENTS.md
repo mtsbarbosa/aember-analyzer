@@ -73,6 +73,55 @@ Publishing: `tools/ladder-publish.sh` needs a previous ladder over the same pool
 - Investigations: `docs/fidelity/key-cheat-hold-investigation.md`, `docs/fidelity/tmtp-hold-investigation.md`.
 - Plans: `PLAN.md` (fidelity), `WC_PLAN.md` (next set), `AOA_PLAN.md` (done, for reference), `docs/ab-speed.md` (A/B speed improvements).
 
+### Reading a human log (`keyteki-companion/v2` `.toon`)
+
+The files in `~/Downloads/keyteki-companion` (also `~/everlastin_ezra_logs`, `~/torsen_smitheson_logs`) are exports of the
+Crucible Online companion, one game each, named `yyyyMMdd_HHmmss__<deck A>_vs_<deck B>.toon` (older ones also `.json`).
+Written by whoever played; check the players' `deckName` and which seat the recorder sat in before reading anything.
+
+**Top level** (indented YAML-like text, parse it by line, do not rely on a TOON library): `format`, `recordedAt`, `host`,
+`gameId`, `winner` (the player name, not the deck), `finished`; `players[2]` (name, `deckName`, `deckUuid`,
+`deckExpansion` 341 CotA / 435 AoA / later sets the sim does not have, `deckHouses`, `deckCards` with counts);
+`codes:` per player (a card code such as `A16` or `B21` to a card id; `Ax…` are tokens and other cards outside the deck
+list); `cards:` (card id to name, house, type, amber, power, traits); `stats:`; `observations[N]:` and `log[N]:`.
+
+**Whose hand you can see.** The file is recorded from one seat. That player's `hand`, `deck` (the **draw order**) and
+`archives` are coded rows (`- c: A16`, optional `p:` power). The other player's `hand` and `ar` are hash rows
+(`hand[7]{f,i}:` then `1,0515c6e947`): the hash is stable while the card stays in that zone, but no table maps it to a
+card, only elimination against what that player plays can. Discards (`di`), battleline (`bp`) and purged (`pu`) are
+public and coded for both. So: Comaraven vs Griffin games of 2026-12-18 were recorded from Comaraven (`do_dang`) and Griffin's
+hand is hidden; the two `unknown_vs_Se-or-Rignoche-Griffin` games (a bot opponent, "alphaforge-1") were recorded from
+Griffin's seat and show Griffin's hand, archive and deck order. Count rows with a coded `hand[N]:` per player to find the
+recorder; a few observations also show the other hand coded (empty or at setup).
+
+**Observations** are state snapshots (about one per log entry): `t` (ms), `activePlayer`, `turn` (unreliable at setup),
+and under `players:` per name `ah` active house, `ph` phase (`setup`, `house`, `main`), `ap` (first player flag),
+`hs[3]` houses, `st` (`a` amber, `ch` chains, `k` forged keys, `kc` key cost, `ti` tide), `dc` deck size, `hand`, `deck`,
+`di` discard, `ar` archive, `pu` purged, `bp` battleline rows (`c` code, `p` power, `s` flag, `t:` tokens such as `stun`,
+`damage`, `amber`, `armor`). To get a hand at the start of someone's turn take the first `ph: main` observation of that turn.
+
+**The log** is a list of entries (`id`, `date`, `message`, `activePlayer`, `board`). It is **not in order**: sort by `date`.
+`message` is a string, or a nested `alert:` block (connection notices), which you can drop. Wording differs from the sim
+logs (no `--- Turn N ---` headers, names instead of `Player A`). What marks what:
+
+- Turn start: `X chooses <house> as their active house this turn`. The forge check comes before it:
+  `X does not forge a key. They have N amber. The current cost is C amber` or `X forges the forgedkeyred, paying N amber`
+  (the colour word is the key; Miasma shows as a missing forge line).
+- After each turn a summary line: `A: 4 amber (1 key) B: 2 amber (0 keys)`. The amber at the start of a turn is the last
+  such line (earlier steals in the same turn are not in it).
+- Plays `X plays Card`, uses `X uses Card to <effect>`, reaps `X uses Card to reap with Card`, fights
+  `X uses Card to make Card fight Card`, steals `X uses Card to steal N amber from Y`, amber icons
+  `X uses Card's amber bonus icon to gain N amber`, archive pickup (after the house is chosen)
+  `X moves all N cards in their archives to their hand`, Mimicry `X plays Mimicry as Card`, deaths `Card is destroyed`.
+- A creature or artifact enters exhausted, as in the sim (checked against keyteki `PutIntoPlayAction`).
+
+**Habits that worked.** Parse into a script file and run `python3 script.py` (running `python3 -I -` from a heredoc cannot
+import a sibling module). Sort by date first, segment turns on the house line, track amber from the summary lines, and
+only then count. Compare with the sim on the same quantity: probe the deck (`tools/probe-deck.py --save DIR`) and count
+the same message in the saved JSON logs (`gameState.log[].message`, `Player A/B` names, `X plays Card`,
+`uses epic-quest's Omni`). With a handful of games say what the sample is; eight games give a pattern, not a rate.
+What was read from them so far: batches 20, 32, 33, 36, 50, 74, 87, 88.
+
 ## Fidelity Plan Progress (PLAN.md)
 
 - **Phase 0 — done.** `tools/fidelity-inventory.py` (inventory + priority scoring, `docs/fidelity/core-inventory.csv`), verified-fidelity labels (`VerifiedCardRegistry` + `fidelity/verified-cards.txt`, declared vs verified scores in `FidelityReportService`), and batch-level per-card fidelity (`fidelity-cards.json`, `fidelity.cards` section in `GET /api/mass-simulations/{uuid}`).
