@@ -8,6 +8,7 @@ import com.aember.analyzer.domain.engine.model.InPlayCard
 import com.aember.analyzer.domain.engine.model.Keyword
 import com.aember.analyzer.domain.engine.model.PlayerState
 import com.aember.analyzer.domain.engine.model.hasKeyword
+import com.aember.analyzer.domain.model.CardTag
 import com.aember.analyzer.domain.model.CardType
 import com.aember.analyzer.domain.model.CatalogCard
 
@@ -24,7 +25,19 @@ internal object CreaturePlacement {
         if (catalog.type != CardType.CREATURE) return 0.0
         if (player.creatures.isEmpty()) return 0.0
         val combo = if (context.settings.combat.neighborPlacement) NeighborCombo.score(context, action, catalog, player) else 0.0
-        return combo + protection(context, action, catalog, player)
+        return combo + protection(context, action, catalog, player) + offFlank(context, action, catalog, player)
+    }
+
+    /** Titan Librarian style engines: covered by the next creature played onto their side, and played before it. */
+    private fun offFlank(context: AiContext, action: PlayCardAction, catalog: CatalogCard, player: PlayerState): Double {
+        val combat = context.settings.combat
+        if (!combat.offFlankEngine) return 0.0
+        val left = action.placementIndex <= 0
+        val covered = if (left) player.creatures.first() else player.creatures.last()
+        var bonus = 0.0
+        if (context.library.cardData(covered.cardId)?.tags?.contains(CardTag.OFF_FLANK_ENGINE) == true &&
+            player.creatures.size >= 1) bonus += combat.offFlankCoverBonus
+        return bonus
     }
 
     private fun protection(context: AiContext, action: PlayCardAction, catalog: CatalogCard, player: PlayerState): Double {

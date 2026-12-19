@@ -96,7 +96,8 @@ object ControlTheWeak : CardScript {
                 opponent.discard.count { id -> opponent.deck.cards.any { it.cardId == id && it.effectiveHouse == house } } * 0.05
         }
         // The named house is the one the opponent MUST choose: pick the one that helps them least.
-        val chosen = opponent.deck.houses.distinct().minByOrNull { worth(it) } ?: House.DIS
+        val chosen = game.forcedHouseChooser?.invoke(player)
+            ?: opponent.deck.houses.distinct().minByOrNull { worth(it) } ?: House.DIS
         opponent.forcedHouseNextTurn = chosen
         game.log("${player.name} names ${chosen.name} with Control the Weak; ${opponent.name} must choose it next turn")
     }

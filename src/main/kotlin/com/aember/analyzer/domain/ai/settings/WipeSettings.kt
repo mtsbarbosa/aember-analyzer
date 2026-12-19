@@ -6,10 +6,28 @@ data class WipeSettings(
     // tactical profile stays reproducible; A/B via this flag.
     val situationalValuation: Boolean = true,
     val wipeSoftFactor: Double = 0.5,
+    /** Epic Quest ("archive each friendly Knight") is judged by the own creatures it takes off the board, like a wipe of ours. */
+    val archiveOwnGuard: Boolean = true,
+    /**
+     * An Omni that only does something once a number of cards of a house were played this turn (Epic Quest) is used when
+     * that is true, and the card is played for it when the count is reachable.
+     */
+    val omniConditionGuard: Boolean = true,
+    /**
+     * Blinding Light ("choose a house, stun each creature of it"): the house is the one that costs them most and us
+     * least (it was the house with the most creatures of both sides), and the play is judged on that stun, not on the board.
+     */
+    val stunHouseSmart: Boolean = true,
+    /** What one stunned creature costs its owner (one use), plus [stunPowerShare] per point of power. */
+    val stunUseValue: Double = 1.0,
+    val stunPowerShare: Double = 0.1,
     val wipeWastePenalty: Double = 0.5,
     /** Each victim of a wipe counts this much for its body on top of its worth, so numbers matter in a trade. */
     val wipeBodyValue: Double = 1.0,
     val wipeKeepValue: Double = 0.0,
+    /** "Omni: sacrifice, destroy each creature" (Key to Dis) is fired only when they lose `omniWipeMinWorth` more board worth than we do. */
+    val omniWipeGuard: Boolean = true,
+    val omniWipeMinWorth: Double = 2.5,
     // Ablation switch: waste-avoidance penalty on/off independent of the discard keep-value.
     val wipeWasteAvoidance: Boolean = true,
     // A full wipe must beat its chain cost (Gateway: 3 chains) by this much worth to be played.

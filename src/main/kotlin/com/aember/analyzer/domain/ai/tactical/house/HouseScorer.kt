@@ -22,8 +22,15 @@ class HouseScorer(private val context: AiContext) {
     fun score(game: GameState, house: House): HouseScore {
         val player = game.activePlayer()
         val (adjust, notes) = situation.read(game, house)
-        val total = (handScore(player, house) + adjust).coerceAtLeast(0.0)
-        return HouseScore(house, total, notes)
+        val quest = context.epicQuest
+        val finish = context.settings.keys.epicQuestFinish && quest.active(player) && quest.usable(player) &&
+            house == quest.goal?.house && quest.reachableWithArchive(player)
+        val release = if (quest.active(player) && context.settings.keys.epicQuestStock)
+            quest.archivedWipe(game, player, context.wipeValue)?.takeIf { it.first == house } else null
+        val bonus = (if (finish) context.settings.keys.epicQuestHouseBonus else 0.0) +
+            (if (release != null) context.settings.keys.epicQuestReleaseBonus else 0.0)
+        val total = (handScore(player, house) + adjust + bonus).coerceAtLeast(0.0)
+        return HouseScore(house, total, if (finish) "$notes epicQuestForge" else if (release != null) "$notes epicQuestRelease" else notes)
     }
 
     private fun handScore(player: PlayerState, house: House): Double {

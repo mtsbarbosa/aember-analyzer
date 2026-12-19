@@ -3,6 +3,12 @@ package com.aember.analyzer.domain.ai.settings
 /** Fighting, reaping and using creatures. */
 data class CombatSettings(
     /** A fight that cannot kill alone counts when the other ready fighters finish the target (Ether Spider deals no damage). */
+    /** A creature tagged LOCKS_OPPONENT=N (Ember Imp) is worth N x [lockWorthPerLevel] more than its body, so we attack it. */
+    val lockTargets: Boolean = true,
+    /** A creature tagged AMBER_ENGINE=N is worth N x [engineWorthPerLevel] more than its body, so it is attacked first. */
+    val engineTargets: Boolean = true,
+    val engineWorthPerLevel: Double = 0.5,
+    val lockWorthPerLevel: Double = 0.5,
     val gangKill: Boolean = true,
     val gangKillShare: Double = 0.8,
     val gangKillMinCaptured: Int = 3,
@@ -55,5 +61,19 @@ data class CombatSettings(
      */
     val fightBoardAhead: Boolean = true,
     /** A "may ready and fight" (Ganger Chieftain, Sergeant Zakiel) is declined when the best fight loses value. */
-    val declineBadOptionalFight: Boolean = true
+    val declineBadOptionalFight: Boolean = true,
+    /**
+     * Titan Librarian archives only off a flank (human Griffin logs): a creature played onto the side where it stands on
+     * the flank covers it, and it is played before the creatures that cover it. Off, 46% of its end-of-turn archives found it on a flank.
+     */
+    val offFlankEngine: Boolean = true,
+    val offFlankCoverBonus: Double = 0.8,
+    val offFlankFirstBonus: Double = 0.3,
+    /**
+     * Professor Sutterkin draws per friendly Logos creature at the time of the reap: creatures of the house are played
+     * first (509 of 600 sim turns with a reap played a Logos creature afterwards).
+     */
+    val reapDrawOrder: Boolean = true,
+    val reapDrawBonus: Double = 0.5,
+    val reapDrawCap: Double = 1.0
 )

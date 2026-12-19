@@ -23,6 +23,8 @@ data class PlayerState(
     var chains: Int = 0,
     val statistics: MatchStatistics = MatchStatistics(),
     var activeHouse: House? = null,
+    /** The house this player called on their most recent turn; everyone at the table saw it. */
+    var lastChosenHouse: House? = null,
     /** Every house was denied or banned: this turn is played without an active house (keyteki `HousePhase`). */
     var noActiveHouse: Boolean = false,
     var canForgeSecondKey: Boolean = false,

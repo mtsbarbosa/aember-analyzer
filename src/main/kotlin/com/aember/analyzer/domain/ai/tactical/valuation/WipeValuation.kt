@@ -24,7 +24,9 @@ class WipeValuation(
     private val library: CardLibrary,
     private val settings: AISettings,
     private val knowledge: AiKnowledge = AiKnowledge.bundled,
-    private val creatures: CreatureValuation = CreatureValuation(library, settings)
+    private val creatures: CreatureValuation = CreatureValuation(library, settings),
+    private val stuns: StunValuation = StunValuation(settings),
+    private val epicQuest: EpicQuestPlan = EpicQuestPlan(library, settings)
 ) {
 
     val tags: Map<String, SituationalTag> by lazy { knowledge.situationalTags(settings.wipes.aoaWipes) }
@@ -62,9 +64,22 @@ class WipeValuation(
      */
     fun wipeImpact(cardId: String, game: GameState): Pair<Double, Double>? {
         val effect = (library.scriptFor(cardId) as? DslCardScript)?.definition?.playEffect ?: return null
+        return impactOf(effect, game)
+    }
+
+    private fun impactOf(effect: Effect, game: GameState): Pair<Double, Double>? {
         val tally = Tally(game)
         walk(effect, tally)
         return if (tally.understood) tally.enemy to tally.own else null
+    }
+
+    /** True for a one-shot artifact ability that sacrifices itself to destroy each creature, on a board not worth it. */
+    fun holdsOmniWipe(effect: Effect?, game: GameState): Boolean {
+        val wipes = settings.wipes
+        if (!wipes.omniWipeGuard || effect !is Sequence || SacrificeSelf !in effect.effects) return false
+        if (effect.effects.none { it is Destroy && (it.target as? AnyCreature)?.scope == Scope.ALL }) return false
+        val (enemy, own) = impactOf(effect, game) ?: return false
+        return enemy - own < wipes.omniWipeMinWorth
     }
 
     /** Worth of the victims on each side, filled while walking the effect. */
@@ -107,6 +122,28 @@ class WipeValuation(
             is ReturnToHand -> if ((e.target as? AnyCreature)?.scope == Scope.ALL) {
                 tally.hit(all, 0.5)
                 if (settings.wipes.replayBounce) tally.own -= replayCredit(game, all.filter { it.controllerIndex == tally.me })
+            }
+            // Epic Quest: our own creatures leave the board; they come back through the archives, so only part of them is lost.
+            is Archive -> if (settings.wipes.archiveOwnGuard) {
+                val target = e.target
+                if (target is FriendlyCreatureWithTrait && target.scope == Scope.ALL) {
+                    val mine = game.activePlayer().creatures.filter { target.trait.lowercase() in it.traits }
+                    if (settings.keys.epicQuestEarly && epicQuest.startable(game.activePlayer())) {
+                        // The plan archives the Knights on purpose: they return with the archive and count as Sanctum plays.
+                        tally.hit(mine, settings.keys.epicQuestKnightWeight)
+                    } else {
+                        tally.hit(mine, 0.5)
+                        tally.own -= replayCredit(game, mine)
+                    }
+                    tally.understood = true
+                }
+            }
+            // Blinding Light: not a wipe; what it costs is the stun of the best house to name.
+            is Stun -> if (settings.wipes.stunHouseSmart && e.target is AllCreaturesOfChosenHouse) {
+                val pick = stuns.best(game, game.activePlayer())
+                tally.understood = true
+                tally.enemy += pick.enemy
+                tally.own += pick.own
             }
             is CustomEffect -> if (settings.wipes.aoaWipes) e.victims?.let { tally.hit(it(game, game.activePlayer())) }
             else -> Unit

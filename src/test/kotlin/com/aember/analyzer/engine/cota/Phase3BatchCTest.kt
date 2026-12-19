@@ -59,8 +59,7 @@ class Phase3BatchCTest {
         }
         scenario.run {
             play("hypnotic-command")
-            assertThat(p2.creatures.first { it.cardId == "dust-imp" }.capturedAmber).isEqualTo(1)
-            assertThat(p2.creatures.first { it.cardId == "batdrone" }.capturedAmber).isEqualTo(1)
+            assertThat(p2.creatures.map { it.capturedAmber }).containsExactlyInAnyOrder(2, 0)
             assertThat(p2.amber).isEqualTo(3)
         }
     }

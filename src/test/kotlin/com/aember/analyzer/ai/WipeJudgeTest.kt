@@ -33,7 +33,9 @@ class WipeJudgeTest {
     @Test
     fun `a full wipe needs enough enemy creatures`() {
         assertPenalty(full(3.0, enemies = 1), 1.0)
-        assertPenalty(full(3.0, enemies = 1, isAction = false), 0.0)
+        // An artifact loses its base value instead (Epic Quest), unless the guard is off.
+        assertPenalty(full(3.0, enemies = 1, isAction = false), 0.8)
+        assertPenalty(full(3.0, enemies = 1, isAction = false), 0.0, wipes.copy(archiveOwnGuard = false))
     }
 
     @Test

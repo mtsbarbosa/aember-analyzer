@@ -3,7 +3,8 @@
 # WIPE_FULL: unconditionally resets the whole board (Gateway to Dis, Hysteria): hold/keep logic applies.
 # Filtered wipes (damaged/undamaged/power/elusive/house/trait/amber, fixed in the wipe audit) are SOFT.
 # WIPE_SOFT: partial/partial-scoped board reset (house/keyword filter, damage-everything, bounce).
-# Only play-action wipes are wired; Omni/artifact wipes (key-to-dis, custom-virus) are not.
+# Only play-action wipes are tagged here. Key to Dis is judged from its Omni effect (WipeValuation.holdsOmniWipe);
+# other artifact wipes (custom-virus) are not wired.
 gateway-to-dis WIPE_FULL
 coward-s-end WIPE_SOFT
 the-spirit-s-way WIPE_SOFT
@@ -25,3 +26,4 @@ poison-wave WIPE_SOFT
 tendrils-of-pain WIPE_SOFT
 the-common-cold WIPE_SOFT
 three-fates WIPE_SOFT
+epic-quest WIPE_SOFT

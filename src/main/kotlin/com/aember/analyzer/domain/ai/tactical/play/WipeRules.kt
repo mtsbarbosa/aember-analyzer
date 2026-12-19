@@ -1,9 +1,12 @@
 package com.aember.analyzer.domain.ai.tactical.play
 
 import com.aember.analyzer.domain.ai.SituationalTag
+import com.aember.analyzer.domain.ai.tactical.effectiveHouseOf
 import com.aember.analyzer.domain.ai.tactical.format
 import com.aember.analyzer.domain.ai.tactical.valuation.AriseValuation
 import com.aember.analyzer.domain.ai.tactical.valuation.DamageComboPlanner
+import com.aember.analyzer.domain.engine.dsl.CardsOfHousePlayedThisTurn
+import com.aember.analyzer.domain.engine.dsl.Conditional
 import com.aember.analyzer.domain.model.CardType
 
 /** Board-wide effects: wipes, bounces and what feeds on them. */
@@ -68,12 +71,23 @@ internal class WipeRules(private val arise: AriseValuation, private val combo: D
     }
 
     private fun wastePenalty(play: PlayContext, tag: SituationalTag): Double {
+        if (omniReachable(play)) return 0.0
         val board = WipeBoard(
             tag, play.context.wipeValue.wipeDelta(play.game, tag, play.cardId), play.context.wipeValue.wipeImpact(play.cardId, play.game),
             play.context.wipeValue.wipeChainCost(play.cardId), play.opponent.creatures.size, play.player.creatures.size,
             play.catalog.type == CardType.ACTION
         )
         return WipeJudge.penalty(board, play.settings.wipes)
+    }
+
+    /** Epic Quest: its Omni forges a key once 7 Sanctum cards were played, which this hand can still do this turn. */
+    private fun omniReachable(play: PlayContext): Boolean {
+        if (!play.settings.wipes.omniConditionGuard) return false
+        if (play.settings.keys.epicQuestEarly && play.context.epicQuest.startable(play.player)) return true
+        val condition = (play.context.traits.omniEffect(play.cardId) as? Conditional)?.condition as? CardsOfHousePlayedThisTurn ?: return false
+        val playedAlready = play.player.cardsPlayedThisTurnByHouse[condition.house] ?: 0
+        val inHand = play.player.hand.count { play.player.effectiveHouseOf(it) == condition.house }
+        return playedAlready + inHand >= condition.amount
     }
 
     private fun wasteNote(play: PlayContext, penalty: Double): String {

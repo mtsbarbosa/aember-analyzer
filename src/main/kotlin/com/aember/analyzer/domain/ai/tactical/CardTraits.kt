@@ -33,6 +33,10 @@ class CardTraits(private val library: CardLibrary, private val settings: AISetti
     fun actionEffect(cardId: String, abilityId: String): Effect? =
         (library.scriptFor(cardId) as? DslCardScript)?.definition?.actionAbilities?.find { it.first == abilityId }?.second
 
+    /** Omni abilities are stored apart from Action abilities, so [actionEffect] does not see them. */
+    fun omniEffect(cardId: String): Effect? =
+        (library.scriptFor(cardId) as? DslCardScript)?.definition?.omniEffect
+
     fun hasKeyword(cardId: String, keyword: String): Boolean =
         library.cardData(cardId)?.keywords?.any { it.startsWith(keyword) } == true
 

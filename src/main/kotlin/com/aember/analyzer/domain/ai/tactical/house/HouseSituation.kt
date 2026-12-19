@@ -38,7 +38,9 @@ class HouseSituation(private val context: AiContext) {
     fun read(game: GameState, house: House): Pair<Double, String> {
         if (!settings.houseSituational) return 0.0 to ""
         val turn = turn(game, house)
-        val terms = listOfNotNull(keyProximity(turn), race(turn), stealAllBut(turn), threat(turn), deadCards(turn))
+        val terms = listOfNotNull(
+            keyProximity(turn), race(turn), stealAllBut(turn), forgeAnswer(turn), threat(turn), deadCards(turn)
+        )
         return terms.fold(0.0) { total, term -> total + term.value } to terms.joinToString(" ") { it.note }
     }
 
@@ -94,6 +96,28 @@ class HouseSituation(private val context: AiContext) {
         if (stealable <= 0) return null
         val bonus = minOf(settings.houseStealCap, stealable * settings.houseStealWeight)
         return Term(bonus, "steal+${format(bonus)}($stealable)")
+    }
+
+    /** The opponent forges next turn unless we act, and what we hold in this house is enough to stop it. */
+    private fun forgeAnswer(turn: Turn): Term? {
+        if (!settings.houseForgeAnswers) return null
+        val theirCost = ForgeRules.keyCost(library, turn.game, turn.opponent)
+        val bank = turn.opponent.amber
+        if (bank < theirCost) return null
+        val removed = turn.hand.sumOf { (id, _) -> amberRemoved(turn, id) }
+        if (removed == 0 || bank - removed >= theirCost) return null
+        return Term(settings.houseForgeAnswerBonus, "answer+${format(settings.houseForgeAnswerBonus)}($removed of $bank)")
+    }
+
+    private fun amberRemoved(turn: Turn, id: String): Int {
+        val bank = turn.opponent.amber
+        return when (id) {
+            "drumble" -> if (bank >= 7) bank else 0
+            "shatter-storm" -> minOf(bank, 3 * turn.player.amber)
+            "hypnotic-command" ->
+                if (turn.opponent.creatures.isEmpty()) 0 else minOf(bank, turn.player.creatures.count { it.house == House.MARS })
+            else -> 0
+        }
     }
 
     /** Removal and favorable wipes when the enemy board outweighs ours. */

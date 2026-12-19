@@ -48,11 +48,12 @@ class GreedyTargetChooser : TargetChooser {
             }
             is AllCreaturesOfChosenHouse -> {
                 val opponentPlayer = game.players[1 - source.controllerIndex]
-                val chosenHouse = (sourcePlayer.creatures + opponentPlayer.creatures)
-                    .groupingBy { it.house }
-                    .eachCount()
-                    .maxByOrNull { it.value }
-                    ?.key
+                val chosenHouse = game.stunHouseChooser?.invoke(sourcePlayer)
+                    ?: (sourcePlayer.creatures + opponentPlayer.creatures)
+                        .groupingBy { it.house }
+                        .eachCount()
+                        .maxByOrNull { it.value }
+                        ?.key
                 if (chosenHouse != null) {
                     game.players.flatMap { it.creatures }.filter { it.house == chosenHouse }
                 } else {

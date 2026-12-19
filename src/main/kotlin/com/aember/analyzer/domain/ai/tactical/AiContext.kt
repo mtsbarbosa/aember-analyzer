@@ -4,7 +4,9 @@ import com.aember.analyzer.domain.ai.AISettings
 import com.aember.analyzer.domain.ai.AiKnowledge
 import com.aember.analyzer.domain.ai.tactical.valuation.ControlCardValuation
 import com.aember.analyzer.domain.ai.tactical.valuation.CreatureValuation
+import com.aember.analyzer.domain.ai.tactical.valuation.EpicQuestPlan
 import com.aember.analyzer.domain.ai.tactical.valuation.KeyCheatValuation
+import com.aember.analyzer.domain.ai.tactical.valuation.StunValuation
 import com.aember.analyzer.domain.ai.tactical.valuation.WipeValuation
 import com.aember.analyzer.domain.engine.CardLibrary
 import com.aember.analyzer.domain.engine.model.GameState
@@ -19,7 +21,9 @@ class AiContext(
     val knowledge: AiKnowledge = AiKnowledge.bundled
 ) {
     val creatureValue = CreatureValuation(library, settings)
-    val wipeValue = WipeValuation(library, settings, knowledge, creatureValue)
+    val epicQuest = EpicQuestPlan(library, settings)
+    val wipeValue = WipeValuation(library, settings, knowledge, creatureValue, epicQuest = epicQuest)
+    val stunValue = StunValuation(settings)
     val keyCheats = KeyCheatValuation(library, settings, knowledge)
     val controlCards = ControlCardValuation(library, settings)
     val traits = CardTraits(library, settings)
