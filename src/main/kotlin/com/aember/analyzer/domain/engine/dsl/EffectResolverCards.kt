@@ -499,6 +499,9 @@ internal interface CardPlayBridge {
      */
     fun destroyNow(game: GameState, creatures: List<InPlayCard>)
 
+    /** Puts [cardId] into play (not played: no play effects) at battleline [index] under [player]'s control. */
+    fun putCreatureIntoPlay(game: GameState, player: PlayerState, cardId: String, index: Int, ownerIndex: Int? = null): InPlayCard? = null
+
     /** Reap with a ready friendly creature (Ghosthawk); false when it cannot reap. */
     fun reapWith(game: GameState, player: PlayerState, creatureInstanceId: String): Boolean = false
 

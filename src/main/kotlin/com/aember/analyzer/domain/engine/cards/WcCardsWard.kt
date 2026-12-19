@@ -1,5 +1,6 @@
 package com.aember.analyzer.domain.engine.cards
 
+import com.aember.analyzer.domain.engine.model.InPlayCard
 import com.aember.analyzer.domain.engine.dsl.*
 import com.aember.analyzer.domain.engine.events.ActionCardPlaying
 import com.aember.analyzer.domain.engine.events.CreatureReaped
@@ -20,10 +21,9 @@ internal val wcWardEnrageCards: List<Pair<String, CardDefinition>> = listOf(
         full()
     },
     card("axiom-of-grisk") {
-        play(custom("Ward a creature, destroy each creature with no amber on it, gain 2 chains") {
+        play(removal("Ward a creature, destroy each creature with no amber on it, gain 2 chains", anyCreatureSides, victims = { g, p -> axiomVictims(g, p) }) {
             // The ward goes on first, so the warded creature survives the wipe.
-            val saved = mine.filter { it.capturedAmber == 0 && !it.ward }.maxByOrNull { it.worth }
-                ?: mine.filter { !it.ward }.maxByOrNull { it.worth }
+            val saved = axiomWarded(p)
             if (saved != null) ward(saved)
             all.filter { it.capturedAmber == 0 }.forEach { destroy(it) }
             p.chains += 2
@@ -131,3 +131,14 @@ internal val wcWardEnrageCards: List<Pair<String, CardDefinition>> = listOf(
         full()
     }
 )
+
+/** The creature Axiom of Grisk wards: our best one that would otherwise die, else our best unwarded one. */
+private fun axiomWarded(p: com.aember.analyzer.domain.engine.model.PlayerState): InPlayCard? =
+    p.creatures.filter { it.capturedAmber == 0 && !it.ward }.maxByOrNull { it.worth }
+        ?: p.creatures.filter { !it.ward }.maxByOrNull { it.worth }
+
+/** The creatures Axiom of Grisk would destroy if it resolved now (the AI reads this). */
+private fun axiomVictims(g: com.aember.analyzer.domain.engine.model.GameState, p: com.aember.analyzer.domain.engine.model.PlayerState): List<InPlayCard> {
+    val saved = axiomWarded(p)
+    return g.players.flatMap { it.creatures }.filter { it.capturedAmber == 0 && it !== saved && !it.ward }
+}

@@ -12,10 +12,8 @@ the-red-baron
 # dis
 
 # logos
-mimic-gel
 
 # saurian
-auto-legionary
 kompsos-haruspex
 livia-the-elder
 
@@ -26,4 +24,3 @@ book-of-leq
 
 # untamed
 creed-of-nurture
-gebuk

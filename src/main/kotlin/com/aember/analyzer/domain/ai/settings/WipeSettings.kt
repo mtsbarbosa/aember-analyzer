@@ -53,6 +53,8 @@ data class WipeSettings(
     val deadChainWipeDiscard: Double = 0.15,
     /** Wipe tags and victim lists for AoA cards (`ai/situational-cards-aoa.txt`). */
     val aoaWipes: Boolean = true,
+    /** Wipe tags and victim lists for WC cards (`ai/situational-cards-wc.txt`). */
+    val wcWipes: Boolean = true,
     /** Bounce-all cards (Hysteria) credit our own creatures with a replayable Play: effect (human logs). */
     val replayBounce: Boolean = true,
     /** Nature's Call style bounce is worth the amber stored on the creatures it returns and a stripped capture engine. */

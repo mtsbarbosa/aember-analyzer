@@ -25,7 +25,7 @@ class KeyCheatValuation(
      */
     fun keyCheatNeed(cardId: String, game: GameState, player: PlayerState): Int? {
         val cost = ForgeRules.keyCost(library, game, player) + player.keyCostNextTurnBonus
-        return when (KeyCheat.of(cardId, settings.keys.aoaKeyCheats)) {
+        return when (KeyCheat.of(cardId, settings.keys.aoaKeyCheats, settings.keys.wcKeyCheats)) {
             KeyCheat.KEY_CHARGE, KeyCheat.CHOTA_HAZRI -> cost + 1
             KeyCheat.KEY_OF_DARKNESS -> cost + if (game.opponent(player).amber == 0) 2 else 6
             // +9 cost reduced by 1 per card left in hand; its own amber icon pays 1 before the forge.
@@ -37,6 +37,15 @@ class KeyCheatValuation(
             }
             // Forges at +4A, only when no key was forged this turn (the play rule checks that).
             KeyCheat.NIGHTFORGE -> cost + 4
+            // Forges at +10A, reduced by 1A per card in hand (the card itself is already played).
+            KeyCheat.DATA_FORGE -> (cost + 10 - (player.hand.size - 1).coerceAtLeast(0)).coerceAtLeast(1)
+            // Forges at +8A, reduced by 1A per A on friendly creatures.
+            KeyCheat.IMPERIAL_FORGE -> (cost + 8 - player.creatures.sumOf { it.capturedAmber }).coerceAtLeast(1)
+            // Forges at +7A, reduced by 1A (to a maximum of 6) per house among the cards in play.
+            KeyCheat.FORGING_AN_ALLIANCE -> {
+                val houses = (game.players.flatMap { it.cardsInPlay() }.map { it.house }.toSet()).size
+                (cost + 7 - minOf(6, houses)).coerceAtLeast(1)
+            }
             // No amber sum: Epic Quest counts Sanctum plays, Might Makes Right counts power (forgesBySacrifice).
             KeyCheat.EPIC_QUEST, KeyCheat.MIGHT_MAKES_RIGHT, null -> null
         }
@@ -44,7 +53,7 @@ class KeyCheatValuation(
 
     /** Might Makes Right forges for free by sacrificing creatures with 25 or more total power. */
     fun forgesBySacrifice(cardId: String, player: PlayerState): Boolean =
-        KeyCheat.of(cardId, settings.keys.aoaKeyCheats) == KeyCheat.MIGHT_MAKES_RIGHT &&
+        KeyCheat.of(cardId, settings.keys.aoaKeyCheats, settings.keys.wcKeyCheats) == KeyCheat.MIGHT_MAKES_RIGHT &&
             player.creatures.sumOf { it.power } >= 25
 
     /** Sum of burst-card weights x copies in the player's deck (see ai/burst-cards.txt). */

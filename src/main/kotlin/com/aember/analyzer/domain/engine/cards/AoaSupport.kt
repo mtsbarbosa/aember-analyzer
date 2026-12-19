@@ -155,6 +155,10 @@ internal class Ctx(val r: EffectResolver, val g: GameState, val p: PlayerState, 
         return true
     }
 
+    /** Puts a creature into play (not played) at [index]; null when the bridge cannot. */
+    fun putIntoPlay(cardId: String, index: Int, owner: PlayerState = p): InPlayCard? =
+        (g.playBridge ?: r.playBridge)?.putCreatureIntoPlay(g, p, cardId, index, owner.index)
+
     /** How much we would like to play this card right now. */
     fun playValue(cardId: String): Int {
         val data = data(cardId) ?: return 0

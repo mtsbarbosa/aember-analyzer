@@ -66,6 +66,7 @@ class PlayCardScorer(
         AmberRules.jammer,
         KeyCheatRules.ownAmberCost,
         TargetRules.onlyOwnTargets,
+        WcRules.crassosaurus,
         AmberRules.reapSteal,
         AmberRules.readyCount,
         synergy.fightTiming,

@@ -31,6 +31,11 @@ Written 2026-12-14 against AGENTS.md, AOA_PLAN.md, `docs/fidelity/aoa-mechanics.
   and qualifier audits skip them (`CoreCardLibrary.auditedCards`). **When a card is implemented, delete its line from
   `wc-pending.txt` and add its `card-tags.txt` line.** `CardScriptRegistrationTest` now reads AoA as expansion 435 only.
 
+**2026-12-19 (night): every card in the 28-deck pool is written (284 of 294; 10 left, none in a pool deck); Phases D (first part) and E done.** Not committed after `bbb9717`.
+`wc` `338af7dd` and `all` `7b546b00` (103 decks) are published; `cota` `b625fd7e` and `aoa` `9fd2c774` are bit-identical to batch 88. Details and A/Bs: anomaly-fix batch 89 in `AGENTS.md`.
+Added: Gebuk (`putCreatureIntoPlay`), Mimic Gel (`InPlayCard.copyOf`, PARTIAL), Auto-Legionary (`InPlayCard.type` is a var); `452 -> wc` in `DeckRatingService`, `cota,aoa,wc` in `aember.pools.all-members`;
+AI: `crassosaurusGate`, `wcKeyCheats`, `wcWipes`. Still open: verified registry for the new houses, Keyforgery naming, Play/Fight/Reap replay value, the 10 pending cards, more per-card audits (misplay checks of the pool's top and bottom decks).
+
 **2026-12-19 (end of day): 281 of the 294 new cards written; 13 left.** Not committed. Ladders rerun on the build with all
 the engine work below: `cota` `56eb43f9`, `aoa` `7f7008b9`, `all` `284e5d23` are bit-identical to the ladders before it
 (`6d7d55b1`, `8ab57fd0`, `22b27743`; rank corr 1.0, every mover 0.0, 0 failures, 0 draws). Full suite green.

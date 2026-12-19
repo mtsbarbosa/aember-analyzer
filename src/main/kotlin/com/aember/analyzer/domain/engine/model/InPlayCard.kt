@@ -17,7 +17,7 @@ data class InPlayCard(
     var controllerIndex: Int,
     var zone: Zone,
     var house: House,
-    val type: CardType,
+    var type: CardType,
     var exhausted: Boolean = true,
     var power: Int = 0,
     var armor: Int = 0,
@@ -61,6 +61,8 @@ data class InPlayCard(
     val counters: MutableMap<String, Int> = mutableMapOf()
     var doomCounter: Boolean = false
     var blanked: Boolean = false
+    /** Mimic Gel: the card whose text box and printed values this creature copied. */
+    var copyOf: String? = null
     /** Lethal Distraction: extra damage each time this creature takes damage this turn. */
     var bonusDamageThisTurn: Int = 0
     var armorBonusThisTurn: Int = 0

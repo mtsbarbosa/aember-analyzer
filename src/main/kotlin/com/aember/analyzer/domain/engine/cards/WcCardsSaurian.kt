@@ -193,11 +193,12 @@ internal val wcSaurianCards: List<Pair<String, CardDefinition>> = listOf(
         full()
     },
     card("good-of-the-many") {
-        play(removal("Destroy each creature that shares no trait with another creature in its battleline", anyCreatureSides) {
-            all.filter { creature ->
-                g.player(creature.controllerIndex).creatures.none { other -> other !== creature && other.traits.any { it in creature.traits } }
-            }.forEach { destroy(it) }
-        })
+        val loners = { g: com.aember.analyzer.domain.engine.model.GameState, _: com.aember.analyzer.domain.engine.model.PlayerState ->
+            g.players.flatMap { it.creatures }.filter { creature ->
+                !creature.ward && g.player(creature.controllerIndex).creatures.none { other -> other !== creature && other.traits.any { it in creature.traits } }
+            }
+        }
+        play(wipe("Destroy each creature that shares no trait with another creature in its battleline", loners))
         full()
     },
     card("regrettable-meteor") {

@@ -226,6 +226,54 @@ internal val wcMoreCards: List<Pair<String, CardDefinition>> = listOf(
         })
         full()
     },
+    card("gebuk") {
+        destroyed(custom("Discard the top card of your deck. If it is a creature, put it into play in Gebuk's position") {
+            val index = p.creatures.indexOf(c).coerceAtLeast(0)
+            val top = p.library.firstOrNull() ?: return@custom
+            p.library.removeAt(0)
+            p.discard.add(top)
+            log("${p.name} discards $top from the top of their deck")
+            if (data(top)?.type != CardType.CREATURE) return@custom
+            p.discard.remove(top)
+            if (putIntoPlay(top, index) == null) p.discard.add(top)
+        })
+        full()
+    },
+    card("mimic-gel") {
+        hooks { playable = { g, _ -> g.players.any { it.creatures.isNotEmpty() } } }
+        play(custom("Enters play as a copy of another creature in play, except it belongs to house Logos") {
+            val target = (mine + theirs).filter { it !== c }.maxByOrNull { it.worth } ?: return@custom
+            val printed = data(target.copyOf ?: target.cardId) ?: return@custom
+            val copyId = target.copyOf ?: target.cardId
+            c.copyOf = copyId
+            c.basePower = printed.power ?: 0
+            c.power = c.basePower
+            c.baseArmor = printed.armor ?: 0
+            c.armor = c.baseArmor
+            c.traits = printed.traits.map { it.lowercase() }
+            c.baseKeywords = c.baseKeywords.filterKeys { false } + target.baseKeywords
+            c.keywords = c.baseKeywords
+            c.house = House.LOGOS
+            c.baseHouse = House.LOGOS
+            log("${c.cardId} copies $copyId")
+            r.library?.scriptFor(copyId)?.onPlay(g, p, c)
+        })
+        partial("A copied creature's enters-play statics (stunned, ready) and a Mimic Gel copying a copy's upgrades are not modelled")
+    },
+    card("auto-legionary") {
+        restrictions { selfUsableAsActiveHouse() }
+        action("Put Auto-Legionary on a flank of your battleline. While there, it is a creature with 5 power and belongs to all houses", custom("Becomes a 5-power creature on a flank") {
+            if (c.type != CardType.ARTIFACT) return@custom
+            p.artifacts.remove(c)
+            c.type = CardType.CREATURE
+            c.basePower = 5
+            c.power = 5
+            val left = p.creatures.firstOrNull()?.let { it.worth > (p.creatures.lastOrNull()?.worth ?: 0) } == true
+            p.creatures.add(if (left) p.creatures.size else 0, c)
+            log("${c.cardId} becomes a 5-power creature on a flank")
+        })
+        full()
+    },
     card("sci-officer-morpheus") {
         on("After you play a creature with a play effect, trigger its play effect an additional time", { _, p, _, e ->
             e is CreatureEnteredPlay && e.playerIndex == p.index

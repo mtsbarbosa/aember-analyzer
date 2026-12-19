@@ -43,7 +43,7 @@ class DeckPoolService(
     private val massSimulationRepository: MassSimulationRepository,
     private val simulationService: SimulationService,
     @Value("\${aember.pools.seed-dir:.}") private val seedDir: String,
-    @Value("\${aember.pools.all-members:cota,aoa}") allMembers: String = "cota,aoa"
+    @Value("\${aember.pools.all-members:cota,aoa,wc}") allMembers: String = "cota,aoa,wc"
 ) {
 
     /** Member pools of the composite `all` pool, which holds every member's decks and is never stored. */

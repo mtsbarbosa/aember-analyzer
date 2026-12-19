@@ -856,3 +856,6 @@ diplo-macy PLAY MENTIONS_PLAY FIGHT GAIN
 the-colosseum DESTROY
 united-action PLAY MENTIONS_PLAY LOCKOUT
 we-can-all-win PLAY MENTIONS_PLAY AMBER_SYMBOL KEY_COST
+mimic-gel
+auto-legionary ACTION
+gebuk DESTROY DISCARD

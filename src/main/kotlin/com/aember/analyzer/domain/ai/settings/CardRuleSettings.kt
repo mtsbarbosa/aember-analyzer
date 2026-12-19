@@ -55,5 +55,11 @@ data class CardRuleSettings(
     /** "Play: Deal 4<D>" counts as a Play effect worth replaying (the text never says "damage"). */
     val playDamageSeen: Boolean = true,
     /** Binate Rupture is played with Interdimensional Graft in hand when the forge it gives the opponent pays us. */
-    val graftCombo: Boolean = true
+    val graftCombo: Boolean = true,
+    /**
+     * Crassosaurus captures 10A from any combination of the players and is purged when it holds fewer than 10,
+     * which hands what it captured to the opponent: it is only worth playing when both banks together reach 10.
+     */
+    val crassosaurusGate: Boolean = true,
+    val crassosaurusPenalty: Double = 3.0
 )

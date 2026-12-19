@@ -31,7 +31,7 @@ class TacticalAI(
 ) : AIPlayer {
 
     private val context = AiContext(library, settings)
-    private val mulliganEvaluator = MulliganEvaluator(library, context.wipeValue, aoaKeyCheats = context.settings.keys.aoaKeyCheats)
+    private val mulliganEvaluator = MulliganEvaluator(library, context.wipeValue, aoaKeyCheats = context.settings.keys.aoaKeyCheats, wcKeyCheats = context.settings.keys.wcKeyCheats)
     private val arise = AriseValuation(context)
     private val shuffle = ShuffleValuation(context)
     private val cardValue = CardPlayValuation(context, arise)

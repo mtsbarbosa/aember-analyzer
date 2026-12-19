@@ -99,11 +99,12 @@ internal val wcUntamedCards: List<Pair<String, CardDefinition>> = listOf(
         full()
     },
     card("unnatural-selection") {
-        play(removal("Choose 3 friendly creatures and 3 enemy creatures. Destroy each other creature", anyCreatureSides) {
-            val keepMine = mine.sortedByDescending { it.worth }.take(3)
-            val keepTheirs = theirs.sortedBy { it.worth }.take(3)
-            (mine + theirs).filter { it !in keepMine && it !in keepTheirs }.toList().forEach { destroy(it) }
-        })
+        val others = { g: com.aember.analyzer.domain.engine.model.GameState, p: com.aember.analyzer.domain.engine.model.PlayerState ->
+            val own = p.creatures.sortedByDescending { it.worth }.take(3)
+            val enemy = g.opponent(p).creatures.sortedBy { it.worth }.take(3)
+            (p.creatures + g.opponent(p).creatures).filter { it !in own && it !in enemy && !it.ward }
+        }
+        play(wipe("Choose 3 friendly creatures and 3 enemy creatures. Destroy each other creature", others))
         full()
     },
     card("vineapple-tree") {

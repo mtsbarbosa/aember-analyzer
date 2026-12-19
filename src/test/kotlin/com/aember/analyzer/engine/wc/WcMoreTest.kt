@@ -180,4 +180,33 @@ class WcMoreTest {
         assertThat(s.p1.keys).isEqualTo(1)
         assertThat(colosseum.counters["glory"]).isEqualTo(0)
     }
+
+    @Test
+    fun `gebuk puts a creature from the top of the deck into its position`() {
+        val s = scenario { player1 { house(House.UNTAMED); inPlay("dust-pixie"); inPlay("gebuk"); inPlay("troll"); deck("bumpsy", "punch") }; player2 { inPlay("troll") } }
+        s.p1.creature("gebuk").damage = 4
+        s.fight("gebuk", "troll")
+        assertThat(s.p1.board()).containsExactly("dust-pixie", "bumpsy", "troll")
+    }
+
+    @Test
+    fun `mimic gel copies a creature, is a Logos creature and cannot be played alone`() {
+        val alone = scenario { player1 { house(House.LOGOS); hand("mimic-gel") }; player2 { } }
+        assertThat(alone.legalActions().filterIsInstance<com.aember.analyzer.domain.engine.action.PlayCardAction>()).isEmpty()
+        val s = scenario { player1 { house(House.LOGOS); hand("mimic-gel") }; player2 { inPlay("troll") } }
+        s.play("mimic-gel")
+        val gel = s.p1.creature("mimic-gel")
+        assertThat(gel.copyOf).isEqualTo("troll")
+        assertThat(gel.power).isEqualTo(8)
+        assertThat(gel.house).isEqualTo(House.LOGOS)
+    }
+
+    @Test
+    fun `auto legionary becomes a 5 power creature on a flank`() {
+        val s = scenario { player1 { house(House.STAR_ALLIANCE); artifact("auto-legionary"); inPlay("troll") }; player2 { } }
+        s.p1.artifacts.single().exhausted = false
+        s.useAbility("auto-legionary", "Put Auto-Legionary on a flank of your battleline. While there, it is a creature with 5 power and belongs to all houses")
+        assertThat(s.p1.artifacts).isEmpty()
+        assertThat(s.p1.creature("auto-legionary").power).isEqualTo(5)
+    }
 }

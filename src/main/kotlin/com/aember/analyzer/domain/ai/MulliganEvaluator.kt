@@ -28,7 +28,8 @@ class MulliganEvaluator(
     private val wipes: WipeValuation,
     private val samples: Int = 300,
     /** Count the AoA key forges as dead opening cards too. */
-    private val aoaKeyCheats: Boolean = true
+    private val aoaKeyCheats: Boolean = true,
+    private val wcKeyCheats: Boolean = true
 ) {
 
     data class Verdict(val mulligan: Boolean, val handScore: Double, val expected: Double)
@@ -66,7 +67,7 @@ class MulliganEvaluator(
     private fun computeValue(cardId: String): Double {
         val card = library.cardData(cardId) ?: return 0.0
         val base = when {
-            KeyCheat.of(cardId, aoaKeyCheats) != null -> 0.3
+            KeyCheat.of(cardId, aoaKeyCheats, wcKeyCheats) != null -> 0.3
             wipes.tagFor(cardId) != null -> 0.3
             card.type == CardType.CREATURE -> 1.0 + (if ((card.power ?: 0) >= 4) 0.2 else 0.0)
             card.type == CardType.UPGRADE -> 0.3

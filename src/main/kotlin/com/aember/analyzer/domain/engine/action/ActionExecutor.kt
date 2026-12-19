@@ -59,6 +59,33 @@ class ActionExecutor(
             byEffect = true, ownerIndex = ownerIndex)
     }
 
+    override fun putCreatureIntoPlay(game: GameState, player: PlayerState, cardId: String, index: Int, ownerIndex: Int?): InPlayCard? {
+        val catalog = library.cardData(cardId) ?: return null
+        if (catalog.type != CardType.CREATURE) return null
+        val owner = ownerIndex ?: player.index
+        val stunned = library.scriptFor(cardId).cardEntersStunned()
+        val inPlay = InPlayCard(
+            instanceId = idGenerator.nextId(cardId),
+            cardId = cardId,
+            ownerIndex = owner,
+            controllerIndex = player.index,
+            zone = Zone.PLAY_AREA,
+            house = catalog.house,
+            type = catalog.type,
+            exhausted = !library.scriptFor(cardId).cardEntersReady(),
+            power = catalog.power ?: 0,
+            armor = catalog.armor ?: 0,
+            keywords = parseKeywords(catalog.keywords),
+            traits = catalog.traits.map { it.lowercase() },
+            stun = stunned
+        )
+        if (player.creaturesBlanked) { inPlay.blanked = true; inPlay.keywords = emptyMap() }
+        player.creatures.add(index.coerceIn(0, player.creatures.size), inPlay)
+        game.log("${player.name} puts ${catalog.name} into play")
+        EventBus.emit(library, game, CreatureEnteredPlay(player.index, inPlay.instanceId, cardId, catalog.house))
+        return inPlay
+    }
+
     override fun destroyNow(game: GameState, creatures: List<InPlayCard>) {
         val dying = creatures.map { game.player(it.controllerIndex) to it }
             .filter { (player, creature) -> creature in player.creatures }

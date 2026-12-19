@@ -26,8 +26,8 @@ class LadderService(
     private val massSimulationService: MassSimulationService,
     private val deckPoolService: DeckPoolService,
     private val objectMapper: ObjectMapper,
-    @org.springframework.beans.factory.annotation.Value("\${aember.pools.all-members:cota,aoa}")
-    private val allMembers: String = "cota,aoa"
+    @org.springframework.beans.factory.annotation.Value("\${aember.pools.all-members:cota,aoa,wc}")
+    private val allMembers: String = "cota,aoa,wc"
 ) {
 
     private val logger = LoggerFactory.getLogger(LadderService::class.java)
