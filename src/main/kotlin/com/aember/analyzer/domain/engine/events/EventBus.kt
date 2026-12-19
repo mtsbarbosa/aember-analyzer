@@ -21,9 +21,9 @@ object EventBus {
             player.cardsInPlay()
                 .filterNot { event is CreatureDestroyed && it.instanceId in game.dyingTogether }
                 .forEach { dispatch(library, game, player, it, event) }
-            player.creatures.forEach { creature ->
+            player.creatures.toList().forEach { creature ->
                 // A blank creature also loses the abilities its upgrades give it (Shadow of Dis).
-                if (!creature.blanked) creature.upgrades.forEach { dispatch(library, game, player, it, event) }
+                if (!creature.blanked) creature.upgrades.toList().forEach { dispatch(library, game, player, it, event) }
             }
         }
         // Turn-scoped subscriptions (e.g. Looter Goblin, Loot the Bodies) fire

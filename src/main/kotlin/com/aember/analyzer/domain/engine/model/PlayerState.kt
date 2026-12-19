@@ -44,6 +44,8 @@ data class PlayerState(
     var keyCostNextTurnBonus: Int = 0,
     var cannotFightNextTurn: Boolean = false,
     var cannotUseCardsNextTurn: Boolean = false,
+    /** United Action: houses this player may play cards of for the rest of the turn. */
+    val playableHousesThisTurn: MutableSet<House> = mutableSetOf(),
     var deniedCardTypeNextTurn: com.aember.analyzer.domain.model.CardType? = null,
     /** Soft Landing: the next N creatures/artifacts this player plays enter play ready. */
     var nextPlaysEnterReady: Int = 0,
@@ -51,6 +53,8 @@ data class PlayerState(
     var mayPlayNonHouseThisTurn: House? = null,
     /** How many such plays are left (Phase Shift and Helper Bot stack). */
     var nonHousePlaysLeft: Int = 0,
+    /** Com. Officer Kirby: plays of cards of certain types that are not of a house (each entry is used up once). */
+    val typedNonHousePlays: MutableList<TypedNonHousePlay> = mutableListOf(),
     /** The Warchest: enemy creatures (from this player's view) destroyed in fights this turn. */
     var enemyCreaturesDestroyedInFightThisTurn: Int = 0,
     /** Treasure Map: no further plays this turn. */
@@ -84,8 +88,16 @@ data class PlayerState(
 
     /** Creatures this player controlled that were destroyed this turn (Foozle). */
     var creaturesDestroyedThisTurn: Int = 0
+    /** Creatures this player used to fight this turn (Alaka). */
+    var creaturesFoughtThisTurn: Int = 0
+    /** A creature of this player reaped this turn (Bramble Lynx). */
+    var reapedThisTurn: Boolean = false
+    /** Amber was stolen by this player during their latest turn (Information Exchange). */
+    var stoleAmberThisTurn: Boolean = false
     /** Seismo-Entangler: creatures of this house cannot reap during this player's next turn. */
     var cannotReapHouseNextTurn: House? = null
+    /** Inky Gloom: this player cannot use creatures to reap during their next turn. */
+    var cannotReapNextTurn: Boolean = false
     /** Ambassadors: off-house cards of a house that may still be played or used this turn. */
     val offHouseAllowance: MutableMap<House, Int> = mutableMapOf()
     /** Signal Fire: creatures of this house may fight (only) as though in the active house. */
@@ -105,4 +117,9 @@ data class PlayerState(
     val cardsPlayedThisTurn: Int get() = cardsPlayedThisTurnByHouse.values.sum()
 
     fun hasWon(): Boolean = keys >= 3
+}
+
+/** "You may play a non-[notHouse] [types] card this turn" (Com. Officer Kirby). */
+class TypedNonHousePlay(val notHouse: House, val types: Set<com.aember.analyzer.domain.model.CardType>, var left: Int = 1) {
+    fun allows(house: House, type: com.aember.analyzer.domain.model.CardType) = left > 0 && house != notHouse && type in types
 }

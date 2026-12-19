@@ -1,0 +1,29 @@
+# New Worlds Collide cards (expansion 452 and anomalies 453) that have no script, tag line or timing review yet.
+# Starts full (WC_PLAN.md C3); delete an id when its card is implemented, tagged and reviewed. Stale entries fail.
+
+# brobnar
+ghostform
+infomancer
+lateral-shift
+memolith
+nizak-the-forgotten
+the-red-baron
+
+# dis
+
+# logos
+mimic-gel
+
+# saurian
+auto-legionary
+kompsos-haruspex
+livia-the-elder
+
+# shadows
+
+# staralliance
+book-of-leq
+
+# untamed
+creed-of-nurture
+gebuk

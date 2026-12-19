@@ -22,10 +22,17 @@ class ScriptHooks {
     var refillPenalty: ((GameState, InPlayCard) -> Int)? = null
     var fightDamage: ((Boolean, Int, GameState?, InPlayCard?) -> Int)? = null
     var playable: ((GameState, PlayerState) -> Boolean)? = null
+    var onReadyStepEnd: ((EffectResolver, GameState, PlayerState, InPlayCard) -> Unit)? = null
+    var grantsActions: ((GameState, InPlayCard, InPlayCard) -> List<Pair<String, Effect>>)? = null
+    var interceptsForge: ((EffectResolver, GameState, InPlayCard, PlayerState) -> Boolean)? = null
+    var refillBonusIf: ((GameState, InPlayCard) -> Int)? = null
+    var selfWouldBeDestroyed: ((EffectResolver, GameState, PlayerState, InPlayCard) -> Boolean)? = null
+    var entersReadyIf: ((GameState, PlayerState) -> Boolean)? = null
     var targetsEnemyCreatures = false
     var paysFromSupply = false
     var entersReady = false
     var capturesOpponentAmberGains = false
+    var stealsBecomeCaptures = false
     var capturesOpponentReapGains = false
     var redirectsNeighborDamage = false
     var protectsNeighbors = false
@@ -36,8 +43,8 @@ class ScriptHooks {
     val any: Boolean
         get() = listOf(
             forbidsForge, hostWouldBeDestroyed, hostDestroyed, neighborDestroyed, hostFight, armorPrevented,
-            poisonWhenAttacking, grantsEntersReady, refillPenalty, fightDamage, playable
-        ).any { it != null } || targetsEnemyCreatures || paysFromSupply || entersReady || capturesOpponentAmberGains ||
+            poisonWhenAttacking, grantsEntersReady, refillPenalty, fightDamage, playable, entersReadyIf, refillBonusIf, selfWouldBeDestroyed, grantsActions, interceptsForge, onReadyStepEnd
+        ).any { it != null } || targetsEnemyCreatures || paysFromSupply || entersReady || capturesOpponentAmberGains || stealsBecomeCaptures ||
             capturesOpponentReapGains ||
             redirectsNeighborDamage || protectsNeighbors || purgesDestroyedCreatures || staticBehaviors.isNotEmpty()
 }

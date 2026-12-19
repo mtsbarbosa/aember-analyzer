@@ -2,7 +2,7 @@
 /**
  * Spec porter: generates Kotlin parity-test skeletons from keyteki specs.
  *
- * Usage (add --set aoa for Age of Ascension; default cota):
+ * Usage (add --set aoa or --set wc for a later set; default cota):
  *   node tools/port-keyteki-specs.mjs <Punch.spec.js> [<More.spec.js> ...]
  *   node tools/port-keyteki-specs.mjs --all            # every Core spec
  *   node tools/port-keyteki-specs.mjs --all --out-dir  # default: src/test/.../engine/<set>/
@@ -28,6 +28,7 @@ const KEYTEKI_ROOT = process.env.KEYTEKI_DATA_PATH
 const SETS = {
   cota: { dir: '01-Core', pkg: 'cota' },
   aoa: { dir: '02-AoA', pkg: 'aoa' },
+  wc: { dir: '03-WC', pkg: 'wc' },
 };
 const setIdx = args.indexOf('--set');
 const SET = SETS[setIdx >= 0 ? args[setIdx + 1] : 'cota'];
@@ -35,7 +36,8 @@ if (!SET) throw new Error(`unknown --set; one of ${Object.keys(SETS).join(', ')}
 const SPEC_DIR = path.join(KEYTEKI_ROOT, 'test/server/cards', SET.dir);
 const DEFAULT_OUT = `src/test/kotlin/com/aember/analyzer/engine/${SET.pkg}`;
 
-const HOUSES = ['brobnar', 'dis', 'logos', 'mars', 'sanctum', 'shadows', 'untamed'];
+const HOUSES = ['brobnar', 'dis', 'logos', 'mars', 'sanctum', 'saurian', 'shadows', 'staralliance', 'untamed'];
+const houseEnum = (h) => (h === 'staralliance' ? 'STAR_ALLIANCE' : h.toUpperCase());
 
 function camelize(id) {
   // keyteki instance references: this.ancientBear, this.troll — from card ids like 'ancient-bear'
@@ -94,7 +96,7 @@ function kotlinSetup(parsed) {
   const lines = [];
   for (const [player, entry] of Object.entries(parsed)) {
     lines.push(`${player} {`);
-    if (entry.house) lines.push(`    house(House.${entry.house.toUpperCase()})`);
+    if (entry.house) lines.push(`    house(House.${houseEnum(entry.house)})`);
     if (entry.inPlay) entry.inPlay.forEach((c) => lines.push(`    inPlay("${c}")`));
     if (entry.hand) lines.push(`    hand(${entry.hand.map((c) => `"${c}"`).join(', ')})`);
     if (entry.deck) lines.push(`    deck(${entry.deck.map((c) => `"${c}"`).join(', ')})`);

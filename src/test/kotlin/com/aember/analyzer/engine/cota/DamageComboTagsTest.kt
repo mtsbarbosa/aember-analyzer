@@ -28,7 +28,16 @@ class DamageComboTagsTest {
         "irradiated-mber" to "conditional on the opponent's amber (sanitized id of irradiated-æmber)",
         "word-of-returning" to "damages only creatures with amber",
         "bingle-bangbang" to "Before Fight, neighbors only",
+        "terrordactyl" to "Before Fight, neighbors of the fought creature only",
         "cowfyne" to "Before Fight, neighbors only",
+        "fyre-breath" to "Upgrade, damages the neighbors of the creature it fights",
+        "mbertracker" to "Play, enemy creatures with amber only",
+        "molephin" to "Reaction to a steal, damages enemy creatures once per stolen amber",
+        "festering-touch" to "up to 2 chosen creatures, not a spread",
+        "no-safety-in-numbers" to "hits only crowded houses, a wipe of a kind, not a spread source",
+        "spike-trap" to "Omni, sacrifices itself, flank creatures only",
+        "groupthink-tank" to "Action, hits creatures sharing a house with a neighbor, both sides",
+        "mega-cowfyne" to "Before Fight, neighbors only",
         "brammo" to "enemy flank creatures only",
         "pain-reaction" to "neighbors of a creature it destroys",
         "carpet-phloxem" to "only with no friendly creatures",
@@ -44,7 +53,7 @@ class DamageComboTagsTest {
 
     @Test
     fun `every spread damage and damaged-destruction card is tagged or reviewed`() {
-        val untagged = CoreCardLibrary.cards
+        val untagged = CoreCardLibrary.auditedCards
             .filter { spreadText.containsMatchIn(it.text) || payoffText.containsMatchIn(it.text) }
             .map { it.id }.distinct()
             .filter { tags.tagFor(it) == null && it !in exempt }

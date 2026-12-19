@@ -26,10 +26,26 @@ object CoreCardLibrary {
         loader.loadSupportedSets()
     }
 
+    /** Catalog cards the text audits read: the new WC cards that are not implemented yet are left out. */
+    val auditedCards: List<CatalogCard> by lazy { cards.filter { it.id !in WcPending.ids } }
+
     private val catalog: Map<String, CatalogCard> by lazy {
         cards.associateBy { it.id }
     }
 
     fun create(targetChooser: TargetChooser = GreedyTargetChooser()): CardLibrary =
         buildCoreCardLibrary(catalog, targetChooser)
+}
+
+/**
+ * New Worlds Collide cards still waiting for a script, a tag line and a review (`fidelity/wc-pending.txt`,
+ * WC_PLAN.md C3). The list starts full and only shrinks; the coverage ratchet fails on an entry whose card is
+ * already registered, so an implemented card cannot stay on it.
+ */
+object WcPending {
+    val ids: Set<String> by lazy {
+        val stream = WcPending::class.java.getResourceAsStream("/fidelity/wc-pending.txt")
+            ?: error("missing resource /fidelity/wc-pending.txt")
+        stream.bufferedReader().readLines().map { it.split("#")[0].trim() }.filter { it.isNotEmpty() }.toSet()
+    }
 }

@@ -18,6 +18,10 @@ internal object TurnPhases {
 
     /** Per-turn flag reset plus the key (forge) phase; run at the start of every turn. */
     fun startTurn(game: GameState, library: CardLibrary) {
+        if (game.noNonShadowsFightUntilTurnOf == game.activePlayerIndex) game.noNonShadowsFightUntilTurnOf = null
+        if (game.noReapUntilTurnOf == game.activePlayerIndex) game.noReapUntilTurnOf = null
+        if (game.exaltBeforeFightUntilTurnOf == game.activePlayerIndex) game.exaltBeforeFightUntilTurnOf = null
+        if (game.keyDiscount != 0 && game.keyDiscountOwner == game.activePlayerIndex) game.keyDiscountOwnerTurnStarted = true
         game.players.forEach { p ->
             p.creatures.forEach {
                 it.elusiveUsed = false
@@ -43,9 +47,13 @@ internal object TurnPhases {
             p.nextPlaysEnterReady = 0
             p.mayPlayNonHouseThisTurn = null
             p.nonHousePlaysLeft = 0
+            p.typedNonHousePlays.clear()
             p.enemyCreaturesDestroyedInFightThisTurn = 0
             p.cannotPlayCardsThisTurn = false
             p.creaturesDestroyedThisTurn = 0
+            p.creaturesFoughtThisTurn = 0
+            p.reapedThisTurn = false
+            if (p.index == game.activePlayerIndex) p.stoleAmberThisTurn = false
             p.offHouseAllowance.clear()
             p.fightOnlyHouseThisTurn = null
             p.artifactsUsableThisTurn = false
@@ -84,6 +92,10 @@ internal object TurnPhases {
         val availableOnCards = spendable.sumOf { it.second }
         val effectiveCost = (cost - availableOnCards).coerceAtLeast(0)
         while (canForgeKey(player, effectiveCost)) {
+            if (EffectRegistry.forgeIntercepted(library, game, player)) {
+                game.log("${player.name}'s forge is cancelled")
+                break
+            }
             val before = player.amber
             player.amber -= effectiveCost
             player.keys += 1
@@ -138,7 +150,7 @@ internal object TurnPhases {
         // Succubus refills the opponent to 1 less card).
         val modifier = game.players.flatMap { it.cardsInPlay() }.sumOf { card ->
             val script = library.scriptOf(card)
-            if (card.controllerIndex == player.index) script.drawRefillBonus() else -script.drawRefillOpponentPenalty(game, card)
+            if (card.controllerIndex == player.index) script.drawRefillBonusFor(game, card) else -script.drawRefillOpponentPenalty(game, card)
         }
         // keyteki DrawAction.getAmountAndShedChains: the refill happens, and sheds a chain, whenever the hand is
         // below the maximum, even when the chain penalty leaves nothing to draw (a hand of 5 with 1-6 chains).
@@ -165,6 +177,7 @@ internal object TurnPhases {
         player.activeHouse = null
         player.noActiveHouse = false
         game.turnScopedReactions.clear()
+        game.noReapThisTurn = false
         // Turn-scoped may-use/fight allowances (Sigil of Brotherhood, Combat Pheromones,
         // Follow the Leader, Brothers in Battle, Horseman of War, Dimension Door, Blypyp).
         player.mayUseHouseThisTurn = null
@@ -201,10 +214,16 @@ internal object TurnPhases {
     fun endMainPhase(game: GameState) {
         val player = game.activePlayer()
         game.firstTurnRule = false
+        if (game.keyDiscount != 0 && game.keyDiscountOwnerTurnStarted && game.keyDiscountOwner == game.activePlayerIndex) {
+            game.keyDiscount = 0
+            game.keyDiscountOwnerTurnStarted = false
+        }
         player.cannotFightNextTurn = false
         player.cannotUseCardsNextTurn = false
+        player.playableHousesThisTurn.clear()
         player.deniedCardTypeNextTurn = null
         player.cannotReapHouseNextTurn = null
+        player.cannotReapNextTurn = false
         player.keyCostNextTurnBonus = 0
     }
 
@@ -214,6 +233,7 @@ internal object TurnPhases {
      */
     fun finishTurn(game: GameState, library: CardLibrary): Boolean {
         readyPhase(game)
+        game.activePlayer().creatures.toList().forEach { library.scriptOf(it).onReadyStepEnd(game, game.activePlayer(), it) }
         drawPhase(game, library)
         if (checkGameOver(game)) return true
         endPhase(game, library) { checkGameOver(it) }

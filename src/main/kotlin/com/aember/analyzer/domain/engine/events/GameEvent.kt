@@ -10,6 +10,9 @@ import com.aember.analyzer.domain.model.House
  */
 sealed interface GameEvent
 
+/** An action card was played and its play effect has not resolved yet (keyteki interrupt on `onCardPlayed`). */
+data class ActionCardPlaying(val playerIndex: Int, val cardId: String) : GameEvent
+
 data class CardPlayed(
     val playerIndex: Int,
     val cardId: String,
@@ -79,6 +82,9 @@ data class ArtifactUsed(
     val abilityId: String
 ) : GameEvent
 
+/** [amount] amber was stolen from [victimIndex] by the other player. */
+data class AmberStolen(val victimIndex: Int, val thiefIndex: Int, val amount: Int) : GameEvent
+
 data class TurnStarted(
     val playerIndex: Int
 ) : GameEvent
@@ -110,6 +116,14 @@ data class CardDiscarded(
  * A fight is about to resolve (Evasion Sigil: discard the top card of the
  * attacker's controller's deck and possibly cancel the fight).
  */
+/** An attacker's assault damage left the defender with lethal damage (Sköll). */
+data class AssaultKill(
+    val attackerInstanceId: String,
+    val attackerController: Int,
+    val victimInstanceId: String,
+    val victimCardId: String
+) : GameEvent
+
 data class FightDeclared(
     val attackerInstanceId: String,
     val attackerCardId: String,

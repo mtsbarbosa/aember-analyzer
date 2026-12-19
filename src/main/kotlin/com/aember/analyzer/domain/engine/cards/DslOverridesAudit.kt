@@ -30,7 +30,7 @@ private fun removalTarget(g: GameState, p: PlayerState, mandatory: Boolean, filt
 }
 
 private fun destroyNow(g: GameState, p: PlayerState, target: InPlayCard) {
-    target.damage = Int.MAX_VALUE
+    if (!g.markDestroyed(target)) return
     g.lastDamagedTargetId = target.instanceId
     g.lastDamageDestroyed = true
     g.log("${p.name} destroys ${target.cardId}")

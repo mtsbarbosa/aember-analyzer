@@ -8,6 +8,8 @@ Read this section first. The rest of the file is reference and history; where th
 
 ### State (2026-12-19, after batch 88)
 
+- **Worlds Collide in progress (2026-12-19, not committed; plan and details in `WC_PLAN.md`):** 281 of the 294 new cards are hand-written (`cards/WcCards*.kt`, tests `engine/wc/`), 13 are left in `src/test/resources/fidelity/wc-pending.txt` (delete a card's line there and add its `card-tags.txt` line when you implement it; `tools/wc-add-tags.py`). The 28-deck `wc` pool is in `wc-pool.txt` with tiers in `docs/deck-pool/wc-tiers.json`. Next: the 13 cards (invulnerable, graft, put-into-play, copy), Phase D AI coverage, Phase E (`452 -> wc`, pool in `all`). WC work leaves the old ladders bit-identical: `cota` `56eb43f9`, `aoa` `7f7008b9`, `all` `284e5d23` equal the batch 88 ladders (all movers 0.0). A first `wc` smoke ladder (`1b9410ed`, 0 failures, tier Spearman 0.79) is not published yet; it found and fixed an `EventBus` crash (iterating `player.creatures` during a reap reaction). The "State" ids below stay the batch 88 ones.
+
 - Branch `feature/fidelity-deck-audits`. Check `git status` for uncommitted work.
 - Pool `cota`: 52 decks (`cota-pool.txt` seed, tiers in `docs/deck-pool/cota-tiers.json`, tracker `docs/deck-pool/cota.md`). The live pool is `.simulations/pools/cota.json` (gitignored).
 - Reference ladder: `50362b1f` (52 decks, 39,780 matches, seed 12345, 30 per pairing, 0 failures/draws; tier Spearman 0.754). Standings: `docs/deck-pool/cota-ladder.md`. It is not comparable with earlier ladders, which used 42 decks.

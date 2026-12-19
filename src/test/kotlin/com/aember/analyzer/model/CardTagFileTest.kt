@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test
 
 class CardTagFileTest {
 
-    private val cards = CoreCardLibrary.cards.distinctBy { it.id }
+    private val cards = CoreCardLibrary.auditedCards.distinctBy { it.id }
 
     @Test
     fun `every catalog card has a line, so no new card goes unread`() {

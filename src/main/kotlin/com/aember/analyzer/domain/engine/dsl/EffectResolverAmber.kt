@@ -102,6 +102,25 @@ internal fun gainAmberOpponent(game: GameState, sourcePlayer: PlayerState, amoun
     game.gainAmber(opponent, amount, "${opponent.name} gains $amount amber")
 }
 
+/**
+ * Gargantodon: when any creature in play says steals become captures, the amber taken from [victim]
+ * goes onto the active player's strongest creature (it is lost when they have none) and no steal happens.
+ */
+internal fun EffectResolver.stealBecomesCapture(game: GameState, victim: PlayerState, stolen: Int): Boolean {
+    val lib = library ?: return false
+    if (game.players.none { p -> p.creatures.any { lib.scriptOf(it).stealsBecomeCaptures() } }) return false
+    val holder = game.activePlayer().creatures.maxByOrNull { it.power }
+    if (stolen > 0) {
+        if (holder != null) {
+            holder.capturedAmber += stolen
+            game.log("$stolen amber that would be stolen from ${victim.name} is captured by ${holder.cardId}")
+        } else {
+            game.log("$stolen amber that would be stolen from ${victim.name} is lost: no creature can capture it")
+        }
+    }
+    return true
+}
+
 internal fun EffectResolver.stealAmber(game: GameState, player: PlayerState, amount: Int) {
     val opponent = game.opponent(player)
     if (library != null && EffectRegistry.cannotBeStolenFrom(library, opponent)) {
@@ -113,12 +132,19 @@ internal fun EffectResolver.stealAmber(game: GameState, player: PlayerState, amo
     val fromSupply = paysFromSupply(opponent)
     val stolen = min(amount, opponent.amber)
     if (!fromSupply) opponent.amber -= stolen
+    if (stealBecomesCapture(game, opponent, stolen)) { game.lastStealAmount = 0; return }
     game.lastStealAmount = stolen
+    if (stolen > 0) player.stoleAmberThisTurn = true
     // Stolen amber is gained like any other, so Ether Spider takes it.
     game.gainAmber(
         player, stolen,
         "${player.name} steals $stolen amber from ${opponent.name} (${opponent.name}: $opponentBefore -> ${opponent.amber})"
     )
+    if (stolen > 0 && library != null) {
+        com.aember.analyzer.domain.engine.events.EventBus.emit(
+            library, game, com.aember.analyzer.domain.engine.events.AmberStolen(opponent.index, player.index, stolen)
+        )
+    }
 }
 
 internal fun EffectResolver.captureAmber(
@@ -262,8 +288,15 @@ internal fun EffectResolver.stealFrom(game: GameState, player: PlayerState, effe
     val stolen = min(effect.amount, victim.amber)
     val before = victim.amber
     victim.amber -= stolen
+    if (stealBecomesCapture(game, victim, stolen)) { game.lastStealAmount = 0; return }
     game.lastStealAmount = stolen
+    if (stolen > 0) thief.stoleAmberThisTurn = true
     game.gainAmber(thief, stolen, "${thief.name} steals $stolen amber from ${victim.name} (${victim.name}: $before -> ${victim.amber})")
+    if (stolen > 0 && library != null) {
+        com.aember.analyzer.domain.engine.events.EventBus.emit(
+            library, game, com.aember.analyzer.domain.engine.events.AmberStolen(victim.index, thief.index, stolen)
+        )
+    }
 }
 
 internal fun reduceAmberTo(game: GameState, effect: ReduceAmberTo) {

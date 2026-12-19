@@ -7,6 +7,7 @@ import com.aember.analyzer.domain.engine.dsl.NoEffect
 import com.aember.analyzer.domain.engine.dsl.RepeatForEach
 import com.aember.analyzer.domain.engine.dsl.Sequence
 import com.aember.analyzer.engine.support.CoreCardLibrary
+import com.aember.analyzer.engine.support.WcPending
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 
@@ -34,7 +35,7 @@ class CoverageRatchetTest {
     private val library = CoreCardLibrary.create()
 
     /** The exact expected verified-card count; bump it when a card gets its parity test. */
-    private val verifiedMinimum = 210
+    private val verifiedMinimum = 226
 
     @Test
     fun `verified card count matches the ratchet`() {
@@ -50,7 +51,7 @@ class CoverageRatchetTest {
         val offenders = mutableListOf<String>()
         val usedAllowlistEntries = mutableSetOf<String>()
 
-        for (card in allCatalogCards()) {
+        for (card in allCatalogCards().filter { it.id !in WcPending.ids }) {
             if (!hasAbilityText(card.text)) continue
             val script = library.scriptFor(card.id)
             val inert = when (script) {
@@ -79,9 +80,15 @@ class CoverageRatchetTest {
 
     @Test
     fun `every catalog card has a registered script`() {
-        val unregistered = allCatalogCards().filterNot { it.id in library.registeredIds() }
-        assertThat(unregistered.map { it.id })
+        val unregistered = allCatalogCards().filterNot { it.id in library.registeredIds() }.map { it.id }
+        assertThat(unregistered - WcPending.ids)
             .describedAs("catalog cards without a registered CardScript")
+            .isEmpty()
+        assertThat(WcPending.ids.filter { it in library.registeredIds() })
+            .describedAs("wc-pending.txt entries whose card now has a script (delete them)")
+            .isEmpty()
+        assertThat(WcPending.ids - allCatalogCards().map { it.id }.toSet())
+            .describedAs("wc-pending.txt entries that are not catalog cards")
             .isEmpty()
     }
 

@@ -57,7 +57,7 @@ class CardScriptRegistrationTest : IntegrationTest() {
     @Test
     fun `every new Age of Ascension card has exactly one hand-written script`() {
         val core = loader.loadCoreSet().map { it.id }.toSet()
-        val new = loader.loadSupportedSets().map { it.id }.filter { it !in core }
+        val new = loader.loadSupportedSets().filter { it.expansion == 435 }.map { it.id }.filter { it !in core }
         assertThat(aoaCards.map { it.first }).containsExactlyInAnyOrderElementsOf(new)
     }
 }

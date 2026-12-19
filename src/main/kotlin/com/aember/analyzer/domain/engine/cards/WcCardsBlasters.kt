@@ -1,0 +1,67 @@
+package com.aember.analyzer.domain.engine.cards
+
+import com.aember.analyzer.domain.engine.dsl.*
+import com.aember.analyzer.domain.engine.model.InPlayCard
+
+/**
+ * The nine Star Alliance blasters (keyteki `_BlasterCard`): the host gains "Fight/Reap: You may deal 2D to a creature, or
+ * move this upgrade to the officer it is named for", and moving it onto (or playing it on) that officer pays a bonus.
+ */
+private fun CardDefinition.blaster(officerId: String, bonus: Ctx.() -> Unit) {
+    // Attached to the officer when played: the bonus. (A blaster played on another creature does nothing yet.)
+    play(custom("When attached to its officer, a bonus") { if (host?.cardId == officerId) bonus() })
+    grantsReap = true
+    val shoot: Ctx.() -> Unit = {
+        val here = host
+        val officer = mine.firstOrNull { it.cardId == officerId && c !in it.upgrades }
+        if (here != null && here.cardId != officerId && officer != null) {
+            here.upgrades.remove(c)
+            c.hostId = officer.instanceId
+            officer.upgrades.add(c)
+            log("${c.cardId} is attached to ${officer.cardId}")
+            bonus()
+        } else {
+            target(mandatory = false)?.let { damage(it, 2) }
+        }
+    }
+    on("Reap: you may deal 2D to a creature, or move the blaster to its officer", { _, _, card, e ->
+        e is com.aember.analyzer.domain.engine.events.CreatureReaped && card.hostId == e.instanceId
+    }, shoot)
+    on("Fight: you may deal 2D to a creature, or move the blaster to its officer", { _, _, card, e ->
+        e is com.aember.analyzer.domain.engine.events.FightResolved && card.hostId == e.attackerInstanceId && !e.attackerDestroyed
+    }, shoot)
+    full()
+}
+
+internal val wcBlasterCards: List<Pair<String, CardDefinition>> = listOf(
+    card("kirby-s-blaster") { blaster("com-officer-kirby") { draw(2) } },
+    card("qincan-s-blaster") {
+        blaster("sci-officer-qincan") {
+            val victim = theirs.maxByOrNull { it.worth } ?: return@blaster
+            remove(victim, LeaveDestination.ARCHIVES, "archives")
+        }
+    },
+    card("frane-s-blaster") {
+        blaster("first-officer-frane") {
+            val frane = host ?: return@blaster
+            if (frane.capturedAmber > 0) {
+                log("${frane.capturedAmber} amber moves from ${frane.cardId} to ${g.activePlayer().name}'s pool")
+                g.activePlayer().amber += frane.capturedAmber
+                frane.capturedAmber = 0
+            }
+        }
+    },
+    card("ingram-s-blaster") {
+        blaster("medic-ingram") { mine.filter { it.damage > 0 }.maxByOrNull { it.damage }?.let { it.damage = 0; log("${it.cardId} is fully healed") } }
+    },
+    card("molina-s-blaster") { blaster("armsmaster-molina") { target(mandatory = false)?.let { damage(it, 3) } } },
+    card("garcia-s-blaster") { blaster("sensor-chief-garcia") { steal(1) } },
+    card("walls--blaster") {
+        blaster("chief-engineer-walls") {
+            val n = host?.upgrades?.size ?: 0
+            theirs.filter { !it.stun }.sortedByDescending { it.worth }.take(n).forEach { it.stun = true; log("${it.cardId} is stunned") }
+        }
+    },
+    card("chan-s-blaster") { blaster("commander-chan") { useReady(mine.filter { it !== host }) } },
+    card("khrkhar-s-blaster") { blaster("lieutenant-khrkhar") { host?.let { ward(it) } } }
+)

@@ -12,6 +12,7 @@
 piranha-monkeys        SPREAD OTHER 2 PR
 poison-wave            SPREAD ALL   2 P
 ammonia-clouds         SPREAD ALL   3 P
+ballcano               SPREAD ALL   4 P
 tendrils-of-pain       SPREAD ALL   1 P
 the-common-cold        SPREAD ALL   1 P
 hebe-the-huge          SPREAD OTHER 2 P

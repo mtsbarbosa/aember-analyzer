@@ -287,10 +287,7 @@ internal fun EffectResolver.applyDamage(game: GameState, card: InPlayCard, amoun
         game.log("${actualTarget.cardId} cannot be dealt damage this turn")
         return
     }
-    if (actualTarget.ward) {
-        actualTarget.ward = false
-        return
-    }
+    if (game.wardBlocks(actualTarget, "$amount damage")) return
     val armor = if (ignoreArmor) 0 else actualTarget.armorLeft
     val wasAlive = actualTarget.damage < actualTarget.power
     val total = amount + actualTarget.bonusDamageThisTurn
@@ -328,7 +325,7 @@ internal fun EffectResolver.destroy(game: GameState, sourcePlayer: PlayerState, 
         targetChooser.chooseCreature(game, effect.target, sourceCard)
     }
     targets.forEach { target ->
-        target.damage = Int.MAX_VALUE
+        if (!game.markDestroyed(target)) return@forEach
         game.lastDamagedTargetId = target.instanceId
         game.lastDamageDestroyed = true
         game.log("${sourcePlayer.name} destroys ${target.cardId}")
@@ -337,20 +334,19 @@ internal fun EffectResolver.destroy(game: GameState, sourcePlayer: PlayerState, 
 
 internal fun destroyMostPowerful(game: GameState, sourcePlayer: PlayerState, amount: Int) {
     val all = game.players.flatMap { it.creatures }.sortedByDescending { it.power + it.damage }
-    all.take(amount).forEach { it.damage = Int.MAX_VALUE; game.log("${sourcePlayer.name} destroys ${it.cardId} (most powerful)") }
+    all.take(amount).forEach { if (game.markDestroyed(it)) game.log("${sourcePlayer.name} destroys ${it.cardId} (most powerful)") }
 }
 
 internal fun destroyLeastPowerful(game: GameState, sourcePlayer: PlayerState, amount: Int) {
     val all = game.players.flatMap { it.creatures }.sortedBy { it.power + it.damage }
-    all.take(amount).forEach { it.damage = Int.MAX_VALUE; game.log("${sourcePlayer.name} destroys ${it.cardId} (least powerful)") }
+    all.take(amount).forEach { if (game.markDestroyed(it)) game.log("${sourcePlayer.name} destroys ${it.cardId} (least powerful)") }
 }
 
 internal fun destroyWeakCreatures(game: GameState, sourcePlayer: PlayerState, powerThreshold: Int) {
     game.players.flatMap { it.creatures }
         .filter { it.power <= powerThreshold }
         .forEach {
-            it.damage = Int.MAX_VALUE
-            game.log("${sourcePlayer.name} destroys ${it.cardId}")
+            if (game.markDestroyed(it)) game.log("${sourcePlayer.name} destroys ${it.cardId}")
         }
 }
 

@@ -4,3 +4,7 @@
 # Source of the original 81: structural check over the production library (2026-11-23).
 # Found by the recursive inert check (batch (d) review): cards whose only content is an
 # Action/Omni ability with a NoEffect payload — all deferred to the next batch.
+# Worlds Collide (2026-12-19): both are PARTIAL on purpose. Explo-rover's only text beyond its keyword is the option to
+# play it as an upgrade; Tactical Officer Moon's play effect is an optional battleline rearrangement the AI never takes.
+explo-rover
+tactical-officer-moon

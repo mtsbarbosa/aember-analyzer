@@ -26,6 +26,27 @@ class DslCardScript(
 
     override fun drawRefillBonus(): Int = definition.drawRefillBonusAmount
 
+    override fun onReadyStepEnd(game: GameState, player: PlayerState, card: InPlayCard) {
+        hooks.onReadyStepEnd?.invoke(resolver, game, player, card)
+    }
+
+    override fun grantedActions(game: GameState, source: InPlayCard, target: InPlayCard): List<String> =
+        hooks.grantsActions?.invoke(game, source, target)?.map { it.first } ?: emptyList()
+
+    override fun resolveGrantedAction(abilityId: String, game: GameState, player: PlayerState, source: InPlayCard, target: InPlayCard) {
+        val effect = hooks.grantsActions?.invoke(game, source, target)?.find { it.first == abilityId }?.second ?: return
+        resolver.resolve(game, player, target, effect)
+    }
+
+    override fun interceptsForge(game: GameState, source: InPlayCard, payer: PlayerState): Boolean =
+        hooks.interceptsForge?.invoke(resolver, game, source, payer) ?: false
+
+    override fun drawRefillBonusFor(game: GameState, card: InPlayCard): Int =
+        definition.drawRefillBonusAmount + (hooks.refillBonusIf?.invoke(game, card) ?: 0)
+
+    override fun selfWouldBeDestroyed(game: GameState, player: PlayerState, card: InPlayCard): Boolean =
+        hooks.selfWouldBeDestroyed?.invoke(resolver, game, player, card) ?: false
+
     override fun drawRefillOpponentPenalty(): Int = definition.opponentRefillPenaltyAmount
 
     override fun useRestrictions(): List<UseRestriction> = definition.useRestrictions
@@ -140,7 +161,12 @@ class DslCardScript(
 
     override fun cardEntersReady(): Boolean = hooks.entersReady
 
+    override fun entersReadyNow(game: GameState, player: PlayerState): Boolean =
+        hooks.entersReady || hooks.entersReadyIf?.invoke(game, player) == true
+
     override fun capturesOpponentAmberGains(): Boolean = hooks.capturesOpponentAmberGains
+
+    override fun stealsBecomeCaptures(): Boolean = hooks.stealsBecomeCaptures
 
     override fun capturesOpponentReapGains(): Boolean = hooks.capturesOpponentReapGains
 

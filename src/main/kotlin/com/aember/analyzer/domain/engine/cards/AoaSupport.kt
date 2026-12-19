@@ -49,7 +49,7 @@ internal class Ctx(val r: EffectResolver, val g: GameState, val p: PlayerState, 
     }
 
     fun destroy(target: InPlayCard) {
-        target.damage = Int.MAX_VALUE
+        if (!g.markDestroyed(target)) return
         g.lastDamagedTargetId = target.instanceId
         g.lastDamageDestroyed = true
         g.log("${p.name} destroys ${target.cardId}")
@@ -82,8 +82,13 @@ internal class Ctx(val r: EffectResolver, val g: GameState, val p: PlayerState, 
         val supply = r.paysFromSupply(from)
         val stolen = minOf(amount, from.amber)
         if (!supply) from.amber -= stolen
+        if (r.stealBecomesCapture(g, from, stolen)) return
         g.lastStealAmount = stolen
+        if (stolen > 0) by.stoleAmberThisTurn = true
         g.gainAmber(by, stolen, "${by.name} steals $stolen amber from ${from.name} (${from.name}: ${from.amber})")
+        if (stolen > 0) r.library?.let {
+            com.aember.analyzer.domain.engine.events.EventBus.emit(it, g, com.aember.analyzer.domain.engine.events.AmberStolen(from.index, by.index, stolen))
+        }
     }
 
     /** [creature] captures [amount] from [from] (its controller's opponent by default). */

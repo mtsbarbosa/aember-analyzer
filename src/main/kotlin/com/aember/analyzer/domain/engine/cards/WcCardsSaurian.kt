@@ -1,0 +1,312 @@
+package com.aember.analyzer.domain.engine.cards
+
+import com.aember.analyzer.domain.engine.dsl.*
+import com.aember.analyzer.domain.engine.effects.AmberToSupplyOnFriendlyDestroyed
+import com.aember.analyzer.domain.engine.effects.AmberToSupplyOnHostDestroyed
+import com.aember.analyzer.domain.engine.effects.FriendlyCreaturesScope
+import com.aember.analyzer.domain.engine.effects.HostCreatureScope
+import com.aember.analyzer.domain.engine.effects.NoStealWhileHoldingAmber
+import com.aember.analyzer.domain.engine.effects.SelfScope
+import com.aember.analyzer.domain.engine.effects.SpendFriendlyCreatureAmberOnKeys
+import com.aember.analyzer.domain.engine.effects.SpendHostAmberOnKeys
+import com.aember.analyzer.domain.engine.effects.SpendOwnAmberOnKeys
+import com.aember.analyzer.domain.engine.events.CreatureDestroyed
+import com.aember.analyzer.domain.engine.events.TurnEnded
+import com.aember.analyzer.domain.engine.model.InPlayCard
+import com.aember.analyzer.domain.model.CardType
+import com.aember.analyzer.domain.model.House
+
+/** Worlds Collide Saurian cards (batch B2): exalt, amber on creatures, and the rest of the house. */
+internal val wcSaurianCards: List<Pair<String, CardDefinition>> = listOf(
+    card("brutodon-auxiliary") { full() },
+    card("grimlocus-dux") {
+        play(custom("Exalt Grimlocus Dux twice") { exalt(c, 2) })
+        full()
+    },
+    card("centurion-stenopius") {
+        persistent { modifyPower(SelfScope) { _, self -> 3 * self.capturedAmber } }
+        playFightReap(custom("You may exalt Centurion Stenopius") { exalt(c) })
+        full()
+    },
+    card("primus-unguis") {
+        persistent { modifyPower(FriendlyCreaturesScope) { _, self -> 2 * self.capturedAmber } }
+        reap(custom("Exalt Primus Unguis") { exalt(c) })
+        full()
+    },
+    card("tribune-pompitus") {
+        persistent { modifyPowerPerTarget(FriendlyCreaturesScope) { _, _, target -> 2 * target.capturedAmber } }
+        beforeFight(custom("You may exalt Tribune Pompitus") { exalt(c) })
+        full()
+    },
+    card("senator-shrix") {
+        hooks { staticBehaviors = listOf(SpendOwnAmberOnKeys) }
+        playReap(custom("You may exalt Senator Shrix") { exalt(c) })
+        full()
+    },
+    card("senator-bracchus") {
+        hooks { staticBehaviors = listOf(SpendFriendlyCreatureAmberOnKeys) }
+        fightReap(custom("Exalt Senator Bracchus") { exalt(c) })
+        full()
+    },
+    card("the-callipygian-ideal") {
+        hooks { staticBehaviors = listOf(SpendHostAmberOnKeys) }
+        play(custom("Exalt this creature") { host?.let { exalt(it) } })
+        full()
+    },
+    card("praefectus-ludo") {
+        hooks { staticBehaviors = listOf(AmberToSupplyOnFriendlyDestroyed) }
+        full()
+    },
+    card("imperial-scutum") {
+        persistent { modifyArmor(2, HostCreatureScope) }
+        hooks { staticBehaviors = listOf(AmberToSupplyOnHostDestroyed) }
+        full()
+    },
+    card("odoac-the-patrician") {
+        hooks { staticBehaviors = listOf(NoStealWhileHoldingAmber) }
+        play(custom("Capture 1A") { capture(c, 1) })
+        full()
+    },
+    card("questor-jarta") {
+        reap(custom("You may exalt Questor Jarta. If you do, gain 1A") { exalt(c); gain(1) })
+        full()
+    },
+    card("rhetor-gallim") {
+        play(custom("Your opponent's keys cost +3A during their next turn") { raiseOpponentKeys() })
+        reap(custom("You may exalt Rhetor Gallim. If you do, your opponent's keys cost +3A") {
+            exalt(c)
+            raiseOpponentKeys()
+        })
+        full()
+    },
+    card("paraguardian") {
+        reap(custom("You may exalt Paraguardian. If you do, ward each of its neighbors") {
+            exalt(c)
+            neighbors(c).forEach { ward(it) }
+        })
+        full()
+    },
+    card("legatus-raptor") {
+        fight(custom("You may exalt Legatus Raptor. If you do, ready and use another friendly creature") {
+            exalt(c)
+            readyAndUse(mine.filter { it !== c })
+        })
+        full()
+    },
+    card("cincinnatus-rex") {
+        restrictions { selfDestructIf { game, player, _ -> game.opponent(player).creatures.isEmpty() } }
+        fight(custom("You may exalt Cincinnatus Rex. If you do, ready each other friendly card") {
+            exalt(c)
+            p.cardsInPlay().filter { it !== c }.forEach { it.exhausted = false }
+            log("${p.name} readies each other friendly card")
+        })
+        full()
+    },
+    card("thero-centurion") {
+        play(custom("Capture 1A") { capture(c, 1) })
+        fight(custom("Capture 1A") { capture(c, 1) })
+        full()
+    },
+    card("city-gates") {
+        action("A friendly creature captures 1A, 2A if it is a Dinosaur", custom("A friendly creature captures 1A (2A for a Dinosaur)") {
+            val chosen = mine.maxByOrNull { (if (it.has("dinosaur")) 100 else 0) + it.worth } ?: return@custom
+            capture(chosen, if (chosen.has("dinosaur")) 2 else 1)
+        })
+        full()
+    },
+    card("city-state-interest") {
+        play(custom("Each friendly creature captures 1A") { mine.forEach { capture(it, 1) } })
+        full()
+    },
+    card("crassosaurus") {
+        play(custom("Capture 10A from any combination of players, then purge it with less than 10A on it") {
+            val fromOpp = minOf(opp.amber, 10)
+            val fromOwn = minOf(p.amber, 10 - fromOpp)
+            capture(c, fromOpp)
+            capture(c, fromOwn, from = p)
+            if (c.capturedAmber < 10) remove(c, LeaveDestination.PURGED, "is purged")
+        })
+        full()
+    },
+    card("chant-of-hubris") {
+        play(custom("Move 1A from a creature to another creature") {
+            val from = theirs.filter { it.capturedAmber > 0 }.maxByOrNull { it.capturedAmber }
+                ?: mine.filter { it.capturedAmber > 0 && all.size > 1 }.minByOrNull { it.worth }
+                ?: return@custom
+            val to = (if (from.controllerIndex == opp.index) mine else theirs).maxByOrNull { it.worth }
+                ?: all.filter { it !== from }.maxByOrNull { it.worth } ?: return@custom
+            from.capturedAmber -= 1
+            to.capturedAmber += 1
+            log("1 amber moves from ${from.cardId} to ${to.cardId}")
+        })
+        full()
+    },
+    card("library-of-polliasaurus") {
+        action("Move 1A from a friendly creature to your pool", custom("Move 1A from a friendly creature to your pool") {
+            val from = mine.filter { it.capturedAmber > 0 }.minByOrNull { it.power } ?: return@custom
+            from.capturedAmber -= 1
+            gain(1)
+        })
+        full()
+    },
+    card("the-golden-spiral") {
+        action("Exalt a friendly creature, then ready and use it", custom("Exalt, ready and use a friendly creature") {
+            val chosen = mine.maxByOrNull { it.worth } ?: return@custom
+            exalt(chosen)
+            chosen.exhausted = false
+            val bridge = g.playBridge ?: r.playBridge
+            bridge?.useByEffect(g, p, chosen.instanceId, false)
+        })
+        full()
+    },
+    card("tribute") {
+        play(custom("The most powerful friendly creature captures 2A. You may exalt it to repeat") {
+            val chosen = mine.maxByOrNull { it.power } ?: return@custom
+            capture(chosen, 2)
+            exalt(chosen)
+            capture(chosen, 2)
+        })
+        full()
+    },
+    card("triumph") {
+        play(custom("With no enemy creatures, exalt each friendly creature, and with 6 or more forge a key") {
+            if (opp.creatures.isNotEmpty()) return@custom
+            mine.forEach { exalt(it) }
+            if (p.creatures.size >= 6) r.resolveInternal(g, p, c, ForgeKey(free = true))
+        })
+        full()
+    },
+    card("imperial-forge") {
+        play(custom("Forge a key at +8A, reduced by 1A for each A on friendly creatures") {
+            r.resolveInternal(g, p, c, ForgeKey(extraCost = 8 - p.creatures.sumOf { it.capturedAmber }))
+        })
+        full()
+    },
+    card("exile") {
+        play(custom("Give control of a friendly creature to your opponent") {
+            val victim = mine.filter { it !== c }.minByOrNull { it.worth } ?: mine.minByOrNull { it.worth } ?: return@custom
+            p.creatures.remove(victim)
+            victim.controllerIndex = opp.index
+            opp.creatures.add(victim)
+            log("${p.name} gives control of ${victim.cardId} to ${opp.name}")
+        })
+        full()
+    },
+    card("good-of-the-many") {
+        play(removal("Destroy each creature that shares no trait with another creature in its battleline", anyCreatureSides) {
+            all.filter { creature ->
+                g.player(creature.controllerIndex).creatures.none { other -> other !== creature && other.traits.any { it in creature.traits } }
+            }.forEach { destroy(it) }
+        })
+        full()
+    },
+    card("regrettable-meteor") {
+        play(wipe("Destroy each Dinosaur creature and each creature with power 6 or higher") { g, _ ->
+            g.players.flatMap { it.creatures }.filter { it.damage < it.power && (it.power > 5 || it.has("dinosaur")) }
+        })
+        full()
+    },
+    card("tertiate") {
+        play(removal("Destroy one third of all enemy creatures and of all friendly creatures", anyCreatureSides) {
+            theirs.sortedByDescending { it.worth }.take((theirs.size + 2) / 3).forEach { destroy(it) }
+            mine.sortedBy { it.worth }.take((mine.size + 2) / 3).forEach { destroy(it) }
+        })
+        full()
+    },
+    card("saury-about-that") {
+        play(removal("Destroy a creature. Its controller gains 1A", anyCreatureSides) {
+            val target = target() ?: return@removal
+            val controller = g.player(target.controllerIndex)
+            destroy(target)
+            gain(1, controller)
+        })
+        full()
+    },
+    card("sic-semper-tyrannosaurus") {
+        play(removal("Move each A from the most powerful creature to your pool and destroy it", anyCreatureSides) {
+            val best = all.maxWithOrNull(compareBy<InPlayCard> { it.power }.thenBy { it.controllerIndex == opp.index }.thenBy { it.capturedAmber })
+                ?: return@removal
+            val amber = best.capturedAmber
+            best.capturedAmber = 0
+            gain(amber)
+            destroy(best)
+        })
+        full()
+    },
+    card("stomp") {
+        play(removal("Deal 5D to a creature. If this destroys it, exalt a friendly creature", anyCreatureSides) {
+            val target = damageTarget(5) ?: return@removal
+            if (damageDestroys(target, 5)) mine.maxByOrNull { it.worth }?.let { exalt(it) }
+        })
+        full()
+    },
+    card("phalanx-strike") {
+        play(removal("Deal 1D per friendly creature to a creature. You may exalt a friendly creature to repeat", anyCreatureSides) {
+            damageTarget(mine.size)?.let { damage(it, mine.size) }
+            if (theirs.any { kills(it, mine.size) }) {
+                val chosen = mine.maxByOrNull { it.worth } ?: return@removal
+                exalt(chosen)
+                damageTarget(mine.size)?.let { damage(it, mine.size) }
+            }
+        })
+        full()
+    },
+    card("spartasaur") {
+        on("After a friendly creature is destroyed, destroy each non-Dinosaur creature", { _, p, _, e ->
+            e is CreatureDestroyed && e.controllerIndex == p.index
+        }) { all.filter { !it.has("dinosaur") }.forEach { destroy(it) } }
+        fight(custom("Gain 2A") { gain(2) })
+        full()
+    },
+    card("terrordactyl") {
+        entersPlayStunned()
+        hooks { fightDamage = { _, base, _, _ -> minOf(base, 4) } }
+        beforeFight(DealDamageToFightsNeighbors(4))
+        full()
+    },
+    card("orator-hissaro") {
+        play(custom("Ready and exalt each neighbor; they belong to house Saurian for the turn") {
+            neighbors(c).forEach {
+                it.exhausted = false
+                exalt(it)
+                it.house = House.SAURIAN
+            }
+        })
+        full()
+    },
+    card("philophosaurus") {
+        reap(custom("Look at the top 3 cards: archive 1, add 1 to your hand, discard 1") {
+            val top = p.library.take(3).toMutableList()
+            if (top.isEmpty()) return@custom
+            val byValue = top.sortedByDescending { playValue(it) }
+            val toHand = byValue.first()
+            top.remove(toHand)
+            val toArchive = top.maxByOrNull { playValue(it) }
+            top.remove(toArchive)
+            listOfNotNull(toHand, toArchive).plus(top).forEach { p.library.remove(it) }
+            p.hand.add(toHand)
+            toArchive?.let { p.archives.add(it); log("${p.name} archives a card from the top of their deck") }
+            top.forEach { p.discard.add(it); log("${p.name} discards $it from the top of their deck") }
+        })
+        full()
+    },
+    card("saurus-rex") {
+        fightReap(custom("In the center: you may exalt it, then search your deck for a Saurian card") {
+            if (!inCenter()) return@custom
+            exalt(c)
+            val found = p.library.filter { house(it) == House.SAURIAN }.maxByOrNull { playValue(it) }
+            if (found != null) {
+                p.library.remove(found)
+                p.hand.add(found)
+                log("${p.name} adds $found to their hand from their deck")
+            }
+            p.library.shuffle(g.rng)
+        })
+        full()
+    }
+)
+
+private fun Ctx.raiseOpponentKeys() {
+    opp.keyCostNextTurnBonus += 3
+    log("${opp.name}'s keys cost 3 more during their next turn")
+}

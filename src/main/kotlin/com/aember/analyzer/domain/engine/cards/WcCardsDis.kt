@@ -1,0 +1,261 @@
+package com.aember.analyzer.domain.engine.cards
+
+import com.aember.analyzer.domain.engine.dsl.*
+import com.aember.analyzer.domain.engine.effects.SelfScope
+import com.aember.analyzer.domain.engine.events.CardDiscarded
+import com.aember.analyzer.domain.engine.events.CreatureEnteredPlay
+import com.aember.analyzer.domain.engine.events.FightResolved
+import com.aember.analyzer.domain.engine.events.HouseChosen
+import com.aember.analyzer.domain.engine.events.TurnEnded
+import com.aember.analyzer.domain.engine.events.TurnStarted
+import com.aember.analyzer.domain.engine.model.InPlayCard
+import com.aember.analyzer.domain.model.House
+
+/** Worlds Collide Dis cards, batch B5. */
+
+/** "Destroy a [trait] creature": mandatory when one is in play, an enemy one first. */
+private fun destroyTrait(trait: String): Effect = removal("Destroy a $trait creature", anyCreatureSides) {
+    val pool = (mine + theirs).filter { it.has(trait) }
+    (pool.filter { it.controllerIndex != p.index }.maxByOrNull { it.worth } ?: pool.minByOrNull { it.worth })?.let { destroy(it) }
+}
+
+private fun Ctx.keyCostPlus3() {
+    opp.keyCostNextTurnBonus += 3
+    log("Keys cost 3 more during ${opp.name}'s next turn")
+}
+
+internal val wcDisCards: List<Pair<String, CardDefinition>> = listOf(
+    card("the-evil-eye") {
+        play(custom("Keys cost +3A during your opponent's next turn") { keyCostPlus3() })
+        full()
+    },
+    card("infurnace") {
+        play(custom("Purge up to 2 cards from a discard pile. Your opponent loses A equal to their total Æmber bonus") {
+            fun bonus(id: String) = data(id)?.amber ?: 0
+            val pile = if (opp.discard.size >= p.discard.size) opp.discard else p.discard
+            val picks = pile.sortedByDescending { bonus(it) }.take(2)
+            var lost = 0
+            picks.forEach { pile.remove(it); (if (pile === opp.discard) opp else p).purged.add(it); lost += bonus(it); log("$it is purged from a discard pile") }
+            if (lost > 0) lose(opp, lost)
+        })
+        full()
+    },
+    card("festering-touch") {
+        play(removal("Choose up to 2 creatures. Deal 1D to each (3D if it was already damaged)", anyCreatureSides) {
+            theirs.sortedByDescending { it.worth }.take(2).forEach { damage(it, if (it.damage > 0) 3 else 1) }
+        })
+        full()
+    },
+    card("buzzle") {
+        val purgeNeighbor = custom("You may purge one of Buzzle's neighbors. If you do, ready Buzzle") {
+            val victim = neighbors(c).filter { it.house != House.DIS || it.worth < c.worth }.minByOrNull { it.worth }
+            if (victim != null && victim.worth < c.worth) {
+                remove(victim, LeaveDestination.PURGED, "is purged")
+                c.exhausted = false
+                log("${c.cardId} is readied")
+            }
+        }
+        play(purgeNeighbor)
+        fight(purgeNeighbor)
+        full()
+    },
+    card("e-e-on-the-fringes") {
+        on("After you discard a Dis card from your hand during your turn, you may purge a Dis card from a discard pile. If you do, steal 1A", { g, p, _, e ->
+            e is CardDiscarded && e.playerIndex == p.index && g.activePlayerIndex == p.index && e.house == House.DIS
+        }) {
+            val pile = listOf(opp.discard to opp, p.discard to p).firstOrNull { (d, _) -> d.any { house(it, p) == House.DIS } } ?: return@on
+            val id = pile.first.first { house(it, p) == House.DIS }
+            pile.first.remove(id); pile.second.purged.add(id)
+            log("$id is purged from a discard pile")
+            steal(1)
+        }
+        full()
+    },
+    card("impspector") {
+        destroyed(custom("Purge a random card from your opponent's hand") {
+            if (opp.hand.isNotEmpty()) {
+                val id = opp.hand.removeAt(g.rng.nextInt(opp.hand.size))
+                opp.purged.add(id)
+                log("$id is purged from ${opp.name}'s hand")
+            }
+        })
+        full()
+    },
+    card("malison") {
+        fight(custom("You may move an enemy creature anywhere in its battleline. If it is on a flank, it captures 1A from its own side") {
+            val target = theirs.filter { it.capturedAmber == 0 }.maxByOrNull { it.worth } ?: theirs.maxByOrNull { it.worth } ?: return@custom
+            val line = opp.creatures
+            if (line.remove(target)) { line.add(0, target); log("${target.cardId} is moved to its controller's left flank") }
+            capture(target, 1, opp)
+        })
+        full()
+    },
+    card("obsidian-forge") {
+        action("Sacrifice any number of friendly creatures. Then you may forge a key at +6A, reduced by 1A for each creature sacrificed", custom("Sacrifice friendly creatures to forge a key at +6A. If you do, destroy Obsidian Forge") {
+            val cost = com.aember.analyzer.domain.engine.ForgeRules.keyCost(r.library!!, g, p)
+            val victims = mine.sortedBy { it.worth }
+            var k = 0
+            while (p.amber < cost + 6 - k && k < victims.size) k++
+            if (p.amber < cost + 6 - k) return@custom
+            victims.take(k).forEach { destroy(it) }
+            val before = p.keys
+            r.resolveInternal(g, p, c, ForgeKey(extraCost = 6 - k))
+            if (p.keys > before) r.destroyArtifact(g, c)
+        })
+        full()
+    },
+    card("snag") {
+        on("Fight: your opponent must choose the house of the creature Snag fights as their active house on their next turn", { _, _, card, e ->
+            e is FightResolved && e.attackerInstanceId == card.instanceId
+        }) {
+            val fight = g.currentEvent as? FightResolved ?: return@on
+            val house = house(fight.defenderCardId, g.player(fight.defenderOwner)) ?: return@on
+            if (opp.creatures.isNotEmpty() || true) opp.forcedHouseNextTurn = house
+            log("${opp.name} must choose $house next turn")
+        }
+        full()
+    },
+    card("etaromme") {
+        reap(removal("Destroy a creature of the house with the most creatures in play", anyCreatureSides) {
+            val counts = (mine + theirs).groupingBy { it.house }.eachCount()
+            val top = counts.values.maxOrNull() ?: return@removal
+            val pool = (mine + theirs).filter { counts[it.house] == top }
+            (pool.filter { it.controllerIndex != p.index }.maxByOrNull { it.worth } ?: pool.minByOrNull { it.worth })?.let { destroy(it) }
+        })
+        full()
+    },
+    card("gleeful-mayhem") {
+        play(removal("For each house, deal 5D to a creature of that house", anyCreatureSides) {
+            (mine + theirs).groupBy { it.house }.values.forEach { group ->
+                val enemies = group.filter { it.controllerIndex != p.index }
+                val pick = enemies.filter { kills(it, 5) }.maxByOrNull { it.worth } ?: enemies.maxByOrNull { it.worth } ?: group.minByOrNull { it.worth }
+                pick?.let { damage(it, 5) }
+            }
+        })
+        full()
+    },
+    card("harbinger-of-doom") {
+        destroyed(custom("Destroy each creature") { (mine + theirs).filter { it !== c }.toList().forEach { destroy(it) } })
+        full()
+    },
+    card("rotgrub") {
+        play(custom("Your opponent loses 1A") { lose(opp, 1) })
+        reap(custom("Archive Rotgrub") { remove(c, LeaveDestination.ARCHIVES, "is archived") })
+        full()
+    },
+    card("lilithal") {
+        fightReap(custom("Capture 1A") { capture(c, 1) })
+        full()
+    },
+    card("borr-nit") {
+        reap(custom("Reveal the top 5 cards of a player's deck. Purge a card revealed this way. Shuffle the other revealed cards into that deck") { borrNit() })
+        full()
+    },
+    card("borr-nit-s-touch") {
+        play(custom("Reveal the top 5 cards of a player's deck. Purge a card revealed this way. Shuffle the other revealed cards into that deck") { borrNit() })
+        full()
+    },
+    card("dendrix") {
+        fight(custom("Your opponent discards a random card from their hand") {
+            if (opp.hand.isNotEmpty()) discardFromHand(opp.hand[g.rng.nextInt(opp.hand.size)], opp)
+        })
+        full()
+    },
+    card("lesser-oxtet") {
+        play(custom("Purge each card in your hand") { p.hand.toList().forEach { p.hand.remove(it); p.purged.add(it) }; log("${p.name} purges their hand") })
+        reap(custom("Keys cost +3A during your opponent's next turn") { keyCostPlus3() })
+        full()
+    },
+    card("lord-invidius") {
+        reap(custom("While in the center: take control of an enemy flank creature and exhaust it; it is a Dis creature under your control") {
+            if (!inCenter()) return@custom
+            val flank = theirs.filter { isFlank(it) }.maxByOrNull { it.worth } ?: return@custom
+            opp.creatures.remove(flank)
+            flank.controllerIndex = p.index
+            p.creatures.add(flank)
+            log("${p.name} takes control of ${flank.cardId} with ${c.cardId}")
+            val taken: InPlayCard? = flank
+            taken?.let { it.exhausted = true; it.house = House.DIS; log("${it.cardId} is exhausted and is a Dis creature") }
+        })
+        full("The creature that is taken is the best enemy flank creature; it stays a Dis creature")
+    },
+    card("harvest-time") {
+        play(custom("Choose a trait. Purge each card with that trait. Each player gains 1A per card they controlled that was purged") {
+            val inPlay = (p.cardsInPlay() + opp.cardsInPlay())
+            val traits = inPlay.flatMap { it.traits }.toSet()
+            fun score(t: String) = inPlay.filter { t in it.traits }.sumOf { if (it.controllerIndex == p.index) -1 - it.worth else 1 + it.worth }
+            val best = traits.maxByOrNull { score(it) } ?: return@custom
+            val purge = inPlay.filter { best in it.traits }
+            val mineN = purge.count { it.controllerIndex == p.index }
+            val theirN = purge.size - mineN
+            purge.forEach {
+                if (it.type == com.aember.analyzer.domain.model.CardType.CREATURE) remove(it, LeaveDestination.PURGED, "is purged")
+                else { g.player(it.controllerIndex).artifacts.remove(it); g.player(it.ownerIndex).purged.add(it.cardId); log("${it.cardId} is purged") }
+            }
+            gain(mineN, p); gain(theirN, opp)
+        })
+        full()
+    },
+    card("noname") {
+        persistent { modifyPower(SelfScope) { g, _ -> g.players.sumOf { it.purged.size } } }
+        playFightReap(custom("Purge a card in a discard pile") {
+            val owner = if (opp.discard.isNotEmpty()) opp else p
+            val id = owner.discard.maxByOrNull { playValue(it) } ?: return@custom
+            owner.discard.remove(id); owner.purged.add(id)
+            log("$id is purged from a discard pile")
+        })
+        full()
+    },
+    card("beasts--bane") { play(destroyTrait("beast")); full() },
+    card("demons--bane") { play(destroyTrait("demon")); full() },
+    card("dinosaurs--bane") { play(destroyTrait("dinosaur")); full() },
+    card("scientists--bane") { play(destroyTrait("scientist")); full() },
+    card("thieves--bane") { play(destroyTrait("thief")); full() },
+    card("dexus") {
+        on("After your opponent plays a creature on their right flank, they lose 1A", { g, p, _, e ->
+            e is CreatureEnteredPlay && e.playerIndex != p.index && g.player(e.playerIndex).creatures.lastOrNull()?.instanceId == e.instanceId
+        }) { lose(opp, 1) }
+        full()
+    },
+    card("sinestra") {
+        on("After your opponent plays a creature on their left flank, they lose 1A", { g, p, _, e ->
+            e is CreatureEnteredPlay && e.playerIndex != p.index && g.player(e.playerIndex).creatures.firstOrNull()?.instanceId == e.instanceId
+        }) { lose(opp, 1) }
+        full()
+    },
+    card("snag-s-mirror") {
+        on("After a player chooses an active house, their opponent cannot choose the same house on their next turn", { _, _, _, e -> e is HouseChosen }) {
+            val chosen = g.currentEvent as? HouseChosen ?: return@on
+            val other = g.player(1 - chosen.playerIndex)
+            other.deniedHousesNextTurn += chosen.house
+            log("${other.name} cannot choose ${chosen.house} on their next turn")
+        }
+        full()
+    },
+    card("snaglet") {
+        action("Choose a house. If your opponent chooses that house as their active house on their next turn, steal 2A", custom("Choose a house; if the opponent chooses it next turn, steal 2A") {
+            val house = (opp.hand.mapNotNull { house(it, opp) } + opp.deck.houses).groupingBy { it }.eachCount().maxByOrNull { it.value }?.key ?: return@custom
+            c.counters["trap"] = house.ordinal + 1
+            log("${c.cardId} names $house")
+        })
+        on("Steal 2A when the named house is chosen", { _, p, card, e ->
+            e is HouseChosen && e.playerIndex != p.index && (card.counters["trap"] ?: 0) == e.house.ordinal + 1
+        }) { c.counters["trap"] = 0; steal(2) }
+        on("The named house expires at the end of the opponent's turn", { _, p, _, e -> e is TurnEnded && e.playerIndex != p.index }) { c.counters["trap"] = 0 }
+        full()
+    }
+)
+
+private fun Ctx.borrNit() {
+    val mineDeck = p.library
+    val deck = if (opp.library.size >= 5 || mineDeck.size < 5) opp.library else mineDeck
+    val owner = if (deck === opp.library) opp else p
+    val top = deck.take(5)
+    if (top.isEmpty()) return
+    val pick = if (owner === opp) top.maxByOrNull { playValue(it) } else top.minByOrNull { playValue(it) }
+    pick?.let {
+        deck.remove(it); owner.purged.add(it)
+        log("$it is purged from the top of ${owner.name}'s deck")
+    }
+    deck.shuffle(g.rng)
+}

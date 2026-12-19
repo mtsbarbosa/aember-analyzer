@@ -25,6 +25,8 @@ data class InPlayCard(
     var capturedAmber: Int = 0,
     var stun: Boolean = false,
     var ward: Boolean = false,
+    /** Must fight if able until it fights (keyteki `enrage` token). */
+    var enraged: Boolean = false,
     var elusiveUsed: Boolean = false,
     var attackedThisTurn: Boolean = false,
     var immuneToDamageThisTurn: Boolean = false,
@@ -54,6 +56,9 @@ data class InPlayCard(
 
     /** +1 power counters (already included in [basePower]), so effects can remove them. */
     var powerCounters: Int = 0
+
+    /** Named counters other than power counters (fuse, disruption, glory): see the cards that use them. */
+    val counters: MutableMap<String, Int> = mutableMapOf()
     var doomCounter: Boolean = false
     var blanked: Boolean = false
     /** Lethal Distraction: extra damage each time this creature takes damage this turn. */

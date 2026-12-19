@@ -18,6 +18,12 @@ enum class StaticEffectKind {
 /** CardScript-level static behaviors consulted by the engine while the card is in play. */
 sealed interface StaticBehavior
 
+/** Narp: the neighbors of this creature cannot reap. */
+/** Upgrade: "If you control this creature, it belongs to house [house]" (Academy Training). */
+data class HostBelongsToHouse(val house: House) : StaticBehavior
+
+object NeighborsCannotReap : StaticBehavior
+
 /** The-sting: its controller skips their forge step entirely. */
 object SkipOwnForgeStep : StaticBehavior
 
@@ -26,6 +32,24 @@ object RedirectOpponentForgeAmber : StaticBehavior
 
 /** Pocket Universe / Safe Place: amber captured on this card may be spent when forging keys. */
 object SpendCapturedAmberOnKeys : StaticBehavior
+
+/** Senator Shrix: amber on this creature may be spent as if it were in its controller's pool. */
+object SpendOwnAmberOnKeys : StaticBehavior
+
+/** Senator Bracchus: amber on each friendly creature may be spent as if it were in the pool. */
+object SpendFriendlyCreatureAmberOnKeys : StaticBehavior
+
+/** Praefectus Ludo: when another friendly creature is destroyed, the amber on it goes to the supply, not the opponent. */
+object AmberToSupplyOnFriendlyDestroyed : StaticBehavior
+
+/** Imperial Scutum: when the host is destroyed, the amber on it goes to the supply. */
+object AmberToSupplyOnHostDestroyed : StaticBehavior
+
+/** Odoac the Patrician: while this creature has amber on it, its controller's amber cannot be stolen. */
+object NoStealWhileHoldingAmber : StaticBehavior
+
+/** The Callipygian Ideal: amber on the creature this upgrade is attached to may be spent. */
+object SpendHostAmberOnKeys : StaticBehavior
 
 /**
  * Which creatures a card-targeted static effect applies to.
@@ -50,6 +74,9 @@ object HostCreatureScope : CreatureScope
 object RightOfSelfScope : CreatureScope
 object LeftOfSelfScope : CreatureScope
 
+/** The creature an upgrade is attached to and each of its neighbors (Cloaking Dongle). */
+object HostAndNeighborsScope : CreatureScope
+
 /** Every other creature with the trait, both sides (Ixxyxli Fixfinger). */
 data class AllOtherWithTraitScope(val trait: String) : CreatureScope
 
@@ -69,6 +96,8 @@ data class StaticEffect(
     val amount: Int = 0,
     /** Optional dynamic amount (e.g. "+1 power for each amber on it"). */
     val dynamicAmount: ((GameState, InPlayCard) -> Int)? = null,
+    /** Amount that depends on the creature it is applied to ("+2 power for each A on it"): game, source, target. */
+    val perTarget: ((GameState, InPlayCard, InPlayCard) -> Int)? = null,
     val payer: PayerScope = PayerScope.CONTROLLER,
     /** Require the source (or its host) to be on a flank of its controller's battleline. */
     val requireFlank: Boolean = false,
@@ -87,6 +116,10 @@ class StaticEffectsBuilder {
 
     fun modifyPower(scope: CreatureScope, dynamic: (GameState, InPlayCard) -> Int) {
         effects += StaticEffect(StaticEffectKind.MODIFY_POWER, scope = scope, dynamicAmount = dynamic)
+    }
+
+    fun modifyPowerPerTarget(scope: CreatureScope, perTarget: (GameState, InPlayCard, InPlayCard) -> Int) {
+        effects += StaticEffect(StaticEffectKind.MODIFY_POWER, scope = scope, perTarget = perTarget)
     }
 
     fun modifyArmor(amount: Int, scope: CreatureScope, requireFlank: Boolean = false) {

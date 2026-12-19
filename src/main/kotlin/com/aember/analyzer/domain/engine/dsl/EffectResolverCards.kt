@@ -109,6 +109,7 @@ internal fun EffectResolver.registerCardEffects() {
             game.player(target.ownerIndex).archives.add(target.cardId)
             game.log("${target.cardId} is archived")
         } else {
+            if (game.wardBlocks(target, "being archived")) return@register
             player.creatures.remove(target)
             game.releaseCapturedAmber(target)
             target.upgrades.forEach { upgrade -> game.player(upgrade.ownerIndex).discard.add(upgrade.cardId) }
@@ -435,6 +436,7 @@ internal fun EffectResolver.registerCardEffects() {
             game.log("${player.name} has no friendly Human creature to purge")
             return@register
         }
+        if (game.wardBlocks(target, "being purged")) return@register
         game.player(target.controllerIndex).creatures.remove(target)
         game.releaseCapturedAmber(target)
         target.upgrades.forEach { upgrade -> game.player(upgrade.ownerIndex).discard.add(upgrade.cardId) }
@@ -496,6 +498,9 @@ internal interface CardPlayBridge {
      * reactions all apply. They leave together, so each keeps the neighbors it had before the first one left.
      */
     fun destroyNow(game: GameState, creatures: List<InPlayCard>)
+
+    /** Reap with a ready friendly creature (Ghosthawk); false when it cannot reap. */
+    fun reapWith(game: GameState, player: PlayerState, creatureInstanceId: String): Boolean = false
 
     /** Perform that best use through the real use path (triggers, keywords, events). */
     fun useByEffect(game: GameState, player: PlayerState, creatureInstanceId: String, fightOnly: Boolean): Boolean = false
@@ -576,6 +581,7 @@ internal fun EffectResolver.returnToHand(game: GameState, sourceCard: InPlayCard
 }
 
 internal fun EffectResolver.bounce(game: GameState, target: InPlayCard) {
+    if (game.wardBlocks(target, "returning to hand")) return
     // Removal is by controller so taken-control creatures are found too.
     val controller = game.player(target.controllerIndex)
     controller.creatures.remove(target)
@@ -630,6 +636,7 @@ internal fun returnFromDiscardToHand(game: GameState, player: PlayerState, amoun
 internal fun returnAllCreaturesOfHouseToHand(game: GameState, effect: ReturnAllCreaturesOfHouseToHand) {
     game.players.forEach { player ->
         player.creatures.filter { it.house == effect.house }.forEach { creature ->
+            if (game.wardBlocks(creature, "returning to hand")) return@forEach
             // Attached upgrades fall off to the owner's discard when the host leaves play.
             creature.upgrades.forEach { upgrade -> game.player(upgrade.ownerIndex).discard.add(upgrade.cardId) }
             player.creatures.remove(creature)
@@ -671,6 +678,7 @@ internal fun EffectResolver.returnCreaturesOfHouseFromDiscardToHand(game: GameSt
 internal fun EffectResolver.archive(game: GameState, sourceCard: InPlayCard, effect: Archive) {
     val targets = targetChooser.chooseCreature(game, effect.target, sourceCard)
     targets.forEach { target ->
+        if (game.wardBlocks(target, "being archived")) return@forEach
         val owner = game.player(target.ownerIndex)
         game.player(target.controllerIndex).creatures.remove(target)
         game.releaseCapturedAmber(target)
@@ -732,6 +740,7 @@ internal fun EffectResolver.archiveCreatureFromHand(game: GameState, player: Pla
 internal fun EffectResolver.purge(game: GameState, sourceCard: InPlayCard, effect: Purge) {
     val targets = targetChooser.chooseCreature(game, effect.target, sourceCard)
     targets.forEach { target ->
+        if (game.wardBlocks(target, "being purged")) return@forEach
         val owner = game.player(target.ownerIndex)
         game.player(target.controllerIndex).creatures.remove(target)
         game.releaseCapturedAmber(target)
@@ -749,6 +758,7 @@ internal fun purgeFromDiscard(game: GameState, player: PlayerState, amount: Int)
 }
 
 internal fun EffectResolver.shuffleSelfIntoDeck(game: GameState, sourceCard: InPlayCard) {
+    if (game.wardBlocks(sourceCard, "leaving play")) return
     // Removal is by controller so taken-control cards are found too.
     val controller = game.player(sourceCard.controllerIndex)
     val removed = controller.creatures.remove(sourceCard) || controller.artifacts.remove(sourceCard)
@@ -861,6 +871,7 @@ internal enum class LeaveDestination { DISCARD, SHUFFLE_INTO_DECK, TOP_OF_DECK, 
  * purge replacement applies to discards (not to explicit deck destinations).
  */
 internal fun EffectResolver.leavePlay(game: GameState, card: InPlayCard, destination: LeaveDestination, logLine: String) {
+    if (game.wardBlocks(card, "leaving play")) return
     val controller = game.player(card.controllerIndex)
     val wasCreature = card in controller.creatures
     val removed = controller.creatures.remove(card) || controller.artifacts.remove(card)
@@ -993,6 +1004,7 @@ internal fun EffectResolver.abduct(game: GameState, player: PlayerState, creatur
         return
     }
     creatures.forEach { creature ->
+        if (game.wardBlocks(creature, "being abducted")) return@forEach
         val controller = game.player(creature.controllerIndex)
         controller.creatures.remove(creature)
         game.releaseCapturedAmber(creature)

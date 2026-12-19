@@ -86,6 +86,5 @@ object MasterVaultDeckParser {
     }
 
     private fun parseHouse(value: String): House =
-        House.entries.firstOrNull { it.name.equals(value.replace(" ", ""), ignoreCase = true) }
-            ?: throw DeckImportException("Unknown house: $value")
+        House.parseOrNull(value) ?: throw DeckImportException("Unknown house: $value")
 }

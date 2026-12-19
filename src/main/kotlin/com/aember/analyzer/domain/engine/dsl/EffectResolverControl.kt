@@ -223,12 +223,29 @@ internal fun EffectResolver.forgeKey(game: GameState, player: PlayerState, effec
             (if (effect.discountPerCardInHand) player.hand.size else 0)
         rawCost.coerceAtLeast(0)
     }
-    if (player.amber < cost) {
+    // Amber on cards that may be spent as if it were in the pool (Senator Shrix, Pocket Universe ...) is used first.
+    val onCards = if (library != null && !effect.free) {
+        com.aember.analyzer.domain.engine.effects.EffectRegistry.keyForgeAmberOnCards(library, game, player)
+    } else emptyList()
+    val fromCards = minOf(cost, onCards.sumOf { it.second })
+    if (player.amber + fromCards < cost) {
         game.log("${player.name} cannot forge a key (cost: $cost, amber: ${player.amber})")
         return
     }
+    if (library != null && com.aember.analyzer.domain.engine.effects.EffectRegistry.forgeIntercepted(library, game, player)) {
+        game.log("${player.name}'s forge is cancelled")
+        return
+    }
     val before = player.amber
-    player.amber -= cost
+    var remaining = fromCards
+    for ((card, available) in onCards) {
+        if (remaining <= 0) break
+        val spent = minOf(remaining, available)
+        card.capturedAmber -= spent
+        remaining -= spent
+        game.log("${player.name} spends $spent amber on ${card.cardId} for the key")
+    }
+    player.amber -= cost - fromCards
     player.keys += 1
     player.forgedKeyThisTurn = true
     player.statistics.keysForged++

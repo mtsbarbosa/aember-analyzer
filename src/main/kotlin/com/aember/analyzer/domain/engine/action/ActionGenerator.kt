@@ -2,6 +2,7 @@ package com.aember.analyzer.domain.engine.action
 
 import com.aember.analyzer.domain.engine.CardLibrary
 import com.aember.analyzer.domain.engine.effects.EffectRegistry
+import com.aember.analyzer.domain.engine.effects.NeighborsCannotReap
 import com.aember.analyzer.domain.engine.effects.SelfRestriction
 import com.aember.analyzer.domain.engine.effects.UseRestriction
 import com.aember.analyzer.domain.engine.model.GameState
@@ -51,8 +52,10 @@ class ActionGenerator(
 
         fun blockedByCannotPlay(type: CardType): Boolean =
             restrictions.any { (source, restriction) ->
-                restriction is UseRestriction.CannotPlay &&
-                    restriction.type == type && source.controllerIndex == player.index
+                (restriction is UseRestriction.CannotPlay &&
+                    restriction.type == type && source.controllerIndex == player.index) ||
+                    (restriction is UseRestriction.CannotPlayCreaturesWhenAhead && type == CardType.CREATURE &&
+                        player.creatures.size > game.opponent(player).creatures.size)
             }
 
         fun playLimitReached(): Boolean =
@@ -76,6 +79,9 @@ class ActionGenerator(
             val notHouse = player.mayPlayNonHouseThisTurn ?: return false
             return cardHouse != notHouse && player.nonHousePlaysLeft > 0
         }
+
+        fun mayPlayTyped(card: com.aember.analyzer.domain.model.CatalogCard): Boolean =
+            player.typedNonHousePlays.any { it.allows(card.house, card.type) } || card.house in player.playableHousesThisTurn
 
         val playLimitReached = playLimitReached()
 
@@ -101,7 +107,7 @@ class ActionGenerator(
         if (!playLimitReached) {
             player.hand.distinct().forEach { cardId ->
                 val card = library.cardData(cardId, player.deck) ?: return@forEach
-                val houseOk = (activeHouseOpen && isHouseMatch(card.house, activeHouse)) || mayPlayHouse(card.house) || mayPlayNonHouse(card.house) ||
+                val houseOk = (activeHouseOpen && isHouseMatch(card.house, activeHouse)) || mayPlayHouse(card.house) || mayPlayNonHouse(card.house) || mayPlayTyped(card) ||
                     (player.offHouseAllowance[card.house] ?: 0) > 0
                 val typeDenied = player.deniedCardTypeNextTurn == card.type
                 val costTooHigh = card.type == CardType.ARTIFACT && player.amber < artifactPlayCharge
@@ -164,11 +170,17 @@ class ActionGenerator(
         }
         actions.removeAll { action ->
             action is UseCreatureAction && action.useType is ReapUse &&
-                (reapBanned || player.creatures.any { it.instanceId == action.instanceId && it.house == player.cannotReapHouseNextTurn })
+                (reapBanned || game.noReapThisTurn || game.noReapUntilTurnOf != null || player.cannotReapNextTurn || player.creatures.any { it.instanceId == action.instanceId && it.house == player.cannotReapHouseNextTurn })
         }
         // Xanthyx Harvester, Earthbind: the creature cannot be used at all.
         val unusable = player.creatures.filter { cannotUse(game, player, it) }.map { it.instanceId }.toSet()
         actions.removeAll { it is UseCreatureAction && it.instanceId in unusable }
+        // Enrage (keyteki `mustFightIfAble`): an enraged creature that can fight has no other use. A stunned creature
+        // has no legal fight, so it may still remove its stun.
+        val enragedFighters = actions.filterIsInstance<UseCreatureAction>()
+            .filter { it.useType is FightUse && player.creatures.any { c -> c.instanceId == it.instanceId && c.enraged } }
+            .map { it.instanceId }.toSet()
+        actions.removeAll { it is UseCreatureAction && it.instanceId in enragedFighters && it.useType !is FightUse }
         // Little Rapscal: a creature that can fight has no other use.
         if (restrictions.any { it.second is UseRestriction.CreaturesMustFight }) {
             val fighters = actions.filterIsInstance<UseCreatureAction>().filter { it.useType is FightUse }.map { it.instanceId }.toSet()
@@ -269,13 +281,19 @@ class ActionGenerator(
             actions.add(UseCreatureAction(creature.instanceId, RemoveStunUse))
             return actions
         }
-        val cannotReap = script.selfRestrictions().any { it is SelfRestriction.CannotReap }
+        val line = game.player(creature.controllerIndex).creatures
+        val at = line.indexOfFirst { it.instanceId == creature.instanceId }
+        val neighborBlocks = at >= 0 && listOfNotNull(line.getOrNull(at - 1), line.getOrNull(at + 1)).any {
+            NeighborsCannotReap in library.scriptOf(it).staticBehaviors()
+        }
+        val cannotReap = neighborBlocks || game.noReapUntilTurnOf != null || script.selfRestrictions().any { it is SelfRestriction.CannotReap }
         if (!cannotReap && !onlyFights) {
             actions.add(UseCreatureAction(creature.instanceId, ReapUse))
         }
         val opponentCreatures = game.opponent().creatures
         val onlyStunnedTargets = script.selfRestrictions().any { it is SelfRestriction.OnlyFightStunned }
-        if (opponentCreatures.isNotEmpty()) {
+        val fightsBlocked = game.noNonShadowsFightUntilTurnOf != null && creature.house != com.aember.analyzer.domain.model.House.SHADOWS
+        if (opponentCreatures.isNotEmpty() && !fightsBlocked) {
             val tauntCreatures = opponentCreatures.filter { it.hasKeyword(Keyword.TAUNT) }
             val ignoresTaunt = script.ignoresTauntAndElusiveWhenAttacking()
             val stunnedFilter: (InPlayCard) -> Boolean =
@@ -301,6 +319,16 @@ class ActionGenerator(
                 .forEach { ability ->
                     actions.add(UseCreatureAction(creature.instanceId, ActionAbilityUse(ability)))
                 }
+            // Abilities other cards (or the creature itself, in some position) give it: Breaker Hill, The Shadow Council.
+            game.player(creature.controllerIndex).creatures.forEach { source ->
+                library.scriptOf(source).grantedActions(game, source, creature).forEach { id ->
+                    actions.add(UseCreatureAction(creature.instanceId, ActionAbilityUse("Granted:$id:${source.instanceId}")))
+                }
+            }
+        }
+        // Enrage applies to effect-driven uses (ready and use) too.
+        if (creature.enraged && actions.any { it is UseCreatureAction && it.useType is FightUse }) {
+            return actions.filter { it is UseCreatureAction && it.useType is FightUse }.toMutableList()
         }
         return actions
     }

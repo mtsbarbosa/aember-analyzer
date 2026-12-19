@@ -253,3 +253,23 @@ zysysyx-shockworm
 # BLOCKED neffru: the two Obsidian Forge wipes (another choice than ours) and Soulkeeper with A Gift of Æmber
 # (later-set card).
 neffru
+
+# Worlds Collide, ward and enrage (engine/wc/WcWardEnrageTest). Cases where keyteki lets the player pick another
+# target than our greedy one are BLOCKED. Not listed: hapsis (assault, Garcia's Blaster, Harbinger of Doom and
+# Bonerot Venom cases not ported) and hunter-or-hunted (ward tokens stack in keyteki).
+imperium
+ancient-power
+axiom-of-grisk
+tricerian-legionary
+medic-ingram
+the-feathered-shaman
+hologrammophone
+force-field
+encounter-suit
+shorty
+mega-shorty
+irestaff
+soul-fiddle
+pestering-blow
+prescriptive-grammarbot
+slimy-jark

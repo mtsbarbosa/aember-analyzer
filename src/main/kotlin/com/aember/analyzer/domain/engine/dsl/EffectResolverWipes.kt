@@ -50,7 +50,7 @@ internal fun matches(filter: CreatureFilter, c: InPlayCard): Boolean = when (fil
 }
 
 internal fun markDestroyed(game: GameState, source: PlayerState, target: InPlayCard) {
-    target.damage = Int.MAX_VALUE
+    if (!game.markDestroyed(target)) return
     game.log("${source.name} destroys ${target.cardId}")
 }
 

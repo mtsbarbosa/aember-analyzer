@@ -25,6 +25,8 @@ class PlayTimingTagsTest {
         "tunk" to "heals itself; order of plays is irrelevant",
         "blypyp" to "reap effect for the next Mars creature, not a per-play payout",
         "brain-stem-antenna" to "upgrade reaction on its host; no hand-order lever",
+        "sci-officer-morpheus" to "WC: repeats play effects, no payout per play; timing is a Phase D question",
+        "harmonia" to "WC: pays when we are behind on creatures, not per play; timing is a Phase D question",
         "charge" to "candidate: tag BEFORE_CREATURES after its own ladder A/B (damage payout, few decks)"
     )
 
@@ -36,7 +38,7 @@ class PlayTimingTagsTest {
 
     @Test
     fun `every creature-play payout card is tagged or reviewed`() {
-        val untagged = CoreCardLibrary.cards
+        val untagged = CoreCardLibrary.auditedCards
             .filter { creaturePlayText.containsMatchIn(it.text) }
             .map { it.id }
             .filter { !tags.has(it, PlayTiming.BEFORE_CREATURES) && it !in exempt }

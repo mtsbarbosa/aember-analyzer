@@ -67,6 +67,10 @@ interface CardScript {
      */
     fun cardEntersReady(): Boolean = false
 
+    /** [cardEntersReady] for conditions that depend on the game (Alaka: a creature fought this turn; The Grim Reaper: haunted). */
+    fun entersReadyNow(game: com.aember.analyzer.domain.engine.model.GameState, player: com.aember.analyzer.domain.engine.model.PlayerState): Boolean =
+        cardEntersReady()
+
     /**
      * Static aura: if true, the first creature played by this controller each turn
      * enters play ready (e.g., Speed Sigil).
@@ -95,6 +99,44 @@ interface CardScript {
      */
     fun drawRefillBonus(): Int = 0
 
+    /** "At the end of your 'ready cards' step, ..." (Greater Oxtet). */
+    fun onReadyStepEnd(game: com.aember.analyzer.domain.engine.model.GameState, player: com.aember.analyzer.domain.engine.model.PlayerState, card: com.aember.analyzer.domain.engine.model.InPlayCard) = Unit
+
+    /** Action abilities this card gives [target] (a creature of its controller), by id. */
+    fun grantedActions(game: com.aember.analyzer.domain.engine.model.GameState, source: com.aember.analyzer.domain.engine.model.InPlayCard, target: com.aember.analyzer.domain.engine.model.InPlayCard): List<String> = emptyList()
+
+    fun resolveGrantedAction(
+        abilityId: String,
+        game: com.aember.analyzer.domain.engine.model.GameState,
+        player: com.aember.analyzer.domain.engine.model.PlayerState,
+        source: com.aember.analyzer.domain.engine.model.InPlayCard,
+        target: com.aember.analyzer.domain.engine.model.InPlayCard
+    ) = Unit
+
+    /**
+     * "When your opponent would forge a key, ...": true cancels this forge (Keyforgery). May have effects
+     * (it names a house, reveals a card and destroys itself).
+     */
+    fun interceptsForge(
+        game: com.aember.analyzer.domain.engine.model.GameState,
+        source: com.aember.analyzer.domain.engine.model.InPlayCard,
+        payer: com.aember.analyzer.domain.engine.model.PlayerState
+    ): Boolean = false
+
+    /** [drawRefillBonus] when it depends on the board (Zenzizenzizenzic: while in the center). */
+    fun drawRefillBonusFor(game: com.aember.analyzer.domain.engine.model.GameState, card: com.aember.analyzer.domain.engine.model.InPlayCard): Int =
+        drawRefillBonus()
+
+    /**
+     * "Destroyed: instead of destroying this creature, ...": true when the script replaced the destruction (the creature
+     * stays in play). Only called for creatures that would be destroyed, after ward.
+     */
+    fun selfWouldBeDestroyed(
+        game: com.aember.analyzer.domain.engine.model.GameState,
+        player: com.aember.analyzer.domain.engine.model.PlayerState,
+        card: com.aember.analyzer.domain.engine.model.InPlayCard
+    ): Boolean = false
+
     /**
      * Draw-phase modifier: while this card is in play controlled by a player, the
      * opponent's draw step refills their hand to [amount] fewer cards (Succubus: 1).
@@ -105,6 +147,9 @@ interface CardScript {
      * Static ability: if true, amber gained by an opponent is captured by this card instead.
      */
     fun capturesOpponentAmberGains(): Boolean = false
+
+    /** Gargantodon: every amber that would be stolen is captured by a creature of the active player instead. */
+    fun stealsBecomeCaptures(): Boolean = false
 
     /** Static ability: amber an opponent would gain by reaping is captured by this creature instead. */
     fun capturesOpponentReapGains(): Boolean = false

@@ -16,6 +16,9 @@ sealed interface UseRestriction {
     /** The controller cannot play cards of this type (e.g. Grommid: creatures). */
     data class CannotPlay(val type: CardType) : UseRestriction
 
+    /** Quixxle Stone: a player with more creatures in play than their opponent cannot play creatures (both players). */
+    data object CannotPlayCreaturesWhenAhead : UseRestriction
+
     /**
      * The opponent of the controller cannot play more than [maxPerTurn] cards
      * per turn (e.g. Ember Imp).
@@ -96,6 +99,10 @@ class UseRestrictionsBuilder {
 
     fun cannotPlay(type: CardType) {
         auraRestrictions += UseRestriction.CannotPlay(type)
+    }
+
+    fun cannotPlayCreaturesWhenAhead() {
+        auraRestrictions += UseRestriction.CannotPlayCreaturesWhenAhead
     }
 
     fun opponentPlayLimit(maxPerTurn: Int) {
