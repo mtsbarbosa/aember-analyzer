@@ -8,7 +8,6 @@ import com.aember.analyzer.domain.engine.events.TurnStarted
 import com.aember.analyzer.domain.engine.model.EndCause
 import com.aember.analyzer.domain.engine.model.GameState
 import com.aember.analyzer.domain.engine.model.PlayerState
-import kotlin.math.ceil
 
 /**
  * Turn-phase logic shared between [GameEngine] and the scenario test harness, so both run
@@ -141,12 +140,14 @@ internal object TurnPhases {
             val script = library.scriptOf(card)
             if (card.controllerIndex == player.index) script.drawRefillBonus() else -script.drawRefillOpponentPenalty(game, card)
         }
-        val handSize = (6 + modifier - ceil(player.chains / 6.0).toInt()).coerceAtLeast(0)
-        val toDraw = (handSize - player.hand.size).coerceAtLeast(0)
-        if (toDraw > 0) {
-            draw(game, player, toDraw)
+        // keyteki DrawAction.getAmountAndShedChains: the refill happens, and sheds a chain, whenever the hand is
+        // below the maximum, even when the chain penalty leaves nothing to draw (a hand of 5 with 1-6 chains).
+        val maxHandSize = 6 + modifier
+        if (maxHandSize > player.hand.size) {
+            val toDraw = maxHandSize - player.hand.size - (player.chains + 5) / 6
+            if (toDraw > 0) draw(game, player, toDraw)
             if (player.chains > 0) {
-                player.chains = (player.chains - 1).coerceAtLeast(0)
+                player.chains -= 1
             }
         }
     }

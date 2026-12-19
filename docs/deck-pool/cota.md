@@ -12,7 +12,11 @@ context, not produced by the simulator.
 
 Simulator ladder standings live in exactly one place, `cota-ladder.md`, which is
 **generated** from a completed batch with `python3 tools/ladder-report.py <batchUuid>`
-(never edit it by hand; no scores are copied into this file). Start a ladder with
+(never edit it by hand; no scores are copied into this file). The interactive analysis
+page (`cota-ladder.html`: head-to-head matrix, movement vs the previous ladder, per-deck
+matchups) is generated with `python3 tools/ladder-html.py <batchUuid>` (also regenerated
+by `tools/ladder-publish.sh`, which keeps a stamped copy per run,
+`yyyyMMdd__HH_mm_ss-cota-ladder.html`, next to the stable "latest" one). Start a ladder with
 `POST /api/mass-simulations/multi` or
 `./gradlew bootRun --args "mass-simulate-decks cota-pool.txt 30 tactical 12345"`. Results
 from older engine versions are not comparable; the run table below says which batch is current.

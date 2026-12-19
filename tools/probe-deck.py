@@ -15,6 +15,7 @@ import argparse, collections, json, os, re, sys, urllib.parse, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
 BASE = os.environ.get("BASE_URL", "http://localhost:8080")
+import sim_stats; sim_stats.track("probe")  # counted in docs/statistics.md
 
 
 def get(path, debug=False):

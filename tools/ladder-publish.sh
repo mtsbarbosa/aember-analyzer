@@ -3,6 +3,10 @@
 #   1. standings table   -> docs/deck-pool/<pool>-ladder.md     (tools/ladder-report.py)
 #   2. comparison table  -> docs/fidelity/<stamp>-ladder-<pool>-vs-<prev8>.txt
 #                                                          (tools/ladder-compare.py, tiers included)
+#   3. interactive page  -> docs/deck-pool/<pool>-ladder.html (tools/ladder-html.py:
+#                          standings, movement, charts, deck finder, h2h matrix — embedded data);
+#                          the stamped copy (yyyyMMdd__HH_mm_ss-<pool>-ladder.html) is kept as an
+#                          archive, one per run, plus a stable "latest" copy without the stamp
 #
 # Usage:
 #   tools/ladder-publish.sh [batchUuid] [prevBatchUuid] [pool]
@@ -112,8 +116,16 @@ PREV8="${PREV%%-*}"
 python3 tools/ladder-compare.py "$PREV" "$BATCH" ${TIERS:+--tiers "$TIERS"} \
   --out "docs/fidelity/ladder-$POOL-vs-$PREV8.txt"
 
+python3 tools/ladder-html.py "$BATCH" "$PREV" ${TIERS:+--tiers "$TIERS"} \
+  --out "docs/deck-pool/$POOL-ladder.html" --stamp
+# the stamped file is the archive (one per run); keep a stable "latest" copy for the docs
+LATEST_HTML="$(ls docs/deck-pool/*-"$POOL"-ladder.html | tail -1)"
+cp "$LATEST_HTML" "docs/deck-pool/$POOL-ladder.html"
+
 COMPARISON="$(ls docs/fidelity/*ladder-"$POOL"-vs-"$PREV8".txt | tail -1)"
 
 echo "published:"
 echo "  docs/deck-pool/$POOL-ladder.md"
+echo "  $LATEST_HTML"
+echo "  docs/deck-pool/$POOL-ladder.html (latest copy of the same page)"
 echo "  $COMPARISON"
