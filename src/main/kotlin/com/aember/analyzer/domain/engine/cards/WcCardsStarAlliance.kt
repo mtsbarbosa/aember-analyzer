@@ -158,7 +158,7 @@ internal val wcStarAllianceCards: List<Pair<String, CardDefinition>> = listOf(
     },
     card("first-officer-frane") {
         playFightReap(custom("A friendly creature captures 1A") {
-            mine.maxByOrNull { it.power - it.damage + it.armorLeft }?.let { capture(it, 1) }
+            pick("frane", mine) { mine.maxByOrNull { it.power - it.damage + it.armorLeft } }?.let { capture(it, 1) }
         })
         full()
     },

@@ -120,6 +120,14 @@ data class PlayerState(
 }
 
 /** "You may play a non-[notHouse] [types] card this turn" (Com. Officer Kirby). */
-class TypedNonHousePlay(val notHouse: House, val types: Set<com.aember.analyzer.domain.model.CardType>, var left: Int = 1) {
+class TypedNonHousePlay(
+    val notHouse: House,
+    val types: Set<com.aember.analyzer.domain.model.CardType>,
+    var left: Int = 1,
+    /** keyteki `canPlayOrUseNonHouse` (CXO Taber): the same allowance may instead use a card in play. */
+    val allowsUse: Boolean = false
+) {
     fun allows(house: House, type: com.aember.analyzer.domain.model.CardType) = left > 0 && house != notHouse && type in types
+
+    fun allowsUseOf(house: House) = allowsUse && left > 0 && house != notHouse
 }

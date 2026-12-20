@@ -142,9 +142,9 @@ internal val wcMoreCards: List<Pair<String, CardDefinition>> = listOf(
     },
     card("cxo-taber") {
         fightReap(custom("You may play or use one non-Star Alliance card this turn") {
-            p.typedNonHousePlays += TypedNonHousePlay(House.STAR_ALLIANCE, allTypes)
+            p.typedNonHousePlays += TypedNonHousePlay(House.STAR_ALLIANCE, allTypes, allowsUse = true)
         })
-        partial("Playing a non-Star Alliance card is allowed; using one is not")
+        full()
     },
     card("disruption-field") {
         grantsReap = true
@@ -280,7 +280,9 @@ internal val wcMoreCards: List<Pair<String, CardDefinition>> = listOf(
         }) {
             val ev = g.currentEvent as? CreatureEnteredPlay ?: return@on
             val entered = find(ev.instanceId) ?: return@on
-            if (entered !== c && data(entered.cardId)?.tags?.contains(CardTag.PLAY) == true) r.library?.scriptOf(entered)?.onPlay(g, p, entered)
+            val script = r.library?.scriptOf(entered) ?: return@on
+            // keyteki: any Play ability, whatever else the card does (the PLAY tag leaves out "Play/Reap:" cards)
+            if (entered !== c && (script.hasPlayAbility() || data(entered.cardId)?.tags?.contains(CardTag.PLAY) == true)) script.onPlay(g, p, entered)
         }
         full()
     }

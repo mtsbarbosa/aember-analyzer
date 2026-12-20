@@ -39,7 +39,7 @@ private fun CardDefinition.rebuilds(bonusCounters: Boolean) {
                 card.damage = 0
                 card.exhausted = true
                 player.creatures.remove(card)
-                player.creatures.add(card)
+                if (Ctx(r, g, player, card).confirm("flank-right", true)) player.creatures.add(card) else player.creatures.add(0, card)
                 g.log("${card.cardId} is healed, exhausted and moved to a flank instead of being destroyed")
                 if (bonusCounters && ready && damaged) {
                     card.basePower += 2
@@ -152,7 +152,7 @@ internal val wcLogosCards: List<Pair<String, CardDefinition>> = listOf(
     card("data-forge") {
         play(custom("You may forge a key at +10A current cost, reduced by 1A for each card in your hand") {
             val cost = com.aember.analyzer.domain.engine.ForgeRules.keyCost(r.library!!, g, p) + 10 - p.hand.size
-            if (p.amber >= cost) r.resolveInternal(g, p, c, ForgeKey(extraCost = 10, discountPerCardInHand = true))
+            if (p.amber >= cost && confirm("data-forge", true)) r.resolveInternal(g, p, c, ForgeKey(extraCost = 10, discountPerCardInHand = true))
         })
         full()
     },

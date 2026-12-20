@@ -395,3 +395,20 @@ unsuspecting-prey
 universal-translator
 tribune-pompitus
 stunner
+# Parity batch 12 (WcParityBatch12Test).
+# sci-officer-morpheus: BLOCKED the Sea Urchin / Evil Twin case (neither card is in the catalog); the Mindlock case runs on the default pick (Mindlock takes the flank creature of its own choice, the spec clicks Morpheus and "Left").
+# kangaphant: BLOCKED the chat-log message spec.
+stilt-kin
+stomp
+spike-trap
+narp
+reassembling-automaton
+musthic-murmook
+lilithal
+kangaphant
+imprinted-murmook
+first-officer-frane
+exile
+cxo-taber
+data-forge
+sci-officer-morpheus

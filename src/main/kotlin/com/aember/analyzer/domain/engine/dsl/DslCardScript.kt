@@ -68,6 +68,8 @@ class DslCardScript(
     override fun hasReapAbility(): Boolean =
         definition.reapEffect != NoEffect || definition.beforeReapEffect != NoEffect || definition.afterReapEffect != NoEffect
 
+    override fun hasPlayAbility(): Boolean = definition.playEffect != NoEffect
+
     override fun grantsReapAbility(): Boolean = definition.grantsReap
 
     override fun onPlay(game: GameState, player: PlayerState, card: InPlayCard) {

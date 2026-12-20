@@ -158,7 +158,8 @@ class ActionGenerator(
                 val fightAllowance = player.allMayFightThisTurn || creature.house == mayFightHouse || fightOnlyAll
                 val offHouseUse = (player.offHouseAllowance[creature.house] ?: 0) > 0
                 val signalled = creature.house == player.fightOnlyHouseThisTurn
-                val fullUse = isHouseMatch(creature.house, activeHouse) || usableAsActiveHouse || mayUseAllowance || offHouseUse
+                val typedUse = player.typedNonHousePlays.any { it.allowsUseOf(creature.house) }
+                val fullUse = isHouseMatch(creature.house, activeHouse) || usableAsActiveHouse || mayUseAllowance || offHouseUse || typedUse
                 val inHouse = fullUse || fightAllowance
                 val houseOk = inHouse || signalled
                 val needsDiscard = script.selfRestrictions().filterIsInstance<SelfRestriction.RequiresDiscardedHouse>()
@@ -214,7 +215,7 @@ class ActionGenerator(
             val mayUseAllowance = artifact.instanceId in player.mayUseCardIdsThisTurn
             val costTooHigh = player.amber < artifactUseCharge
             val inHouse = isHouseMatch(artifact.house, activeHouse) || mayUseAllowance || player.artifactsUsableThisTurn ||
-                (player.offHouseAllowance[artifact.house] ?: 0) > 0
+                (player.offHouseAllowance[artifact.house] ?: 0) > 0 || player.typedNonHousePlays.any { it.allowsUseOf(artifact.house) }
             if (inHouse && !costTooHigh &&
                 canUseCardName(player, artifact.cardId)
             ) {

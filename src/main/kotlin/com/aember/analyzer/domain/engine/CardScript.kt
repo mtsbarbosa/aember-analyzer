@@ -157,6 +157,9 @@ interface CardScript {
     /** The card has a "Reap:" ability of its own (Replicator may only choose such a creature). */
     fun hasReapAbility(): Boolean = false
 
+    /** The card has a "Play:" ability of its own, "Play/Fight/Reap:" ones included (Sci. Officer Morpheus). */
+    fun hasPlayAbility(): Boolean = false
+
     /** Upgrade: the attached creature gains a "Reap:" ability (implemented as a reaction to its reap). */
     fun grantsReapAbility(): Boolean = false
 

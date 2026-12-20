@@ -195,10 +195,10 @@ internal val wcSaurianCards: List<Pair<String, CardDefinition>> = listOf(
     },
     card("exile") {
         play(custom("Give control of a friendly creature to your opponent") {
-            val victim = mine.filter { it !== c }.minByOrNull { it.worth } ?: mine.minByOrNull { it.worth } ?: return@custom
+            val victim = pick("exile", mine) { mine.filter { it !== c }.minByOrNull { it.worth } ?: mine.minByOrNull { it.worth } } ?: return@custom
             p.creatures.remove(victim)
             victim.controllerIndex = opp.index
-            opp.creatures.add(victim)
+            if (confirm("flank-right", true)) opp.creatures.add(victim) else opp.creatures.add(0, victim)
             log("${p.name} gives control of ${victim.cardId} to ${opp.name}")
         })
         full()
@@ -247,8 +247,8 @@ internal val wcSaurianCards: List<Pair<String, CardDefinition>> = listOf(
     },
     card("stomp") {
         play(removal("Deal 5D to a creature. If this destroys it, exalt a friendly creature", anyCreatureSides) {
-            val target = damageTarget(5) ?: return@removal
-            if (damageDestroys(target, 5)) mine.maxByOrNull { it.worth }?.let { exalt(it) }
+            val target = pick("stomp", all) { damageTarget(5) } ?: return@removal
+            if (damageDestroys(target, 5)) pick("stomp-exalt", mine) { mine.maxByOrNull { it.worth } }?.let { exalt(it) }
         })
         full()
     },

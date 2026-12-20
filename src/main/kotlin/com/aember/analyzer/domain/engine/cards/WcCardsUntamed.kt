@@ -99,7 +99,7 @@ internal val wcUntamedCards: List<Pair<String, CardDefinition>> = listOf(
         persistent { modifyKeyCost(1, PayerScope.ANY) }
         play(removal("Deal 4D to a creature", anyCreatureSides) {
             val enemies = theirs
-            (enemies.filter { kills(it, 4) }.maxByOrNull { it.worth } ?: enemies.maxByOrNull { it.worth } ?: mine.filter { it !== c }.minByOrNull { it.worth } ?: c).let { damage(it, 4) }
+            pick("musthic-murmook", all) { enemies.filter { kills(it, 4) }.maxByOrNull { it.worth } ?: enemies.maxByOrNull { it.worth } ?: mine.filter { it !== c }.minByOrNull { it.worth } ?: c }?.let { damage(it, 4) }
         })
         full()
     },

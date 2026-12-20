@@ -379,6 +379,7 @@ class ActionExecutor(
             ?: throw IllegalStateException("Creature not found")
         logCardFidelity(game, creature.cardId, "use-creature")
         spendOffHouse(player, creature.house)
+        if ((action.useType as? ActionAbilityUse)?.abilityId != "Omni") spendTypedUse(player, creature.house)
 
         when (action.useType) {
             is ReapUse -> {
@@ -463,6 +464,12 @@ class ActionExecutor(
         if (house != player.activeHouse && left > 0) player.offHouseAllowance[house] = left - 1
     }
 
+    /** A use of a card of another house spends a "play or use" allowance (CXO Taber), unless the house is the active one. */
+    private fun spendTypedUse(player: PlayerState, house: House) {
+        if (house == player.activeHouse) return
+        player.typedNonHousePlays.firstOrNull { it.allowsUseOf(house) }?.let { it.left-- }
+    }
+
     private fun useArtifact(game: GameState, action: UseArtifactAction) {
         val player = game.activePlayer()
         val artifact = player.artifacts.find { it.instanceId == action.instanceId }
@@ -475,6 +482,7 @@ class ActionExecutor(
         payArtifactCost(game, player, charge)
         artifact.exhausted = true
         spendOffHouse(player, artifact.house)
+        if (action.abilityId != "Omni") spendTypedUse(player, artifact.house)
         game.log("${player.name} uses ${artifact.cardId}'s ${action.abilityId}")
         library.scriptOf(artifact).resolveActionAbility(action.abilityId, game, player, artifact)
         player.cardNamesPlayedOrUsedThisRound[artifact.cardId] = (player.cardNamesPlayedOrUsedThisRound[artifact.cardId] ?: 0) + 1

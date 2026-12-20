@@ -37,7 +37,7 @@ internal val wcWardEnrageCards: List<Pair<String, CardDefinition>> = listOf(
     },
     card("medic-ingram") {
         playFightReap(custom("You may heal 3 damage from a creature and ward it") {
-            val chosen = healTarget() ?: wardCandidate() ?: return@custom
+            val chosen = pick("medic-ingram", all) { healTarget() ?: wardCandidate() } ?: return@custom
             heal(chosen, 3)
             ward(chosen)
         })
