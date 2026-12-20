@@ -124,23 +124,23 @@ internal val wcLogosCards: List<Pair<String, CardDefinition>> = listOf(
     },
     card("thorium-plasmate") {
         play(removal("Move an enemy creature anywhere in its battleline. Deal 2D to it for each neighbor that shares its house", anyCreatureSides) {
-            var best: Triple<InPlayCard, Int, Int>? = null
-            for (t in theirs) {
+            // Best slot for a victim: the position among the others that costs it most, and its score.
+            fun slot(t: InPlayCard): Pair<Int, Int> {
                 val rest = opp.creatures.filter { it !== t }
+                var best = opp.creatures.indexOf(t).coerceAtMost(rest.size) to 0
                 for (pos in 0..rest.size) {
                     val n = listOfNotNull(rest.getOrNull(pos - 1), rest.getOrNull(pos)).count { sharesHouse(t, it) }
                     val score = if (kills(t, 2 * n)) 100 + t.worth else 2 * n * 10 + t.worth.coerceAtMost(9)
-                    if (n > 0 && (best == null || score > best.third)) best = Triple(t, pos, score)
+                    if (n > 0 && (best.second == 0 || score > best.second)) best = pos to score
                 }
+                return best
             }
-            val pick = best ?: theirs.maxByOrNull { it.worth }?.let { Triple(it, opp.creatures.indexOf(it), 0) } ?: return@removal
-            val (t, pos, _) = pick
-            val rest = opp.creatures.filter { it !== t }
-            opp.creatures.remove(t)
-            opp.creatures.add(pos.coerceIn(0, opp.creatures.size), t)
-            log("${t.cardId} is moved on ${opp.name}'s battleline")
+            val t = pick("thorium-plasmate", theirs) {
+                theirs.filter { slot(it).second > 0 }.maxByOrNull { slot(it).second } ?: theirs.maxByOrNull { it.worth }
+            } ?: return@removal
+            moveInLine(t, slot(t).first)
             val n = neighborsOf(opp.creatures, t).count { sharesHouse(t, it) }
-            if (n > 0 && rest.isNotEmpty()) damage(t, 2 * n)
+            if (n > 0) damage(t, 2 * n)
         })
         full()
     },

@@ -93,6 +93,24 @@ internal fun Ctx.useReady(candidates: List<InPlayCard>): Boolean {
     return bridge.useByEffect(g, p, chosen.instanceId, false)
 }
 
+/**
+ * Moves [t] anywhere in its controller's battleline (keyteki `moveOnBattleline`): beside a chosen creature, on its left
+ * or right. Unset choices, [defaultPos] is the index among the other creatures where [t] is inserted.
+ */
+internal fun Ctx.moveInLine(t: InPlayCard, defaultPos: Int) {
+    val line = g.player(t.controllerIndex).creatures
+    val rest = line.filter { it !== t }
+    if (rest.isEmpty()) return
+    val defaultAnchor = rest.getOrNull(defaultPos) ?: rest.last()
+    val defaultLeft = defaultPos < rest.size
+    val anchor = pick("move-next-to", rest) { defaultAnchor } ?: defaultAnchor
+    val left = confirm("move-left", if (anchor === defaultAnchor) defaultLeft else true)
+    line.remove(t)
+    val at = line.indexOf(anchor)
+    line.add(if (left) at else at + 1, t)
+    log("${t.cardId} is moved on ${g.player(t.controllerIndex).name}'s battleline")
+}
+
 /** "Look at the top N cards and put them back in any order": the cards we would play soonest go on top. */
 internal fun Ctx.arrangeTop(n: Int) {
     val top = p.library.take(n)

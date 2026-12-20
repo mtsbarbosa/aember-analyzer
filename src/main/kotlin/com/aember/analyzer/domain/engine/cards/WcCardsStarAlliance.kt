@@ -73,10 +73,13 @@ internal val wcStarAllianceCards: List<Pair<String, CardDefinition>> = listOf(
     },
     card("chief-engineer-walls") {
         playFightReap(custom("You may return an upgrade or Robot card from your discard pile to your hand") {
-            val pick = p.discard.filter { id ->
+            val options = p.discard.filter { id ->
                 val d = data(id)
                 d != null && (d.type == CardType.UPGRADE || d.traits.any { it.equals("robot", true) })
-            }.maxByOrNull { playValue(it) } ?: return@custom
+            }
+            if (options.isEmpty()) return@custom
+            val pick = choose(options) { listOf(options.indices.maxByOrNull { playValue(options[it]) } ?: 0) }
+                .firstOrNull()?.let { options.getOrNull(it) } ?: return@custom
             p.discard.remove(pick)
             p.hand.add(pick)
             log("${p.name} returns $pick from their discard pile to their hand")

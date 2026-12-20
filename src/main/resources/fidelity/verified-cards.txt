@@ -343,3 +343,12 @@ etaromme
 commander-chan
 chain-gang
 buzzle
+# Parity batch 7 (WcParityBatch7Test). Moves on a battleline are scripted as keyteki's prompts (creature, creature to move next to, side).
+# chief-engineer-walls: BLOCKED the Walls' Blaster cases (trigger-order prompts, an upgrade).
+# fidgit: the Seeker Missiles case (a played action that asks for a target) is covered with Virtuous Works; the random-archive cases use fixed picks.
+chief-engineer-walls
+thorium-plasmate
+malison
+fidgit
+e-e-on-the-fringes
+code-monkey

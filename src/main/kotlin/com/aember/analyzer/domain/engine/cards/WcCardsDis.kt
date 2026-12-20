@@ -76,10 +76,12 @@ internal val wcDisCards: List<Pair<String, CardDefinition>> = listOf(
         on("After you discard a Dis card from your hand during your turn, you may purge a Dis card from a discard pile. If you do, steal 1A", { g, p, _, e ->
             e is CardDiscarded && e.playerIndex == p.index && g.activePlayerIndex == p.index && e.house == House.DIS
         }) {
-            val pile = listOf(opp.discard to opp, p.discard to p).firstOrNull { (d, _) -> d.any { house(it, p) == House.DIS } } ?: return@on
-            val id = pile.first.first { house(it, p) == House.DIS }
-            pile.first.remove(id); pile.second.purged.add(id)
-            log("$id is purged from a discard pile")
+            // "You may purge a Dis card from a discard pile": options are the Dis cards of both piles, theirs first.
+            val options = opp.discard.filter { house(it, p) == House.DIS }.map { it to opp } + p.discard.filter { house(it, p) == House.DIS }.map { it to p }
+            if (options.isEmpty()) return@on
+            val chosen = choose(options.map { it.first }) { listOf(0) }.firstOrNull()?.let { options.getOrNull(it) } ?: return@on
+            chosen.second.discard.remove(chosen.first); chosen.second.purged.add(chosen.first)
+            log("${chosen.first} is purged from a discard pile")
             steal(1)
         }
         full()
@@ -96,10 +98,10 @@ internal val wcDisCards: List<Pair<String, CardDefinition>> = listOf(
     },
     card("malison") {
         fight(custom("You may move an enemy creature anywhere in its battleline. If it is on a flank, it captures 1A from its own side") {
-            val target = theirs.filter { it.capturedAmber == 0 }.maxByOrNull { it.worth } ?: theirs.maxByOrNull { it.worth } ?: return@custom
-            val line = opp.creatures
-            if (line.remove(target)) { line.add(0, target); log("${target.cardId} is moved to its controller's left flank") }
-            capture(target, 1, opp)
+            val target = pick("malison", theirs) { theirs.filter { it.capturedAmber == 0 }.maxByOrNull { it.worth } ?: theirs.maxByOrNull { it.worth } }
+                ?: return@custom
+            moveInLine(target, 0)
+            if (isFlank(target)) capture(target, 1, opp)
         })
         full()
     },

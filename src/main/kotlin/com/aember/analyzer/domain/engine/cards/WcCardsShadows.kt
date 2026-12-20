@@ -112,14 +112,17 @@ internal val wcShadowsCards: List<Pair<String, CardDefinition>> = listOf(
     },
     card("fidgit") {
         reap(custom("Discard a random card from your opponent's archives or the top card of their deck. If it is an action, play it as if it were yours") {
-            val fromArchives = opp.archives.isNotEmpty()
+            if (opp.archives.isEmpty() && opp.library.isEmpty()) return@custom
+            val fromArchives = confirm("fidgit-archives", opp.archives.isNotEmpty())
             val id = when {
-                fromArchives -> opp.archives.removeAt(g.rng.nextInt(opp.archives.size))
-                opp.library.isNotEmpty() -> opp.library.removeAt(0)
+                fromArchives && opp.archives.isNotEmpty() -> opp.archives.removeAt(g.rng.nextInt(opp.archives.size))
+                !fromArchives && opp.library.isNotEmpty() -> opp.library.removeAt(0)
                 else -> return@custom
             }
             log("$id is discarded from ${opp.name}'s ${if (fromArchives) "archives" else "deck"}")
-            if (data(id)?.type == CardType.ACTION) playNow(id, opp) else opp.discard.add(id)
+            // A creature the opponent abducted from us goes back to our hand instead of their discard pile.
+            if (fromArchives && opp.abductedCardIds.remove(id)) p.hand.add(id)
+            else if (data(id)?.type == CardType.ACTION) playNow(id, opp) else opp.discard.add(id)
         })
         full()
     },
