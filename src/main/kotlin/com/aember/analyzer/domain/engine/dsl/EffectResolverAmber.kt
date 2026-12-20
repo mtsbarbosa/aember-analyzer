@@ -134,7 +134,7 @@ internal fun EffectResolver.stealAmber(game: GameState, player: PlayerState, amo
     if (!fromSupply) opponent.amber -= stolen
     if (stealBecomesCapture(game, opponent, stolen)) { game.lastStealAmount = 0; return }
     game.lastStealAmount = stolen
-    if (stolen > 0) player.stoleAmberThisTurn = true
+    if (stolen > 0 && game.activePlayerIndex == player.index) player.stoleAmberThisTurn = true
     // Stolen amber is gained like any other, so Ether Spider takes it.
     game.gainAmber(
         player, stolen,
@@ -290,7 +290,7 @@ internal fun EffectResolver.stealFrom(game: GameState, player: PlayerState, effe
     victim.amber -= stolen
     if (stealBecomesCapture(game, victim, stolen)) { game.lastStealAmount = 0; return }
     game.lastStealAmount = stolen
-    if (stolen > 0) thief.stoleAmberThisTurn = true
+    if (stolen > 0 && game.activePlayerIndex == thief.index) thief.stoleAmberThisTurn = true
     game.gainAmber(thief, stolen, "${thief.name} steals $stolen amber from ${victim.name} (${victim.name}: $before -> ${victim.amber})")
     if (stolen > 0 && library != null) {
         com.aember.analyzer.domain.engine.events.EventBus.emit(

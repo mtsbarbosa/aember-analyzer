@@ -324,3 +324,14 @@ com-officer-kirby
 sci-officer-qincan
 transporter-platform
 obsidian-forge
+# Parity batch 5 (WcParityBatch5Test).
+# rhetor-gallim: BLOCKED the Tachyon Manifold case (later set) and the same-round case (the opponent forging on the owner's own turn).
+# senator-shrix: the prompt wording ("Any reactions...") is not ported; the exalt choices and the forge are.
+# hapsis is not registered: its spec needs cards of a later set (Chronus, Bull-wark, Dark Minion); WcParityBatch5Test ports the rules with stand-ins.
+information-exchange
+rhetor-gallim
+armsmaster-molina
+titan-guardian
+berserker-slam
+thero-centurion
+senator-shrix

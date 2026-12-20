@@ -91,7 +91,7 @@ internal class Ctx(val r: EffectResolver, val g: GameState, val p: PlayerState, 
         if (!supply) from.amber -= stolen
         if (r.stealBecomesCapture(g, from, stolen)) return
         g.lastStealAmount = stolen
-        if (stolen > 0) by.stoleAmberThisTurn = true
+        if (stolen > 0 && g.activePlayerIndex == by.index) by.stoleAmberThisTurn = true
         g.gainAmber(by, stolen, "${by.name} steals $stolen amber from ${from.name} (${from.name}: ${from.amber})")
         if (stolen > 0) r.library?.let {
             com.aember.analyzer.domain.engine.events.EventBus.emit(it, g, com.aember.analyzer.domain.engine.events.AmberStolen(from.index, by.index, stolen))

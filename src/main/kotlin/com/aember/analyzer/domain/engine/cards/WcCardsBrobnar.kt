@@ -35,11 +35,12 @@ internal val wcBrobnarCards: List<Pair<String, CardDefinition>> = listOf(
     card("berserker-slam") {
         play(removal("Deal 4D to a flank creature. If this damage destroys it, its controller loses 1A", anyCreatureSides) {
             val flank = (mine + theirs).filter { isFlankCreature(it) }
-            val victim = flank.filter { it.controllerIndex != p.index }.let { enemies ->
-                enemies.filter { kills(it, 4) }.maxByOrNull { it.worth } ?: enemies.maxByOrNull { it.worth }
-            } ?: flank.minByOrNull { it.worth } ?: return@removal
+            val victim = pick("berserker-slam", flank) {
+                flank.filter { it.controllerIndex != p.index }.let { enemies ->
+                    enemies.filter { kills(it, 4) }.maxByOrNull { it.worth } ?: enemies.maxByOrNull { it.worth }
+                } ?: flank.minByOrNull { it.worth }
+            } ?: return@removal
             val dies = damageDestroys(victim, 4)
-            damage(victim, 4)
             if (dies) lose(g.player(victim.controllerIndex), 1)
         })
         full()

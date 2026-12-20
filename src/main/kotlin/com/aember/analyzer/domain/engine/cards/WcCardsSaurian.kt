@@ -40,7 +40,7 @@ internal val wcSaurianCards: List<Pair<String, CardDefinition>> = listOf(
     },
     card("senator-shrix") {
         hooks { staticBehaviors = listOf(SpendOwnAmberOnKeys) }
-        playReap(custom("You may exalt Senator Shrix") { exalt(c) })
+        playReap(custom("You may exalt Senator Shrix") { if (confirm("exalt", true)) exalt(c) })
         full()
     },
     card("senator-bracchus") {
@@ -68,12 +68,13 @@ internal val wcSaurianCards: List<Pair<String, CardDefinition>> = listOf(
         full()
     },
     card("questor-jarta") {
-        reap(custom("You may exalt Questor Jarta. If you do, gain 1A") { exalt(c); gain(1) })
+        reap(custom("You may exalt Questor Jarta. If you do, gain 1A") { if (confirm("exalt", true)) { exalt(c); gain(1) } })
         full()
     },
     card("rhetor-gallim") {
         play(custom("Your opponent's keys cost +3A during their next turn") { raiseOpponentKeys() })
         reap(custom("You may exalt Rhetor Gallim. If you do, your opponent's keys cost +3A") {
+            if (!confirm("exalt", true)) return@custom
             exalt(c)
             raiseOpponentKeys()
         })
