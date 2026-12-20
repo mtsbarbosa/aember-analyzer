@@ -308,3 +308,10 @@ quintrino-flux
 tribute
 zap
 phalanx-strike
+# Parity batch 3 (WcParityBatch3Test): Hit and Run (03-WC) and three Core cards the WC decks lean on.
+# interdimensional-graft: BLOCKED the "after taking another turn" case (Tachyon Manifold, a later-set card); the same-round case needs the opponent to forge on the owner's own turn, which the harness cannot do.
+# wild-wormhole: BLOCKED the three Library Access cases, where keyteki asks the player to order two triggers; ours resolves Wild Wormhole first.
+hit-and-run
+too-much-to-protect
+interdimensional-graft
+wild-wormhole

@@ -69,8 +69,11 @@ internal val wcShadowsCards: List<Pair<String, CardDefinition>> = listOf(
     card("hit-and-run") {
         play(removal("Deal 2D to a creature. Return a friendly creature to your hand", anyCreatureSides) {
             val enemies = theirs
-            (enemies.filter { kills(it, 2) }.maxByOrNull { it.worth } ?: enemies.maxByOrNull { it.worth } ?: mine.minByOrNull { it.worth })?.let { damage(it, 2) }
-            val back = mine.maxByOrNull { it.damage } ?.takeIf { it.damage > 0 } ?: mine.minByOrNull { it.worth }
+            val hit = pick("hit-and-run", all) {
+                enemies.filter { kills(it, 2) }.maxByOrNull { it.worth } ?: enemies.maxByOrNull { it.worth } ?: mine.minByOrNull { it.worth }
+            }
+            hit?.let { damage(it, 2) }
+            val back = pick("hit-and-run-return", mine) { mine.maxByOrNull { it.damage } ?.takeIf { it.damage > 0 } ?: mine.minByOrNull { it.worth } }
             back?.let { bounce(it) }
         })
         full()

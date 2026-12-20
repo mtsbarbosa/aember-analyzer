@@ -34,6 +34,9 @@ class ActionExecutor(
 ) : com.aember.analyzer.domain.engine.dsl.CardPlayBridge {
     private val fightRules = FightRules(library)
 
+    override fun canPlayByEffect(game: GameState, player: PlayerState, cardId: String, playingNow: Int): Boolean =
+        effectUseGenerator.mayPlayByEffect(game, player, cardId, playingNow)
+
     /** Masterplan/Chaos Portal: play a card that was just moved into the player's hand. */
     override fun playCardFromHand(game: GameState, player: PlayerState, cardId: String, targetCreatureId: String?, ownerIndex: Int?) {
         val owner = ownerIndex?.let { game.players[it] } ?: player

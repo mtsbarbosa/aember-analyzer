@@ -1,0 +1,32 @@
+ladder comparison: 9fd2c774-a5d6-4fc7-be3b-e1a07e6f1761 -> b5c3b70c-7935-4bd6-b2e4-da478f9ba5e0
+generated: 2026-12-20 15:35:58 UTC | old batch completed: 2026-12-19T18:24:16.528827474Z | new batch completed: 2026-12-20T15:34:07.512029Z
+rank correlation between ladders: 0.999 | pairwise agreement: 99.6%
+
+rank  set tier deck                                          old  new  drk    old    new     dA   win%
+   1  AoA   S+ Chopibro, the Combatant of Gold                 1    1    0   59.1   58.6   -0.5   70.2
+   2  AoA   S+ Castipar, Citadel Musician                      3    2    1   58.0   57.8   -0.2   68.9
+   3  AoA   S+ Bertrand, inventeur de la jungle ardente        2    3   -1   58.1   57.5   -0.5   68.5
+   4  AoA    A She who Furiously Conceives Fashion             4    4    0   56.8   57.4   +0.7   68.3
+   5  AoA    A Pobożna Teresa z Odludzia                       5    5    0   56.4   56.4   -0.1   66.5
+   6  AoA   S+ F. L. Pan, Vagabondo della Crudeltà             6    6    0   56.3   56.1   -0.2   66.1
+   7  AoA    S O. U. Trapfold of the Nihilistic Township       7    7    0   54.1   53.4   -0.7   61.4
+   8  AoA    B Destructive Malinda of the Alleyway             8    8    0   53.3   52.7   -0.6   60.2
+   9  AoA    S Wilhelmina, Władczyni Siedziby                  9    9    0   52.4   52.0   -0.4   58.8
+  10  AoA    B Clyde Finn, Incantatore di Sodiofacile         10   10    0   51.7   51.4   -0.3   57.7
+  11  AoA    A Dejeeye, the Hierophant Crook                  11   11    0   51.1   50.7   -0.3   56.5
+  12  AoA    S Zetadrive, the Editor Designer                 12   12    0   50.0   50.0   +0.0   55.2
+  13  AoA    S Señor “Rignoche” Griffin                       13   13    0   48.6   48.7   +0.1   52.7
+  14  AoA    B Katia Crowe, espionne de Beecanyon             14   14    0   48.3   47.9   -0.3   51.4
+  15  AoA    C Juror Golightly                                15   15    0   43.5   43.1   -0.4   42.6
+  16  AoA    C Purportedly Bitter Macarius                    16   16    0   42.5   42.2   -0.3   40.9
+  17  AoA    C Heartly, the Watcher of Traffic                17   17    0   42.2   42.0   -0.2   40.6
+  18  AoA    C Xzx. Z. Halfpalm                               18   18    0   40.1   39.9   -0.2   37.0
+  19  AoA    A Grimolfr, Armorer of the Unstoppable Rock      19   19    0   39.2   38.8   -0.4   35.2
+  20  AoA    Z Naomi Smash, Musicista di Cenerebrutta         20   20    0   37.8   37.5   -0.2   33.0
+  21  AoA    B V. N. Kudo-egg of the Unhinged Mansion         21   21    0   36.1   35.9   -0.1   30.5
+  22  AoA    Z The Dreadful Arrowsmith of Giantpath           22   22    0   23.5   23.1   -0.4   14.1
+  23  AoA    Z Dr. B. Skinspider                              23   23    0   22.8   22.9   +0.1   13.9
+
+tier validation (old, 23 labelled decks): Spearman 0.81, pairwise agreement 85.9%
+
+tier validation (new, 23 labelled decks): Spearman 0.81, pairwise agreement 85.9%

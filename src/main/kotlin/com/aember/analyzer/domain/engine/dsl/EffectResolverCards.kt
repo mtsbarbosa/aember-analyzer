@@ -484,6 +484,9 @@ internal interface CardPlayBridge {
     /** [ownerIndex] is set when [player] plays a card they do not own (Murkens); it goes back to the owner. */
     fun playCardFromHand(game: GameState, player: PlayerState, cardId: String, targetCreatureId: String? = null, ownerIndex: Int? = null)
 
+    /** False when a play restriction, Alpha or the card's own condition stops an effect from playing [cardId]. */
+    fun canPlayByEffect(game: GameState, player: PlayerState, cardId: String, playingNow: Int = 0): Boolean = true
+
     /** Real keyword-aware fight (Scout's granted fights). */
     fun fightWith(game: GameState, player: PlayerState, attackerInstanceId: String, targetInstanceId: String): Boolean = false
 
@@ -827,6 +830,10 @@ internal fun EffectResolver.playTopCard(game: GameState, player: PlayerState) {
     val host = if (isUpgrade) player.creatures.maxByOrNull { it.power } else null
     if (isUpgrade && host == null) {
         game.log("${player.name} cannot play ${cardName(cardId)} from the top of their deck (no creature to attach to)")
+        return
+    }
+    if (!bridge.canPlayByEffect(game, player, cardId, playingNow = 1)) {
+        game.log("${player.name} cannot play ${cardName(cardId)} from the top of their deck; it stays there")
         return
     }
     player.library.removeFirst()

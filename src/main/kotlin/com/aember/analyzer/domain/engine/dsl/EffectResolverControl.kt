@@ -251,6 +251,7 @@ internal fun EffectResolver.forgeKey(game: GameState, player: PlayerState, effec
     player.statistics.keysForged++
     game.log("${player.name} forges a key at cost $cost! Keys: ${player.keys} (${player.name}: $before -> ${player.amber})")
     if (library != null) EventBus.emit(library, game, com.aember.analyzer.domain.engine.events.KeyForged(player.index, cost))
+    com.aember.analyzer.domain.engine.TurnPhases.graftOnForge(game, player)
 }
 
 internal fun EffectResolver.takeControlUntilEndOfTurn(game: GameState, sourcePlayer: PlayerState, sourceCard: InPlayCard, effect: TakeControlUntilEndOfTurn) {

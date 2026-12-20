@@ -117,23 +117,26 @@ internal object TurnPhases {
             }
             game.log("${player.name} forges a key! Keys: ${player.keys} (${player.name}: $before -> ${player.amber})")
             EventBus.emit(library, game, KeyForged(player.index, cost))
+            graftOnForge(game, player)
             if (!player.canForgeSecondKey || EffectRegistry.forgeForbidden(library, game, player)) break
             player.canForgeSecondKey = false
         }
-        if (player.amber < effectiveCost) {
+        if (!player.forgedKeyThisTurn && player.amber < effectiveCost) {
             game.log("${player.name} does not forge a key (amber: ${player.amber})")
         }
-        // Interdimensional Graft: when this player forges a key on their next turn,
-        // all remaining amber goes to the graft's owner (claimed once per forge).
-        player.nextForgeGivesAmberTo?.let { creditorIndex ->
-            if (player.forgedKeyThisTurn && player.amber > 0) {
-                val before = player.amber
-                val creditor = game.player(creditorIndex)
-                player.amber = 0
-                game.gainAmber(creditor, before, "${player.name} gives all $before remaining amber to ${creditor.name} (Interdimensional Graft)")
-            }
-            player.nextForgeGivesAmberTo = null
-        }
+    }
+
+    /**
+     * Interdimensional Graft (keyteki `duringOpponentNextTurn` + `onForgeKey`): every key the marked player forges during
+     * their next turn, in the key phase or by a card, gives all their remaining amber to the graft's owner.
+     */
+    fun graftOnForge(game: GameState, forger: PlayerState) {
+        val creditorIndex = forger.nextForgeGivesAmberTo ?: return
+        if (game.activePlayer() !== forger || forger.amber <= 0) return
+        val given = forger.amber
+        val creditor = game.player(creditorIndex)
+        forger.amber = 0
+        game.gainAmber(creditor, given, "${forger.name} gives all $given remaining amber to ${creditor.name} (Interdimensional Graft)")
     }
 
     private fun canForgeKey(player: PlayerState, cost: Int): Boolean =
@@ -225,6 +228,7 @@ internal object TurnPhases {
         player.cannotReapHouseNextTurn = null
         player.cannotReapNextTurn = false
         player.keyCostNextTurnBonus = 0
+        player.nextForgeGivesAmberTo = null
     }
 
     /**

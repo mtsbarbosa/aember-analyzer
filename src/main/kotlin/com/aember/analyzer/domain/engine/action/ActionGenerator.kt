@@ -45,6 +45,28 @@ class ActionGenerator(
             .map { ChooseHouseAction(it) }
     }
 
+    /**
+     * Whether [player] could play [cardId] from an effect (Wild Wormhole's top card): every play restriction applies
+     * except the house, and an Alpha card never can (it must be the first thing done in a turn). keyteki leaves a
+     * card that cannot be played on the deck. [playingNow] counts the card whose effect asks (it is not counted as played
+     * until its effect is over).
+     */
+    fun mayPlayByEffect(game: GameState, player: PlayerState, cardId: String, playingNow: Int = 0): Boolean {
+        val card = library.cardData(cardId, player.deck) ?: return false
+        if (card.keywords.any { it.startsWith("alpha") } || player.cannotPlayCardsThisTurn || player.deniedCardTypeNextTurn == card.type) return false
+        if (!canUseCardName(player, cardId)) return false
+        val restrictions = EffectRegistry.collectUseRestrictions(library, game)
+        val blocked = restrictions.any { (source, restriction) ->
+            (restriction is UseRestriction.CannotPlay && restriction.type == card.type && source.controllerIndex == player.index) ||
+                (restriction is UseRestriction.CannotPlayCreaturesWhenAhead && card.type == CardType.CREATURE &&
+                    player.creatures.size > game.opponent(player).creatures.size) ||
+                (restriction is UseRestriction.PlayLimit && source.controllerIndex != player.index &&
+                    player.cardsPlayedThisTurn + playingNow >= restriction.maxPerTurn)
+        }
+        if (blocked) return false
+        return library.scriptFor(cardId).playable(game, player)
+    }
+
     private fun generateMainPhaseActions(game: GameState, player: PlayerState): List<Action> {
         val actions = mutableListOf<Action>()
         val activeHouse = player.activeHouse
