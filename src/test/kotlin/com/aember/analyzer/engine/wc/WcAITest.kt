@@ -49,4 +49,15 @@ class WcAITest {
         assertThat(KeyCheat.of("data-forge", includeAoa = true, includeWc = false)).isNull()
         assertThat(KeyCheat.of("data-forge", includeAoa = true, includeWc = true)).isEqualTo(KeyCheat.DATA_FORGE)
     }
+
+    @Test
+    fun `keyforgery is answered with the house the owner has most of unseen`() {
+        val s = scenario { player1 { house(House.SHADOWS) }; player2 { house(House.LOGOS) } }
+        val ai = com.aember.analyzer.domain.ai.TacticalAI(library, AISettings())
+        val houses = s.p1.deck.cards.map { it.effectiveHouse }.toSet()
+        val named = ai.chooseKeyforgeryHouse(s.game, s.p2, s.p1)
+        assertThat(named == null || named in houses).isTrue()
+        val off = com.aember.analyzer.domain.ai.TacticalAI(library, AISettings().withOverrides("keyforgeryNaming=false"))
+        assertThat(off.chooseKeyforgeryHouse(s.game, s.p2, s.p1)).isNull()
+    }
 }

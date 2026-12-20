@@ -81,6 +81,13 @@ interface AIPlayer {
         player: com.aember.analyzer.domain.engine.model.PlayerState
     ): com.aember.analyzer.domain.model.House? = null
 
+    /** House [namer] names for [owner]'s Keyforgery; null = a random house of the owner's deck. */
+    fun chooseKeyforgeryHouse(
+        game: com.aember.analyzer.domain.engine.model.GameState,
+        namer: com.aember.analyzer.domain.engine.model.PlayerState,
+        owner: com.aember.analyzer.domain.engine.model.PlayerState
+    ): com.aember.analyzer.domain.model.House? = null
+
     /** Card of [hand] that Masterplan should tuck away; null = let the engine pick. */
     fun chooseBeneathCard(game: GameState, hand: List<String>): String? = null
 

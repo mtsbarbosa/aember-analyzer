@@ -130,6 +130,7 @@ data class GameState(
 
     /** House whose creatures Blinding Light stuns; null = the most creatures of both sides. */
     @get:com.fasterxml.jackson.annotation.JsonIgnore
+    var keyforgeryChooser: ((PlayerState, PlayerState) -> com.aember.analyzer.domain.model.House?)? = null
     var stunHouseChooser: ((PlayerState) -> com.aember.analyzer.domain.model.House?)? = null
 
     /** Placement of a creature an effect puts into play (by card id); null = left flank. */

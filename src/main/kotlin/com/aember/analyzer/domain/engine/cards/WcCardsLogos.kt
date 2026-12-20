@@ -84,7 +84,12 @@ internal val wcLogosCards: List<Pair<String, CardDefinition>> = listOf(
             p.library.removeAt(0)
             if (house(id) == House.LOGOS) {
                 log("${p.name} reveals $id, a Logos card, and plays it")
-                if (!playNow(id)) p.archives.add(id)
+                // An Alpha card cannot be played by an effect, so it stays on the deck (keyteki).
+                val alpha = data(id)?.keywords?.any { it.startsWith("alpha", true) } == true
+                if (alpha || !playNow(id)) {
+                    log("$id cannot be played and stays on top of the deck")
+                    p.library.add(0, id)
+                }
             } else {
                 log("${p.name} reveals $id and archives it")
                 p.archives.add(id)

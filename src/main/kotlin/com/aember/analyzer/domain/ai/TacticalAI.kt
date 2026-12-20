@@ -98,6 +98,17 @@ class TacticalAI(
     override fun chooseStunHouse(game: GameState, player: PlayerState): House? =
         if (settings.wipes.stunHouseSmart) stuns.best(game, player).house else null
 
+    override fun chooseKeyforgeryHouse(game: GameState, namer: PlayerState, owner: PlayerState): House? {
+        if (!settings.picks.keyforgeryNaming) return null
+        val seen = (owner.discard + owner.purged).groupingBy { it }.eachCount().toMutableMap()
+        (game.players.flatMap { it.cardsInPlay() + it.creatures.flatMap { c -> c.upgrades } })
+            .filter { it.ownerIndex == owner.index }.forEach { seen.merge(it.cardId, 1, Int::plus) }
+        val unseen = owner.deck.cards.filter { !it.isNonDeck }.groupBy { it.effectiveHouse }.mapValues { (_, cards) ->
+            cards.sumOf { (it.count - (seen[it.cardId] ?: 0)).coerceAtLeast(0) }
+        }
+        return unseen.maxByOrNull { it.value }?.key
+    }
+
     override fun chooseHouseBan(game: GameState, player: PlayerState): House? = houseBan.choose(game, player)
 
     override fun chooseForcedHouse(game: GameState, player: PlayerState): House? = forcedHouse.choose(game, player)

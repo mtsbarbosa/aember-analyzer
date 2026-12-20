@@ -273,3 +273,16 @@ soul-fiddle
 pestering-blow
 prescriptive-grammarbot
 slimy-jark
+
+# Worlds Collide, parity batch 1 (engine/wc/WcParityBatch1Test). BLOCKED: Tachyon Manifold's extra turn (the-evil-eye
+# and inky-gloom "after taking another turn" cases), Mimic Gel (edai-edie-4x4), the Qincan and Tachyon cases of
+# information-exchange / rhetor-gallim, which stay unverified.
+wormhole-technician
+trust-no-one
+red-alert
+hock
+tautau-vapors
+festering-touch
+praefectus-ludo
+babbling-bibliophile
+imperial-scutum
