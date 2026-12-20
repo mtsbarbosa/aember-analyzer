@@ -53,7 +53,7 @@ class Fixture:
     def batch(self, uuid, *, ratings=None, matches=(), completed="2026-01-01T00:00:00Z",
               created="2026-01-01T00:00:00Z", failed=0, status="COMPLETED",
               config=(30, "tactical", True), pool=UUIDS, scale=2, draw=0,
-              batch_type="MULTI_DECK", legacy=False):
+              batch_type="MULTI_DECK", legacy=False, report=False):
         bdir = os.path.join(self.sim, uuid)
         os.makedirs(bdir, exist_ok=True)
         pool_entries = [{"uuid": u, "name": n} for u, n in zip(pool, [d for _, d in DECKS[:len(pool)]])]
@@ -96,7 +96,14 @@ class Fixture:
             import gzip
             with gzip.open(os.path.join(bdir, "matches.jsonl.gz"), "wt", encoding="utf-8") as f:
                 f.write(lines)
+        if report:
+            open(os.path.join(bdir, "fidelity-cards.json"), "w").write("[]")
         return bdir
+
+    def pool(self, name, uuids):
+        """A stored deck pool, as the cleaner reads them from pools/<name>.json."""
+        os.makedirs(os.path.join(self.sim, "pools"), exist_ok=True)
+        json.dump({"deckUuids": list(uuids)}, open(os.path.join(self.sim, "pools", name + ".json"), "w"))
 
 
 class LadderToolsTest(unittest.TestCase):
@@ -360,6 +367,48 @@ class LadderToolsTest(unittest.TestCase):
         page = open(stamped).read()
         self.assertNotIn("__DATA__", page)
         self.assertIn("Head-to-head matrix", page)
+
+
+class CleanSimulationsTest(unittest.TestCase):
+    """clean-simulations.py keeps the newest N report-bearing batches per pool and
+    never touches a batch that is still RUNNING/PENDING (regression: the cleaner
+    once deleted a live ladder and the app kept writing into the rmtree)."""
+
+    def setUp(self):
+        self.fx = Fixture()
+        self.fx.pool("cota", UUIDS)
+        self.patched = sys.argv
+
+    def tearDown(self):
+        sys.argv = self.patched
+        self.fx.close()
+
+    def run_cleaner(self, keep="2"):
+        load_mod("clean_simulations", "clean-simulations.py")
+        sys.argv = ["clean-simulations.py", "--root", self.fx.sim, "--keep", keep]
+        sys.modules["clean_simulations"].main()
+
+    def test_keeps_newest_n_per_pool_and_deletes_older(self):
+        self.fx.batch("a", completed="2026-01-01T00:00:00Z", report=True)
+        self.fx.batch("b", completed="2026-01-02T00:00:00Z", report=True)
+        self.fx.batch("c", completed="2026-01-03T00:00:00Z", report=True)
+        self.run_cleaner()
+        self.assertEqual(sorted(os.listdir(self.fx.sim)), ["b", "c", "pools"])
+
+    def test_running_and_pending_batches_are_never_deleted(self):
+        self.fx.batch("old-running", completed="2026-01-01T00:00:00Z", status="RUNNING")
+        self.fx.batch("old-pending", completed="2026-01-01T00:00:00Z", status="PENDING")
+        self.fx.batch("a", completed="2026-01-02T00:00:00Z", report=True)
+        self.fx.batch("b", completed="2026-01-03T00:00:00Z", report=True)
+        self.run_cleaner()
+        self.assertEqual(sorted(os.listdir(self.fx.sim)), ["a", "b", "old-pending", "old-running", "pools"])
+
+    def test_retired_pool_composition_is_deleted(self):
+        # The batch's deck set matches no stored pool: the pool has changed since it ran.
+        self.fx.batch("retired", pool=["zz1", "zz2"], completed="2026-01-05T00:00:00Z", report=True)
+        self.fx.batch("current", completed="2026-01-06T00:00:00Z", report=True)
+        self.run_cleaner()
+        self.assertEqual(sorted(os.listdir(self.fx.sim)), ["current", "pools"])
 
 
 if __name__ == "__main__":

@@ -41,7 +41,10 @@ torn lines. Consumers: `ladder-h2h.py`, `ladder-html.py`, `sim_stats.py`
 - `tools/migrate-simulations.py` — one-time legacy → journal conversion (run 2026-12-20
   over all 23 batches, 0.88 GB payload → 0.05 GB). Idempotent; run while the app is idle.
 - The keep-5-per-pool retention of `clean-simulations.py` now costs ~10 MB per `all`
-  ladder instead of 1.6 GB, so it does not need a size-based variant. Two levers
+  ladder instead of 1.6 GB, so it does not need a size-based variant. It never deletes a
+  `RUNNING`/`PENDING` batch (2026-12-20 fix: it once deleted a live `all` ladder, the app
+  kept writing into the rmtree, and the run aborted); deletion also tolerates a writer
+  racing the walk. Two levers
   remain if space ever matters again: `-PsimKeep=N`, and deleting bit-identical rerun
   ladders by hand (batches 90–96 re-ran `all` four times with identical/near-identical
   ratings; the duplicates were deleted, the current reference `d57f8c9f` kept).
