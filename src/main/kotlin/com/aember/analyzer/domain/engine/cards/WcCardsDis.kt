@@ -277,14 +277,17 @@ internal val wcDisCards: List<Pair<String, CardDefinition>> = listOf(
 
 private fun Ctx.borrNit() {
     val mineDeck = p.library
-    val deck = if (opp.library.size >= 5 || mineDeck.size < 5) opp.library else mineDeck
+    val defaultOpp = opp.library.size >= 5 || mineDeck.size < 5
+    val deck = if (confirm("borr-nit-opponent", defaultOpp)) opp.library else mineDeck
     val owner = if (deck === opp.library) opp else p
     val top = deck.take(5)
     if (top.isEmpty()) return
-    val pick = if (owner === opp) top.maxByOrNull { playValue(it) } else top.minByOrNull { playValue(it) }
-    pick?.let {
-        deck.remove(it); owner.purged.add(it)
-        log("$it is purged from the top of ${owner.name}'s deck")
-    }
+    val at = choose(top) {
+        listOf(top.indexOf(if (owner === opp) top.maxByOrNull { playValue(it) } else top.minByOrNull { playValue(it) }))
+    }.firstOrNull()?.takeIf { it in top.indices } ?: 0
+    val pick = top[at]
+    deck.removeAt(at)
+    owner.purged.add(pick)
+    log("$pick is purged from the top of ${owner.name}'s deck")
     deck.shuffle(g.rng)
 }

@@ -502,6 +502,9 @@ internal interface CardPlayBridge {
      */
     fun destroyNow(game: GameState, creatures: List<InPlayCard>)
 
+    /** Runs the state check in the middle of an effect: terminal conditions and lethal damage resolve before the next step. */
+    fun checkState(game: GameState) {}
+
     /** Puts [cardId] into play (not played: no play effects) at battleline [index] under [player]'s control. */
     fun putCreatureIntoPlay(game: GameState, player: PlayerState, cardId: String, index: Int, ownerIndex: Int? = null): InPlayCard? = null
 

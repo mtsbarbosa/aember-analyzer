@@ -60,7 +60,8 @@ internal val wcUntamedCards: List<Pair<String, CardDefinition>> = listOf(
             val pool = mine + theirs
             val least = pool.minOfOrNull { it.power } ?: return@on
             val ties = pool.filter { it.power == least }
-            (ties.filter { it.controllerIndex != p.index }.firstOrNull() ?: ties.first()).let { destroy(it) }
+            // keyteki `mostStat`: the player chooses among the tied creatures of either side.
+            pick("fangtooth-cavern", ties) { ties.filter { it.controllerIndex != p.index }.firstOrNull() ?: ties.first() }?.let { destroy(it) }
         }
         full()
     },

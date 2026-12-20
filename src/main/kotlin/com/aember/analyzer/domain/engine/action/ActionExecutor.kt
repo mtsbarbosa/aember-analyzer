@@ -97,7 +97,7 @@ class ActionExecutor(
     }
 
     /** Creatures destroyed together still have each other as neighbors (Archimedes). */
-    private fun destroyTogether(game: GameState, dying: List<Pair<PlayerState, InPlayCard>>) {
+    private fun destroyTogether(game: GameState, dying: List<Pair<PlayerState, InPlayCard>>, terminal: Set<String> = emptySet()) {
         val neighbors = dying.associate { (player, creature) ->
             val at = player.creatures.indexOf(creature)
             creature.instanceId to listOfNotNull(player.creatures.getOrNull(at - 1), player.creatures.getOrNull(at + 1))
@@ -107,7 +107,7 @@ class ActionExecutor(
             .map { it.instanceId }
             .filter { game.dyingTogether.add(it) }
         try {
-            dying.forEach { (player, creature) -> destroyCreature(game, player, creature, neighbors.getValue(creature.instanceId)) }
+            dying.forEach { (player, creature) -> destroyCreature(game, player, creature, neighbors.getValue(creature.instanceId), creature.instanceId in terminal) }
         } finally {
             game.dyingTogether.removeAll(leaving.toSet())
         }
@@ -759,6 +759,8 @@ class ActionExecutor(
         return actualTarget.takeIf { hit.effective > 0 }
     }
 
+    override fun checkState(game: GameState) = stateCheck(game)
+
     private fun stateCheck(game: GameState) {
         // Recompute static-effect auras and destroy lethal-damaged creatures until stable.
         // Destroying a creature can invalidate auras (e.g. removing a power buff kills
@@ -768,6 +770,8 @@ class ActionExecutor(
             val dead = game.players.flatMap { player ->
                 player.creatures.filter { it.damage >= it.power || it.power <= 0 }.map { player to it }
             }.toMutableList()
+            // keyteki `terminalCondition` (Weasand, Tireless Crocag): the destruction ignores ward and replacement upgrades.
+            val terminal = mutableSetOf<String>()
             // Self-destruct conditions (Phase 2.3, e.g. Tireless Crocag with no enemy creatures).
             game.players.forEach { player ->
                 player.creatures.forEach { creature ->
@@ -777,14 +781,15 @@ class ActionExecutor(
                             dead.none { it.second.instanceId == creature.instanceId }
                         ) {
                             dead += player to creature
+                            terminal += creature.instanceId
                         }
                     }
                 }
             }
             // A ward stops the destruction of a creature that is lethally damaged some other way (lost power).
-            dead.removeAll { (_, creature) -> game.wardBlocks(creature, "being destroyed") }
+            dead.removeAll { (_, creature) -> creature.instanceId !in terminal && game.wardBlocks(creature, "being destroyed") }
             if (dead.isEmpty()) return
-            destroyTogether(game, dead)
+            destroyTogether(game, dead, terminal)
         }
     }
 
@@ -792,13 +797,14 @@ class ActionExecutor(
         game: GameState,
         player: PlayerState,
         creature: InPlayCard,
-        neighbors: List<InPlayCard>
+        neighbors: List<InPlayCard>,
+        terminal: Boolean = false
     ) {
         logCardFidelity(game, creature.cardId, "destroyed")
         // "Destroyed: instead of destroying this creature, ..." (Reassembling Automaton).
         if (library.scriptOf(creature).selfWouldBeDestroyed(game, player, creature)) return
         // Upgrade destruction replacements (Armageddon Cloak, Phoenix Heart).
-        for (upgrade in creature.upgrades.toList()) {
+        for (upgrade in if (terminal) emptyList() else creature.upgrades.toList()) {
             if (library.scriptOf(upgrade).onHostWouldBeDestroyed(game, player, upgrade, creature)) {
                 creature.upgrades.remove(upgrade)
                 game.player(upgrade.ownerIndex).discard.add(upgrade.cardId)

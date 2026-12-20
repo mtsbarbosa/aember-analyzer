@@ -139,6 +139,8 @@ internal val wcLogosCards: List<Pair<String, CardDefinition>> = listOf(
                 theirs.filter { slot(it).second > 0 }.maxByOrNull { slot(it).second } ?: theirs.maxByOrNull { it.worth }
             } ?: return@removal
             moveInLine(t, slot(t).first)
+            // keyteki: terminal conditions (Weasand on a flank) resolve between the move and the damage.
+            g.playBridge?.checkState(g)
             val n = neighborsOf(opp.creatures, t).count { sharesHouse(t, it) }
             if (n > 0) damage(t, 2 * n)
         })
@@ -168,7 +170,13 @@ internal val wcLogosCards: List<Pair<String, CardDefinition>> = listOf(
     card("dr-milli") {
         play(custom("For each creature your opponent controls in excess of you, not counting Dr. Milli, archive a card") {
             val n = minOf(p.hand.size, opp.creatures.size - (p.creatures.size - 1))
-            repeat(n.coerceAtLeast(0)) { handByLeastWanted().firstOrNull()?.let { archiveFromHand(it) } }
+            if (n <= 0) return@custom
+            // keyteki: exactly n cards of the player's choice.
+            val hand = p.hand.toList()
+            val wanted = handByLeastWanted().take(n)
+            val picked = choose(hand) { wanted.map { hand.indexOf(it) } }.distinct().filter { it in hand.indices }
+            val cards = if (picked.size == n) picked.map { hand[it] } else wanted
+            cards.forEach { archiveFromHand(it) }
         })
         full()
     },

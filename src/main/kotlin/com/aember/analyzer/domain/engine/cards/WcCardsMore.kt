@@ -62,9 +62,12 @@ internal val wcMoreCards: List<Pair<String, CardDefinition>> = listOf(
         reap(custom("You may exalt Draco Praeco. If you do, choose a house. Enrage each creature of that house") {
             val gain = (mine + theirs).groupBy { it.house }.mapValues { (_, list) -> list.count { it.controllerIndex != p.index } - list.count { it.controllerIndex == p.index } }
             val best = gain.maxByOrNull { it.value } ?: return@custom
-            if (best.value <= 0) return@custom
+            if (!confirm("exalt", best.value > 0)) return@custom
             exalt(c)
-            (mine + theirs).filter { it.house == best.key }.forEach { enrage(it) }
+            val houses = (mine + theirs).map { it.house }.distinct()
+            if (houses.isEmpty()) return@custom
+            val named = choose(houses.map { it.name }) { listOf(houses.indexOf(best.key).coerceAtLeast(0)) }.firstOrNull()?.let { houses.getOrNull(it) } ?: best.key
+            (mine + theirs).filter { it.house == named }.forEach { enrage(it) }
         })
         full()
     },
@@ -78,8 +81,9 @@ internal val wcMoreCards: List<Pair<String, CardDefinition>> = listOf(
     },
     card("favor-of-rex") {
         play(custom("Trigger the play effect of a creature as if you had just played it") {
+            // keyteki: any creature of either side; its Play: effect resolves for the player of Favor of Rex.
             val pool = (mine + theirs).filter { data(it.cardId)?.tags?.contains(CardTag.PLAY) == true }
-            val pick = pool.filter { it.controllerIndex == p.index }.maxByOrNull { playValue(it.cardId) } ?: return@custom
+            val pick = pick("favor-of-rex", all) { pool.filter { it.controllerIndex == p.index }.maxByOrNull { playValue(it.cardId) } } ?: return@custom
             r.library?.scriptOf(pick)?.onPlay(g, p, pick)
         })
         full()
@@ -263,13 +267,15 @@ internal val wcMoreCards: List<Pair<String, CardDefinition>> = listOf(
     card("auto-legionary") {
         restrictions { selfUsableAsActiveHouse() }
         action("Put Auto-Legionary on a flank of your battleline. While there, it is a creature with 5 power and belongs to all houses", custom("Becomes a 5-power creature on a flank") {
-            if (c.type != CardType.ARTIFACT) return@custom
+            // keyteki: only its controller's own use moves it (borrowed through Nexus it is merely exhausted).
+            if (c.type != CardType.ARTIFACT || c.ownerIndex != p.index) return@custom
             p.artifacts.remove(c)
             c.type = CardType.CREATURE
             c.basePower = 5
             c.power = 5
-            val left = p.creatures.firstOrNull()?.let { it.worth > (p.creatures.lastOrNull()?.worth ?: 0) } == true
-            p.creatures.add(if (left) p.creatures.size else 0, c)
+            val rightDefault = p.creatures.firstOrNull()?.let { it.worth > (p.creatures.lastOrNull()?.worth ?: 0) } == true
+            val right = confirm("flank-right", rightDefault)
+            p.creatures.add(if (right) p.creatures.size else 0, c)
             log("${c.cardId} becomes a 5-power creature on a flank")
         })
         full()

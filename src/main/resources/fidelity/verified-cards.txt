@@ -463,3 +463,15 @@ deepwood-druid
 crassosaurus
 cincinnatus-rex
 ghosthawk
+# weasand: BLOCKED Creed of Nurture (not in the catalog), the Harland Mindlock cases (the flank a controlled creature returns to is not a choice), and the case where Interdimensional Graft resolves before Weasand (keyteki asks for the trigger order; ours resolves Weasand first).
+# we-can-all-win: BLOCKED the Tachyon Manifold case (later set).
+favor-of-rex
+fangtooth-cavern
+draco-praeco
+dr-milli
+cauldron-boil
+borr-nit-s-touch
+borr-nit
+auto-legionary
+weasand
+we-can-all-win
