@@ -200,9 +200,11 @@ internal val wcShadowsCards: List<Pair<String, CardDefinition>> = listOf(
         play(removal("Move 1A from a creature to your pool. Deal 2D to that creature", anyCreatureSides) {
             val pool = mine + theirs
             val withAmber = pool.filter { it.capturedAmber > 0 }
-            val pick = withAmber.filter { it.controllerIndex != p.index }.maxByOrNull { it.capturedAmber }
-                ?: theirs.filter { kills(it, 2) }.maxByOrNull { it.worth } ?: theirs.maxByOrNull { it.worth }
-                ?: withAmber.maxByOrNull { it.capturedAmber } ?: mine.minByOrNull { it.worth } ?: return@removal
+            val pick = pick("mug", pool) {
+                withAmber.filter { it.controllerIndex != p.index }.maxByOrNull { it.capturedAmber }
+                    ?: theirs.filter { kills(it, 2) }.maxByOrNull { it.worth } ?: theirs.maxByOrNull { it.worth }
+                    ?: withAmber.maxByOrNull { it.capturedAmber } ?: mine.minByOrNull { it.worth }
+            } ?: return@removal
             if (pick.capturedAmber > 0) {
                 pick.capturedAmber -= 1
                 gain(1)

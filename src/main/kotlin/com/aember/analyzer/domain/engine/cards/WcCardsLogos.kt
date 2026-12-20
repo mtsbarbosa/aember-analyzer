@@ -201,7 +201,9 @@ internal val wcLogosCards: List<Pair<String, CardDefinition>> = listOf(
     card("mini-groupthink-tank") {
         playFightReap(removal("Deal 8D to a creature that shares a house with 2 of its neighbors", anyCreatureSides) {
             val pool = (theirs + mine).filter { t -> neighborsOf(lineOf(g, t), t).count { sharesHouse(t, it) } >= 2 }
-            val pick = pool.filter { it.controllerIndex != p.index }.maxByOrNull { it.worth } ?: pool.minByOrNull { it.worth }
+            val pick = pick("mini-groupthink-tank", pool) {
+                pool.filter { it.controllerIndex != p.index }.maxByOrNull { it.worth } ?: pool.minByOrNull { it.worth }
+            }
             pick?.let { damage(it, 8) }
         })
         full()

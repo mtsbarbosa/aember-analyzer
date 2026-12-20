@@ -427,3 +427,10 @@ the-quiet-anvil
 symon
 the-golden-spiral
 senator-bracchus
+# Parity batch 14 (WcParityBatch14Test).
+philophosaurus
+paraguardian
+no-safety-in-numbers
+mug
+mini-groupthink-tank
+mab-the-mad

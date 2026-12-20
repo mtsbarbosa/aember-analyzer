@@ -82,6 +82,7 @@ internal val wcSaurianCards: List<Pair<String, CardDefinition>> = listOf(
     },
     card("paraguardian") {
         reap(custom("You may exalt Paraguardian. If you do, ward each of its neighbors") {
+            if (!confirm("exalt", true)) return@custom
             exalt(c)
             neighbors(c).forEach { ward(it) }
         })
@@ -296,15 +297,21 @@ internal val wcSaurianCards: List<Pair<String, CardDefinition>> = listOf(
     card("philophosaurus") {
         reap(custom("Look at the top 3 cards: archive 1, add 1 to your hand, discard 1") {
             val top = p.library.take(3).toMutableList()
-            if (top.isEmpty()) return@custom
+            if (top.isEmpty() || !confirm("philophosaurus", true)) return@custom
+            // keyteki: first the card to archive (of 3), then the card for the hand (of the 2 left), the last one is discarded
             val byValue = top.sortedByDescending { playValue(it) }
-            val toHand = byValue.first()
-            top.remove(toHand)
-            val toArchive = top.maxByOrNull { playValue(it) }
-            top.remove(toArchive)
-            listOfNotNull(toHand, toArchive).plus(top).forEach { p.library.remove(it) }
-            p.hand.add(toHand)
-            toArchive?.let { p.archives.add(it); log("${p.name} archives a card from the top of their deck") }
+            val defaultHand = byValue.first()
+            val defaultArchive = byValue.drop(1).firstOrNull()
+            val archiveAt = choose(top) { listOfNotNull(defaultArchive?.let { top.indexOf(it) }) }
+                .firstOrNull { it in top.indices } ?: top.indexOf(defaultArchive).takeIf { it >= 0 } ?: 0
+            val toArchive = top.removeAt(archiveAt)
+            val handAt = if (top.isEmpty()) -1 else choose(top) { listOf(top.indexOf(defaultHand).coerceAtLeast(0)) }
+                .firstOrNull { it in top.indices } ?: 0
+            val toHand = if (handAt >= 0) top.removeAt(handAt) else null
+            listOfNotNull(toArchive, toHand).plus(top).forEach { p.library.remove(it) }
+            p.archives.add(toArchive)
+            log("${p.name} archives a card from the top of their deck")
+            toHand?.let { p.hand.add(it) }
             top.forEach { p.discard.add(it); log("${p.name} discards $it from the top of their deck") }
         })
         full()
