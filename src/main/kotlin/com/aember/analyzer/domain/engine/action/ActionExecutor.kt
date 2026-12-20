@@ -171,9 +171,19 @@ class ActionExecutor(
     override fun reapWith(game: GameState, player: PlayerState, creatureInstanceId: String): Boolean {
         if (game.activePlayerIndex != player.index) return false
         val creature = player.creatures.find { it.instanceId == creatureInstanceId } ?: return false
-        if (creature.exhausted || creature.stun || player.cannotUseCardsNextTurn) return false
-        val reap = effectUseGenerator.generateCreatureUses(game, creature, library.scriptOf(creature), false)
-            .filterIsInstance<UseCreatureAction>().firstOrNull { it.useType is ReapUse } ?: return false
+        if (creature.stun) {
+            // keyteki: reaping a stunned creature removes the stun (it is exhausted by it).
+            execute(game, UseCreatureAction(creature.instanceId, RemoveStunUse))
+            return true
+        }
+        if (creature.exhausted || player.cannotUseCardsNextTurn) return false
+        // keyteki `ReapGameAction` builds the reap itself: an enraged creature that could fight may still be told to reap.
+        val wasEnraged = creature.enraged
+        creature.enraged = false
+        val reap = try {
+            effectUseGenerator.generateCreatureUses(game, creature, library.scriptOf(creature), false)
+                .filterIsInstance<UseCreatureAction>().firstOrNull { it.useType is ReapUse }
+        } finally { creature.enraged = wasEnraged } ?: return false
         if (game.noReapThisTurn || player.cannotReapNextTurn || creature.house == player.cannotReapHouseNextTurn) return false
         execute(game, reap)
         return true

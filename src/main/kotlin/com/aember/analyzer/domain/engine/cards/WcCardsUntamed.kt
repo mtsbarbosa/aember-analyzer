@@ -67,7 +67,21 @@ internal val wcUntamedCards: List<Pair<String, CardDefinition>> = listOf(
     card("ghosthawk") {
         play(custom("You may reap with each neighboring creature, one at a time") {
             val bridge = g.playBridge ?: r.playBridge ?: return@custom
-            neighbors(c).forEach { bridge.reapWith(g, p, it.instanceId) }
+            // keyteki `eachNeighbor`: the player picks the first neighbor (or none), then the one on the other side reaps too.
+            val line = p.creatures
+            val at = line.indexOf(c)
+            val left = line.getOrNull(at - 1)
+            val right = line.getOrNull(at + 1)
+            val options = listOfNotNull(left, right)
+            if (options.isEmpty() || !confirm("ghosthawk", true)) return@custom
+            val first = pick("ghosthawk", options) { options.first() } ?: return@custom
+            val firstWasLeft = first === left
+            val otherSide = if (firstWasLeft) right else left
+            bridge.reapWith(g, p, first.instanceId)
+            // the other side as it is now (Ghosthawk may have left play; then the neighbor it had)
+            val now = p.creatures.indexOf(c)
+            val second = if (now >= 0) p.creatures.getOrNull(if (firstWasLeft) now + 1 else now - 1) else otherSide?.takeIf { it in p.creatures }
+            if (second != null && second !== first) bridge.reapWith(g, p, second.instanceId)
         })
         full()
     },
@@ -134,7 +148,8 @@ internal val wcUntamedCards: List<Pair<String, CardDefinition>> = listOf(
     },
     card("deepwood-druid") {
         playReap(custom("Fully heal a neighboring creature") {
-            neighbors(c).filter { it.controllerIndex == p.index && it.damage > 0 }.maxByOrNull { it.damage }?.let {
+            val options = neighbors(c).toList()
+            pick("deepwood-druid", options) { options.filter { it.damage > 0 }.maxByOrNull { it.damage } }?.let {
                 it.damage = 0
                 log("${it.cardId} is fully healed")
             }

@@ -99,6 +99,7 @@ internal val wcSaurianCards: List<Pair<String, CardDefinition>> = listOf(
     card("cincinnatus-rex") {
         restrictions { selfDestructIf { game, player, _ -> game.opponent(player).creatures.isEmpty() } }
         fight(custom("You may exalt Cincinnatus Rex. If you do, ready each other friendly card") {
+            if (!confirm("exalt", true)) return@custom
             exalt(c)
             p.cardsInPlay().filter { it !== c }.forEach { it.exhausted = false }
             log("${p.name} readies each other friendly card")
@@ -129,8 +130,15 @@ internal val wcSaurianCards: List<Pair<String, CardDefinition>> = listOf(
     },
     card("crassosaurus") {
         play(custom("Capture 10A from any combination of players, then purge it with less than 10A on it") {
-            val fromOpp = minOf(opp.amber, 10)
-            val fromOwn = minOf(p.amber, 10 - fromOpp)
+            if (c !in p.creatures) return@custom // a second trigger (Sci. Officer Morpheus) after it was purged
+            // keyteki: the player chooses how many come from the opponent; the rest of the 10 (or all there is) comes from their own pool
+            val total = minOf(10, p.amber + opp.amber)
+            val most = minOf(opp.amber, total)
+            val least = maxOf(0, total - p.amber)
+            val options = (most downTo least).toList()
+            val at = choose(options.map { it.toString() }) { listOf(0) }.firstOrNull { it in options.indices } ?: 0
+            val fromOpp = options[at]
+            val fromOwn = total - fromOpp
             capture(c, fromOpp)
             capture(c, fromOwn, from = p)
             if (c.capturedAmber < 10) remove(c, LeaveDestination.PURGED, "is purged")

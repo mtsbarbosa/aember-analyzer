@@ -31,7 +31,9 @@ private fun CardDefinition.hostFightReap(notes: String, run: Ctx.() -> Unit) {
 }
 
 private fun Ctx.housesInPlay(creaturesOnly: Boolean): Int =
-    g.players.flatMap { if (creaturesOnly) it.creatures else it.cardsInPlay() }.map { it.house }.toSet().size
+    // keyteki `getHousesInPlay(cards, upgrade)`: Forging an Alliance counts the houses of upgrades too, Galactic Census does not.
+    g.players.flatMap { if (creaturesOnly) it.creatures else it.cardsInPlay().flatMap { card -> listOf(card) + card.upgrades } }
+        .map { it.house }.toSet().size
 
 internal val wcStarAllianceCards: List<Pair<String, CardDefinition>> = listOf(
     card("com-officer-kirby") {

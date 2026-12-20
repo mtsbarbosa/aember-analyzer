@@ -448,3 +448,18 @@ hyde
 helmsman-spears
 harmonia
 fyre-breath
+# gebuk: BLOCKED the Niffle Kong case (a gigantic card, later set).
+# eldest-bear: BLOCKED the Fyre Breath / Harland Mindlock / Soulkeeper case (Infomorph is a later-set card).
+# diplo-macy: BLOCKED the Tachyon Manifold case (later set).
+# ghosthawk: BLOCKED the Bot Bookton case (later-set card) and the Seismo Entangler cases (house-forcing prompt not modelled).
+gebuk
+galactic-census
+frane-s-blaster
+forging-an-alliance
+eldest-bear
+dis-plant
+diplo-macy
+deepwood-druid
+crassosaurus
+cincinnatus-rex
+ghosthawk
