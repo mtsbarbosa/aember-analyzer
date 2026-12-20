@@ -53,9 +53,17 @@ internal val wcDisCards: List<Pair<String, CardDefinition>> = listOf(
     },
     card("buzzle") {
         val purgeNeighbor = custom("You may purge one of Buzzle's neighbors. If you do, ready Buzzle") {
-            val victim = neighbors(c).filter { it.house != House.DIS || it.worth < c.worth }.minByOrNull { it.worth }
-            if (victim != null && victim.worth < c.worth) {
-                remove(victim, LeaveDestination.PURGED, "is purged")
+            val ours = neighbors(c).filter { it.controllerIndex == p.index }
+            val victim = ours.filter { it.house != House.DIS || it.worth < c.worth }.minByOrNull { it.worth }
+            // "You may": declined, nothing happens.
+            val take = victim != null && victim.worth < c.worth
+            val purged = if (!confirm("buzzle-purge", take)) null else pick("buzzle", ours) { victim }
+            if (purged != null && purged.ward) {
+                // The ward is used up instead of the purge, so there is nothing to ready for.
+                purged.ward = false
+                log("${purged.cardId}'s ward prevents it being purged")
+            } else if (purged != null) {
+                remove(purged, LeaveDestination.PURGED, "is purged")
                 c.exhausted = false
                 log("${c.cardId} is readied")
             }
@@ -132,7 +140,7 @@ internal val wcDisCards: List<Pair<String, CardDefinition>> = listOf(
             val counts = (mine + theirs).groupingBy { it.house }.eachCount()
             val top = counts.values.maxOrNull() ?: return@removal
             val pool = (mine + theirs).filter { counts[it.house] == top }
-            (pool.filter { it.controllerIndex != p.index }.maxByOrNull { it.worth } ?: pool.minByOrNull { it.worth })?.let { destroy(it) }
+            pick("etaromme", pool) { pool.filter { it.controllerIndex != p.index }.maxByOrNull { it.worth } ?: pool.minByOrNull { it.worth } }?.let { destroy(it) }
         })
         full()
     },

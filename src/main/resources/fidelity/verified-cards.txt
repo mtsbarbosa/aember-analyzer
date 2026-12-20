@@ -335,3 +335,11 @@ titan-guardian
 berserker-slam
 thero-centurion
 senator-shrix
+# Parity batch 6 (WcParityBatch6Test).
+# etaromme, commander-chan, buzzle: the spec's "choose a creature" prompts go through the scripted picks; buzzle's "may" through confirmChooser.
+# snag is not registered: its specs need a token creature, a house-changing upgrade and Tachyon Manifold.
+odoac-the-patrician
+etaromme
+commander-chan
+chain-gang
+buzzle

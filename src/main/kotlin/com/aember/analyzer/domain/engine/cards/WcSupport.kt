@@ -87,9 +87,9 @@ internal fun Ctx.housesAmong(cards: List<InPlayCard>) = cards.map { it.house }.t
 /** Uses one ready creature of [candidates] without readying it ("use a friendly creature"). */
 internal fun Ctx.useReady(candidates: List<InPlayCard>): Boolean {
     val bridge = g.playBridge ?: r.playBridge ?: return false
-    val chosen = candidates.filter { !it.exhausted }
+    val usable = candidates.filter { !it.exhausted }
         .mapNotNull { creature -> bridge.effectUseValue(g, p, creature.instanceId, false)?.let { creature to it } }
-        .maxByOrNull { it.second }?.first ?: return false
+    val chosen = pick("use-creature", usable.map { it.first }) { usable.maxByOrNull { it.second }?.first } ?: return false
     return bridge.useByEffect(g, p, chosen.instanceId, false)
 }
 
