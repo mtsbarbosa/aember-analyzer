@@ -130,3 +130,11 @@ internal fun Ctx.arrangeTop(n: Int) {
     p.library.addAll(0, ordered)
     log("${p.name} looks at the top ${top.size} cards of their deck and puts them back in order")
 }
+
+/** Archives [count] cards of the hand: the match's scripted choice (positions in the hand), else the least wanted ones. */
+internal fun Ctx.archiveChosen(count: Int) {
+    val hand = p.hand.toList()
+    val picked = choose(hand) { handByLeastWanted().take(count).map { id -> hand.indexOf(id) } }
+        .filter { it in hand.indices }.distinct().take(count).map { hand[it] }
+    picked.forEach { archiveFromHand(it) }
+}

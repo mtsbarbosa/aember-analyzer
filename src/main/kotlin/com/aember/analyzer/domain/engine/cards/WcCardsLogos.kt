@@ -187,7 +187,7 @@ internal val wcLogosCards: List<Pair<String, CardDefinition>> = listOf(
     },
     card("velum") {
         reap(custom("Archive a card. If you control Hyde, archive 2 cards instead") {
-            repeat(if (mine.any { it.cardId == "hyde" }) 2 else 1) { handByLeastWanted().firstOrNull()?.let { archiveFromHand(it) } }
+            archiveChosen(if (mine.any { it.cardId == "hyde" }) 2 else 1)
         })
         destroyed(custom("Archive Hyde from your discard pile. If you do, archive Velum") {
             if (p.discard.remove("hyde")) {

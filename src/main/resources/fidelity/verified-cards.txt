@@ -412,3 +412,18 @@ exile
 cxo-taber
 data-forge
 sci-officer-morpheus
+# Parity batch 13 (WcParityBatch13Test).
+# the-golden-spiral: the spec picks reap, fight or the action of the used creature; ours takes the creature's best use (the creature is a scripted pick).
+# senator-bracchus: BLOCKED the amber-source prompts (the spec spends 1 from each of three creatures; ours spends the creatures' amber first).
+city-state-interest
+breaker-hill
+ballcano
+warriors--refrain
+vineapple-tree
+velum
+unnatural-selection
+triumph
+the-quiet-anvil
+symon
+the-golden-spiral
+senator-bracchus

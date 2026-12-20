@@ -109,7 +109,18 @@ internal val wcUntamedCards: List<Pair<String, CardDefinition>> = listOf(
             val enemy = g.opponent(p).creatures.sortedBy { it.worth }.take(3)
             (p.creatures + g.opponent(p).creatures).filter { it !in own && it !in enemy && !it.ward }
         }
-        play(wipe("Choose 3 friendly creatures and 3 enemy creatures. Destroy each other creature", others))
+        play(removal("Choose 3 friendly creatures and 3 enemy creatures. Destroy each other creature", anyCreatureSides, others) {
+            // keyteki prompts only when a side has more than 3 creatures (otherwise they are all chosen)
+            fun kept(side: List<InPlayCard>, default: List<InPlayCard>): List<InPlayCard> =
+                if (side.size <= 3) side
+                else choose(side.map { it.cardId }) { default.map { side.indexOf(it) } }
+                    .filter { it in side.indices }.distinct().take(3).map { side[it] }
+            val own = mine.toList()
+            val enemy = theirs.toList()
+            val keepOwn = kept(own, own.sortedByDescending { it.worth }.take(3))
+            val keepEnemy = kept(enemy, enemy.sortedBy { it.worth }.take(3))
+            (own + enemy).filter { it !in keepOwn && it !in keepEnemy }.forEach { destroy(it) }
+        })
         full()
     },
     card("vineapple-tree") {

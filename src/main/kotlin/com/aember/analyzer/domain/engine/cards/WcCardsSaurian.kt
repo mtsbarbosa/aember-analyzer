@@ -117,7 +117,13 @@ internal val wcSaurianCards: List<Pair<String, CardDefinition>> = listOf(
         full()
     },
     card("city-state-interest") {
-        play(custom("Each friendly creature captures 1A") { mine.forEach { capture(it, 1) } })
+        play(custom("Each friendly creature captures 1A") {
+            // keyteki: with less opponent amber than creatures, the player chooses which ones capture
+            val line = mine.toList()
+            if (opp.amber >= line.size) line.forEach { capture(it, 1) }
+            else choose(line.map { it.cardId }) { line.indices.toList() }
+                .filter { it in line.indices }.distinct().take(opp.amber).forEach { capture(line[it], 1) }
+        })
         full()
     },
     card("crassosaurus") {
@@ -159,7 +165,7 @@ internal val wcSaurianCards: List<Pair<String, CardDefinition>> = listOf(
     },
     card("the-golden-spiral") {
         action("Exalt a friendly creature, then ready and use it", custom("Exalt, ready and use a friendly creature") {
-            val chosen = mine.maxByOrNull { it.worth } ?: return@custom
+            val chosen = pick("golden-spiral", mine) { mine.maxByOrNull { it.worth } } ?: return@custom
             exalt(chosen)
             chosen.exhausted = false
             val bridge = g.playBridge ?: r.playBridge
