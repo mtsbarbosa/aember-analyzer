@@ -25,6 +25,13 @@ internal class Ctx(val r: EffectResolver, val g: GameState, val p: PlayerState, 
     val theirs: List<InPlayCard> get() = opp.creatures.filter { it.damage < it.power }
     val all: List<InPlayCard> get() = mine + theirs
 
+    /** A creature choice keyteki prompts for (source card, purpose, options); unset, the card's own greedy [default]. */
+    fun pick(purpose: String, options: List<InPlayCard>, default: () -> InPlayCard?): InPlayCard? =
+        g.creaturePicker?.invoke(c.cardId, purpose, options) ?: default()
+
+    /** A yes/no choice; unset, [default]. */
+    fun confirm(purpose: String, default: Boolean): Boolean = g.confirmChooser?.invoke(c.cardId, purpose) ?: default
+
     /** Positions picked from [options] (card ids): the match's scripted choice, else [default]. */
     fun choose(options: List<String>, default: () -> Collection<Int>): Collection<Int> =
         g.cardChooser?.invoke(c.cardId, options) ?: default()

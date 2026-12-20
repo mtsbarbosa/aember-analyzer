@@ -110,6 +110,13 @@ data class GameState(
      * own fixed choice. Lets tests make the choices keyteki prompts for.
      */
     @get:com.fasterxml.jackson.annotation.JsonIgnore
+    var creaturePicker: ((String, String, List<InPlayCard>) -> InPlayCard?)? = null
+
+    /** Yes/no choices (source card id, purpose); null answer or unset = the card's own fixed choice. Tests only. */
+    @get:com.fasterxml.jackson.annotation.JsonIgnore
+    var confirmChooser: ((String, String) -> Boolean?)? = null
+
+    @get:com.fasterxml.jackson.annotation.JsonIgnore
     var cardChooser: ((String, List<String>) -> List<Int>?)? = null
 
     /** Whether the player turns down a "you may" fight worth this much (their AI's call). */

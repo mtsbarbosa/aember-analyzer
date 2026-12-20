@@ -133,7 +133,12 @@ internal val wcStarAllianceCards: List<Pair<String, CardDefinition>> = listOf(
     },
     card("zap") {
         play(removal("Deal 1D to a creature for each house represented among creatures in play", anyCreatureSides) {
-            divide(housesInPlay(creaturesOnly = true))
+            val houses = housesInPlay(creaturesOnly = true)
+            if (g.creaturePicker == null) divide(houses)
+            else {
+                val everyone = all
+                repeat(houses) { pick("zap", everyone) { null }?.let { damage(it, 1) } }
+            }
         })
         full()
     },
@@ -265,6 +270,13 @@ internal val wcStarAllianceCards: List<Pair<String, CardDefinition>> = listOf(
 private fun quintrinoVictims(g: GameState, p: com.aember.analyzer.domain.engine.model.PlayerState): List<InPlayCard> {
     val own = p.creatures
     val enemy = g.opponent(p).creatures
+    val picker = g.creaturePicker
+    if (picker != null) {
+        val a = if (own.isEmpty()) null else picker("quintrino-flux", "friendly", own)
+        val b = if (enemy.isEmpty()) null else picker("quintrino-flux", "enemy", enemy)
+        val powers = listOfNotNull(a?.power, b?.power)
+        return (own + enemy).filter { it === a || it === b || it.power in powers }.distinct()
+    }
     fun victims(a: InPlayCard?, b: InPlayCard?): List<InPlayCard> {
         val powers = listOfNotNull(a?.power, b?.power)
         return (own + enemy).filter { it === a || it === b || it.power in powers }.distinct()

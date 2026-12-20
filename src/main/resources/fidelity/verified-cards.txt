@@ -301,3 +301,10 @@ sensor-chief-garcia
 stealth-mode
 the-evil-eye
 inky-gloom
+
+# WC choice parity (engine/wc/WcChoiceParityTest; choices scripted through GameState.creaturePicker / confirmChooser).
+# zap: keyteki's "cannot select 0 targets" prompt rule is not a game outcome and is not ported.
+quintrino-flux
+tribute
+zap
+phalanx-strike

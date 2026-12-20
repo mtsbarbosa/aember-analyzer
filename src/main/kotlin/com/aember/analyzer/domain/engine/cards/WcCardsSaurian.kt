@@ -161,10 +161,13 @@ internal val wcSaurianCards: List<Pair<String, CardDefinition>> = listOf(
     },
     card("tribute") {
         play(custom("The most powerful friendly creature captures 2A. You may exalt it to repeat") {
-            val chosen = mine.maxByOrNull { it.power } ?: return@custom
+            fun strongest() = mine.filter { m -> m.power == mine.maxOf { it.power } }
+            val chosen = pick("tribute", strongest()) { strongest().firstOrNull() } ?: return@custom
             capture(chosen, 2)
+            if (!confirm("exalt", true)) return@custom
             exalt(chosen)
-            capture(chosen, 2)
+            val again = pick("tribute", strongest()) { chosen } ?: chosen
+            capture(again, 2)
         })
         full()
     },
@@ -243,11 +246,12 @@ internal val wcSaurianCards: List<Pair<String, CardDefinition>> = listOf(
     },
     card("phalanx-strike") {
         play(removal("Deal 1D per friendly creature to a creature. You may exalt a friendly creature to repeat", anyCreatureSides) {
-            damageTarget(mine.size)?.let { damage(it, mine.size) }
-            if (theirs.any { kills(it, mine.size) }) {
-                val chosen = mine.maxByOrNull { it.worth } ?: return@removal
+            val strike = mine.size
+            pick("phalanx-strike", all) { damageTarget(strike) }?.let { damage(it, strike) }
+            if (confirm("exalt", theirs.any { kills(it, strike) })) {
+                val chosen = pick("phalanx-exalt", mine) { mine.maxByOrNull { it.worth } } ?: return@removal
                 exalt(chosen)
-                damageTarget(mine.size)?.let { damage(it, mine.size) }
+                pick("phalanx-strike", all) { damageTarget(strike) }?.let { damage(it, strike) }
             }
         })
         full()
