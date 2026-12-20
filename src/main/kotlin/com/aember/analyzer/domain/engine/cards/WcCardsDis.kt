@@ -150,7 +150,9 @@ internal val wcDisCards: List<Pair<String, CardDefinition>> = listOf(
         play(removal("For each house, deal 5D to a creature of that house", anyCreatureSides) {
             (mine + theirs).groupBy { it.house }.values.forEach { group ->
                 val enemies = group.filter { it.controllerIndex != p.index }
-                val pick = enemies.filter { kills(it, 5) }.maxByOrNull { it.worth } ?: enemies.maxByOrNull { it.worth } ?: group.minByOrNull { it.worth }
+                val pick = pick("gleeful-mayhem", group) {
+                    enemies.filter { kills(it, 5) }.maxByOrNull { it.worth } ?: enemies.maxByOrNull { it.worth } ?: group.minByOrNull { it.worth }
+                }
                 pick?.let { damage(it, 5) }
             }
         })

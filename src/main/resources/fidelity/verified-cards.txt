@@ -375,3 +375,13 @@ legatus-raptor
 lay-of-the-land
 kymoor-eclipse
 kirby-s-blaster
+# Parity batch 10 (WcParityBatch10Test).
+# keyforgery: BLOCKED the Keyfrog and Turnkey cases (cards not in the catalog) and the order prompt of two Keyforgeries; any house may be named, also one outside the owner's deck.
+keyforgery
+hugger-mugger
+harbinger-of-doom
+groupthink-tank
+gron-nine-toes
+gleeful-mayhem
+dendrix
+daughter

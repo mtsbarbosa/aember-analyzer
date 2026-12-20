@@ -155,7 +155,8 @@ internal val wcShadowsCards: List<Pair<String, CardDefinition>> = listOf(
                     val revealed = if (owner.hand.isEmpty()) null else owner.hand[g.rng.nextInt(owner.hand.size)]
                     if (revealed == null || houses.isEmpty()) false
                     else {
-                        val named = g.keyforgeryChooser?.invoke(payer, owner)?.takeIf { it in houses }
+                        // keyteki: any house may be named (naming one outside the deck always loses the artifact)
+                        val named = g.keyforgeryChooser?.invoke(payer, owner)
                             ?: houses[g.rng.nextInt(houses.size)]
                         val actual = r.library?.cardData(revealed, owner.deck)?.house
                         g.log("${payer.name} names $named; ${owner.name} reveals $revealed")
