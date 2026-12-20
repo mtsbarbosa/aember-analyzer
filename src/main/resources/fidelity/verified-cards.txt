@@ -294,3 +294,10 @@ impspector
 rotgrub
 sanitation-engineer
 quant
+
+# WC parity batch 1/2, cards whose only unported cases need Tachyon Manifold (Grim Reminders, a later set; its extra
+# turn is not in the catalog). rhetor-gallim: keyteki's "optional exalt" case needs a choice our fixed one does not make.
+sensor-chief-garcia
+stealth-mode
+the-evil-eye
+inky-gloom

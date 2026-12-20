@@ -227,10 +227,14 @@ class WcParityBatch1Test {
     }
 
     @Test
-    fun `rhetor gallim after reap and exalt stops the next forge, reap alone does not`() {
-        val a = scenario { player1 { house(House.SAURIAN); amber(6); inPlay("rhetor-gallim"); deck(*filler) }; player2 { amber(6); inPlay("dust-pixie"); deck(*filler) } }
-        a.reap("rhetor-gallim")
-        assertThat(a.p1.creature("rhetor-gallim").capturedAmber).isIn(0, 1)
+    fun `rhetor gallim after reap and exalt stops the next forge`() {
+        val s = scenario { player1 { house(House.SAURIAN); amber(0); inPlay("rhetor-gallim"); deck(*filler) }; player2 { amber(6); inPlay("dust-pixie"); deck(*filler) } }
+        s.reap("rhetor-gallim")
+        assertThat(s.p1.amber).isEqualTo(1)
+        assertThat(s.p1.creature("rhetor-gallim").capturedAmber).isEqualTo(1)
+        s.endTurn()
+        assertThat(s.p2.keys).isEqualTo(0)
+        assertThat(s.p2.amber).isEqualTo(6)
     }
 
     // inky-gloom
