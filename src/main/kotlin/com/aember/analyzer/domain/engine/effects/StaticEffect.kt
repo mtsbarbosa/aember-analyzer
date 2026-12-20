@@ -135,6 +135,10 @@ class StaticEffectsBuilder {
         effects += StaticEffect(StaticEffectKind.MODIFY_ARMOR, scope = scope, amount = amount, requireFlank = requireFlank)
     }
 
+    fun modifyArmor(scope: CreatureScope, dynamic: (GameState, InPlayCard) -> Int) {
+        effects += StaticEffect(StaticEffectKind.MODIFY_ARMOR, scope = scope, dynamicAmount = dynamic)
+    }
+
     fun addKeyword(keyword: Keyword, value: Int = 1, scope: CreatureScope) {
         effects += StaticEffect(StaticEffectKind.ADD_KEYWORD, scope = scope, keyword = keyword, amount = value)
     }

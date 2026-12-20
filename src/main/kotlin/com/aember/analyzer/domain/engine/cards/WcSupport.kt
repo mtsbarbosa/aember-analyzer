@@ -69,7 +69,7 @@ internal fun Ctx.readyAndUse(candidates: List<InPlayCard>, fightOnly: Boolean = 
         creature.exhausted = wasExhausted
         value?.let { creature to (it + if (wasExhausted) 0.5 else 0.0) }
     }
-    val chosen = scored.maxByOrNull { it.second }?.first ?: return false
+    val chosen = pick("ready-use", scored.map { it.first }) { scored.maxByOrNull { it.second }?.first } ?: return false
     chosen.exhausted = false
     log("${chosen.cardId} is readied")
     return bridge.useByEffect(g, p, chosen.instanceId, fightOnly)
@@ -111,11 +111,21 @@ internal fun Ctx.moveInLine(t: InPlayCard, defaultPos: Int) {
     log("${t.cardId} is moved on ${g.player(t.controllerIndex).name}'s battleline")
 }
 
-/** "Look at the top N cards and put them back in any order": the cards we would play soonest go on top. */
+/**
+ * "Look at the top N cards and put them back in any order": the cards we would play soonest go on top. keyteki
+ * prompts "first card to return (last one is top)" until one is left, so a scripted choice lists the positions in
+ * that order (the first pick goes deepest) and the card left over ends up on top.
+ */
 internal fun Ctx.arrangeTop(n: Int) {
     val top = p.library.take(n)
     if (top.size < 2) return
-    val ordered = top.sortedByDescending { playValue(it) }
+    val ordered = run {
+        val byValue = top.sortedByDescending { playValue(it) }
+        val clicks = choose(top) { byValue.reversed().map { top.indexOf(it) } }
+            .filter { it in top.indices }.distinct().toMutableList()
+        top.indices.filter { it !in clicks }.forEach { clicks += it }
+        clicks.reversed().map { top[it] }
+    }
     repeat(top.size) { p.library.removeAt(0) }
     p.library.addAll(0, ordered)
     log("${p.name} looks at the top ${top.size} cards of their deck and puts them back in order")

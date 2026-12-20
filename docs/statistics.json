@@ -21,29 +21,29 @@
     ]
   },
   "tracked": {
-    "probe": 4380,
+    "probe": 4386,
     "ab": 1845100,
-    "ladder": 2603190,
+    "ladder": 2811180,
     "audit": 600
   },
   "facts": {
-    "batch": "01408ac1-3d07-4c27-979c-fea4ed45dcef",
-    "completed": "2026-12-16",
+    "batch": "d57f8c9f-2949-4e72-9a7c-82d9855d8209",
+    "completed": "2026-12-20",
     "sections": [
       [
         "The games",
         [
           [
             "Matches in this ladder",
-            "83,250"
+            "196,650"
           ],
           [
             "First player wins",
-            "46.9%"
+            "46.6%"
           ],
           [
             "Ended on the round limit",
-            "23 (0.0%)"
+            "172 (0.1%)"
           ],
           [
             "Median game",
@@ -55,23 +55,23 @@
           ],
           [
             "Cards played",
-            "4,601,248 (55.3 a game)"
+            "11,171,559 (56.8 a game)"
           ],
           [
             "Cards discarded",
-            "279,300 (3.4 a game)"
+            "597,805 (3.0 a game)"
           ],
           [
             "Reaps",
-            "1,288,338 (15.5 a game)"
+            "2,978,403 (15.1 a game)"
           ],
           [
             "Fights",
-            "492,520 (5.9 a game)"
+            "1,228,167 (6.2 a game)"
           ],
           [
             "Keys forged",
-            "370,391"
+            "876,316"
           ]
         ]
       ],
@@ -80,15 +80,15 @@
         [
           [
             "Most fights",
-            "55: Heartly, the Watcher of Traffic vs V. N. Kudo-egg of the Unhinged Mansion (seed 94836)"
+            "129: Gideon \"Dreaded Hellfire\" de La Mare vs Spiderbia Chapman-Vitor, Announcer (seed 125419)"
           ],
           [
             "Most cards played",
-            "261: Time-stopper Kadence Lockenpsen vs V. N. Kudo-egg of the Unhinged Mansion (seed 32963)"
+            "307: U. Smitheson, the Square Bard vs Trzeszczący Nehemiasz z Placówki (seed 110809)"
           ],
           [
             "Most reaps",
-            "420: Katia Crowe, espionne de Beecanyon vs Zoe Molren, Khan di Timonebecero (seed 75348)"
+            "434: Khan \"Whirlwind\" Helswarn vs Jedediah “The Gold” Heptagiant (seed 143609)"
           ]
         ]
       ],
@@ -97,23 +97,23 @@
         [
           [
             "Most aggressive",
-            "Heartly, the Watcher of Traffic (7.4 fights a game)"
+            "Heartly, the Watcher of Traffic (7.7 fights a game)"
           ],
           [
             "Most peaceful",
-            "Riddle the Aqueous (0.6 fights a game)"
+            "Alston, the Butcher of Eastpark (0.5 fights a game)"
           ],
           [
             "Biggest reaper",
-            "Pobożna Teresa z Odludzia (16.6 reaps a game)"
+            "Jedediah “The Gold” Heptagiant (21.6 reaps a game)"
           ],
           [
             "Reaps the least",
-            "Jules Y. Laserson, Junior (3.1 reaps a game)"
+            "Jules Y. Laserson, Junior (2.8 reaps a game)"
           ],
           [
             "Plays the most cards",
-            "Chang, Tower Baroness (36.2 plays a game)"
+            "Clark, Fattucchiere Isolato (39.2 plays a game)"
           ],
           [
             "Discards the most",
@@ -126,23 +126,23 @@
         [
           [
             "Best deck",
-            "Seraphina, a Opulenta, Filósofa do Museu (80.1% wins)"
+            "Spirit Kareem Spectratog (89.6% wins)"
           ],
           [
             "Worst deck",
-            "Dr. B. Skinspider (15.0% wins)"
+            "Dr. B. Skinspider (13.0% wins)"
           ],
           [
             "Most lopsided pairing",
-            "Pobożna Teresa z Odludzia beat Heartly, the Watcher of Traffic 30-0"
+            "Seraphina, a Opulenta, Filósofa do Museu beat Ingrid, Quanland Borrower 30-0"
           ],
           [
             "Pairings that ended exactly even",
-            "134 of 2,775"
+            "322 of 6,555"
           ],
           [
             "Biggest giant-slayer",
-            "The Dreadful Arrowsmith of Giantpath (31.1) beat Comaraven, the Thief Rookie (47.9) 16-14"
+            "Orfeo “Gamma” il Vincente (29.2) beat Gideon \"Dreaded Hellfire\" de La Mare (44.7) 17-13"
           ]
         ]
       ],
@@ -151,31 +151,39 @@
         [
           [
             "Shadows",
-            "chosen 21.5% of turns, in 50 decks, which win 55.5% on average"
+            "chosen 19.4% of turns, in 70 decks, which win 56.2% on average"
           ],
           [
             "Dis",
-            "chosen 18.1% of turns, in 39 decks, which win 52.7% on average"
+            "chosen 18.0% of turns, in 60 decks, which win 51.9% on average"
           ],
           [
-            "Untamed",
-            "chosen 11.2% of turns, in 28 decks, which win 50.1% on average"
+            "Star_Alliance",
+            "chosen 3.9% of turns, in 13 decks, which win 51.3% on average"
           ],
           [
             "Logos",
-            "chosen 19.3% of turns, in 46 decks, which win 49.9% on average"
+            "chosen 20.2% of turns, in 72 decks, which win 50.7% on average"
+          ],
+          [
+            "Saurian",
+            "chosen 4.1% of turns, in 13 decks, which win 48.5% on average"
           ],
           [
             "Sanctum",
-            "chosen 10.8% of turns, in 24 decks, which win 46.6% on average"
+            "chosen 7.7% of turns, in 26 decks, which win 47.8% on average"
+          ],
+          [
+            "Untamed",
+            "chosen 10.1% of turns, in 38 decks, which win 47.3% on average"
           ],
           [
             "Mars",
-            "chosen 8.7% of turns, in 18 decks, which win 43.1% on average"
+            "chosen 7.6% of turns, in 25 decks, which win 42.1% on average"
           ],
           [
             "Brobnar",
-            "chosen 10.4% of turns, in 20 decks, which win 41.5% on average"
+            "chosen 9.2% of turns, in 28 decks, which win 41.4% on average"
           ]
         ]
       ]

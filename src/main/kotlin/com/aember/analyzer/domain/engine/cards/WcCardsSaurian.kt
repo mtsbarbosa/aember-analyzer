@@ -89,6 +89,7 @@ internal val wcSaurianCards: List<Pair<String, CardDefinition>> = listOf(
     },
     card("legatus-raptor") {
         fight(custom("You may exalt Legatus Raptor. If you do, ready and use another friendly creature") {
+            if (!confirm("exalt", true)) return@custom
             exalt(c)
             readyAndUse(mine.filter { it !== c })
         })

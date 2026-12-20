@@ -11,17 +11,24 @@ private fun CardDefinition.blaster(officerId: String, bonus: Ctx.() -> Unit) {
     // Attached to the officer when played: the bonus. (A blaster played on another creature does nothing yet.)
     play(custom("When attached to its officer, a bonus") { if (host?.cardId == officerId) bonus() })
     grantsReap = true
-    val shoot: Ctx.() -> Unit = {
+    val shoot: Ctx.() -> Unit = shoot@{
         val here = host
-        val officer = mine.firstOrNull { it.cardId == officerId && c !in it.upgrades }
-        if (here != null && here.cardId != officerId && officer != null) {
-            here.upgrades.remove(c)
-            c.hostId = officer.instanceId
-            officer.upgrades.add(c)
-            log("${c.cardId} is attached to ${officer.cardId}")
-            bonus()
+        if (!confirm("blaster-use", true)) return@shoot
+        // keyteki: an optional choice between "Deal 2 damage" and "Move <blaster>"; the move needs an officer of the
+        // right name that is not the host and does not carry this blaster, else it does nothing.
+        val officers = mine.filter { it.cardId == officerId && c !in it.upgrades }
+        val canMove = here != null && here.cardId != officerId && officers.isNotEmpty()
+        if (confirm("blaster-move", canMove)) {
+            val officer = if (canMove) pick("blaster-officer", officers) { officers.first() } else null
+            if (here != null && officer != null) {
+                here.upgrades.remove(c)
+                c.hostId = officer.instanceId
+                officer.upgrades.add(c)
+                log("${c.cardId} is attached to ${officer.cardId}")
+                bonus()
+            }
         } else {
-            target(mandatory = false)?.let { damage(it, 2) }
+            pick("blaster", mine + theirs) { target(mandatory = false) }?.let { damage(it, 2) }
         }
     }
     on("Reap: you may deal 2D to a creature, or move the blaster to its officer", { _, _, card, e ->

@@ -112,9 +112,9 @@ internal val wcStarAllianceCards: List<Pair<String, CardDefinition>> = listOf(
     card("light-of-the-archons") {
         persistent {
             modifyPower(HostCreatureScope) { g, self -> hostOf(g, self)?.upgrades?.size ?: 0 }
-            modifyArmor(1, HostCreatureScope)
+            modifyArmor(HostCreatureScope) { g, self -> hostOf(g, self)?.upgrades?.size ?: 0 }
         }
-        partial("+1 armor for each upgrade is a flat +1 armor")
+        full()
     },
     card("nurse-soto") {
         playFightReap(custom("Heal 3 damage from each of Nurse Soto's neighbors") {

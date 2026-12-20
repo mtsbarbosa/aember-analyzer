@@ -364,3 +364,14 @@ quadracorder
 orator-hissaro
 nurse-soto
 molephin
+# Parity batch 9 (WcParityBatch9Test).
+# the-callipygian-ideal: BLOCKED the forge-key and spend-amount prompts (the engine pays the cost itself).
+# light-of-the-archons: BLOCKED the Explo-Rover upgrade step (its upgrade mode is not modelled); armor is now +1 per upgrade.
+# legatus-raptor: the spec reaps with the readied creature; ours takes its best use (the choice of use is not scripted).
+# kirby-s-blaster: the shared blaster choices (use, move, officer, damage target) are scriptable; ported for Kirby only.
+the-callipygian-ideal
+light-of-the-archons
+legatus-raptor
+lay-of-the-land
+kymoor-eclipse
+kirby-s-blaster
