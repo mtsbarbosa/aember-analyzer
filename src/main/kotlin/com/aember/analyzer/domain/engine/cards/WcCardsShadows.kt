@@ -34,8 +34,10 @@ private fun flanks(g: GameState): List<InPlayCard> =
 /** "Deal 1D to a creature. If this damage destroys that creature, ...": an enemy that dies first. */
 private fun Ctx.pingForKill(onKill: Ctx.() -> Unit) {
     val enemies = theirs
-    val pick = enemies.filter { kills(it, 1) }.maxByOrNull { it.worth }
-        ?: enemies.maxByOrNull { it.worth } ?: mine.minByOrNull { it.worth } ?: return
+    val pick = pick("ping", all) {
+        enemies.filter { kills(it, 1) }.maxByOrNull { it.worth }
+            ?: enemies.maxByOrNull { it.worth } ?: mine.minByOrNull { it.worth }
+    } ?: return
     if (damageDestroys(pick, 1)) onKill()
 }
 

@@ -131,11 +131,17 @@ internal val wcSaurianCards: List<Pair<String, CardDefinition>> = listOf(
     },
     card("chant-of-hubris") {
         play(custom("Move 1A from a creature to another creature") {
-            val from = theirs.filter { it.capturedAmber > 0 }.maxByOrNull { it.capturedAmber }
-                ?: mine.filter { it.capturedAmber > 0 && all.size > 1 }.minByOrNull { it.worth }
-                ?: return@custom
-            val to = (if (from.controllerIndex == opp.index) mine else theirs).maxByOrNull { it.worth }
-                ?: all.filter { it !== from }.maxByOrNull { it.worth } ?: return@custom
+            // keyteki: needs 2 creatures in play; the source is any creature, the receiver another one.
+            if (all.size < 2) return@custom
+            val from = pick("chant-of-hubris-from", all) {
+                theirs.filter { it.capturedAmber > 0 }.maxByOrNull { it.capturedAmber }
+                    ?: mine.filter { it.capturedAmber > 0 }.minByOrNull { it.worth }
+            } ?: return@custom
+            if (from.capturedAmber <= 0) return@custom
+            val to = pick("chant-of-hubris-to", all.filter { it !== from }) {
+                (if (from.controllerIndex == opp.index) mine else theirs).maxByOrNull { it.worth }
+                    ?: all.filter { it !== from }.maxByOrNull { it.worth }
+            } ?: return@custom
             from.capturedAmber -= 1
             to.capturedAmber += 1
             log("1 amber moves from ${from.cardId} to ${to.cardId}")

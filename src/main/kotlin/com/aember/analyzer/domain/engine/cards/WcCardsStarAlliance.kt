@@ -124,7 +124,7 @@ internal val wcStarAllianceCards: List<Pair<String, CardDefinition>> = listOf(
     },
     card("quadracorder") {
         persistent {
-            modifyKeyCostDynamic(PayerScope.OPPONENT_OF_CONTROLLER) { g, self ->
+            modifyKeyCostDynamic(PayerScope.OPPONENT_OF_OWNER) { g, self ->
                 minOf(3, g.player(self.controllerIndex).creatures.map { it.house }.toSet().size)
             }
         }
@@ -171,8 +171,8 @@ internal val wcStarAllianceCards: List<Pair<String, CardDefinition>> = listOf(
     card("xenotraining") {
         play(custom("For each house represented among friendly creatures, a friendly creature captures 1A") {
             val n = minOf(opp.amber, housesAmong(p.creatures).size)
-            val target = mine.maxByOrNull { it.power - it.damage + it.armorLeft } ?: return@custom
-            repeat(n) { capture(target, 1) }
+            val best = mine.maxByOrNull { it.power - it.damage + it.armorLeft } ?: return@custom
+            repeat(n) { pick("xenotraining", mine) { best }?.let { capture(it, 1) } }
         })
         full()
     },

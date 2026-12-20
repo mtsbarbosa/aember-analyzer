@@ -180,6 +180,7 @@ object EffectRegistry {
                     val applies = when (effect.payer) {
                         PayerScope.CONTROLLER -> effectiveController == payer.index
                         PayerScope.OPPONENT_OF_CONTROLLER -> effectiveController != payer.index
+                        PayerScope.OPPONENT_OF_OWNER -> source.controllerIndex != payer.index
                         PayerScope.ANY -> true
                     }
                     if (applies) modifier += effect.dynamicAmount?.invoke(game, source) ?: effect.amount

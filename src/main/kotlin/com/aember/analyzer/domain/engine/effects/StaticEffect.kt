@@ -83,7 +83,16 @@ data class AllOtherWithTraitScope(val trait: String) : CreatureScope
 /**
  * Who pays the modified key cost.
  */
-enum class PayerScope { CONTROLLER, OPPONENT_OF_CONTROLLER, ANY }
+enum class PayerScope {
+    CONTROLLER,
+
+    /** The opponent of the card's controller; for an upgrade, of the host's controller (text granted to the host). */
+    OPPONENT_OF_CONTROLLER,
+
+    /** The opponent of the player who played an upgrade, whoever controls the host (the upgrade's own text). */
+    OPPONENT_OF_OWNER,
+    ANY
+}
 
 /**
  * A single persistent static effect projected by a card in play.

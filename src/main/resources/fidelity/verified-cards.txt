@@ -352,3 +352,15 @@ malison
 fidgit
 e-e-on-the-fringes
 code-monkey
+# Parity batch 8 (WcParityBatch8Test).
+# quadracorder: BLOCKED the Auto-Legionary case (a copy's house); its enemy-host cases need PayerScope.OPPONENT_OF_OWNER.
+# molephin: the Swindle case runs through a real forge turn; the Spike Trap case also sees Tentacus charge for the artifact use.
+questor-jarta
+chant-of-hubris
+a-vinda
+j-vinda
+xenotraining
+quadracorder
+orator-hissaro
+nurse-soto
+molephin
