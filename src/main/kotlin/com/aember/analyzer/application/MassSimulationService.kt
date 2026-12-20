@@ -238,6 +238,9 @@ class MassSimulationService(
                 results.add(matchResult)
             }
 
+            // Compress the streamed journals while the batch is still RUNNING; the read
+            // paths accept either layout, so a crash between the two is harmless.
+            repository.finalizeBatchArtifacts(batchUuid)
             val completedBatch = batch.copy(
                 status = MassSimulationStatus.COMPLETED,
                 completedCount = results.size,
@@ -329,6 +332,7 @@ class MassSimulationService(
                 logger.warn("Multi-deck batch {} had {} failed matches", batchUuid, failedCount)
             }
 
+            repository.finalizeBatchArtifacts(batchUuid)
             repository.save(
                 completedBatch.copy(
                     status = MassSimulationStatus.COMPLETED,

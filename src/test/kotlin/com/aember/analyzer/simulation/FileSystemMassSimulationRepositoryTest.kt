@@ -225,6 +225,143 @@ class FileSystemMassSimulationRepositoryTest {
         assertThat(results[0].winnerIndex).isEqualTo(1)
     }
 
+    @Test
+    fun `should write results as minified journal lines without per-match dirs`() {
+        val repo = repository()
+        repo.save(pendingBatch("batch-1"))
+        repo.saveResult(
+            MassSimulationMatchResult(
+                id = 1, batchUuid = "batch-1", seed = 42, winnerIndex = 0, endCause = EndCause.KEYS,
+                turns = 10, rounds = 5, fidelityScore = 80.0, statistics = listOf(MatchStatistics())
+            )
+        )
+        repo.saveResult(
+            MassSimulationMatchResult(
+                id = 2, batchUuid = "batch-1", seed = 43, winnerIndex = null, endCause = EndCause.TIMEOUT,
+                turns = 40, rounds = 40, fidelityScore = 90.0, statistics = listOf(MatchStatistics())
+            )
+        )
+
+        val batchDir = tempDir.resolve("batch-1")
+        assertThat(batchDir.resolve("matches.jsonl")).exists()
+        assertThat(batchDir.resolve("matches")).doesNotExist()
+
+        val lines = java.nio.file.Files.readAllLines(batchDir.resolve("matches.jsonl"))
+        assertThat(lines).hasSize(2)
+        // Minified: no pretty-print whitespace inside the line.
+        assertThat(lines[0]).doesNotContain("\": ")
+        // The batch uuid is carried by the directory, not repeated per line.
+        assertThat(lines[0]).doesNotContain("batch-1")
+
+        val results = repo.findResultsByBatchUuid("batch-1")
+        assertThat(results).hasSize(2)
+        assertThat(results.map { it.id }).containsExactly(1, 2)
+        assertThat(results[0].batchUuid).isEqualTo("batch-1")
+        assertThat(results[1].winnerIndex).isNull()
+        assertThat(results[1].endCause).isEqualTo(EndCause.TIMEOUT)
+    }
+
+    @Test
+    fun `should skip a malformed trailing journal line`() {
+        val repo = repository()
+        repo.save(pendingBatch("batch-1"))
+        val journal = tempDir.resolve("batch-1/matches.jsonl")
+        java.nio.file.Files.createDirectories(journal.parent)
+        val result = objectMapper.writeValueAsString(
+            mapOf("id" to 1, "seed" to 42L, "winnerIndex" to 0, "turns" to 10, "rounds" to 5,
+                "fidelityScore" to 80.0, "statistics" to emptyList<Any>())
+        )
+        java.nio.file.Files.writeString(journal, "$result\n{\"id\": 2, \"seed\": 43,")
+
+        val results = repo.findResultsByBatchUuid("batch-1")
+
+        assertThat(results).hasSize(1)
+        assertThat(results[0].id).isEqualTo(1)
+    }
+
+    @Test
+    fun `should read the gz journal after finalize`() {
+        val repo = repository()
+        repo.save(pendingBatch("batch-1"))
+        val result = MassSimulationMatchResult(
+            id = 1, batchUuid = "batch-1", seed = 42, winnerIndex = 0, endCause = EndCause.KEYS,
+            turns = 10, rounds = 5, fidelityScore = 80.0,
+            statistics = listOf(MatchStatistics(reaps = 2, housesChosen = mutableMapOf("Dis" to 1)))
+        )
+        repo.saveResult(result)
+        repo.saveLog(
+            MassSimulationMatchLog(
+                matchResultId = 1, batchUuid = "batch-1", seed = 42,
+                logEntries = listOf(LogEntry(1, 1, 0, "hello"))
+            )
+        )
+
+        repo.finalizeBatchArtifacts("batch-1")
+
+        assertThat(tempDir.resolve("batch-1/matches.jsonl.gz")).exists()
+        assertThat(tempDir.resolve("batch-1/matches.jsonl")).doesNotExist()
+        assertThat(tempDir.resolve("batch-1/logs.jsonl.gz")).exists()
+        assertThat(tempDir.resolve("batch-1/logs.jsonl")).doesNotExist()
+
+        val results = repo.findResultsByBatchUuid("batch-1")
+        assertThat(results).hasSize(1)
+        assertThat(results[0].statistics[0].reaps).isEqualTo(2)
+
+        val foundLog = repo.findLog("batch-1", 1)
+        assertThat(foundLog).isNotNull
+        assertThat(foundLog!!.logEntries[0].message).isEqualTo("hello")
+
+        // Idempotent: no-op when nothing is left to compress.
+        repo.finalizeBatchArtifacts("batch-1")
+        assertThat(tempDir.resolve("batch-1/matches.jsonl.gz")).exists()
+        assertThat(repo.findResultsByBatchUuid("batch-1")).hasSize(1)
+    }
+
+    @Test
+    fun `should read legacy per-match result files when no journal exists`() {
+        val repo = repository()
+        repo.save(pendingBatch("batch-1"))
+        val matchesDir = tempDir.resolve("batch-1/matches/0001-20261220-120000-42")
+        java.nio.file.Files.createDirectories(matchesDir)
+        val legacy = objectMapper.writerWithDefaultPrettyPrinter().writeValueAsString(
+            MassSimulationMatchResult(
+                id = 1, batchUuid = "batch-1", seed = 42, winnerIndex = 1, endCause = EndCause.KEYS,
+                turns = 20, rounds = 10, fidelityScore = 88.0,
+                statistics = listOf(MatchStatistics(fights = 1), MatchStatistics()),
+                deckUuidA = "deck-a", deckUuidB = "deck-b"
+            )
+        )
+        java.nio.file.Files.writeString(matchesDir.resolve("result.json"), legacy)
+
+        val results = repo.findResultsByBatchUuid("batch-1")
+
+        assertThat(results).hasSize(1)
+        assertThat(results[0].batchUuid).isEqualTo("batch-1")
+        assertThat(results[0].deckUuidA).isEqualTo("deck-a")
+        assertThat(results[0].statistics[0].fights).isEqualTo(1)
+    }
+
+    @Test
+    fun `should read legacy match logs when no journal exists`() {
+        val repo = repository()
+        repo.save(pendingBatch("batch-1"))
+        val matchDir = tempDir.resolve("batch-1/matches/0001-20261220-120000-42")
+        java.nio.file.Files.createDirectories(matchDir)
+        val legacy = objectMapper.writerWithDefaultPrettyPrinter().writeValueAsString(
+            MassSimulationMatchLog(
+                matchResultId = 1, batchUuid = "batch-1", seed = 42,
+                logEntries = listOf(LogEntry(1, 1, 0, "legacy message"))
+            )
+        )
+        java.nio.file.Files.writeString(matchDir.resolve("log.json"), legacy)
+
+        val found = repo.findLog("batch-1", 1)
+
+        assertThat(found).isNotNull
+        assertThat(found!!.logEntries[0].message).isEqualTo("legacy message")
+        assertThat(repo.findLog("batch-1", 2)).isNull()
+    }
+
     private fun pendingBatch(uuid: String, createdAt: Instant = Instant.now()): MassSimulationBatch {
         return MassSimulationBatch(
             uuid = uuid,

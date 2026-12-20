@@ -11,6 +11,9 @@ State lives in docs/statistics.json; the markdown is generated from it.
 import atexit, collections, datetime, fcntl, glob, json, os, sys, threading, urllib.request
 from pathlib import Path
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from sim_results_io import iter_results  # noqa: E402
+
 ROOT = Path(__file__).resolve().parent.parent
 STATE = ROOT / "docs/statistics.json"
 REPORT = ROOT / "docs/statistics.md"
@@ -86,8 +89,7 @@ def facts(batch):
     houses = collections.defaultdict(set)
     h2h = collections.defaultdict(collections.Counter)
     record = {}
-    for p in glob.iglob(str(d / "matches/*/result.json")):
-        r = json.load(open(p))
+    for r in iter_results(d.name, str(ROOT)):
         w = r["winnerIndex"]
         if w not in (0, 1):
             continue

@@ -53,9 +53,9 @@ class Fixture:
     def batch(self, uuid, *, ratings=None, matches=(), completed="2026-01-01T00:00:00Z",
               created="2026-01-01T00:00:00Z", failed=0, status="COMPLETED",
               config=(30, "tactical", True), pool=UUIDS, scale=2, draw=0,
-              batch_type="MULTI_DECK"):
+              batch_type="MULTI_DECK", legacy=False):
         bdir = os.path.join(self.sim, uuid)
-        os.makedirs(os.path.join(bdir, "matches"))
+        os.makedirs(bdir, exist_ok=True)
         pool_entries = [{"uuid": u, "name": n} for u, n in zip(pool, [d for _, d in DECKS[:len(pool)]])]
         meta = {
             "uuid": uuid, "status": status, "batchType": batch_type, "ai": config[1],
@@ -77,12 +77,25 @@ class Fixture:
                     r["scaleVersion"] = 2
                 out.append(r)
             json.dump(out, open(os.path.join(bdir, "ratings.json"), "w"))
-        for i, (a, b, winner) in enumerate(matches, 1):
-            mdir = os.path.join(bdir, "matches", f"{i:04d}")
+        if legacy:
+            mdir = os.path.join(bdir, "matches")
             os.makedirs(mdir)
-            json.dump({"deckUuidA": a, "deckUuidB": b, "winnerIndex": winner,
-                       "endCause": "KEYS" if winner in (0, 1) else "TIMEOUT"},
-                      open(os.path.join(mdir, "result.json"), "w"))
+            for i, (a, b, winner) in enumerate(matches, 1):
+                msub = os.path.join(mdir, f"{i:04d}")
+                os.makedirs(msub)
+                json.dump({"deckUuidA": a, "deckUuidB": b, "winnerIndex": winner,
+                           "endCause": "KEYS" if winner in (0, 1) else "TIMEOUT"},
+                          open(os.path.join(msub, "result.json"), "w"))
+        elif matches:
+            # The journal layout: one minified JSON line per match, compressed.
+            lines = "".join(
+                json.dumps({"deckUuidA": a, "deckUuidB": b, "winnerIndex": winner,
+                            "endCause": "KEYS" if winner in (0, 1) else "TIMEOUT"},
+                           separators=(",", ":")) + "\n"
+                for a, b, winner in matches)
+            import gzip
+            with gzip.open(os.path.join(bdir, "matches.jsonl.gz"), "wt", encoding="utf-8") as f:
+                f.write(lines)
         return bdir
 
 
@@ -197,6 +210,48 @@ class LadderToolsTest(unittest.TestCase):
         self.assertEqual(len(matrix_rows), 4)          # matrix rows carry the diagonal
         self.assertTrue(any("2-1" in l for l in matrix_rows))
         self.assertTrue(any("1-2" in l for l in matrix_rows))
+
+    def test_h2h_reads_legacy_result_files(self):
+        """Batches predating the journal layout keep their matches/<id>/result.json files."""
+        h2h = load_mod("ladder_h2h", "ladder-h2h.py")
+        self.patch_root(h2h)
+        self.fx.batch("hhleg", ratings=[(u, 50.0, 0) for u in UUIDS],
+                      matches=[("u1", "u2", 0), ("u1", "u2", 1)], legacy=True)
+        out = os.path.join(self.fx.root, "out-h2h-legacy.md")
+        argv = sys.argv
+        sys.argv = ["ladder-h2h.py", "hhleg", "--out", out]
+        try:
+            h2h.main()
+        finally:
+            sys.argv = argv
+        md = open(out).read()
+        self.assertTrue(any("1-1" in l for l in md.splitlines()))
+
+    def test_iter_results_skips_torn_trailing_line(self):
+        """A crashed batch's journal can end mid-line; the reader skips it."""
+        import gzip
+        import sim_results_io
+        bdir = os.path.join(self.fx.sim, "torn")
+        os.makedirs(bdir)
+        lines = (json.dumps({"deckUuidA": "u1", "deckUuidB": "u2", "winnerIndex": 0, "endCause": "KEYS"},
+                            separators=(",", ":")) + "\n"
+                 + '{"deckUuidA": "u1", "seed": 43,')
+        with gzip.open(os.path.join(bdir, "matches.jsonl.gz"), "wt", encoding="utf-8") as f:
+            f.write(lines)
+        results = list(sim_results_io.iter_results("torn", self.fx.root))
+        self.assertEqual(len(results), 1)
+        self.assertEqual(results[0]["winnerIndex"], 0)
+
+    def test_iter_results_falls_back_to_plain_journal(self):
+        """A batch that crashed before compression still has plain matches.jsonl."""
+        import sim_results_io
+        bdir = os.path.join(self.fx.sim, "plain")
+        os.makedirs(bdir)
+        with open(os.path.join(bdir, "matches.jsonl"), "w") as f:
+            f.write(json.dumps({"winnerIndex": 1, "endCause": "KEYS"}, separators=(",", ":")) + "\n")
+        results = list(sim_results_io.iter_results("plain", self.fx.root))
+        self.assertEqual(len(results), 1)
+        self.assertEqual(results[0]["winnerIndex"], 1)
 
     # ---------- ladder-html.py ----------
 

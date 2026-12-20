@@ -19,6 +19,8 @@ Read this section first. The rest of the file is reference and history; where th
 
 - **AI layout changed (2026-12-13, no behaviour change).** `TacticalAI` is now a ~150-line facade over `domain/ai/tactical/`; see "The tactical AI" below before touching AI code. `AISettings` is grouped (`settings.core / house / wipes / keys / combat / picks / cards`, classes in `domain/ai/settings/`) because the flat class had hit the JVM's 255-slot limit; `withOverrides("name=value")` keys stay flat. `SituationalValuation` no longer exists: it is `CreatureValuation`, `WipeValuation`, `KeyCheatValuation` and `ControlCardValuation` in `tactical/valuation/`. Older rows and notes below still use the old names.
 
+- **Simulation storage changed (2026-12-20, no behaviour change).** Match results and verbose logs are one streamed minified JSON-line journal per batch (`matches.jsonl.gz` / `logs.jsonl.gz`, recompressed at completion; the port gained `finalizeBatchArtifacts`), not a directory per match. Old batches were migrated (`tools/migrate-simulations.py`) and the two `all` reruns bit-identical to the reference (`84d86314`, `e6f3579f`) were deleted: `.simulations/` 6.9 GB → 50 MB. Batches predating this keep their `matches/*/result.json` layout and are still read. Python tools read through `tools/sim_results_io.py`; details and growth notes in `docs/sim-storage.md`.
+
 ### Next steps
 
 1. **Card and combo reviews (current work, owner-driven).** The owner names a card or combo and how they would play it (batches 76 to 80). For each: read keyteki, measure what the sim does now, put the change behind a switch, A/B it, then ladders and a table row. Rankings the owner gave that can be revisited if they say so: `SCALING_CONTROL` / `GREAT_CONTROL` tags (batch 79; great = can take 3 or more in one play or use; conditional ones such as Brend, Guard Disguise, Fetchdrones and Unguarded Camp were left out).
@@ -40,6 +42,7 @@ Read this section first. The rest of the file is reference and history; where th
 5. Start the app (`./gradlew bootRun`; `podman start aember-postgres` if needed), run `tools/rerun-ladder.sh`, then publish.
 6. Add one row to the anomaly-fix table, after the last row (before the "
 | 97 (WC) | **Parity batch 9: The Callipygian Ideal, Light of the Archons, Legatus Raptor, Lay of the Land, Kymoor Eclipse, Kirby's Blaster** (6 verified, 290 in all; `WcParityBatch9Test`). **Found and fixed:** **Light of the Archons** gave a flat +1 armor (declared PARTIAL); keyteki gives +1 power **and +1 armor per upgrade** on the host, itself counted (new dynamic `modifyArmor`, now FULL). **Legatus Raptor** exalted every time; the exalt is optional and the ready-and-use follows only when it is taken. The blasters' choices follow keyteki's optional "deal 2D to any creature (own too), or move the blaster to its officer": use or decline, move or damage, which officer, which creature (`blaster-use`, `blaster-move`, `blaster-officer`, `blaster` picks; before, damage hit enemies only and the move was automatic whenever the officer was in play); moving with no officer in play does nothing. Lay of the Land's arrangement is scriptable in keyteki's order (`cardChooser`: first pick goes deepest, the card left over is on top; also Navigator Ali's family via `arrangeTop`), and the creature that Legatus Raptor and the other ready-and-use cards pick is a choice (`ready-use`). Defaults unchanged. Blocked: Light of the Archons with Explo-Rover as an upgrade, The Callipygian Ideal's forge-key and spend-amount prompts, Legatus Raptor's choice of the use (the spec reaps, ours takes the best use). WC-only, no A/B. Run on the new journal storage: `wc` `5b2d2b6d` rank corr 0.999 vs `979c8843` (max mover 0.37), `all` `cd57598a` 0.9999 vs `658bd7bc` (max mover 0.28); the current ids stay `wc` `26a83f4c`, `all` `d57f8c9f` (115 decks). 0 failures/draws | - | - | 0.812 (`wc`) / 0.769 (`all`, 115 decks) | none |
+
 Key-cheat hold:" line), including results that were neutral or negative. Update "State" above with the batch number and the three ladder ids.
 
 Ladders: run all three pools when a change can touch both sets (`POOL=cota|aoa|all tools/rerun-ladder.sh`), only `aoa` and `all` for an AoA-only card. Publish with `tools/ladder-publish.sh <new batch> <previous batch> <pool>`, using full ids; the previous one is the last listed under "State". Those batches live in `.simulations/` (gitignored): keep them. In `ai-ab.py` output B is the `--b` variant, so with a new default tested as `--b switch=false` a negative B - A favours the change.
@@ -57,7 +60,7 @@ Publishing: `tools/ladder-publish.sh` needs a previous ladder over the same pool
 - A borrowed artifact does not count as used for Veylan Analyst (batch 75).
 - The house-ban weights (batch 77) are untuned judgement; human bans would check them.
 - Hand tier against ladder, largest gaps (batch 85 ladders): Franca (S+, #26 of 52), The Braggart that Mortifies Carnivals (C, #51), Trapper No Dapker (S, #30); `aoa`: Grimolfr (A, #20 of 23). All audited (batches 54, 57 to 59, 75). Tiers are not the target.
-- `RatingAggregator.pairAggregates` counts `winsA` / `winsB` by seat (`winnerIndex`), not by deck, so head-to-head records of seat-alternated batches are wrong in `GET /api/mass-simulations/{uuid}`. Ratings and ladders are not affected. Read `matches/*/result.json` for head-to-heads until it is fixed — `tools/ladder-html.py` and `tools/ladder-h2h.py` do.
+- `RatingAggregator.pairAggregates` counts `winsA` / `winsB` by seat (`winnerIndex`), not by deck, so head-to-head records of seat-alternated batches are wrong in `GET /api/mass-simulations/{uuid}`. Ratings and ladders are not affected. Read the stored match journals for head-to-heads until it is fixed — `tools/ladder-html.py` and `tools/ladder-h2h.py` do (through `tools/sim_results_io.py`).
 - Weird matchups in the `all` ladder (found before batch 81, confirmed at 600 games, unchanged or nearly by it): Galilee o Engenhoso (S) wins 46% against Heartly (C) where the ratings predicted 70%; Mustabos (A) 45% against Heartly (predicted 65%); Zetadrive (S) 27% against Boxmon (B) (predicted 45%); Griffin (S) 32% against Comaraven (C) (predicted 48%). Galilee vs Heartly was audited in batches 81 and 82 (48% over 6,000 games after both): Heartly makes half its amber on Untamed turns (Dharna in 71% of its 8+ turns), and on half the turns it is about to forge Galilee holds none of Drumble, Shatter Storm or Hypnotic Command.
 - Mustabos vs Heartly leftovers, both measured after batch 83 and not built: Proclamation 346E (a house bonus for getting a missing house onto the board: +0.28% ±0.13, nothing when larger; on 63% of the turns it is out Mustabos is two houses short) and Dharna (holding back damage that does not kill lost 1.0% to 5.3%: the damage is the removal).
 - Zetadrive vs Boxmon was audited in batch 85 (25% before, 31% after; the ratings predicted about 40%). What is left looks like the matchup: Zetadrive fights instead of reaping (6 amber from reaps against 10), and Boxmon kills the creatures holding its Pile of Skulls captures and gets the amber back.
@@ -406,7 +409,7 @@ python3 tools/ladder-report.py <batch-uuid>
 python3 tools/ladder-compare.py <old-batch-uuid> <new-batch-uuid>
 
 # interactive analysis page (standalone HTML: standings, movement vs prev ladder, charts,
-# deck finder with per-matchups, head-to-head matrix; reads matches/*/result.json directly)
+# deck finder with per-matchups, head-to-head matrix; reads the batch's match journal directly)
 python3 tools/ladder-html.py <batch-uuid> [prev-batch-uuid] --tiers docs/deck-pool/cota-tiers.json
 
 # publish all three in one step: standings md (docs/deck-pool/<pool>-ladder.md), the interactive
@@ -426,6 +429,9 @@ python3 tools/test-ladder-tools.py
 # -PsimKeep=N to keep more, -PsimDryRun=true to preview; the list is grouped by pool, -PsimIds adds batch ids. Old batches are ranked by
 # batch.json completedAt; ladder-compare baselines need them, so keep those you still compare.
 ./gradlew cleanSimulations
+
+# Migrate stored batches to the journal layout (idempotent; run while the app is idle):
+python3 tools/migrate-simulations.py            # --dry-run to preview, --batch UUID for one
 
 # CLI examples
 ./gradlew bootRun --args "import-deck-file src/test/resources/decks/cota-deck.json"
@@ -472,7 +478,11 @@ The app runs on `http://localhost:8080`.
 
 Batch status values: `PENDING`, `RUNNING`, `COMPLETED`, `FAILED`.
 Batch type values: `TWO_DECK`, `MULTI_DECK`.
-Results and logs are stored on disk under `.simulations/` (gitignored), not in Postgres.
+Results and logs are stored on disk under `.simulations/` (gitignored), not in Postgres, as
+streamed minified journals per batch (`matches.jsonl.gz` / `logs.jsonl.gz`, recompressed at
+batch completion; batches predating 2026-12-20 keep their per-match `result.json` files and
+are still read). Python tools read them through `tools/sim_results_io.py`; layout, migration
+and growth notes: `docs/sim-storage.md`.
 
 ### Multi-Deck Round-Robin & Ratings
 
