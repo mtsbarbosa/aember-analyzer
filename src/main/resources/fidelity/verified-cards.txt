@@ -286,3 +286,11 @@ festering-touch
 praefectus-ludo
 babbling-bibliophile
 imperial-scutum
+
+# WC parity batch 2 (engine/wc/WcParityBatch2Test). BLOCKED: Tachyon Manifold's extra turn (sensor-chief-garcia and
+# stealth-mode "after taking another turn" cases), so those two stay unverified.
+subtle-chain
+impspector
+rotgrub
+sanitation-engineer
+quant
