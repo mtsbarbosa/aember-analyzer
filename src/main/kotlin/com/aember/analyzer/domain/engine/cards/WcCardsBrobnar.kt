@@ -252,8 +252,9 @@ internal val wcBrobnarCards: List<Pair<String, CardDefinition>> = listOf(
     },
     card("the-floor-is-lava") {
         on("At the start of your turn, deal 1D to a friendly creature and 1D to an enemy creature", { _, p, _, e -> e is TurnStarted && e.playerIndex == p.index }) {
-            mine.minByOrNull { it.worth }?.let { damage(it, 1) }
-            theirs.maxByOrNull { it.worth }?.let { damage(it, 1) }
+            // keyteki: the player picks the friendly creature, then the enemy creature.
+            if (mine.isNotEmpty()) pick("the-floor-is-lava", mine.toList()) { mine.minByOrNull { it.worth } }?.let { damage(it, 1) }
+            if (theirs.isNotEmpty()) pick("the-floor-is-lava", theirs.toList()) { theirs.maxByOrNull { it.worth } }?.let { damage(it, 1) }
         }
         full()
     },

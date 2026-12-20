@@ -44,7 +44,9 @@ internal val wcBlasterCards: List<Pair<String, CardDefinition>> = listOf(
     card("kirby-s-blaster") { blaster("com-officer-kirby") { draw(2) } },
     card("qincan-s-blaster") {
         blaster("sci-officer-qincan") {
-            val victim = theirs.maxByOrNull { it.worth } ?: return@blaster
+            // keyteki: "you may archive a creature in play", any creature of either side.
+            if (all.isEmpty() || !confirm("qincan-s-blaster", true)) return@blaster
+            val victim = pick("qincan-s-blaster", all) { theirs.maxByOrNull { it.worth } ?: all.minByOrNull { it.worth } } ?: return@blaster
             remove(victim, LeaveDestination.ARCHIVES, "archives")
         }
     },
@@ -65,8 +67,18 @@ internal val wcBlasterCards: List<Pair<String, CardDefinition>> = listOf(
     card("garcia-s-blaster") { blaster("sensor-chief-garcia") { steal(1) } },
     card("walls--blaster") {
         blaster("chief-engineer-walls") {
-            val n = host?.upgrades?.size ?: 0
-            theirs.filter { !it.stun }.sortedByDescending { it.worth }.take(n).forEach { it.stun = true; log("${it.cardId} is stunned") }
+            // keyteki: stun exactly one creature (either side) per upgrade on Chief Engineer Walls.
+            val n = minOf(host?.upgrades?.size ?: 0, all.size)
+            val chosen = mutableListOf<InPlayCard>()
+            repeat(n) {
+                val left = all.filter { it !in chosen }
+                val next = pick("walls-blaster", left) {
+                    left.filter { it.controllerIndex != p.index && !it.stun }.maxByOrNull { it.worth }
+                        ?: left.filter { it.controllerIndex != p.index }.maxByOrNull { it.worth } ?: left.minByOrNull { it.worth }
+                } ?: return@repeat
+                chosen += next
+            }
+            chosen.forEach { it.stun = true; log("${it.cardId} is stunned") }
         }
     },
     card("chan-s-blaster") { blaster("commander-chan") { useReady(mine.filter { it !== host }) } },

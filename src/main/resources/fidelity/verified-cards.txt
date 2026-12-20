@@ -475,3 +475,19 @@ borr-nit
 auto-legionary
 weasand
 we-can-all-win
+# walls--blaster: BLOCKED the three-upgrade case with Explo-Rover (a creature played as an upgrade is not modelled; the test uses Force Field and counts upgrades).
+# qincan-s-blaster: matches the specs as ported (no blocked case).
+# universal-keylock, uncharted-lands, the-floor-is-lava, the-fittest, the-big-one: the Explo-Rover-as-upgrade case of The Big One is BLOCKED (upgrade mode).
+# tactical-officer-moon: assault 2 is the printed keyword.
+# spartasaur: BLOCKED Enlist Numeri, Crushing Charge, Bestiarii Urso, Tya-Arhi Esquire and the Grunt token cases (cards or tokens not in the catalog).
+# sow-salt: BLOCKED the Tachyon Manifold case (later set).
+walls--blaster
+qincan-s-blaster
+universal-keylock
+uncharted-lands
+the-floor-is-lava
+the-fittest
+the-big-one
+tactical-officer-moon
+spartasaur
+sow-salt

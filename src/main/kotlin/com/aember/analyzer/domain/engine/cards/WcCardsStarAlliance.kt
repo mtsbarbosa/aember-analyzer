@@ -244,7 +244,20 @@ internal val wcStarAllianceCards: List<Pair<String, CardDefinition>> = listOf(
         full()
     },
     card("tactical-officer-moon") {
-        partial("The option to rearrange a battleline is never taken")
+        // Assault 2 is a printed keyword.
+        play(custom("You may rearrange the creatures in a player's battleline") {
+            val side = if (confirm("moon-opponent", false)) opp else p
+            val line = side.creatures
+            repeat(30) {
+                // keyteki: swaps of two creatures until the player stops (up to 2 selected, fewer ends it).
+                val first = pick("moon-swap", line.toList()) { null } ?: return@custom
+                val second = pick("moon-swap", line.filter { it !== first }) { null } ?: return@custom
+                val a = line.indexOf(first)
+                val b = line.indexOf(second)
+                if (a >= 0 && b >= 0) { line[a] = second; line[b] = first; log("${first.cardId} and ${second.cardId} swap places") }
+            }
+        })
+        full()
     },
     card("uncharted-lands") {
         play(custom("Place 6A from the supply on Uncharted Lands") { c.capturedAmber += 6; log("6 amber is placed on ${c.cardId}") })

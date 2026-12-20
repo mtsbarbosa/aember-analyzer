@@ -7,4 +7,3 @@
 # Worlds Collide (2026-12-19): both are PARTIAL on purpose. Explo-rover's only text beyond its keyword is the option to
 # play it as an upgrade; Tactical Officer Moon's play effect is an optional battleline rearrangement the AI never takes.
 explo-rover
-tactical-officer-moon
