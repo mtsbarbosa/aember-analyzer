@@ -25,7 +25,7 @@ internal val wcSaurianCards: List<Pair<String, CardDefinition>> = listOf(
     },
     card("centurion-stenopius") {
         persistent { modifyPower(SelfScope) { _, self -> 3 * self.capturedAmber } }
-        playFightReap(custom("You may exalt Centurion Stenopius") { exalt(c) })
+        playFightReap(custom("You may exalt Centurion Stenopius") { if (confirm("exalt", true)) exalt(c) })
         full()
     },
     card("primus-unguis") {
@@ -35,7 +35,7 @@ internal val wcSaurianCards: List<Pair<String, CardDefinition>> = listOf(
     },
     card("tribune-pompitus") {
         persistent { modifyPowerPerTarget(FriendlyCreaturesScope) { _, _, target -> 2 * target.capturedAmber } }
-        beforeFight(custom("You may exalt Tribune Pompitus") { exalt(c) })
+        beforeFight(custom("You may exalt Tribune Pompitus") { if (confirm("exalt", true)) exalt(c) })
         full()
     },
     card("senator-shrix") {

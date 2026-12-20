@@ -602,6 +602,8 @@ class ActionExecutor(
         game.currentFightTargetId = defender.instanceId
         library.scriptOf(attacker).onBeforeFight(game, player, attacker, defender)
         game.currentFightTargetId = null
+        // A Before Fight ability can change what the fight deals (Tribune Pompitus exalts itself: +2 power per amber).
+        EffectRegistry.recalculate(library, game)
 
         // Assault and Hazardous resolve before normal fight damage.
         val assault = attacker.keywordValue(Keyword.ASSAULT)

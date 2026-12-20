@@ -236,7 +236,7 @@ internal val wcShadowsCards: List<Pair<String, CardDefinition>> = listOf(
     card("whisper") {
         action("Lose 1A. If you do, destroy a creature", removal("Lose 1A. If you do, destroy a creature", anyCreatureSides) {
             if (p.amber < 1) return@removal
-            val pick = theirs.maxByOrNull { it.worth } ?: mine.minByOrNull { it.worth } ?: return@removal
+            val pick = pick("whisper", mine + theirs) { theirs.maxByOrNull { it.worth } ?: mine.minByOrNull { it.worth } } ?: return@removal
             lose(p, 1)
             destroy(pick)
         })

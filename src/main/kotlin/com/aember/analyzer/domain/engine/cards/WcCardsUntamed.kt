@@ -34,9 +34,14 @@ internal val wcUntamedCards: List<Pair<String, CardDefinition>> = listOf(
     },
     card("unsuspecting-prey") {
         play(removal("Deal 2D to up to 3 undamaged creatures", anyCreatureSides) {
-            theirs.filter { it.damage == 0 }
+            val undamaged = (mine + theirs).filter { it.damage == 0 }
+            val greedy = theirs.filter { it.damage == 0 }
                 .sortedByDescending { (if (kills(it, 2)) 100 else 0) + it.worth }
-                .take(3).forEach { damage(it, 2) }
+                .take(3)
+            // keyteki: up to 3 undamaged creatures, any side (a scripted empty answer picks none)
+            choose(undamaged.map { it.cardId }) { greedy.map { undamaged.indexOf(it) } }
+                .filter { it in undamaged.indices }.distinct().take(3).map { undamaged[it] }
+                .forEach { damage(it, 2) }
         })
         full()
     },

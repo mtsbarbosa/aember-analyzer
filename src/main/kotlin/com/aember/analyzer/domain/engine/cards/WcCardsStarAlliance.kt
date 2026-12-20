@@ -164,7 +164,8 @@ internal val wcStarAllianceCards: List<Pair<String, CardDefinition>> = listOf(
     },
     card("stunner") {
         hostFightReap("You may stun a creature") {
-            theirs.filter { !it.stun }.maxByOrNull { it.worth }?.let { it.stun = true; log("${it.cardId} is stunned") }
+            if (!confirm("stunner-use", true)) return@hostFightReap
+            pick("stunner", mine + theirs) { theirs.filter { !it.stun }.maxByOrNull { it.worth } }?.let { it.stun = true; log("${it.cardId} is stunned") }
         }
         full()
     },

@@ -385,3 +385,13 @@ gron-nine-toes
 gleeful-mayhem
 dendrix
 daughter
+# Parity batch 11 (WcParityBatch11Test).
+# universal-translator: the spec reaps with the used creature; ours takes the creature's best use (the choice of use is not scripted).
+cloaking-dongle
+centurion-stenopius
+bramble-lynx
+whisper
+unsuspecting-prey
+universal-translator
+tribune-pompitus
+stunner
