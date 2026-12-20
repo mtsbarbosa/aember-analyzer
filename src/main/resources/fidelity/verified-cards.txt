@@ -315,3 +315,12 @@ hit-and-run
 too-much-to-protect
 interdimensional-graft
 wild-wormhole
+# Parity batch 4 (WcParityBatch4Test).
+# infurnace: BLOCKED the enhanced-icon case (enhancements are a later-set mechanic) and the two prompt-pile cases (user interface only).
+# com-officer-kirby: BLOCKED the floating-effect case (needs Helmsman Spears' hand choice).
+# transporter-platform: the Calv-1N cases use Cloaking Dongle, since playing Calv-1N as an upgrade is not modelled.
+infurnace
+com-officer-kirby
+sci-officer-qincan
+transporter-platform
+obsidian-forge

@@ -56,7 +56,7 @@ internal val wcStarAllianceCards: List<Pair<String, CardDefinition>> = listOf(
     },
     card("sci-officer-qincan") {
         on("After a player chooses a house that matches no card in play, steal 1A", { g, _, _, e ->
-            e is HouseChosen && g.players.flatMap { it.cardsInPlay() }.none { it.house == e.house }
+            e is HouseChosen && g.players.flatMap { pl -> pl.cardsInPlay().flatMap { listOf(it) + it.upgrades } }.none { it.house == e.house }
         }) { steal(1) }
         full()
     },
@@ -86,11 +86,11 @@ internal val wcStarAllianceCards: List<Pair<String, CardDefinition>> = listOf(
     card("lieutenant-khrkhar") { full() },
     card("transporter-platform") {
         action("Return a friendly creature and each upgrade attached to it to your hand", custom("Return a friendly creature and its upgrades to hand") {
-            val target = mine.maxByOrNull { it.damage * 10 + it.upgrades.size } ?: return@custom
-            if (target.ward) { bounce(target); return@custom }
+            val target = pick("transporter-platform", mine) { mine.maxByOrNull { it.damage * 10 + it.upgrades.size } } ?: return@custom
+            // keyteki returns the upgrades with the creature, each to its owner's hand, and a ward only saves the creature.
             val upgrades = target.upgrades.toList()
             target.upgrades.clear()
-            upgrades.forEach { p.hand.add(it.cardId); log("${it.cardId} returns to ${p.name}'s hand") }
+            upgrades.forEach { g.player(it.ownerIndex).hand.add(it.cardId); log("${it.cardId} returns to ${g.player(it.ownerIndex).name}'s hand") }
             bounce(target)
         })
         full()

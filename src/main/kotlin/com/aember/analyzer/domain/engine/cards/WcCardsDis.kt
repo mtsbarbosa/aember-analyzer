@@ -32,10 +32,15 @@ internal val wcDisCards: List<Pair<String, CardDefinition>> = listOf(
     card("infurnace") {
         play(custom("Purge up to 2 cards from a discard pile. Your opponent loses A equal to their total Æmber bonus") {
             fun bonus(id: String) = data(id)?.amber ?: 0
-            val pile = if (opp.discard.size >= p.discard.size) opp.discard else p.discard
-            val picks = pile.sortedByDescending { bonus(it) }.take(2)
+            // keyteki asks which pile ("Mine" / "Opponent's"), then up to 2 cards of it.
+            val theirsPile = confirm("infurnace-opponent-pile", opp.discard.size >= p.discard.size)
+            val owner = if (theirsPile) opp else p
+            val pile = owner.discard
+            val options = pile.toList()
+            val picks = choose(options) { options.indices.sortedByDescending { bonus(options[it]) }.take(2) }
+                .distinct().filter { it in options.indices }.take(2).map { options[it] }
             var lost = 0
-            picks.forEach { pile.remove(it); (if (pile === opp.discard) opp else p).purged.add(it); lost += bonus(it); log("$it is purged from a discard pile") }
+            picks.forEach { if (pile.remove(it)) { owner.purged.add(it); lost += bonus(it); log("$it is purged from a discard pile") } }
             if (lost > 0) lose(opp, lost)
         })
         full()
@@ -94,12 +99,19 @@ internal val wcDisCards: List<Pair<String, CardDefinition>> = listOf(
         action("Sacrifice any number of friendly creatures. Then you may forge a key at +6A, reduced by 1A for each creature sacrificed", custom("Sacrifice friendly creatures to forge a key at +6A. If you do, destroy Obsidian Forge") {
             val cost = com.aember.analyzer.domain.engine.ForgeRules.keyCost(r.library!!, g, p)
             val victims = mine.sortedBy { it.worth }
-            var k = 0
-            while (p.amber < cost + 6 - k && k < victims.size) k++
-            if (p.amber < cost + 6 - k) return@custom
-            victims.take(k).forEach { destroy(it) }
+            // keyteki lets the player pick any number of friendly creatures, then asks whether to forge.
+            val options = mine.map { it.cardId }
+            val chosen = choose(options) {
+                var k = 0
+                while (p.amber < cost + 6 - k && k < victims.size) k++
+                if (p.amber < cost + 6 - k) emptyList() else victims.take(k).map { v -> mine.indexOf(v) }
+            }.distinct().filter { it in options.indices }.map { mine[it] }
+            val destroyed = chosen.toList()
+            // The creatures are gone (and their Destroyed reactions, Soul Snatcher's amber, have paid) before the forge.
+            (g.playBridge ?: r.playBridge)?.destroyNow(g, destroyed) ?: destroyed.forEach { destroy(it) }
+            if (!confirm("forge", true)) return@custom
             val before = p.keys
-            r.resolveInternal(g, p, c, ForgeKey(extraCost = 6 - k))
+            r.resolveInternal(g, p, c, ForgeKey(extraCost = 6 - destroyed.size))
             if (p.keys > before) r.destroyArtifact(g, c)
         })
         full()

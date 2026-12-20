@@ -291,6 +291,17 @@ class ActionExecutor(
             inPlay.keywords = emptyMap()
         }
 
+        // The allowance is used when the card is played, before its own effect can grant a new one (Com. Officer Kirby).
+        // Cards played by an effect do not use up a play allowance.
+        if (!byEffect) {
+            spendOffHouse(player, catalog.house)
+            // keyteki uses an allowance on any card of another house, the active one included.
+            if (player.mayPlayNonHouseThisTurn != null && catalog.house != player.mayPlayNonHouseThisTurn &&
+                player.nonHousePlaysLeft > 0
+            ) player.nonHousePlaysLeft--
+            player.typedNonHousePlays.firstOrNull { it.allows(catalog.house, catalog.type) }?.let { it.left-- }
+        }
+
         val drawEffects = player.drawOnCardPlayHouses
 
         // Resolve bonus amber pips before card text.
@@ -338,15 +349,6 @@ class ActionExecutor(
             else -> throw IllegalStateException("Cannot play card type ${catalog.type}")
         }
 
-        // Cards played by an effect do not use up a play allowance.
-        if (!byEffect) {
-            spendOffHouse(player, catalog.house)
-            // keyteki uses an allowance on any card of another house, the active one included.
-            if (player.mayPlayNonHouseThisTurn != null && catalog.house != player.mayPlayNonHouseThisTurn &&
-                player.nonHousePlaysLeft > 0
-            ) player.nonHousePlaysLeft--
-            player.typedNonHousePlays.firstOrNull { it.allows(catalog.house, catalog.type) }?.let { it.left-- }
-        }
         player.cardNamesPlayedOrUsedThisRound[cardId] = (player.cardNamesPlayedOrUsedThisRound[cardId] ?: 0) + 1
         player.cardsPlayedThisTurnByHouse[catalog.house] = (player.cardsPlayedThisTurnByHouse[catalog.house] ?: 0) + 1
         player.statistics.cardsPlayed++
