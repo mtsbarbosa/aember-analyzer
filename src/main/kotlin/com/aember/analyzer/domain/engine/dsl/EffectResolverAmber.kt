@@ -109,13 +109,18 @@ internal fun gainAmberOpponent(game: GameState, sourcePlayer: PlayerState, amoun
 internal fun EffectResolver.stealBecomesCapture(game: GameState, victim: PlayerState, stolen: Int): Boolean {
     val lib = library ?: return false
     if (game.players.none { p -> p.creatures.any { lib.scriptOf(it).stealsBecomeCaptures() } }) return false
-    val holder = game.activePlayer().creatures.maxByOrNull { it.power }
-    if (stolen > 0) {
+    val candidates = game.activePlayer().creatures.toList()
+    val source = game.players.flatMap { it.creatures }.first { lib.scriptOf(it).stealsBecomeCaptures() }
+    // keyteki `allocateCapture`: one creature of the active player per amber; with none, the amber stays where it was.
+    repeat(stolen) {
+        val holder = game.creaturePicker?.invoke(source.cardId, "gargantodon", candidates)?.takeIf { it in candidates }
+            ?: candidates.maxByOrNull { it.power }
         if (holder != null) {
-            holder.capturedAmber += stolen
-            game.log("$stolen amber that would be stolen from ${victim.name} is captured by ${holder.cardId}")
+            holder.capturedAmber += 1
+            game.log("1 amber that would be stolen from ${victim.name} is captured by ${holder.cardId}")
         } else {
-            game.log("$stolen amber that would be stolen from ${victim.name} is lost: no creature can capture it")
+            if (!paysFromSupply(victim)) victim.amber += 1
+            game.log("1 amber that would be stolen from ${victim.name} stays: no creature can capture it")
         }
     }
     return true

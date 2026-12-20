@@ -434,3 +434,17 @@ no-safety-in-numbers
 mug
 mini-groupthink-tank
 mab-the-mad
+# Parity batch 15 (WcParityBatch15Test).
+# lord-invidius: BLOCKED the Waspscream case (later set) and Chan's Blaster case (trigger-order prompts).
+# lesser-oxtet, into-the-night: BLOCKED the Tachyon Manifold cases (later set).
+# helmsman-spears: BLOCKED the Scrap cases (Hazard Zerp, Brillix Ponder are later-set cards).
+# fyre-breath: BLOCKED the case where assault kills the defender first (keyteki asks which interrupt resolves first; ours resolves Before Fight first).
+# gargantodon is NOT listed: the Dodger vs Brend spec expects 3 captures, ours gives 4 (see WcParityBatch15Test).
+lord-invidius
+logos-plant
+lesser-oxtet
+into-the-night
+hyde
+helmsman-spears
+harmonia
+fyre-breath

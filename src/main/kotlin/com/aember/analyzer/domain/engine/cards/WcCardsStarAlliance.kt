@@ -179,9 +179,13 @@ internal val wcStarAllianceCards: List<Pair<String, CardDefinition>> = listOf(
     },
     card("helmsman-spears") {
         fightReap(custom("Discard any number of cards from your hand, then draw that many") {
+            val hand = p.hand.toList()
             val toss = handByLeastWanted().filter { playValue(it) <= 0 }.take(3)
-            toss.forEach { discardFromHand(it) }
-            if (toss.isNotEmpty()) draw(toss.size)
+            // keyteki `discardAnyNumber`: the player picks any number of cards from the hand
+            val chosen = choose(hand) { toss.map { hand.indexOf(it) } }
+                .filter { it in hand.indices }.distinct().map { hand[it] }
+            chosen.forEach { discardFromHand(it) }
+            if (chosen.isNotEmpty()) draw(chosen.size)
         })
         full()
     },

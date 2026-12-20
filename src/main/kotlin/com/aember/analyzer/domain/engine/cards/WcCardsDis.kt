@@ -193,13 +193,18 @@ internal val wcDisCards: List<Pair<String, CardDefinition>> = listOf(
     card("lord-invidius") {
         reap(custom("While in the center: take control of an enemy flank creature and exhaust it; it is a Dis creature under your control") {
             if (!inCenter()) return@custom
-            val flank = theirs.filter { isFlank(it) }.maxByOrNull { it.worth } ?: return@custom
+            val flanks = theirs.filter { isFlank(it) }
+            val flank = pick("lord-invidius", flanks) { flanks.maxByOrNull { it.worth } } ?: return@custom
             opp.creatures.remove(flank)
             flank.controllerIndex = p.index
-            p.creatures.add(flank)
+            if (confirm("flank-right", true)) p.creatures.add(flank) else p.creatures.add(0, flank)
             log("${p.name} takes control of ${flank.cardId} with ${c.cardId}")
-            val taken: InPlayCard? = flank
-            taken?.let { it.exhausted = true; it.house = House.DIS; log("${it.cardId} is exhausted and is a Dis creature") }
+            flank.exhausted = true
+            // While under this player's control it belongs to Dis; the house goes back when control does (keyteki lasting effect).
+            flank.houseWhileControlled = House.DIS
+            flank.houseControllerIndex = p.index
+            flank.house = House.DIS
+            log("${flank.cardId} is exhausted and is a Dis creature")
         })
         full("The creature that is taken is the best enemy flank creature; it stays a Dis creature")
     },

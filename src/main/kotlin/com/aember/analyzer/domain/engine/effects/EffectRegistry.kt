@@ -37,6 +37,13 @@ object EffectRegistry {
         // Upgrades that change the host's house while its owner controls the upgrade's host.
         game.players.forEach { player ->
             player.creatures.forEach { creature ->
+                val controlled = creature.houseWhileControlled?.takeIf { creature.controllerIndex == creature.houseControllerIndex }
+                if (controlled != null) {
+                    creature.house = controlled
+                    creature.counters["controlHouse"] = 1
+                } else if (creature.counters.remove("controlHouse") != null) {
+                    creature.house = creature.baseHouse
+                }
                 val house = creature.upgrades.firstNotNullOfOrNull { up ->
                     library.scriptOf(up).staticBehaviors().filterIsInstance<HostBelongsToHouse>().firstOrNull()
                         ?.takeIf { up.ownerIndex == creature.controllerIndex }?.house

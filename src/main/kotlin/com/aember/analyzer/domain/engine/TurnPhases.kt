@@ -34,7 +34,7 @@ internal object TurnPhases {
                 it.armorBonusThisTurn = 0
                 it.readiesAfterFightThisTurn = false
                 // Restore temporary house changes (e.g. Brain Stem Antenna).
-                if (it.house != it.baseHouse) it.house = it.baseHouse
+                if (it.house != it.baseHouse && !it.counters.containsKey("controlHouse")) it.house = it.baseHouse
             }
             p.turnTriggerAmber.clear()
             if (p.index != game.activePlayerIndex) p.creaturesPlayedPreviousTurn = p.creaturesPlayedThisTurn
@@ -191,7 +191,7 @@ internal object TurnPhases {
         player.reapAmberStolenFromOpponent = false
         player.nextCreatureOfHouseEntersReady = null
         // Temporary house changes (Brain Stem Antenna) last "for the remainder of the turn".
-        game.players.forEach { p -> p.creatures.forEach { if (it.house != it.baseHouse) it.house = it.baseHouse } }
+        game.players.forEach { p -> p.creatures.forEach { if (it.house != it.baseHouse && !it.counters.containsKey("controlHouse")) it.house = it.baseHouse } }
         if (isGameOver(game)) return
 
         // Remember whether this player forged a key this turn for "previous turn" checks.

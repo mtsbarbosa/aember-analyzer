@@ -51,6 +51,9 @@ data class InPlayCard(
     var baseKeywords: Map<String, Int> = keywords
     /** Printed house; temporary house changes (Brain Stem Antenna) restore this at turn start. */
     var baseHouse: House = house
+    /** Lord Invidius: the house this creature belongs to while the player [houseControllerIndex] controls it. */
+    var houseWhileControlled: House? = null
+    var houseControllerIndex: Int = -1
     /** Set once a script moved this card out of play itself, so destroy/discard paths do not move it again. */
     var relocated: Boolean = false
 
