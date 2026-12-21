@@ -41,7 +41,9 @@ internal val wcMoreCards: List<Pair<String, CardDefinition>> = listOf(
     card("greater-oxtet") {
         hooks {
             onReadyStepEnd = { r, g, player, card ->
-                val id = player.hand.sortedBy { 0 }.minByOrNull { ctxValue(r, g, player, it) }
+                // keyteki: the player chooses the card to purge; by default the least valuable one
+                val id = g.cardChooser?.invoke(card.cardId, player.hand.toList())?.firstOrNull()?.let { player.hand.getOrNull(it) }
+                    ?: player.hand.minByOrNull { ctxValue(r, g, player, it) }
                 if (id != null) {
                     player.hand.remove(id)
                     player.purged.add(id)

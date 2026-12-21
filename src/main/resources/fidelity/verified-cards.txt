@@ -584,3 +584,17 @@ academy-training
 barn-razing
 crash-muldoon
 doctor-driscoll
+
+# WC parity batch 25 (2026-12-21, WcParityBatch25Test). Giant Gnawbill lets the chooser pick the artifact; Guji Dinosaur Hunter,
+# Library of Polliasaurus, City Gates (creature) and Greater Oxtet (purged card) are choices; Old Boomy may reveal past three cards
+# (by default it still stops at three). Defaults unchanged. The other four matched keyteki as written.
+giant-gnawbill
+guji-dinosaur-hunter
+imperial-forge
+library-of-polliasaurus
+old-boomy
+the-shadow-council
+zenzizenzizenzic
+city-gates
+disruption-field
+greater-oxtet

@@ -152,8 +152,10 @@ internal val wcBrobnarCards: List<Pair<String, CardDefinition>> = listOf(
         action("Deal 2D to a creature. Deal 6D instead if it is a Dinosaur creature or has A on it", removal("Deal 2D (6D to a Dinosaur or a creature with A on it) to a creature", anyCreatureSides) {
             fun dmg(t: com.aember.analyzer.domain.engine.model.InPlayCard) = if (t.has("dinosaur") || t.capturedAmber > 0) 6 else 2
             val enemies = theirs
-            val victim = enemies.filter { kills(it, dmg(it)) }.maxByOrNull { it.worth } ?: enemies.maxByOrNull { it.worth * dmg(it) }
-                ?: mine.minByOrNull { it.worth } ?: return@removal
+            val victim = pick("guji-dinosaur-hunter", mine + theirs) {
+                enemies.filter { kills(it, dmg(it)) }.maxByOrNull { it.worth } ?: enemies.maxByOrNull { it.worth * dmg(it) }
+                    ?: mine.minByOrNull { it.worth }
+            } ?: return@removal
             damage(victim, dmg(victim))
         })
         full()
@@ -196,7 +198,8 @@ internal val wcBrobnarCards: List<Pair<String, CardDefinition>> = listOf(
     card("old-boomy") {
         reap(custom("Reveal cards from the top of your deck until you reveal a Brobnar card or choose to stop. Archive each, 2D to Old Boomy for a Brobnar card") {
             var revealed = 0
-            while (p.library.isNotEmpty() && revealed < 3) {
+            // keyteki: after a non-Brobnar card the player may reveal another or stop, with no limit; by default we stop after three
+            while (p.library.isNotEmpty() && (revealed == 0 || confirm("old-boomy", revealed < 3))) {
                 val top = p.library.removeAt(0)
                 revealed++
                 p.archives.add(top)

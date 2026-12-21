@@ -206,9 +206,12 @@ internal val wcUntamedCards: List<Pair<String, CardDefinition>> = listOf(
             val chosen = g.currentEvent as? HouseChosen ?: return@on
             val chooser = g.player(chosen.playerIndex)
             val other = g.player(1 - chosen.playerIndex)
-            val art = other.artifacts.firstOrNull { house(it.cardId, other) == chosen.house }
-                ?: chooser.artifacts.firstOrNull { house(it.cardId, chooser) == chosen.house } ?: return@on
-            r.destroyArtifact(g, art)
+            // keyteki: the player who chose picks any artifact of that house, either side (the opponent's first by default)
+            val options = other.artifacts.filter { house(it.cardId, other) == chosen.house } +
+                chooser.artifacts.filter { house(it.cardId, chooser) == chosen.house }
+            if (options.isEmpty()) return@on
+            val picked = choose(options.map { it.cardId }) { listOf(0) }.firstOrNull()?.let { options.getOrNull(it) } ?: options.first()
+            r.destroyArtifact(g, picked)
         }
         full()
     },

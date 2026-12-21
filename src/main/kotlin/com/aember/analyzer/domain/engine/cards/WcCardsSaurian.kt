@@ -113,7 +113,7 @@ internal val wcSaurianCards: List<Pair<String, CardDefinition>> = listOf(
     },
     card("city-gates") {
         action("A friendly creature captures 1A, 2A if it is a Dinosaur", custom("A friendly creature captures 1A (2A for a Dinosaur)") {
-            val chosen = mine.maxByOrNull { (if (it.has("dinosaur")) 100 else 0) + it.worth } ?: return@custom
+            val chosen = pick("city-gates", mine) { mine.maxByOrNull { (if (it.has("dinosaur")) 100 else 0) + it.worth } } ?: return@custom
             capture(chosen, if (chosen.has("dinosaur")) 2 else 1)
         })
         full()
@@ -166,7 +166,8 @@ internal val wcSaurianCards: List<Pair<String, CardDefinition>> = listOf(
     },
     card("library-of-polliasaurus") {
         action("Move 1A from a friendly creature to your pool", custom("Move 1A from a friendly creature to your pool") {
-            val from = mine.filter { it.capturedAmber > 0 }.minByOrNull { it.power } ?: return@custom
+            val holders = mine.filter { it.capturedAmber > 0 }
+            val from = pick("library-of-polliasaurus", holders) { holders.minByOrNull { it.power } } ?: return@custom
             from.capturedAmber -= 1
             gain(1)
         })
