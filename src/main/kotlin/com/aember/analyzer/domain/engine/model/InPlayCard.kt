@@ -72,6 +72,10 @@ data class InPlayCard(
     var blanked: Boolean = false
     /** Mimic Gel: the card whose text box and printed values this creature copied. */
     var copyOf: String? = null
+    /** Creature cards whose text box this creature has gained for the rest of the turn (Creed of Nurture). */
+    val gainedText: MutableList<String> = mutableListOf()
+    /** [traits] as they were before the first gained text box. */
+    var traitsBeforeGainedText: List<String>? = null
     /** Lethal Distraction: extra damage each time this creature takes damage this turn. */
     var bonusDamageThisTurn: Int = 0
     var armorBonusThisTurn: Int = 0

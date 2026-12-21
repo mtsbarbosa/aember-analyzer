@@ -14,4 +14,3 @@
 # staralliance
 
 # untamed
-creed-of-nurture

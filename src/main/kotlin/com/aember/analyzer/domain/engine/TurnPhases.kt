@@ -193,6 +193,12 @@ internal object TurnPhases {
         player.allCreaturesFightOnlyThisTurn = false
         player.reapAmberStolenFromOpponent = false
         player.fightReapShared = false
+        game.players.flatMap { it.creatures }.filter { it.gainedText.isNotEmpty() }.forEach { creature ->
+            creature.gainedText.clear()
+            creature.traits = creature.traitsBeforeGainedText ?: creature.traits
+            creature.traitsBeforeGainedText = null
+            creature.grantedKeywordsThisTurn.clear()
+        }
         player.nextCreatureOfHouseEntersReady = null
         // Temporary house changes (Brain Stem Antenna) last "for the remainder of the turn".
         game.players.forEach { p -> p.creatures.forEach { if (it.house != it.baseHouse && !it.counters.containsKey("controlHouse")) it.house = it.baseHouse } }

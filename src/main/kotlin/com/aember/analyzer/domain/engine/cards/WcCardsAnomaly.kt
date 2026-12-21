@@ -184,6 +184,36 @@ internal val wcAbilityCards: List<Pair<String, CardDefinition>> = listOf(
         hooks { playAbilitiesAddReap = true }
         full()
     },
+    card("creed-of-nurture") {
+        omni(custom("Sacrifice Creed of Nurture. Reveal a creature from your hand: a creature in play gains its text box this turn") {
+            r.destroyArtifact(g, c)
+            val inHand = p.hand.filter { data(it)?.type == CardType.CREATURE }
+            val targets = mine + theirs
+            if (inHand.isEmpty() || targets.isEmpty()) return@custom
+            // Default: a text with a reap or fight ability, on our strongest ready creature.
+            val best = inHand.indices.maxByOrNull { i ->
+                val script = r.library!!.scriptFor(inHand[i])
+                (if (script.hasReapAbility()) 2 else 0) + (data(inHand[i])?.keywords?.size ?: 0)
+            }!!
+            val revealed = inHand[choose(inHand) { listOf(best) }.firstOrNull() ?: best]
+            val target = pick("creed-of-nurture", targets) {
+                mine.filter { !it.exhausted }.maxByOrNull { it.power } ?: mine.maxByOrNull { it.power } ?: theirs.minByOrNull { it.worth }
+            } ?: return@custom
+            val printed = data(revealed)!!
+            if (target.traitsBeforeGainedText == null) target.traitsBeforeGainedText = target.traits
+            target.traits = (target.traits + printed.traits.map { it.lowercase() }).distinct()
+            printed.keywords.forEach { keyword ->
+                val parts = keyword.lowercase().split(":")
+                val amount = parts.getOrNull(1)?.toIntOrNull()
+                val had = target.grantedKeywordsThisTurn[parts[0]] ?: target.baseKeywords[parts[0]] ?: 0
+                // numbered keywords (assault, hazardous) add up; the others are simply had
+                target.grantedKeywordsThisTurn[parts[0]] = if (amount == null) 1 else had + amount
+            }
+            target.gainedText.add(revealed)
+            log("${p.name} reveals $revealed: ${target.cardId} gains its text box this turn")
+        })
+        full()
+    },
     card("livia-the-elder") {
         reap(custom("You may exalt Livia the Elder: fight and reap effects are fight/reap effects this turn") {
             val others = mine.any { it !== c && !it.exhausted }

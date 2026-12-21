@@ -30,6 +30,7 @@ class CardLibrary(
         // A creature card played as an upgrade runs the upgrade text, not its creature text.
         if (card.type == com.aember.analyzer.domain.model.CardType.UPGRADE && catalog[card.cardId]?.type == com.aember.analyzer.domain.model.CardType.CREATURE)
             return script.upgradeMode() ?: script
+        if (card.gainedText.isNotEmpty()) return GainedTextScript(script, card.gainedText.map { scriptFor(it) })
         return script
     }
 

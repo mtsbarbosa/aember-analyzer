@@ -868,3 +868,4 @@ nizak-the-forgotten DESTROY DAMAGE_WORD RETURN RETURNS_CREATURE GAIN
 kompsos-haruspex
 livia-the-elder REAP
 the-red-baron REAP GRANTS_REAP STEALS STEAL=1 AMBER_SYMBOL GAIN ELUSIVE_TEXT
+creed-of-nurture OMNI_SACRIFICE !GAIN
