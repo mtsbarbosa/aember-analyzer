@@ -46,6 +46,9 @@ data class GameState(
     /** The creature currently being fought (Before Fight triggers read it: Lord Golgotha, Zorg). */
     var currentFightTargetId: String? = null,
 
+    /** Creatures the current fight's damage kills: they are "destroyed fighting" (splash and redirects included). */
+    var fightVictims: Set<String> = emptySet(),
+
     /** Neighbors of the last declared defender, taken before the fight resolved (Smite). */
     var lastFightDefenderNeighbors: List<String> = emptyList(),
 

@@ -72,7 +72,8 @@ data class CreatureDestroyed(
     val instanceId: String,
     val cardId: String,
     val controllerIndex: Int,
-    val ownerIndex: Int
+    val ownerIndex: Int,
+    val destroyedFighting: Boolean = false
 ) : GameEvent
 
 /** A card left play (destroyed, returned to hand, purged, sacrificed). */

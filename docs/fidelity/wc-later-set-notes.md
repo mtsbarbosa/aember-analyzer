@@ -21,6 +21,7 @@ Cards and what is left out:
 | Self-Bolstering Automata | `WcParityBatch29Test` | Plague Wind | The case is not ported; counters for a damaged, ready Automata are covered with Positron Bolt. |
 | United Action | `WcParityBatch29Test` | Diplomat Agung (changes a creature's house), Big Magnet (moves an upgrade) | The cases are not ported; houses are read from the cards as they stand, so a changed house would count. |
 | Valoocanth | `WcParityBatch29Test` | the tide | Valoocanth is always usable here; the low-tide cases are not ported. |
+| The Colosseum | `WcParityBatch30Test` | Gladiodontus | Troll stands in as the attacker of the ward and Armageddon Cloak case. |
 
 Earlier batches left similar later-set cases out; they are listed as BLOCKED comments in
 `src/main/resources/fidelity/verified-cards.txt` (Tachyon Manifold, Infomorph, Niffle Kong, Bot Bookton, Seismo Entangler, Waspscream,

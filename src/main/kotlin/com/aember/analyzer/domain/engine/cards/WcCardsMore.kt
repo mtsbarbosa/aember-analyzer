@@ -1,5 +1,6 @@
 package com.aember.analyzer.domain.engine.cards
 
+import com.aember.analyzer.domain.engine.events.CreatureDestroyed
 import com.aember.analyzer.domain.ai.RemovalSides
 import com.aember.analyzer.domain.engine.dsl.*
 import com.aember.analyzer.domain.engine.effects.HostCreatureScope
@@ -238,7 +239,7 @@ internal val wcMoreCards: List<Pair<String, CardDefinition>> = listOf(
     },
     card("the-colosseum") {
         on("After an enemy creature is destroyed while fighting, put a glory counter on The Colosseum", { _, p, _, e ->
-            e is FightResolved && ((e.defenderDestroyed && e.defenderController != p.index) || (e.attackerDestroyed && e.attackerController != p.index))
+            e is CreatureDestroyed && e.destroyedFighting && e.controllerIndex != p.index
         }) { c.counters["glory"] = (c.counters["glory"] ?: 0) + 1 }
         omni(custom("If there are 6 or more glory counters, remove 6 and forge a key at current cost") {
             val glory = c.counters["glory"] ?: 0

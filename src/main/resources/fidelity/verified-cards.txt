@@ -658,3 +658,12 @@ hunter-or-hunted
 timequake
 navigator-ali
 manchego
+# WC parity batch 30 (2026-12-21, WcParityBatch30Test). Fixed: The Colosseum only counted the two fighters' own combat deaths; it counts every
+# enemy creature a fight's damage destroys (assault, hazardous, splash, redirect). Ingram's Blaster heals a creature of either side, Molina's
+# and Chan's optional bonuses can be declined; defaults unchanged.
+garcia-s-blaster
+khrkhar-s-blaster
+molina-s-blaster
+chan-s-blaster
+ingram-s-blaster
+the-colosseum

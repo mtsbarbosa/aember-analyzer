@@ -604,6 +604,12 @@ class ActionExecutor(
         }
     }
 
+    private fun destroyFightVictims(game: GameState) {
+        game.fightVictims = game.players.flatMap { it.creatures }.filter { it.damage >= it.power }.map { it.instanceId }.toSet()
+        stateCheck(game)
+        game.fightVictims = emptySet()
+    }
+
     private fun fight(
         game: GameState,
         player: PlayerState,
@@ -674,7 +680,7 @@ class ActionExecutor(
         if (attacker.damage >= attacker.power || defender.damage >= defender.power) {
             defender.elusiveUsed = true // keyteki: any fight against it uses up elusive
             game.log("Fight cancelled because a participant was destroyed")
-            stateCheck(game)
+            destroyFightVictims(game)
             EventBus.emit(library, game, FightUsed(attacker.instanceId, attacker.cardId, attacker.controllerIndex))
             return
         }
@@ -725,7 +731,7 @@ class ActionExecutor(
         // Destroyed abilities and the reactions to them go first. A replacement (Armageddon Cloak) saves one.
         val attackerLethal = attacker.damage >= attacker.power
         val defenderLethal = defender.damage >= defender.power
-        stateCheck(game)
+        destroyFightVictims(game)
         val attackerDestroyed = attackerLethal && !inPlay(game, attacker)
         val defenderDestroyed = defenderLethal && !inPlay(game, defender)
 
@@ -920,7 +926,8 @@ class ActionExecutor(
                 instanceId = creature.instanceId,
                 cardId = creature.cardId,
                 controllerIndex = creature.controllerIndex,
-                ownerIndex = creature.ownerIndex
+                ownerIndex = creature.ownerIndex,
+                destroyedFighting = creature.instanceId in game.fightVictims
             )
         )
         EventBus.emit(

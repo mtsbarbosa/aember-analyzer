@@ -61,9 +61,17 @@ internal val wcBlasterCards: List<Pair<String, CardDefinition>> = listOf(
         }
     },
     card("ingram-s-blaster") {
-        blaster("medic-ingram") { mine.filter { it.damage > 0 }.maxByOrNull { it.damage }?.let { it.damage = 0; log("${it.cardId} is fully healed") } }
+        blaster("medic-ingram") {
+            // keyteki: not optional, any creature; only a damaged one is changed.
+            pick("ingram-s-blaster", mine + theirs) { mine.filter { it.damage > 0 }.maxByOrNull { it.damage } }
+                ?.takeIf { it.damage > 0 }?.let { it.damage = 0; log("${it.cardId} is fully healed") }
+        }
     },
-    card("molina-s-blaster") { blaster("armsmaster-molina") { target(mandatory = false)?.let { damage(it, 3) } } },
+    card("molina-s-blaster") {
+        blaster("armsmaster-molina") {
+            if (confirm("molina-s-blaster", true)) pick("molina-s-blaster", mine + theirs) { target(mandatory = false) }?.let { damage(it, 3) }
+        }
+    },
     card("garcia-s-blaster") { blaster("sensor-chief-garcia") { steal(1) } },
     card("walls--blaster") {
         blaster("chief-engineer-walls") {
@@ -81,6 +89,6 @@ internal val wcBlasterCards: List<Pair<String, CardDefinition>> = listOf(
             chosen.forEach { it.stun = true; log("${it.cardId} is stunned") }
         }
     },
-    card("chan-s-blaster") { blaster("commander-chan") { useReady(mine.filter { it !== host }) } },
+    card("chan-s-blaster") { blaster("commander-chan") { if (confirm("chan-s-blaster", true)) useReady(mine.filter { it !== host }) } },
     card("khrkhar-s-blaster") { blaster("lieutenant-khrkhar") { host?.let { ward(it) } } }
 )
