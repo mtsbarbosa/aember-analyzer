@@ -9,7 +9,9 @@ data class ChooseHouseAction(val house: House) : Action
 data class PlayCardAction(
     val cardId: String,
     val targetCreatureId: String? = null,
-    val placementIndex: Int = 0
+    val placementIndex: Int = 0,
+    /** A creature that "may be played as an upgrade" (Calv-1N, Explo-Rover) played in that mode; [targetCreatureId] is its host. */
+    val asUpgrade: Boolean = false
 ) : Action
 
 data class UseCreatureAction(

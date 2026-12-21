@@ -150,10 +150,12 @@ internal val wcStarAllianceCards: List<Pair<String, CardDefinition>> = listOf(
     },
     card("calv-1n") {
         fightReap(custom("Draw a card") { draw(1) })
-        partial("The option to play it as an upgrade is not modelled")
+        asUpgrade { hostFightReap("Draw a card") { draw(1) } }
+        full("May be played as an upgrade: the host gains Fight/Reap: Draw a card")
     },
     card("explo-rover") {
-        partial("The option to play it as an upgrade is not modelled")
+        asUpgrade { persistent { addKeyword(Keyword.SKIRMISH, 1, HostCreatureScope) } }
+        full("May be played as an upgrade: the host gains skirmish")
     },
     card("commander-chan") {
         fightReap(custom("Use another friendly creature") { useReady(mine.filter { it !== c }) })

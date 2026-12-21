@@ -141,6 +141,18 @@ class ActionGenerator(
                         }
                     }
                 }
+                // "May be played as an upgrade": the same card as an upgrade, bound by the rules of an upgrade play (Lifeward and
+                // Quixxle Stone stop creature plays only). It needs a creature to attach to.
+                if (library.scriptFor(cardId).upgradeMode() != null && card.type == CardType.CREATURE && player.creatures.isNotEmpty()) {
+                    val asUpgrade = card.copy(type = CardType.UPGRADE, power = null, armor = null, keywords = emptyList())
+                    val upgradeHouseOk = (activeHouseOpen && isHouseMatch(card.house, activeHouse)) || mayPlayHouse(card.house) ||
+                        mayPlayNonHouse(card.house) || mayPlayTyped(asUpgrade) || (player.offHouseAllowance[card.house] ?: 0) > 0
+                    if (upgradeHouseOk && player.deniedCardTypeNextTurn != CardType.UPGRADE && canUseCardName(player, cardId) &&
+                        !blockedByCannotPlay(CardType.UPGRADE) && !player.cannotPlayCardsThisTurn
+                    ) {
+                        player.creatures.forEach { actions.add(PlayCardAction(cardId, it.instanceId, asUpgrade = true)) }
+                    }
+                }
             }
         }
 

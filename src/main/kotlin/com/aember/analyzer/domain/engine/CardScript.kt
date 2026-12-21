@@ -253,6 +253,12 @@ interface CardScript {
     /** Harmful upgrades, attached to an enemy creature. */
     fun targetsEnemyCreatures(): Boolean = false
 
+    /**
+     * The script this creature card runs while it is in play as an upgrade, for a card that "may be played as an upgrade instead of a
+     * creature, with the text ..." (keyteki `canPlayAsUpgrade`); null for every other card.
+     */
+    fun upgradeMode(): CardScript? = null
+
     /** Po's Pixies: amber stolen or captured from the controller comes from the common supply. */
     fun paysFromSupply(): Boolean = false
 

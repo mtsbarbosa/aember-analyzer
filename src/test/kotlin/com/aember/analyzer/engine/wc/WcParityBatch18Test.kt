@@ -52,7 +52,7 @@ class WcParityBatch18Test {
 
     // ---- walls--blaster
     private fun walls(vararg friends: String) = scenario {
-        player1 { house(House.STAR_ALLIANCE); hand("walls--blaster", "force-field"); inPlay("techivore-pulpate"); friends.forEach { inPlay(it) }; deck(*filler) }
+        player1 { house(House.STAR_ALLIANCE); hand("walls--blaster", "force-field", "explo-rover"); inPlay("techivore-pulpate"); friends.forEach { inPlay(it) }; deck(*filler) }
         player2 { amber(2); inPlay("lamindra"); inPlay("krump"); deck(*filler) }
     }
 
@@ -73,6 +73,20 @@ class WcParityBatch18Test {
         assertThat(b.p1.creature("techivore-pulpate").stun).isTrue()
         assertThat(b.p2.creature("krump").stun).isTrue()
         assertThat(b.p2.creature("lamindra").stun).isFalse()
+    }
+
+    @Test
+    fun `walls blaster stuns 3 creatures with Force Field and Explo-Rover as upgrades`() {
+        val s = walls("chief-engineer-walls")
+        val walls = s.p1.creature("chief-engineer-walls").instanceId
+        s.attach("force-field", "chief-engineer-walls")
+        s.playUpgrade("explo-rover", walls)
+        val offered = s.picks("techivore-pulpate", "krump", "lamindra")
+        s.attach("walls--blaster", "chief-engineer-walls")
+        assertThat(offered).hasSize(3)
+        assertThat(s.p1.creature("techivore-pulpate").stun).isTrue()
+        assertThat(s.p2.creature("krump").stun).isTrue()
+        assertThat(s.p2.creature("lamindra").stun).isTrue()
     }
 
     @Test
@@ -345,12 +359,14 @@ class WcParityBatch18Test {
     @Test
     fun `the big one ignores a creature played as an upgrade`() {
         val s = scenario {
-            player1 { house(House.STAR_ALLIANCE); hand("explo-rover", "explo-rover"); deck(*filler) }
+            player1 { house(House.STAR_ALLIANCE); hand("explo-rover", "explo-rover", "explo-rover", "explo-rover"); deck(*filler) }
             player2 { artifact("the-big-one"); deck(*filler) }
         }
         s.play("explo-rover")
-        val before = s.p2.artifacts.single().counters["fuse"] ?: 0
-        assertThat(before).isEqualTo(1)
+        val host = s.p1.creature("explo-rover").instanceId
+        repeat(3) { s.playUpgrade("explo-rover", host) }
+        assertThat(s.p1.creature("explo-rover").upgrades).hasSize(3)
+        assertThat(s.p2.artifacts.single().counters["fuse"] ?: 0).isEqualTo(1)
     }
 
     // ---- tactical-officer-moon

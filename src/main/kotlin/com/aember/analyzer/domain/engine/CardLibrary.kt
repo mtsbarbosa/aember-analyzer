@@ -24,8 +24,14 @@ class CardLibrary(
     fun scriptFor(cardId: String): CardScript = scripts[cardId] ?: VanillaCardScript
 
     /** The script of a card in play; a creature whose text box is blank (Shadow of Dis) behaves as vanilla. */
-    fun scriptOf(card: com.aember.analyzer.domain.engine.model.InPlayCard): CardScript =
-        if (card.blanked) VanillaCardScript else scriptFor(card.copyOf ?: card.cardId)
+    fun scriptOf(card: com.aember.analyzer.domain.engine.model.InPlayCard): CardScript {
+        if (card.blanked) return VanillaCardScript
+        val script = scriptFor(card.copyOf ?: card.cardId)
+        // A creature card played as an upgrade runs the upgrade text, not its creature text.
+        if (card.type == com.aember.analyzer.domain.model.CardType.UPGRADE && catalog[card.cardId]?.type == com.aember.analyzer.domain.model.CardType.CREATURE)
+            return script.upgradeMode() ?: script
+        return script
+    }
 
     fun registeredIds(): Set<String> = scripts.keys.toSet()
 

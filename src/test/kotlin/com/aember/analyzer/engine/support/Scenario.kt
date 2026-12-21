@@ -302,6 +302,14 @@ class Scenario internal constructor(
         executor.execute(game, PlayCardAction(cardId, targetCreatureId = target, placementIndex = placement))
     }
 
+    /** Plays a creature card that "may be played as an upgrade" as an upgrade on [target] (an instance id). */
+    fun playUpgrade(cardId: String, target: String, house: House? = null) {
+        val player = game.activePlayer()
+        require(cardId in player.hand) { "Card $cardId is not in ${player.name}'s hand — fix the scenario setup" }
+        chooseHouseIfNecessary(cardId, house)
+        executor.execute(game, PlayCardAction(cardId, targetCreatureId = target, asUpgrade = true))
+    }
+
     fun reap(cardId: String, house: House? = null) {
         chooseHouseIfNecessary(cardId, house)
         executor.execute(game, UseCreatureAction(instanceOf(cardId), ReapUse))

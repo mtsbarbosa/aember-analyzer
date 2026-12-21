@@ -61,5 +61,11 @@ data class CardRuleSettings(
      * which hands what it captured to the opponent: it is only worth playing when both banks together reach 10.
      */
     val crassosaurusGate: Boolean = true,
-    val crassosaurusPenalty: Double = 3.0
+    val crassosaurusPenalty: Double = 3.0,
+    /**
+     * Creatures that "may be played as an upgrade" (Calv-1N, Explo-Rover) are played as upgrades, on the host the upgrade rules like
+     * best, when their creature play is not legal (Quixxle Stone, Lifeward). Always on top of the creature play it lost win rate
+     * (Bishop -5%), the body is worth more. Off, the AI only ever plays them as creatures.
+     */
+    val playAsUpgrade: Boolean = true
 )

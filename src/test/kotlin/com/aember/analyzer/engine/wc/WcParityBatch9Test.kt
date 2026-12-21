@@ -69,7 +69,7 @@ class WcParityBatch9Test {
     @Test
     fun `light of the archons gives power and armor for each upgrade on the creature`() {
         val s = scenario {
-            player1 { house(House.STAR_ALLIANCE); hand("light-of-the-archons", "force-field"); inPlay("techivore-pulpate"); deck(*filler) }
+            player1 { house(House.STAR_ALLIANCE); hand("light-of-the-archons", "force-field", "explo-rover"); inPlay("techivore-pulpate"); deck(*filler) }
             player2 { amber(2); inPlay("lamindra"); inPlay("krump"); deck(*filler) }
         }
         val host = s.p1.creature("techivore-pulpate")
@@ -81,6 +81,9 @@ class WcParityBatch9Test {
         s.play("force-field", target = host.instanceId)
         assertThat(host.power).isEqualTo(7)
         assertThat(host.armor).isEqualTo(2)
+        s.playUpgrade("explo-rover", host.instanceId)
+        assertThat(host.power).isEqualTo(8)
+        assertThat(host.armor).isEqualTo(3)
     }
 
     // ---- legatus-raptor

@@ -37,6 +37,14 @@ class CardDefinition(
     var fidelity: CardFidelity = CardFidelity(level = FidelityLevel.VANILLA, notes = "")
 ) {
     val hooks = ScriptHooks()
+
+    /** The text this creature has while it is played as an upgrade (see [CardScript.upgradeMode]). */
+    var upgradeMode: CardDefinition? = null
+}
+
+/** "May be played as an upgrade instead of a creature, with the text: ...". */
+fun CardDefinition.asUpgrade(block: CardDefinition.() -> Unit) {
+    upgradeMode = CardDefinition(cardId).also { it.block() }
 }
 
 /**

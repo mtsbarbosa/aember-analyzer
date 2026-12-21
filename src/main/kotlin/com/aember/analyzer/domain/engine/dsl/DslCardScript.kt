@@ -18,6 +18,8 @@ class DslCardScript(
 
     override fun fidelity(): CardFidelity = definition.fidelity
 
+    override fun upgradeMode(): CardScript? = definition.upgradeMode?.let { DslCardScript(it, resolver) }
+
     override fun staticEffects(): List<StaticEffect> = definition.staticEffects
 
     override fun cardEntersStunned(): Boolean = definition.entersPlayStunned

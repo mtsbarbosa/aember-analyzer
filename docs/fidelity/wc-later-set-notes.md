@@ -14,7 +14,7 @@ Cards and what is left out:
 | Saury About That | `WcParityBatch20Test` | Keyfrog (MM) | The case where a Destroyed ability pays the opponent before the controller gains 1A; the rest runs on Lamindra and Troll. |
 | Gargantodon | `WcParityBatch15Test` | Essence Entangler (GR) | Not verified for a different reason: the Dodger-vs-Brend spec expects 3 captured amber, ours gives 4 (unresolved). |
 | Edai-Edie 4x4 | `WcParityBatch19Test` | none | Verified; the Harland Mindlock case needs the flank choice of a taken creature (engine, not a later set). |
-| Calv-1N, Explo-Rover | - | none | PARTIAL for an engine reason: "may be played as an upgrade" is not modelled. |
+| Calv-1N, Explo-Rover | `WcParityBatch21Test` | Securi-Droid (MM, same upgrade mode) | Verified since batch 21 (upgrade mode is modelled). Still blocked: the Masterplan "Play this upgrade" choice and upgrades on artifacts (Tachyon Pulse). |
 
 Earlier batches left similar later-set cases out; they are listed as BLOCKED comments in
 `src/main/resources/fidelity/verified-cards.txt` (Tachyon Manifold, Infomorph, Niffle Kong, Bot Bookton, Seismo Entangler, Waspscream,

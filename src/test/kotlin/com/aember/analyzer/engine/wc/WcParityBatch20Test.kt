@@ -292,7 +292,7 @@ class WcParityBatch20Test {
         assertThat(s.playable()).doesNotContain("umbra")
     }
 
-    // BLOCKED (engine, batch 21): the last case, where Quixxle Stone still lets a player play one creature as an upgrade (Explo-Rover).
+    // The Explo-Rover "play as an upgrade" cases are in WcParityBatch21Test (`explo-rover can still be played as an upgrade ...`).
 
     // ---- psionic-officer-lang
     @Test

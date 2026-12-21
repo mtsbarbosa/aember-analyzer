@@ -239,8 +239,13 @@ class ActionExecutor(
         val cardId = action.cardId
         require(player.hand.remove(cardId)) { "Card $cardId not in hand" }
 
-        val catalog = library.cardData(cardId, owner.deck)
+        val printed = library.cardData(cardId, owner.deck)
             ?: throw IllegalStateException("Unknown card: $cardId")
+        // A creature played as an upgrade is an upgrade for as long as it is played this way (no power, armor or keywords of its own).
+        val catalog = if (action.asUpgrade) {
+            require(library.scriptFor(cardId).upgradeMode() != null) { "$cardId cannot be played as an upgrade" }
+            printed.copy(type = CardType.UPGRADE, power = null, armor = null, keywords = emptyList())
+        } else printed
         logCardFidelity(game, cardId, "play")
 
         // Customs Office: playing an artifact costs amber paid to the aura's controller.
@@ -357,7 +362,7 @@ class ActionExecutor(
                 inPlay.hostId = target.instanceId
                 target.upgrades.add(inPlay)
                 game.log("${player.name} upgrades ${target.cardId} with ${catalog.name}")
-                library.scriptFor(cardId).onPlay(game, player, inPlay)
+                library.scriptOf(inPlay).onPlay(game, player, inPlay)
             }
             else -> throw IllegalStateException("Cannot play card type ${catalog.type}")
         }

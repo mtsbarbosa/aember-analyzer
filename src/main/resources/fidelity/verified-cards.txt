@@ -318,7 +318,7 @@ wild-wormhole
 # Parity batch 4 (WcParityBatch4Test).
 # infurnace: BLOCKED the enhanced-icon case (enhancements are a later-set mechanic) and the two prompt-pile cases (user interface only).
 # com-officer-kirby: BLOCKED the floating-effect case (needs Helmsman Spears' hand choice).
-# transporter-platform: the Calv-1N cases use Cloaking Dongle, since playing Calv-1N as an upgrade is not modelled.
+# transporter-platform: the Calv-1N cases are ported with the real upgrade mode since batch 21.
 infurnace
 com-officer-kirby
 sci-officer-qincan
@@ -366,7 +366,7 @@ nurse-soto
 molephin
 # Parity batch 9 (WcParityBatch9Test).
 # the-callipygian-ideal: BLOCKED the forge-key and spend-amount prompts (the engine pays the cost itself).
-# light-of-the-archons: BLOCKED the Explo-Rover upgrade step (its upgrade mode is not modelled); armor is now +1 per upgrade.
+# light-of-the-archons: the Explo-Rover upgrade step is ported since batch 21; armor is +1 per upgrade.
 # legatus-raptor: the spec reaps with the readied creature; ours takes its best use (the choice of use is not scripted).
 # kirby-s-blaster: the shared blaster choices (use, move, officer, damage target) are scriptable; ported for Kirby only.
 the-callipygian-ideal
@@ -475,9 +475,9 @@ borr-nit
 auto-legionary
 weasand
 we-can-all-win
-# walls--blaster: BLOCKED the three-upgrade case with Explo-Rover (a creature played as an upgrade is not modelled; the test uses Force Field and counts upgrades).
+# walls--blaster: the three-upgrade case with Explo-Rover is ported since batch 21.
 # qincan-s-blaster: matches the specs as ported (no blocked case).
-# universal-keylock, uncharted-lands, the-floor-is-lava, the-fittest, the-big-one: the Explo-Rover-as-upgrade case of The Big One is BLOCKED (upgrade mode).
+# universal-keylock, uncharted-lands, the-floor-is-lava, the-fittest, the-big-one: the Explo-Rover-as-upgrade case is ported since batch 21.
 # tactical-officer-moon: assault 2 is the printed keyword.
 # spartasaur: BLOCKED Enlist Numeri, Crushing Charge, Bestiarii Urso, Tya-Arhi Esquire and the Grunt token cases (cards or tokens not in the catalog).
 # sow-salt: BLOCKED the Tachyon Manifold case (later set).
@@ -508,7 +508,7 @@ edai-edie-4x4
 # Automata's rebuild costs no amber), peace-accord, shattered-throne (both now react to the new FightUsed event, which also fires for a fight
 # cut short by assault or hazardous), ragwarg, quixxle-stone.
 # BLOCKED: shattered-throne's two cases that order it against Groke's Fight ability (trigger-order prompt); ragwarg's Jargogle + Strange
-# Gizmo start-of-turn case; quixxle-stone's Explo-Rover "play as an upgrade" case (engine, batch 21).
+# Gizmo start-of-turn case; (quixxle-stone's Explo-Rover "play as an upgrade" case is ported in WcParityBatch21Test.)
 # LATER-SET: saury-about-that's destroyed-ability case uses Keyfrog (see docs/fidelity/wc-later-set-notes.md).
 song-of-the-wild
 sic-semper-tyrannosaurus
@@ -520,3 +520,13 @@ quixxle-stone
 psionic-officer-lang
 power-of-fire
 peace-accord
+
+# Worlds Collide, parity batch 21 (engine/wc/WcParityBatch21Test): a creature that "may be played as an upgrade instead of a creature, with
+# the text ..." (keyteki canPlayAsUpgrade). PlayCardAction.asUpgrade, CardScript.upgradeMode (DSL asUpgrade { }), ActionGenerator offers the
+# upgrade play with the rules of an upgrade (Lifeward and Quixxle Stone do not stop it), CardLibrary.scriptOf runs the upgrade text.
+# calv-1n, explo-rover: BLOCKED the two Masterplan cases (keyteki lets the player pick "Play this upgrade" for a card played from beneath
+# Masterplan; ours plays it as a creature, which is the first Masterplan case), the UI-only prompt-button cases, the Exhume-from-discard
+# upgrade case of AoA batch 1 and the upgrade-on-an-artifact cases of tachyon-pulse (upgrades only go on creatures here).
+# LATER-SET: Securi-Droid (MM) has the same mode and is not in the catalog.
+calv-1n
+explo-rover

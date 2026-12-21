@@ -193,7 +193,7 @@ class WcParityBatch4Test {
 
     // ---- transporter-platform
     private fun platform() = scenario {
-        player1 { house(House.STAR_ALLIANCE); hand("cloaking-dongle"); artifact("transporter-platform"); inPlay("captain-val-jericho"); inPlay("medic-ingram"); deck(*filler) }
+        player1 { house(House.STAR_ALLIANCE); hand("calv-1n"); artifact("transporter-platform"); inPlay("captain-val-jericho"); inPlay("medic-ingram"); deck(*filler) }
         player2 { inPlay("urchin"); inPlay("lamindra"); deck(*filler) }
     }
 
@@ -228,20 +228,20 @@ class WcParityBatch4Test {
     @Test
     fun `transporter platform returns the creature and its upgrades`() {
         val s = platform()
-        s.play("cloaking-dongle", target = s.inst("captain-val-jericho"))
+        s.playUpgrade("calv-1n", s.inst("captain-val-jericho"))
         s.pickCreature("captain-val-jericho")
         s.useAbility("transporter-platform", action("transporter-platform"))
-        assertThat(s.p1.hand).contains("cloaking-dongle", "captain-val-jericho")
+        assertThat(s.p1.hand).contains("calv-1n", "captain-val-jericho")
     }
 
     @Test
     fun `transporter platform returns only the upgrades of a warded creature`() {
         val s = platform()
-        s.play("cloaking-dongle", target = s.inst("medic-ingram"))
+        s.playUpgrade("calv-1n", s.inst("medic-ingram"))
         s.p1.creature("medic-ingram").ward = true
         s.pickCreature("medic-ingram")
         s.useAbility("transporter-platform", action("transporter-platform"))
-        assertThat(s.p1.hand).contains("cloaking-dongle")
+        assertThat(s.p1.hand).contains("calv-1n")
         assertThat(s.p1.creatures.map { it.cardId }).contains("medic-ingram")
         assertThat(s.p1.creature("medic-ingram").ward).isFalse()
     }
