@@ -204,7 +204,7 @@ internal val wcMoreCards: List<Pair<String, CardDefinition>> = listOf(
         on("After an enemy creature is destroyed by Skoll's assault damage, give a friendly creature a +1 power counter", { _, _, card, e ->
             e is AssaultKill && e.attackerInstanceId == card.instanceId
         }) {
-            mine.maxByOrNull { it.power }?.let { addPower(it, 1) }
+            pick("skoll", mine) { mine.maxByOrNull { it.power } }?.let { addPower(it, 1) }
         }
         full()
     },

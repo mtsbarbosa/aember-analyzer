@@ -660,15 +660,11 @@ class ActionExecutor(
 
         // Assault and Hazardous resolve before normal fight damage.
         val assault = attacker.keywordValue(Keyword.ASSAULT)
+        var assaultKilled = false
         if (assault > 0) {
             game.log("Assault $assault hits ${defender.cardId}")
             dealDamage(game, defender, assault)
-            if (defender.damage >= defender.power) {
-                EventBus.emit(
-                    library, game,
-                    com.aember.analyzer.domain.engine.events.AssaultKill(attacker.instanceId, attacker.controllerIndex, defender.instanceId, defender.cardId)
-                )
-            }
+            assaultKilled = defender.damage >= defender.power
         }
         val hazardous = defender.keywordValue(Keyword.HAZARDOUS)
         if (hazardous > 0) {
@@ -681,6 +677,13 @@ class ActionExecutor(
             defender.elusiveUsed = true // keyteki: any fight against it uses up elusive
             game.log("Fight cancelled because a participant was destroyed")
             destroyFightVictims(game)
+            // Only a creature that really was destroyed counts: a ward or a replacement saves it (Sköll).
+            if (assaultKilled && !inPlay(game, defender)) {
+                EventBus.emit(
+                    library, game,
+                    com.aember.analyzer.domain.engine.events.AssaultKill(attacker.instanceId, attacker.controllerIndex, defender.instanceId, defender.cardId)
+                )
+            }
             EventBus.emit(library, game, FightUsed(attacker.instanceId, attacker.cardId, attacker.controllerIndex))
             return
         }

@@ -667,3 +667,14 @@ molina-s-blaster
 chan-s-blaster
 ingram-s-blaster
 the-colosseum
+# WC parity batch 31 (2026-12-21, WcParityBatch31Test). Only Snag's Mirror has a keyteki spec (BLOCKED: its Tachyon Manifold case, later set);
+# the others are tested against their keyteki card file, or their pack text where keyteki has none (vanilla keyword creatures). Fixed: Sköll
+# was rewarded for assault damage a replacement then saved from; its creature and the Universal Recycle Bin's card are now choices.
+snag-s-mirror
+brutodon-auxiliary
+cndle-unit
+mbertracker
+lieutenant-khrkhar
+skll
+universal-recycle-bin
+xenos-bloodshadow

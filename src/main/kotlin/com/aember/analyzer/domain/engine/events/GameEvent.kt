@@ -131,7 +131,7 @@ data class CardDiscarded(
  * A fight is about to resolve (Evasion Sigil: discard the top card of the
  * attacker's controller's deck and possibly cancel the fight).
  */
-/** An attacker's assault damage left the defender with lethal damage (Sköll). */
+/** An attacker's assault damage destroyed the defender (Sköll). */
 data class AssaultKill(
     val attackerInstanceId: String,
     val attackerController: Int,

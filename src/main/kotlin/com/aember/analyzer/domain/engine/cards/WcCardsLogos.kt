@@ -233,7 +233,10 @@ internal val wcLogosCards: List<Pair<String, CardDefinition>> = listOf(
     },
     card("universal-recycle-bin") {
         action("Archive a purged card you own", custom("Archive a purged card you own") {
-            val id = p.purged.maxByOrNull { playValue(it) } ?: return@custom
+            val cards = p.purged.toList()
+            if (cards.isEmpty()) return@custom
+            val best = cards.indices.maxBy { playValue(cards[it]) }
+            val id = cards[choose(cards) { listOf(best) }.firstOrNull()?.takeIf { it in cards.indices } ?: best]
             p.purged.remove(id)
             p.archives.add(id)
             log("${p.name} archives $id from their purged cards")
