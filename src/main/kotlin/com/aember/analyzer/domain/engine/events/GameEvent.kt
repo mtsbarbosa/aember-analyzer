@@ -47,7 +47,9 @@ data class FightResolved(
     val defenderDestroyed: Boolean,
     val attackerDestroyed: Boolean,
     val attackerOwner: Int = attackerController,
-    val defenderOwner: Int = defenderController
+    val defenderOwner: Int = defenderController,
+    /** The houses the defender belonged to when the fight started (all of them under Experimental Therapy). */
+    val defenderHouses: Set<House> = emptySet()
 ) : GameEvent
 
 /**

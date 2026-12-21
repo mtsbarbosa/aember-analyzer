@@ -327,7 +327,7 @@ obsidian-forge
 # Parity batch 5 (WcParityBatch5Test).
 # rhetor-gallim: BLOCKED the Tachyon Manifold case (later set) and the same-round case (the opponent forging on the owner's own turn).
 # senator-shrix: the prompt wording ("Any reactions...") is not ported; the exalt choices and the forge are.
-# hapsis is not registered: its spec needs cards of a later set (Chronus, Bull-wark, Dark Minion); WcParityBatch5Test ports the rules with stand-ins.
+# hapsis: verified in batch 19 (WcParityBatch19Test); the later-set cases are commented out, see docs/fidelity/wc-later-set-notes.md.
 information-exchange
 rhetor-gallim
 armsmaster-molina
@@ -337,7 +337,7 @@ thero-centurion
 senator-shrix
 # Parity batch 6 (WcParityBatch6Test).
 # etaromme, commander-chan, buzzle: the spec's "choose a creature" prompts go through the scripted picks; buzzle's "may" through confirmChooser.
-# snag is not registered: its specs need a token creature, a house-changing upgrade and Tachyon Manifold.
+# snag: verified in batch 19 (WcParityBatch19Test); the later-set cases are commented out, see docs/fidelity/wc-later-set-notes.md.
 odoac-the-patrician
 etaromme
 commander-chan
@@ -491,3 +491,13 @@ the-big-one
 tactical-officer-moon
 spartasaur
 sow-salt
+
+# Worlds Collide, parity batch 19 (engine/wc/WcParityBatch19Test): the cards whose specs use later-set cards. The later-set cases are
+# kept as comments in the test (LATER-SET) and listed in docs/fidelity/wc-later-set-notes.md.
+# hapsis: LATER-SET Chronus, Bull-wark (stood in for by a granted assault keyword) and Dark Minion cases.
+# snag: LATER-SET the Grumpus token and Tachyon Manifold cases.
+# edai-edie-4x4: BLOCKED (engine) the Harland Mindlock case (the flank a taken creature lands on is not a choice).
+# mimic-gel is NOT listed: it stays PARTIAL (see the notes file).
+hapsis
+snag
+edai-edie-4x4

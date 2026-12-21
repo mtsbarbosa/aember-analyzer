@@ -128,12 +128,14 @@ internal val wcDisCards: List<Pair<String, CardDefinition>> = listOf(
     },
     card("snag") {
         on("Fight: your opponent must choose the house of the creature Snag fights as their active house on their next turn", { _, _, card, e ->
-            e is FightResolved && e.attackerInstanceId == card.instanceId
+            // keyteki's fight(): only when Snag survives the fight.
+            e is FightResolved && e.attackerInstanceId == card.instanceId && !e.attackerDestroyed
         }) {
             val fight = g.currentEvent as? FightResolved ?: return@on
-            val house = house(fight.defenderCardId, g.player(fight.defenderOwner)) ?: return@on
-            if (opp.creatures.isNotEmpty() || true) opp.forcedHouseNextTurn = house
-            log("${opp.name} must choose $house next turn")
+            val houses = fight.defenderHouses.ifEmpty { setOfNotNull(house(fight.defenderCardId, g.player(fight.defenderOwner))) }
+            if (houses.isEmpty()) return@on
+            opp.forcedHousesNextTurn = houses
+            log("${opp.name} must choose ${houses.joinToString("/")} next turn")
         }
         full()
     },

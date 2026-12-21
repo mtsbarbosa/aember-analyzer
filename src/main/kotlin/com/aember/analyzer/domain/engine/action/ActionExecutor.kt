@@ -216,6 +216,7 @@ class ActionExecutor(
         player.lastChosenHouse = null
         player.deniedHousesNextTurn.clear()
         player.forcedHouseNextTurn = null
+        player.forcedHousesNextTurn = emptySet()
         game.log("${player.name} has no house to choose and plays without an active house")
     }
 
@@ -225,6 +226,7 @@ class ActionExecutor(
         player.lastChosenHouse = house
         player.deniedHousesNextTurn.clear()
         player.forcedHouseNextTurn = null
+        player.forcedHousesNextTurn = emptySet()
         game.log("${player.name} chooses $house")
         player.statistics.housesChosen[house.name] = (player.statistics.housesChosen[house.name] ?: 0) + 1
         EventBus.emit(library, game, HouseChosen(player.index, house))
@@ -586,6 +588,10 @@ class ActionExecutor(
         defender: InPlayCard
     ) {
         game.log("${player.name} fights with ${attacker.cardId} against ${defender.cardId}")
+        // keyteki's attackerTargetClone: the houses the defender belongs to when the fight starts (Snag).
+        val defenderHouses: Set<House> =
+            if (defender.upgrades.any { up -> library.scriptOf(up).selfRestrictions().any { it is SelfRestriction.UsableAsActiveHouse } }) House.values().toSet()
+            else setOf(defender.house)
         attacker.attackedThisTurn = true
         defender.attackedThisTurn = true
         attacker.exhausted = true
@@ -723,7 +729,8 @@ class ActionExecutor(
                 defenderDestroyed = defenderDestroyed,
                 attackerDestroyed = attackerDestroyed,
                 attackerOwner = attacker.ownerIndex,
-                defenderOwner = defender.ownerIndex
+                defenderOwner = defender.ownerIndex,
+                defenderHouses = defenderHouses
             )
         )
 

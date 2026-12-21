@@ -40,8 +40,9 @@ class ActionGenerator(
         // A forced house only applies when it is actually choosable; otherwise the
         // restriction is ignored so the turn can never be left without a legal choice
         // (e.g. Pitlord controlled by a player without Dis, or Dis denied this turn).
-        val restricted = available.filter { it in forced || it == player.forcedHouseNextTurn }
-        return (if ((forced.isNotEmpty() || player.forcedHouseNextTurn != null) && restricted.isNotEmpty()) restricted else available)
+        val restricted = available.filter { it in forced || it == player.forcedHouseNextTurn || it in player.forcedHousesNextTurn }
+        val restricting = forced.isNotEmpty() || player.forcedHouseNextTurn != null || player.forcedHousesNextTurn.isNotEmpty()
+        return (if (restricting && restricted.isNotEmpty()) restricted else available)
             .map { ChooseHouseAction(it) }
     }
 

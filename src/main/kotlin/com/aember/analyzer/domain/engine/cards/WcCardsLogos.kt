@@ -58,7 +58,14 @@ private val groupthinkVictims: (GameState, InPlayCard) -> Boolean = { g, card ->
 
 internal val wcLogosCards: List<Pair<String, CardDefinition>> = listOf(
     card("edai-edie-4x4") {
-        play(custom("Archive a card") { handByLeastWanted().firstOrNull()?.let { archiveFromHand(it) } })
+        play(custom("Archive a card") {
+            // keyteki: the player picks the card to archive from their hand.
+            val hand = p.hand.toList()
+            if (hand.isEmpty()) return@custom
+            val wanted = handByLeastWanted().first()
+            val picked = choose(hand) { listOf(hand.indexOf(wanted)) }.firstOrNull()?.takeIf { it in hand.indices }
+            archiveFromHand(picked?.let { hand[it] } ?: wanted)
+        })
         persistent {
             modifyKeyCostDynamic(PayerScope.OPPONENT_OF_CONTROLLER) { g, self -> g.player(self.controllerIndex).archives.size }
         }

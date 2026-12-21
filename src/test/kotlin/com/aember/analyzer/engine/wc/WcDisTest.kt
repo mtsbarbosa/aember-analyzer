@@ -65,7 +65,7 @@ class WcDisTest {
     fun `snag forces the house of the creature it fights`() {
         val s = scenario { player1 { house(House.DIS); inPlay("snag") }; player2 { inPlay("dextre") } }
         s.fight("snag", "dextre")
-        assertThat(s.p2.forcedHouseNextTurn).isEqualTo(House.LOGOS)
+        assertThat(s.p2.forcedHousesNextTurn).containsExactly(House.LOGOS)
     }
 
     @Test

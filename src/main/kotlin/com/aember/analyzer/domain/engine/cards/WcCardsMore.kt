@@ -246,23 +246,38 @@ internal val wcMoreCards: List<Pair<String, CardDefinition>> = listOf(
     card("mimic-gel") {
         hooks { playable = { g, _ -> g.players.any { it.creatures.isNotEmpty() } } }
         play(custom("Enters play as a copy of another creature in play, except it belongs to house Logos") {
-            val target = (mine + theirs).filter { it !== c }.maxByOrNull { it.worth } ?: return@custom
-            val printed = data(target.copyOf ?: target.cardId) ?: return@custom
+            // keyteki: the player picks any other creature in play (either side); copying a copy copies the original card.
+            val others = (mine + theirs).filter { it !== c }
+            val target = pick("mimic-gel", others) { others.maxByOrNull { it.worth } } ?: return@custom
             val copyId = target.copyOf ?: target.cardId
+            val printed = data(copyId) ?: return@custom
             c.copyOf = copyId
-            c.basePower = printed.power ?: 0
+            // an artifact that is a creature right now (Auto-Legionary) is copied with the power it has as a creature
+            c.basePower = if (printed.type == CardType.CREATURE) printed.power ?: 0 else target.basePower
             c.power = c.basePower
             c.baseArmor = printed.armor ?: 0
             c.armor = c.baseArmor
             c.traits = printed.traits.map { it.lowercase() }
-            c.baseKeywords = c.baseKeywords.filterKeys { false } + target.baseKeywords
+            // the printed keywords of the copied card, not the ones its upgrades or effects granted it
+            c.baseKeywords = (r.library?.cardData(copyId)?.keywords ?: emptyList()).associate { k ->
+                val parts = k.lowercase().split(":")
+                parts[0] to (parts.getOrNull(1)?.toIntOrNull() ?: 1)
+            }
             c.keywords = c.baseKeywords
             c.house = House.LOGOS
             c.baseHouse = House.LOGOS
+            val copied = r.library?.scriptFor(copyId)
+            // the copied card's enters-play statics (stunned, ready) apply to the copy as it enters
+            if (copied?.cardEntersStunned() == true) c.stun = true
+            if (copied?.cardEntersReady() == true) c.exhausted = false
+            // a copied Omega keyword ends the main phase as the copy enters
+            if ("omega" in c.baseKeywords) { g.endPhaseRightNow = true; log("Omega ends the main phase") }
             log("${c.cardId} copies $copyId")
-            r.library?.scriptFor(copyId)?.onPlay(g, p, c)
+            // keyteki's copy has the copied card's bonus icons when it is played
+            printed.amber?.takeIf { it > 0 }?.let { gain(it) }
+            copied?.onPlay(g, p, c)
         })
-        partial("A copied creature's enters-play statics (stunned, ready) and a Mimic Gel copying a copy's upgrades are not modelled")
+        partial("Mimic Gel as a copy of a card in a pile, the original's lasting effects and a copy of a gigantic creature are not modelled")
     },
     card("auto-legionary") {
         restrictions { selfUsableAsActiveHouse() }
