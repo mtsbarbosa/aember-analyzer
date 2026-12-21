@@ -23,6 +23,7 @@ Cards and what is left out:
 | Valoocanth | `WcParityBatch29Test` | the tide | Valoocanth is always usable here; the low-tide cases are not ported. |
 | The Colosseum | `WcParityBatch30Test` | Gladiodontus | Troll stands in as the attacker of the ward and Armageddon Cloak case. |
 | Snag's Mirror | `WcParityBatch31Test` | Tachyon Manifold | The case using both is not ported. |
+| Gargantodon | `WcParityBatch32Test` | Essence Entangler | The mass-steal case is not ported; a steal is captured one amber at a time, state checks after. |
 
 Earlier batches left similar later-set cases out; they are listed as BLOCKED comments in
 `src/main/resources/fidelity/verified-cards.txt` (Tachyon Manifold, Infomorph, Niffle Kong, Bot Bookton, Seismo Entangler, Waspscream,

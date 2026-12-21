@@ -678,3 +678,7 @@ lieutenant-khrkhar
 skll
 universal-recycle-bin
 xenos-bloodshadow
+# WC parity batch 32 (2026-12-21, WcParityBatch32Test). No card difference. The Brend spec that looked like one asserts after three capture
+# picks, with keyteki still waiting for the fourth (Dodger's own Fight steal; keyteki AllocateAmberPrompt is one prompt per steal), so ours
+# ends 4 captured and 2 left. BLOCKED: the Essence Entangler case (later set).
+gargantodon

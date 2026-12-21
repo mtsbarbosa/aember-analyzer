@@ -103,8 +103,9 @@ internal fun gainAmberOpponent(game: GameState, sourcePlayer: PlayerState, amoun
 }
 
 /**
- * Gargantodon: when any creature in play says steals become captures, the amber taken from [victim]
- * goes onto the active player's strongest creature (it is lost when they have none) and no steal happens.
+ * Gargantodon: when any creature in play says steals become captures, each amber taken from [victim] goes onto a creature
+ * of the active player, chosen one at a time (by default the strongest). With no creature the amber stays where it was.
+ * No steal happens.
  */
 internal fun EffectResolver.stealBecomesCapture(game: GameState, victim: PlayerState, stolen: Int): Boolean {
     val lib = library ?: return false
