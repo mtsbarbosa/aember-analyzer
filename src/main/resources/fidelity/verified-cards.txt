@@ -628,3 +628,18 @@ wild-spirit
 moor-wolf
 nepeta-gigantica
 toad
+
+# WC parity batch 28 (2026-12-21, WcParityBatch28Test). Fixed: Dexus and Sinestra also taxed a creature only put into play (keyteki: played);
+# General Order 24 only marked its victims, so they were still there when the house was chosen. Orb of Wonder's card, General Order 24's
+# creature and Saurus Rex's exalt and Saurian card are scriptable; defaults unchanged. The Plants and Kaloch Stonefather matched keyteki.
+# BLOCKED: Sinestra with Hunting Witch needs the player to order the two triggers.
+orb-of-wonder
+brobnar-plant
+saurian-plant
+star-alliance-plant
+untamed-plant
+dexus
+general-order-24
+kaloch-stonefather
+sinestra
+saurus-rex

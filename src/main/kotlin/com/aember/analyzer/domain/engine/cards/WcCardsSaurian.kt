@@ -345,9 +345,10 @@ internal val wcSaurianCards: List<Pair<String, CardDefinition>> = listOf(
     },
     card("saurus-rex") {
         fightReap(custom("In the center: you may exalt it, then search your deck for a Saurian card") {
-            if (!inCenter()) return@custom
+            if (!inCenter() || !confirm("saurus-rex", true)) return@custom
             exalt(c)
-            val found = p.library.filter { house(it) == House.SAURIAN }.maxByOrNull { playValue(it) }
+            val saurians = p.library.filter { house(it) == House.SAURIAN }
+            val found = choose(saurians) { listOfNotNull(saurians.maxByOrNull { playValue(it) }?.let { saurians.indexOf(it) }) }.firstOrNull()?.let { saurians.getOrNull(it) }
             if (found != null) {
                 p.library.remove(found)
                 p.hand.add(found)

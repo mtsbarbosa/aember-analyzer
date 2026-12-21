@@ -86,7 +86,7 @@ class ActionExecutor(
         if (player.creaturesBlanked) { inPlay.blanked = true; inPlay.keywords = emptyMap() }
         player.creatures.add(index.coerceIn(0, player.creatures.size), inPlay)
         game.log("${player.name} puts ${catalog.name} into play")
-        EventBus.emit(library, game, CreatureEnteredPlay(player.index, inPlay.instanceId, cardId, catalog.house))
+        EventBus.emit(library, game, CreatureEnteredPlay(player.index, inPlay.instanceId, cardId, catalog.house, played = false))
         return inPlay
     }
 

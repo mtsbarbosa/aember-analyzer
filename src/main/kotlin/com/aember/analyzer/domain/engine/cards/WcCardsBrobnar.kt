@@ -314,8 +314,9 @@ internal val wcBrobnarCards: List<Pair<String, CardDefinition>> = listOf(
     card("orb-of-wonder") {
         omni(custom("Sacrifice Orb of Wonder. If you do, search your deck for a card and add it to your hand. Then shuffle your deck") {
             r.destroyArtifact(g, c)
-            val pick = p.library.maxByOrNull { playValue(it) }
-            if (pick != null) { p.library.remove(pick); p.hand.add(pick); log("${p.name} adds a card from their deck to their hand") }
+            val cards = p.library.toList()
+            val found = choose(cards) { listOfNotNull(cards.maxByOrNull { playValue(it) }?.let { cards.indexOf(it) }) }.firstOrNull()?.let { cards.getOrNull(it) }
+            if (found != null) { p.library.remove(found); p.hand.add(found); log("${p.name} adds a card from their deck to their hand") }
             p.library.shuffle(g.rng)
         })
         full()

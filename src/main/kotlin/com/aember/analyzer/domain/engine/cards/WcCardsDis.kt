@@ -251,13 +251,13 @@ internal val wcDisCards: List<Pair<String, CardDefinition>> = listOf(
     card("thieves--bane") { play(destroyTrait("thief")); full() },
     card("dexus") {
         on("After your opponent plays a creature on their right flank, they lose 1A", { g, p, _, e ->
-            e is CreatureEnteredPlay && e.playerIndex != p.index && g.player(e.playerIndex).creatures.lastOrNull()?.instanceId == e.instanceId
+            e is CreatureEnteredPlay && e.played && e.playerIndex != p.index && g.player(e.playerIndex).creatures.lastOrNull()?.instanceId == e.instanceId
         }) { lose(opp, 1) }
         full()
     },
     card("sinestra") {
         on("After your opponent plays a creature on their left flank, they lose 1A", { g, p, _, e ->
-            e is CreatureEnteredPlay && e.playerIndex != p.index && g.player(e.playerIndex).creatures.firstOrNull()?.instanceId == e.instanceId
+            e is CreatureEnteredPlay && e.played && e.playerIndex != p.index && g.player(e.playerIndex).creatures.firstOrNull()?.instanceId == e.instanceId
         }) { lose(opp, 1) }
         full()
     },

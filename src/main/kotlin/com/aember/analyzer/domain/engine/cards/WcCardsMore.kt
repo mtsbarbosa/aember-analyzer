@@ -174,10 +174,15 @@ internal val wcMoreCards: List<Pair<String, CardDefinition>> = listOf(
             if (who.creatures.isEmpty()) { r.destroyArtifact(g, c); return@on }
             val other = g.opponent(who)
             fun worthOf(list: List<InPlayCard>) = list.sumOf { it.worth }
-            val pick = who.creatures.maxByOrNull { choice ->
-                worthOf(other.creatures.filter { it.house == choice.house }) - worthOf(who.creatures.filter { it.house == choice.house })
+            // the player whose turn it is chooses
+            val pick = pick("general-order-24", who.creatures.toList()) {
+                who.creatures.maxByOrNull { choice ->
+                    worthOf(other.creatures.filter { it.house == choice.house }) - worthOf(who.creatures.filter { it.house == choice.house })
+                }
             } ?: return@on
-            (who.creatures + other.creatures).filter { it.house == pick.house }.toList().forEach { destroy(it) }
+            // at the start of the turn nothing runs a state check before the house is chosen: destroy them now
+            val doomed = (who.creatures + other.creatures).filter { it.house == pick.house }
+            (g.playBridge ?: r.playBridge)?.destroyNow(g, doomed) ?: doomed.forEach { destroy(it) }
         }
         full()
     },

@@ -24,7 +24,9 @@ data class CreatureEnteredPlay(
     val playerIndex: Int,
     val instanceId: String,
     val cardId: String,
-    val house: House
+    val house: House,
+    /** False when the creature was put into play without being played. */
+    val played: Boolean = true
 ) : GameEvent
 
 data class CreatureReaped(
