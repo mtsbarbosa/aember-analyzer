@@ -222,8 +222,15 @@ internal val wcUntamedCards: List<Pair<String, CardDefinition>> = listOf(
         full()
     },
     card("nepeta-gigantica") {
-        action("Stun a creature with power 5 or higher, or stun a Giant creature", custom("Stun a creature with power 5 or higher or a Giant") {
-            theirs.filter { !it.stun && (it.power >= 5 || it.has("giant")) }.maxByOrNull { it.worth }?.let {
+        fun stunnable(t: com.aember.analyzer.domain.engine.model.InPlayCard) = !t.stun && (t.power >= 5 || t.has("giant"))
+        action("Stun a creature with power 5 or higher, or stun a Giant creature", removal("Stun a creature with power 5 or higher or a Giant", { g, p ->
+            RemovalSides(g.opponent(p).creatures.any { stunnable(it) }, p.creatures.any { stunnable(it) })
+        }) {
+            // either side (keyteki): with only our own to choose, one of ours is stunned
+            val options = (mine + theirs).filter { stunnable(it) }
+            pick("nepeta-gigantica", options) {
+                theirs.filter { stunnable(it) }.maxByOrNull { it.worth } ?: options.minByOrNull { it.worth }
+            }?.let {
                 it.stun = true
                 log("${it.cardId} is stunned")
             }

@@ -614,3 +614,17 @@ overrun
 igon-the-green
 ragnarok
 harvest-time
+
+# WC parity batch 27 (2026-12-21, WcParityBatch27Test). Nepeta Gigantica only stunned enemies; it may stun any eligible creature, and must
+# stun one of ours when only ours qualify. Mogghunter's and Mega Mogghunter's flank creature and Nepeta's target are scriptable.
+# The other seven matched keyteki as written.
+mogghunter
+mega-groke
+mega-gron-nine-toes
+mega-mogghunter
+mega-narp
+plasma-nozzle
+wild-spirit
+moor-wolf
+nepeta-gigantica
+toad

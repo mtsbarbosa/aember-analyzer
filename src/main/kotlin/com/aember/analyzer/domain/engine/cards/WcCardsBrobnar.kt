@@ -109,13 +109,15 @@ internal val wcBrobnarCards: List<Pair<String, CardDefinition>> = listOf(
     },
     card("mogghunter") {
         fight(removal("Deal 2D to a flank creature", anyCreatureSides) {
-            target(true) { isFlankCreature(it) }?.let { damage(it, 2) }
+            val flanks = (mine + theirs).filter { isFlankCreature(it) }
+            pick("mogghunter", flanks) { target(true) { isFlankCreature(it) } }?.let { damage(it, 2) }
         })
         full()
     },
     card("mega-mogghunter") {
         fight(removal("Deal 2D to a flank creature", anyCreatureSides) {
-            target(true) { isFlankCreature(it) }?.let { damage(it, 2) }
+            val flanks = (mine + theirs).filter { isFlankCreature(it) }
+            pick("mega-mogghunter", flanks) { target(true) { isFlankCreature(it) } }?.let { damage(it, 2) }
         })
         full()
     },
