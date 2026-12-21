@@ -60,4 +60,42 @@ class WcAITest {
         val off = com.aember.analyzer.domain.ai.TacticalAI(library, AISettings().withOverrides("keyforgeryNaming=false"))
         assertThat(off.chooseKeyforgeryHouse(s.game, s.p2, s.p1)).isNull()
     }
+
+    private fun infurnacePlan(oppAmber: Int, pile: List<String>, own: List<String> = emptyList(), spec: String): Pair<Boolean, List<String>>? {
+        val s = scenario { player1 { house(House.DIS); hand("infurnace"); discard(*own.toTypedArray()) }; player2 { discard(*pile.toTypedArray()) } }
+        s.p2.amber = oppAmber
+        val ai = com.aember.analyzer.domain.ai.TacticalAI(library, AISettings().withOverrides(spec))
+        return ai.chooseInfurnacePurge(s.game, s.p1)
+    }
+
+    private val allCases = "infurnaceDangerPick=true,infurnaceMidPick=true"
+
+    @Test
+    fun `infurnace in danger takes the biggest bonus icons first`() {
+        val plan = infurnacePlan(5, listOf("troll", "pestering-blow", "too-much-to-protect"), spec = allCases)!!
+        assertThat(plan.first).isTrue()
+        assertThat(plan.second).containsExactlyInAnyOrder("pestering-blow", "too-much-to-protect")
+    }
+
+    @Test
+    fun `infurnace with little amber to drain keeps the card's own default`() {
+        assertThat(infurnacePlan(0, listOf("troll", "pestering-blow", "too-much-to-protect"), spec = "")).isNull()
+    }
+
+    @Test
+    fun `infurnace out of danger takes one bonus card and a powerful card when the second bonus is not worth it`() {
+        val plan = infurnacePlan(3, listOf("troll", "too-much-to-protect", "lilithal"), spec = allCases)!!
+        assertThat(plan.second).containsExactlyInAnyOrder("too-much-to-protect", "troll")
+        // A second bonus card that is worth more than the power of the best plain card is taken.
+        val worth = infurnacePlan(3, listOf("troll", "pestering-blow", "too-much-to-protect"), spec = allCases)!!
+        assertThat(worth.second).containsExactlyInAnyOrder("too-much-to-protect", "pestering-blow")
+    }
+
+    @Test
+    fun `infurnace keeps its own creatures and without a switch leaves the choice to the card`() {
+        val plan = infurnacePlan(5, emptyList(), own = listOf("troll", "pestering-blow", "exhume"), spec = allCases)!!
+        assertThat(plan.first).isFalse()
+        assertThat(plan.second).containsExactlyInAnyOrder("pestering-blow", "exhume")
+        assertThat(infurnacePlan(5, listOf("troll"), spec = "infurnaceDangerPick=false")).isNull()
+    }
 }

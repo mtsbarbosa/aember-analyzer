@@ -77,6 +77,9 @@ class TacticalAI(
     override fun chooseCopyTarget(game: GameState, player: PlayerState, options: List<String>): String? =
         cardChoices.copyTarget(game, player, options)
 
+    override fun chooseInfurnacePurge(game: GameState, player: PlayerState): Pair<Boolean, List<String>>? =
+        context.purge.infurnace(game, player)
+
     override fun chooseDiscardReturn(game: GameState, player: PlayerState, options: List<String>): String? =
         cardChoices.discardReturn(game, player, options)
 

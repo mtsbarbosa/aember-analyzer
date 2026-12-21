@@ -115,6 +115,10 @@ interface AIPlayer {
     fun chooseCopyTarget(game: com.aember.analyzer.domain.engine.model.GameState,
                          player: com.aember.analyzer.domain.engine.model.PlayerState, options: List<String>): String? = null
 
+    /** Infurnace: which pile (true = the opponent's) and up to 2 cards of it to purge; null = the card's default. */
+    fun chooseInfurnacePurge(game: com.aember.analyzer.domain.engine.model.GameState,
+                             player: com.aember.analyzer.domain.engine.model.PlayerState): Pair<Boolean, List<String>>? = null
+
     /** Nepenthe Seed-style return: the card of the discard pile [options] to take back; null = the resolver's default. */
     fun chooseDiscardReturn(game: com.aember.analyzer.domain.engine.model.GameState,
                             player: com.aember.analyzer.domain.engine.model.PlayerState, options: List<String>): String? = null

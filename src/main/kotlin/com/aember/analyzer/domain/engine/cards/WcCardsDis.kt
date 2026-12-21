@@ -33,11 +33,15 @@ internal val wcDisCards: List<Pair<String, CardDefinition>> = listOf(
         play(custom("Purge up to 2 cards from a discard pile. Your opponent loses A equal to their total Æmber bonus") {
             fun bonus(id: String) = data(id)?.amber ?: 0
             // keyteki asks which pile ("Mine" / "Opponent's"), then up to 2 cards of it.
-            val theirsPile = confirm("infurnace-opponent-pile", opp.discard.size >= p.discard.size)
+            val plan = g.infurnaceChooser?.invoke(p)
+            val theirsPile = plan?.first ?: confirm("infurnace-opponent-pile", opp.discard.size >= p.discard.size)
             val owner = if (theirsPile) opp else p
             val pile = owner.discard
             val options = pile.toList()
-            val picks = choose(options) { options.indices.sortedByDescending { bonus(options[it]) }.take(2) }
+            val picks = if (plan != null) {
+                val left = pile.toMutableList()
+                plan.second.take(2).filter { left.remove(it) }
+            } else choose(options) { options.indices.sortedByDescending { bonus(options[it]) }.take(2) }
                 .distinct().filter { it in options.indices }.take(2).map { options[it] }
             var lost = 0
             picks.forEach { if (pile.remove(it)) { owner.purged.add(it); lost += bonus(it); log("$it is purged from a discard pile") } }

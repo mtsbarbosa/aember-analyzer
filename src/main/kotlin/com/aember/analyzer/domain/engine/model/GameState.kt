@@ -167,6 +167,10 @@ data class GameState(
     @get:com.fasterxml.jackson.annotation.JsonIgnore
     var copyChooser: ((PlayerState, List<String>) -> String?)? = null
 
+    /** Infurnace: (opponent's pile?, up to 2 cards of it) per player; null = the card's own default. Wired by GameEngine. */
+    @get:com.fasterxml.jackson.annotation.JsonIgnore
+    var infurnaceChooser: ((PlayerState) -> Pair<Boolean, List<String>>?)? = null
+
     @get:com.fasterxml.jackson.annotation.JsonIgnore
     var discardReturnChooser: ((PlayerState, List<String>) -> String?)? = null
 

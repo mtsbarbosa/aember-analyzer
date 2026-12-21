@@ -27,6 +27,7 @@ class AiContext(
     val keyCheats = KeyCheatValuation(library, settings, knowledge)
     val controlCards = ControlCardValuation(library, settings)
     val traits = CardTraits(library, settings)
+    val purge = com.aember.analyzer.domain.ai.tactical.valuation.PurgeValuation(library, settings, traits)
 }
 
 internal fun format(value: Double): String = String.format("%.2f", value)
