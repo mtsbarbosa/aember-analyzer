@@ -13,6 +13,8 @@ data class CardRuleSettings(
     val leaveStealDiscard: Double = 0.2,
     /** Ablation switch (card ids separated by '|'): these cards are never played, only discarded. */
     val avoidPlays: String = "",
+    /** "Play/Fight:", "Play/Reap:" and "Play/Fight/Reap:" creatures have a play effect worth replaying (Arise!, bounces, shuffles). */
+    val playCombinedSeen: Boolean = true,
     /** Tag A/B (see [com.aember.analyzer.domain.model.TagChanges]): "card:+TAG=3|card:-TAG"; the variant's AI reads the changed tags. */
     val tags: String = "",
     /**

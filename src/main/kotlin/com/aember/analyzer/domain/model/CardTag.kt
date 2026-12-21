@@ -21,6 +21,8 @@ enum class CardTag {
     // Abilities the card has or grants
     /** A "Play:" ability on its own, not "Play/Fight:" and the like. */
     PLAY,
+    /** A "Play/Fight:", "Play/Reap:" or "Play/Fight/Reap:" ability: the play effect happens again each time the card is replayed. */
+    PLAY_COMBINED,
     /** The word "Play" anywhere. */
     MENTIONS_PLAY,
     REAP,

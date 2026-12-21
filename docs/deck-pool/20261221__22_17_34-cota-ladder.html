@@ -1,0 +1,855 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CotA ladder — 52 decks</title>
+<style>
+:root {
+  --bg: #0d1117; --bg2: #10151d; --card: #161c26; --card2: #1b2330;
+  --border: #273040; --border2: #37414f;
+  --text: #d7dde6; --dim: #8a94a3; --faint: #5c6675;
+  --amber: #f0a93c; --amber-dim: #b9822e;
+  --up: #4cc38a; --down: #e5534b; --neutral: #6e7681;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+.t6 { --tc:#ff5c5c; } .t5 { --tc:#ff9a3c; } .t4 { --tc:#ffd166; } .t3 { --tc:#8bd450; }
+.t2 { --tc:#4ecdc4; } .t1 { --tc:#5b9bd5; } .t0 { --tc:#8b93a7; }
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.5 var(--sans); }
+a { color: var(--amber); }
+header.top {
+  position: sticky; top: 0; z-index: 50; background: var(--bg2);
+  border-bottom: 1px solid var(--border); padding: 10px 20px;
+  display: flex; flex-wrap: wrap; gap: 12px; align-items: center;
+}
+header.top h1 { font-size: 16px; margin: 0; color: var(--amber); white-space: nowrap; }
+header.top .meta { color: var(--dim); font-size: 12px; flex: 1; min-width: 200px; }
+.filters { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.searchwrap { position: relative; }
+#filterSearch {
+  width: 220px; padding: 6px 10px; border-radius: 6px; border: 1px solid var(--border2);
+  background: var(--card); color: var(--text); font-size: 13px; outline: none;
+}
+#filterSearch:focus { border-color: var(--amber-dim); }
+.chipbar { display: flex; gap: 4px; flex-wrap: wrap; }
+.chip {
+  padding: 3px 10px; border-radius: 999px; border: 1px solid var(--border2);
+  background: var(--card); color: var(--dim); font-size: 12px; cursor: pointer; user-select: none;
+}
+.chip:hover { border-color: var(--amber-dim); color: var(--text); }
+.chip.on { background: var(--amber); border-color: var(--amber); color: #1a1a1a; font-weight: 600; }
+.tierchip.on { background: var(--tc); border-color: var(--tc); color: #14181f; }
+main { max-width: 1280px; margin: 0 auto; padding: 18px 20px 60px; }
+section { margin-bottom: 28px; }
+section > h2 { font-size: 14px; text-transform: uppercase; letter-spacing: .08em; color: var(--dim); margin: 0 0 10px; }
+section > h2 .anchor { color: var(--faint); text-decoration: none; margin-left: 6px; }
+.card {
+  background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px;
+}
+.grid-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.stat { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px; }
+.stat .v { font-size: 20px; font-weight: 650; color: var(--amber); font-family: var(--mono); }
+.stat .l { color: var(--dim); font-size: 11px; text-transform: uppercase; letter-spacing: .05em; }
+.stat .s { color: var(--faint); font-size: 11px; }
+#insights ul { margin: 8px 0 0; padding-left: 18px; }
+#insights li { margin: 3px 0; }
+#insights b { color: var(--amber); }
+table { border-collapse: collapse; width: 100%; }
+.standings th, .standings td { padding: 5px 8px; text-align: right; white-space: nowrap; }
+.standings th:nth-child(2), .standings td:nth-child(2),
+.standings th:nth-child(3), .standings td:nth-child(3) { text-align: left; }
+.standings thead th {
+  position: sticky; top: 0; background: var(--card2); color: var(--dim); font-size: 11px;
+  text-transform: uppercase; letter-spacing: .04em; cursor: pointer; border-bottom: 1px solid var(--border2);
+  z-index: 5;
+}
+.standings thead th:hover { color: var(--amber); }
+.standings tbody tr { border-bottom: 1px solid #1d2430; cursor: pointer; }
+.standings tbody tr:hover { background: var(--card2); }
+.standings tbody tr.sel { background: #2a2415; outline: 1px solid var(--amber-dim); }
+.standings .num { font-family: var(--mono); }
+.badge {
+  display: inline-block; min-width: 26px; text-align: center; padding: 1px 7px; border-radius: 5px;
+  background: color-mix(in srgb, var(--tc) 22%, transparent); color: var(--tc);
+  font-weight: 700; font-size: 11px;
+}
+.winbar { position: relative; display: inline-block; width: 64px; height: 8px; background: #232a36; border-radius: 4px; overflow: hidden; vertical-align: middle; }
+.winbar i { position: absolute; inset: 0 auto 0 0; background: var(--amber); }
+.delta-up { color: var(--up); font-weight: 600; } .delta-down { color: var(--down); font-weight: 600; }
+.delta-0 { color: var(--faint); }
+.charts2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+@media (max-width: 980px) { .charts2 { grid-template-columns: 1fr; } }
+.chartbox { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; min-width: 0; }
+.chartbox h3 { margin: 0 0 8px; font-size: 13px; color: var(--dim); font-weight: 600; }
+.chartscroll { max-height: 420px; overflow-y: auto; }
+svg text { font: 10px var(--mono); fill: var(--dim); }
+svg .hoverable { cursor: pointer; }
+/* deck finder */
+.deckfinder { position: relative; }
+#deckSearch {
+  width: 100%; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border2);
+  background: var(--card2); color: var(--text); font-size: 14px; outline: none;
+}
+#deckSearch:focus { border-color: var(--amber-dim); }
+#deckResults {
+  position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 80;
+  background: var(--card2); border: 1px solid var(--border2); border-radius: 8px;
+  max-height: 280px; overflow-y: auto; display: none; box-shadow: 0 8px 24px rgba(0,0,0,.5);
+}
+#deckResults .opt { padding: 7px 12px; cursor: pointer; display: flex; gap: 10px; align-items: center; }
+#deckResults .opt:hover, #deckResults .opt.act { background: #24304a; }
+#deckResults .rk { color: var(--faint); font-family: var(--mono); width: 28px; text-align: right; }
+#deckDetail { margin-top: 14px; display: none; }
+.dd-head { display: flex; flex-wrap: wrap; gap: 10px; align-items: baseline; margin-bottom: 10px; }
+.dd-head .name { font-size: 18px; font-weight: 700; color: var(--amber); }
+.dd-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.pill { background: var(--card2); border: 1px solid var(--border2); border-radius: 8px; padding: 6px 12px; font-family: var(--mono); font-size: 13px; }
+.pill .l { display: block; font-family: var(--sans); color: var(--faint); font-size: 10px; text-transform: uppercase; letter-spacing: .05em; }
+.dd-grid { display: grid; grid-template-columns: 1.1fr 1fr; gap: 14px; }
+@media (max-width: 980px) { .dd-grid { grid-template-columns: 1fr; } }
+.opp-note { color: var(--dim); font-size: 11px; margin-top: 6px; }
+.opptable th, .opptable td { padding: 4px 8px; text-align: right; white-space: nowrap; }
+.opptable th:nth-child(1), .opptable td:nth-child(1), .opptable th:nth-child(3), .opptable td:nth-child(3) { text-align: left; }
+.opptable thead th { color: var(--faint); font-size: 11px; border-bottom: 1px solid var(--border2); }
+.opptable tbody tr { border-bottom: 1px solid #1d2430; cursor: pointer; }
+.opptable tbody tr:hover { background: var(--card2); }
+.opptable .best td { color: var(--up); } .opptable .worst td { color: var(--down); }
+.dd-box { background: var(--card2); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; }
+/* matrix */
+.matrixwrap { overflow: auto; max-height: 70vh; border: 1px solid var(--border); border-radius: 10px; }
+table.matrix { font-size: 11px; border-collapse: separate; border-spacing: 0; }
+.matrix th, .matrix td { padding: 2px 6px; text-align: center; font-family: var(--mono); font-size: 10px; }
+.matrix thead th { position: sticky; top: 0; background: var(--card2); z-index: 6; border-bottom: 1px solid var(--border2); color: var(--dim); min-width: 34px; }
+.matrix thead th.tc { border-bottom: 2px solid var(--tc); color: var(--tc); font-weight: 700; }
+.matrix .setmark { font-size: 9px; vertical-align: super; margin-left: 1px; color: var(--faint); font-family: var(--sans); }
+.matrix td.rowhead, .matrix th.rowhead { position: sticky; left: 0; background: var(--card2); z-index: 5; text-align: left; white-space: nowrap; max-width: 300px; overflow: hidden; text-overflow: ellipsis; }
+.matrix thead th.rowhead { z-index: 7; }
+.matrix .mh { display: inline-flex; gap: 5px; align-items: center; }
+.matrix .mh .badge { min-width: 0; font-size: 9px; padding: 0 4px; }
+.matrix .mh .st { color: var(--faint); font-size: 10px; }
+.devm { font-size: 9px; margin-left: 2px; font-weight: 700; }
+.devm.up { color: #9ff0c4; } .devm.down { color: #ffb3ae; }
+.matrix td { border-bottom: 1px solid #141a24; }
+.matrix tr:hover td { filter: brightness(1.35); }
+.matrix td.rowhead { cursor: pointer; }
+.matrix .hl { outline: 1px solid var(--amber-dim); outline-offset: -1px; }
+#tip {
+  position: fixed; z-index: 100; display: none; pointer-events: none;
+  background: #1d2534; border: 1px solid var(--border2); border-radius: 8px;
+  padding: 8px 12px; font-size: 12px; line-height: 1.45; max-width: 340px;
+  box-shadow: 0 8px 24px rgba(0,0,0,.55);
+}
+#tip .t { color: var(--amber); font-weight: 600; margin-bottom: 2px; }
+#tip .d { color: var(--dim); }
+#tip .v { color: var(--text); font-family: var(--mono); }
+.mheat-hi { color: #08130c; } .mheat-lo { color: #ffd7d5; }
+.mlegend { display: flex; gap: 14px; align-items: center; color: var(--dim); font-size: 11px; margin-top: 8px; flex-wrap: wrap; }
+.mlegend .sw { display: inline-block; width: 14px; height: 12px; border-radius: 3px; vertical-align: -2px; margin-right: 4px; }
+footer { border-top: 1px solid var(--border); color: var(--faint); font-size: 11px; padding: 14px 20px; text-align: center; }
+footer code { font-family: var(--mono); color: var(--dim); }
+.tierlegend { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+</style>
+</head>
+<body>
+<header class="top">
+  <h1 id="pageTitle"></h1>
+  <div class="meta" id="pageMeta"></div>
+  <div class="filters">
+    <div class="searchwrap"><input id="filterSearch" type="search" placeholder="filter decks…" autocomplete="off"></div>
+    <div class="chipbar" id="setChips"></div>
+    <div class="chipbar" id="tierChips"></div>
+  </div>
+</header>
+<main>
+  <section id="overview">
+    <h2>Overview <a class="anchor" href="#overview">#</a></h2>
+    <div class="grid-cards" id="statCards"></div>
+    <div class="card" id="insights" style="margin-top:10px"></div>
+  </section>
+
+  <section id="standings">
+    <h2>Standings <a class="anchor" href="#standings">#</a></h2>
+    <div class="card" style="padding:0; overflow:auto; max-height:560px">
+      <table class="standings" id="standingsTable"></table>
+    </div>
+    <div class="tierlegend" id="tierLegend"></div>
+  </section>
+
+  <section id="charts">
+    <h2>Charts <a class="anchor" href="#charts">#</a></h2>
+    <div class="charts2">
+      <div class="chartbox"><h3>Aember Score (filtered decks)</h3><div class="chartscroll" id="chartScore"></div></div>
+      <div class="chartbox"><h3>Movement vs previous ladder (Δ Aember Score)</h3><div class="chartscroll" id="chartMove"></div></div>
+      <div class="chartbox"><h3>Win rate vs strength of schedule</h3><div id="chartScatter"></div></div>
+      <div class="chartbox"><h3>Average score per tier</h3><div id="chartTier"></div></div>
+    </div>
+  </section>
+
+  <section id="deck">
+    <h2>Deck analysis <a class="anchor" href="#deck">#</a></h2>
+    <div class="deckfinder card">
+      <input id="deckSearch" type="search" placeholder="Type to search a deck (name or rank)…" autocomplete="off">
+      <div id="deckResults"></div>
+      <div id="deckDetail"></div>
+    </div>
+  </section>
+
+  <section id="matrix">
+    <h2>Head-to-head matrix <a class="anchor" href="#matrix">#</a></h2>
+    <div class="matrixwrap"><table class="matrix" id="matrixTable"></table></div>
+    <div class="mlegend" id="matrixLegend"></div>
+  </section>
+
+  <section id="deviations">
+    <h2>Matchup deviations <a class="anchor" href="#deviations">#</a></h2>
+    <div class="chipbar" id="devChips" style="margin-bottom:8px"></div>
+    <div class="card" style="padding:0">
+      <table class="opptable" id="devTable" style="padding:4px 8px"></table>
+    </div>
+    <div class="opp-note" id="devNote" style="margin-top:8px"></div>
+  </section>
+</main>
+<footer>
+  Generated from one simulation batch — not aggregated across runs. Regenerate with
+  <code>tools/ladder-html.py &lt;batchUuid&gt; [prevBatchUuid]</code> · data embedded below
+</footer>
+
+<script id="data" type="application/json">{"title": "CotA ladder — 52 decks", "pool": "cota", "batchUuid": "dd4030bc-d18c-462a-b646-754ddbac29f1", "completedAt": "2026-12-21T22:17:34", "matches": 39780, "draws": 0, "avgRounds": 10.868828557063852, "avgFidelity": 98.71254705216381, "config": {"ai": "tactical", "matchesPerPairing": 30, "seatAlternation": true}, "prev": {"uuid": "a041f5a0-7079-4f5f-b9ba-8284a1cc4658", "completedAt": "2026-12-21T21:36:06.272817807Z"}, "corr": {"rankCorrelation": 0.99991462477589, "pairwiseAgreement": 1.0}, "tierValidation": {"spearman": 0.7637372200920628, "agreement": 0.8378500451671184, "decks": 52}, "decks": [{"uuid": "fda97a96-2453-441e-9ae9-15e335d4e2d5", "name": "Seraphina, a Opulenta, Filósofa do Museu", "set": "CotA", "tier": 6, "rank": 1, "score": 69.87382311695187, "lo": 68.31691994663973, "hi": 71.59051144060388, "wins": 1237, "losses": 293, "draws": 0, "matches": 1530, "winRate": 0.8084967320261438, "sos": 0.4939510444700757, "bradleyTerry": 4.846643494927732, "prevRank": 1, "prevScore": 69.73153863254012, "delta": 0.14228448441174635, "deltaRank": 0}, {"uuid": "2ccde333-7fa5-4b47-a76f-2f7f07e44594", "name": "Fignor, the Crook of Carnivals", "set": "CotA", "tier": 6, "rank": 2, "score": 69.00257802334542, "lo": 67.51835256233551, "hi": 70.98189654733521, "wins": 1221, "losses": 309, "draws": 0, "matches": 1530, "winRate": 0.7980392156862746, "sos": 0.4941560938100731, "bradleyTerry": 4.520338113749304, "prevRank": 2, "prevScore": 68.96920707887674, "delta": 0.03337094446868605, "deltaRank": 0}, {"uuid": "6c644ff8-8054-4543-92d1-4705700be093", "name": "Accomplished Porthos of the Bar", "set": "CotA", "tier": 6, "rank": 3, "score": 67.4944638531376, "lo": 65.92021023355294, "hi": 69.21564010525378, "wins": 1192, "losses": 338, "draws": 0, "matches": 1530, "winRate": 0.7790849673202614, "sos": 0.4945277457388184, "bradleyTerry": 4.006578604778113, "prevRank": 3, "prevScore": 67.40746192242916, "delta": 0.08700193070843909, "deltaRank": 0}, {"uuid": "895ac75a-c839-4c5a-bc5d-fc991c59437f", "name": "Galilee el Obtuso, Canciller de la Estación", "set": "CotA", "tier": 6, "rank": 4, "score": 66.59858155512448, "lo": 64.89351904204648, "hi": 68.30374235081749, "wins": 1174, "losses": 356, "draws": 0, "matches": 1530, "winRate": 0.7673202614379085, "sos": 0.4947584262463156, "bradleyTerry": 3.7294735247559196, "prevRank": 4, "prevScore": 66.46258838901306, "delta": 0.13599316611141887, "deltaRank": 0}, {"uuid": "20731362-5cf7-4717-9c18-ddce10407841", "name": "Giulia, Xamã do Monumento Vítreo", "set": "CotA", "tier": 6, "rank": 5, "score": 64.42483276638866, "lo": 62.71813220720154, "hi": 66.03159047814303, "wins": 1128, "losses": 402, "draws": 0, "matches": 1530, "winRate": 0.7372549019607844, "sos": 0.4953479430988083, "bradleyTerry": 3.1341787386302378, "prevRank": 5, "prevScore": 64.4291588382619, "delta": -0.00432607187323697, "deltaRank": 0}, {"uuid": "0b8ddfd4-0b4b-4ce2-9eff-983ca70d1365", "name": "Riddle the Aqueous", "set": "CotA", "tier": 6, "rank": 6, "score": 64.2881235434798, "lo": 62.85198546835371, "hi": 65.78181042710004, "wins": 1125, "losses": 405, "draws": 0, "matches": 1530, "winRate": 0.7352941176470589, "sos": 0.49538638985005773, "bradleyTerry": 3.100087809031746, "prevRank": 6, "prevScore": 64.11014999387669, "delta": 0.1779735496031094, "deltaRank": 0}, {"uuid": "fed5e902-5b3b-4ce5-9bdd-42ae1c0f55c9", "name": "P. Crowe, Vicedirettrice di Cigliafugace", "set": "CotA", "tier": 6, "rank": 7, "score": 62.428787021517834, "lo": 60.616999238228445, "hi": 63.90738138557544, "wins": 1083, "losses": 447, "draws": 0, "matches": 1530, "winRate": 0.707843137254902, "sos": 0.495924644367551, "bradleyTerry": 2.671615952058353, "prevRank": 7, "prevScore": 62.47123495313728, "delta": -0.04244793161944216, "deltaRank": 0}, {"uuid": "28688598-1918-4af2-9ed6-c71ef33cae8a", "name": "Gold la Magnifique", "set": "CotA", "tier": 6, "rank": 8, "score": 61.702007207841845, "lo": 60.45145413137478, "hi": 63.26446438433968, "wins": 1066, "losses": 464, "draws": 0, "matches": 1530, "winRate": 0.6967320261437908, "sos": 0.4961425092912982, "bradleyTerry": 2.520711315460328, "prevRank": 8, "prevScore": 61.65709707818275, "delta": 0.04491012965909391, "deltaRank": 0}, {"uuid": "fc981f5d-5879-4c2a-b7df-787690c0d17f", "name": "Lazzaro “Ascia” lo Scaltro", "set": "CotA", "tier": 4, "rank": 9, "score": 60.450157074741604, "lo": 58.90210863895497, "hi": 61.91737227303112, "wins": 1036, "losses": 494, "draws": 0, "matches": 1530, "winRate": 0.677124183006536, "sos": 0.49652697680379354, "bradleyTerry": 2.2804963555709343, "prevRank": 9, "prevScore": 60.36276898002418, "delta": 0.0873880947174257, "deltaRank": 0}, {"uuid": "a0f71671-fe30-40bd-9130-aa5f75da4a9c", "name": "Mehitabel, a Raivosa, Protetora do Retiro", "set": "CotA", "tier": 5, "rank": 10, "score": 58.95238525444896, "lo": 57.56728742147456, "hi": 60.31544798597031, "wins": 999, "losses": 531, "draws": 0, "matches": 1530, "winRate": 0.6529411764705882, "sos": 0.4970011534025376, "bradleyTerry": 2.022979396408223, "prevRank": 10, "prevScore": 58.82500816239561, "delta": 0.1273770920533508, "deltaRank": 0}, {"uuid": "dc2f4c0b-f6be-4b09-856b-1f8fa4aef3a7", "name": "The Public Butcher Brewer of Quakehell", "set": "CotA", "tier": 4, "rank": 11, "score": 58.59472285058126, "lo": 57.339560687536256, "hi": 60.24212933637787, "wins": 990, "losses": 540, "draws": 0, "matches": 1530, "winRate": 0.6470588235294118, "sos": 0.4971164936562861, "bradleyTerry": 1.9659161704211487, "prevRank": 11, "prevScore": 58.50717621761633, "delta": 0.08754663296492993, "deltaRank": 0}, {"uuid": "069881f5-5a09-4003-a9e4-763e4880cbfa", "name": "K. A. Queen, Diablotin de l'Incision", "set": "CotA", "tier": 5, "rank": 12, "score": 57.69102128601519, "lo": 56.39442419811709, "hi": 59.167535892803414, "wins": 967, "losses": 563, "draws": 0, "matches": 1530, "winRate": 0.6320261437908496, "sos": 0.4974112520825324, "bradleyTerry": 1.8288041000433906, "prevRank": 12, "prevScore": 57.64239275986928, "delta": 0.04862852614591162, "deltaRank": 0}, {"uuid": "8118a3a3-285b-42e8-b13d-6b32c5d3d574", "name": "Galilee, o Engenhoso, Traidor da Loja", "set": "CotA", "tier": 5, "rank": 13, "score": 57.26362075248964, "lo": 55.985423131593826, "hi": 58.652655330271195, "wins": 956, "losses": 574, "draws": 0, "matches": 1530, "winRate": 0.6248366013071895, "sos": 0.49755222350378064, "bradleyTerry": 1.7673304951858217, "prevRank": 13, "prevScore": 57.13722717144248, "delta": 0.1263935810471608, "deltaRank": 0}, {"uuid": "c11e29c6-3c9c-4ab0-91e1-60a98dc7c19c", "name": "Torsen, Duca Tossico", "set": "CotA", "tier": 5, "rank": 14, "score": 57.186220941591564, "lo": 55.802263454942995, "hi": 58.565608766591815, "wins": 954, "losses": 576, "draws": 0, "matches": 1530, "winRate": 0.6235294117647059, "sos": 0.49757785467128035, "bradleyTerry": 1.756421021998904, "prevRank": 14, "prevScore": 56.789812115538076, "delta": 0.39640882605348793, "deltaRank": 0}, {"uuid": "aa93b110-a27e-4761-b89a-1a4de5211f10", "name": "U. Smitheson, the Square Bard", "set": "CotA", "tier": 3, "rank": 15, "score": 56.76213703825228, "lo": 55.465691920040975, "hi": 58.20045779226512, "wins": 943, "losses": 587, "draws": 0, "matches": 1530, "winRate": 0.6163398692810458, "sos": 0.4977188260925286, "bradleyTerry": 1.6978309356309838, "prevRank": 15, "prevScore": 56.71285275754662, "delta": 0.04928428070565616, "deltaRank": 0}, {"uuid": "8ba00cec-47a3-44f4-af01-6c5c60ef714a", "name": "Lady Wioletta „Sakwa” Hue", "set": "CotA", "tier": 4, "rank": 16, "score": 55.7697149916834, "lo": 54.53095860609955, "hi": 57.08834614973759, "wins": 917, "losses": 613, "draws": 0, "matches": 1530, "winRate": 0.5993464052287582, "sos": 0.4980520312700244, "bradleyTerry": 1.5682459295271338, "prevRank": 16, "prevScore": 55.75776236332602, "delta": 0.011952628357377648, "deltaRank": 0}, {"uuid": "31f25022-9fd2-4bb0-8510-b2a4f6ca3b7a", "name": "Violet, a Grosseira, Inventora do Cemitério", "set": "CotA", "tier": 4, "rank": 17, "score": 54.82684273578587, "lo": 53.44811583396857, "hi": 56.19201744765548, "wins": 892, "losses": 638, "draws": 0, "matches": 1530, "winRate": 0.5830065359477125, "sos": 0.4983724208637704, "bradleyTerry": 1.4543047799531186, "prevRank": 17, "prevScore": 54.7388828854975, "delta": 0.08795985028836384, "deltaRank": 0}, {"uuid": "ffbc7c65-012e-4ec3-a981-3ccd2985e1be", "name": "Boxmon, the Raving Tower Butcher", "set": "CotA", "tier": 3, "rank": 18, "score": 54.34026869794481, "lo": 53.01925568689582, "hi": 55.80921420889787, "wins": 879, "losses": 651, "draws": 0, "matches": 1530, "winRate": 0.5745098039215686, "sos": 0.4985390234525183, "bradleyTerry": 1.3987822671529584, "prevRank": 18, "prevScore": 54.32696420560494, "delta": 0.013304492339869967, "deltaRank": 0}, {"uuid": "6904e891-70f9-4b34-9a49-95116d1b46d5", "name": "Benedict, Oldhell's Eunuch", "set": "CotA", "tier": 4, "rank": 19, "score": 53.37341682704918, "lo": 52.028864780170736, "hi": 54.77868188068727, "wins": 853, "losses": 677, "draws": 0, "matches": 1530, "winRate": 0.5575163398692811, "sos": 0.4988722286300142, "bradleyTerry": 1.2946674920281076, "prevRank": 19, "prevScore": 53.24821650889483, "delta": 0.12520031815434862, "deltaRank": 0}, {"uuid": "d00d4b93-8eae-4ac8-b376-0bfb1b085290", "name": "Everlasting “Linguini” Lewry", "set": "CotA", "tier": 6, "rank": 20, "score": 52.78187248268429, "lo": 51.39464225564098, "hi": 54.374593095495925, "wins": 837, "losses": 693, "draws": 0, "matches": 1530, "winRate": 0.5470588235294118, "sos": 0.49907727797001156, "bradleyTerry": 1.2348263485355606, "prevRank": 20, "prevScore": 52.693632767341754, "delta": 0.08823971534253872, "deltaRank": 0}, {"uuid": "b07cf199-c24e-417a-9549-369d2d34ec68", "name": "The Boy who Basically Headbutts Heaven", "set": "CotA", "tier": 4, "rank": 21, "score": 52.63432516746357, "lo": 51.2464385825795, "hi": 54.11319484880863, "wins": 833, "losses": 697, "draws": 0, "matches": 1530, "winRate": 0.5444444444444444, "sos": 0.499128540305011, "bradleyTerry": 1.2203364098375291, "prevRank": 21, "prevScore": 52.546063699204254, "delta": 0.08826146825931858, "deltaRank": 0}, {"uuid": "df2dc522-2888-4d9a-9c43-43af3e983790", "name": "Mustabos, Spawn of Bestispike", "set": "CotA", "tier": 4, "rank": 22, "score": 52.56059733126249, "lo": 51.15944126584471, "hi": 53.95531002676963, "wins": 831, "losses": 699, "draws": 0, "matches": 1530, "winRate": 0.5431372549019607, "sos": 0.4991541714725107, "bradleyTerry": 1.2131597743207667, "prevRank": 22, "prevScore": 52.398615428681836, "delta": 0.16198190258065637, "deltaRank": 0}, {"uuid": "f194a2c2-8bd1-47ca-a130-a4d9dc6d9538", "name": "Time-stopper Kadence Lockenpsen", "set": "CotA", "tier": 5, "rank": 23, "score": 51.05437055911802, "lo": 49.98129501289647, "hi": 52.38914686000469, "wins": 790, "losses": 740, "draws": 0, "matches": 1530, "winRate": 0.5163398692810458, "sos": 0.4996796104062541, "bradleyTerry": 1.0754403416364235, "prevRank": 23, "prevScore": 50.92920966513005, "delta": 0.12516089398796737, "deltaRank": 0}, {"uuid": "9b5d307c-b2b3-49c6-abfe-977d18fae9ac", "name": "Rutherford a Dourada", "set": "CotA", "tier": 3, "rank": 24, "score": 50.83452461190845, "lo": 49.851838259226625, "hi": 52.22610181805833, "wins": 784, "losses": 746, "draws": 0, "matches": 1530, "winRate": 0.5124183006535947, "sos": 0.49975650390875304, "bradleyTerry": 1.0566912057496423, "prevRank": 24, "prevScore": 50.89255896524554, "delta": -0.05803435333709217, "deltaRank": 0}, {"uuid": "fb58ab11-d920-4514-9da0-ee86c3859087", "name": "Chang, Tower Baroness", "set": "CotA", "tier": 4, "rank": 25, "score": 50.65138036780755, "lo": 49.723784790151136, "hi": 51.92413791761742, "wins": 779, "losses": 751, "draws": 0, "matches": 1530, "winRate": 0.5091503267973856, "sos": 0.49982058182750233, "bradleyTerry": 1.0413219195712937, "prevRank": 25, "prevScore": 50.67270541891975, "delta": -0.021325051112199844, "deltaRank": 0}, {"uuid": "0be4e4b2-8853-4b10-8937-647b50a9dbdd", "name": "Khan \"Whirlwind\" Helswarn", "set": "CotA", "tier": 3, "rank": 26, "score": 50.43165990662298, "lo": 49.430416586505984, "hi": 51.66835793326399, "wins": 773, "losses": 757, "draws": 0, "matches": 1530, "winRate": 0.5052287581699346, "sos": 0.4998974753300014, "bradleyTerry": 1.023177872877259, "prevRank": 26, "prevScore": 50.34304896247915, "delta": 0.08861094414383075, "deltaRank": 0}, {"uuid": "1bdb5832-1338-44f7-be3c-1e3b956f71ed", "name": "Die elektrische „Ratte“ Franca", "set": "CotA", "tier": 6, "rank": 27, "score": 49.55289885294155, "lo": 48.16004761976189, "hi": 50.49170765972149, "wins": 749, "losses": 781, "draws": 0, "matches": 1530, "winRate": 0.4895424836601307, "sos": 0.5002050493399975, "bradleyTerry": 0.9537177234758651, "prevRank": 27, "prevScore": 49.647270123326436, "delta": -0.09437127038488313, "deltaRank": 0}, {"uuid": "51b55467-dc80-4cdb-beda-7b2a17e07ef8", "name": "Jules Y. Laserson, Junior", "set": "CotA", "tier": 5, "rank": 28, "score": 49.29648548912182, "lo": 48.164820715454596, "hi": 50.219674266019155, "wins": 742, "losses": 788, "draws": 0, "matches": 1530, "winRate": 0.4849673202614379, "sos": 0.5002947584262464, "bradleyTerry": 0.9343533364289884, "prevRank": 28, "prevScore": 48.98776347760876, "delta": 0.308722011513062, "deltaRank": 0}, {"uuid": "0d6928b2-d0fd-4025-9a02-22752f4084ad", "name": "Rivero, the Jeweler of Stars", "set": "CotA", "tier": 4, "rank": 29, "score": 48.78327364322572, "lo": 47.45807636941791, "hi": 50.000914406891866, "wins": 728, "losses": 802, "draws": 0, "matches": 1530, "winRate": 0.47581699346405226, "sos": 0.5004741765987442, "bradleyTerry": 0.8967684796373459, "prevRank": 29, "prevScore": 48.69437189583488, "delta": 0.08890174739084244, "deltaRank": 0}, {"uuid": "1d437aa0-c9e3-459d-b0ca-09d20b53ac91", "name": "Trapper No Dapker", "set": "CotA", "tier": 5, "rank": 30, "score": 48.56310972587326, "lo": 47.26766603723529, "hi": 49.79791455199667, "wins": 722, "losses": 808, "draws": 0, "matches": 1530, "winRate": 0.4718954248366013, "sos": 0.5005510701012432, "bradleyTerry": 0.8811118802024899, "prevRank": 30, "prevScore": 48.657681533440964, "delta": -0.09457180756770356, "deltaRank": 0}, {"uuid": "e72a7f7f-7afd-421d-94aa-08dae00f9f96", "name": "Ingrid, Quanland Borrower", "set": "CotA", "tier": 3, "rank": 31, "score": 48.45296784743901, "lo": 47.22358053268286, "hi": 50.0, "wins": 719, "losses": 811, "draws": 0, "matches": 1530, "winRate": 0.4699346405228758, "sos": 0.5005895168524926, "bradleyTerry": 0.8733821992688029, "prevRank": 31, "prevScore": 48.364004996923946, "delta": 0.0889628505150668, "deltaRank": 0}, {"uuid": "ae624611-cafe-4f40-92c4-95897e69dced", "name": "Candleholder of Westworth", "set": "CotA", "tier": 3, "rank": 32, "score": 47.45935583872522, "lo": 46.10442642402676, "hi": 48.63263286110858, "wins": 692, "losses": 838, "draws": 0, "matches": 1530, "winRate": 0.4522875816993464, "sos": 0.5009355376137383, "bradleyTerry": 0.8066455070314393, "prevRank": 32, "prevScore": 47.29638685223829, "delta": 0.1629689864869306, "deltaRank": 0}, {"uuid": "60449f2d-aea4-4015-ad03-6fdeaadf8a5b", "name": "Comaraven, the Thief Rookie", "set": "CotA", "tier": 2, "rank": 33, "score": 45.45255327212402, "lo": 43.8496638521047, "hi": 46.83347703066586, "wins": 638, "losses": 892, "draws": 0, "matches": 1530, "winRate": 0.4169934640522876, "sos": 0.5016275791362297, "bradleyTerry": 0.6870039857350667, "prevRank": 33, "prevScore": 45.62514142549801, "delta": -0.17258815337398659, "deltaRank": 0}, {"uuid": "4b165a22-d4d5-4ad7-8eca-8a235c370488", "name": "Gideon \"Dreaded Hellfire\" de La Mare", "set": "CotA", "tier": 2, "rank": 34, "score": 45.37754338641788, "lo": 44.00426886829453, "hi": 46.622132998825286, "wins": 636, "losses": 894, "draws": 0, "matches": 1530, "winRate": 0.41568627450980394, "sos": 0.5016532103037294, "bradleyTerry": 0.6828937631261305, "prevRank": 34, "prevScore": 45.21288815160935, "delta": 0.16465523480852795, "deltaRank": 0}, {"uuid": "7830c85f-3e4b-4fe7-ad11-b92fa6780db2", "name": "“Procione”, Scriba di Missilespezzato", "set": "CotA", "tier": 5, "rank": 35, "score": 44.62406663625318, "lo": 43.05710298222451, "hi": 45.94337239194088, "wins": 616, "losses": 914, "draws": 0, "matches": 1530, "winRate": 0.40261437908496733, "sos": 0.5019095219787263, "bradleyTerry": 0.642946272361339, "prevRank": 36, "prevScore": 44.49648343518402, "delta": 0.12758320106916443, "deltaRank": 1}, {"uuid": "dfba7439-5cfd-495c-9260-c99316c006ef", "name": "Fast Benedora of the Acropolis", "set": "CotA", "tier": 5, "rank": 36, "score": 44.58622113192894, "lo": 43.172011331256115, "hi": 46.058418095284274, "wins": 615, "losses": 915, "draws": 0, "matches": 1530, "winRate": 0.4019607843137255, "sos": 0.5019223375624761, "bradleyTerry": 0.641002606132748, "prevRank": 35, "prevScore": 44.49648343518402, "delta": 0.08973769674491905, "deltaRank": -1}, {"uuid": "c101930e-c2bc-4853-98c2-e19e8386dae8", "name": "Zeb, Bandit of the Quirky Cell", "set": "CotA", "tier": 2, "rank": 37, "score": 44.58622113192894, "lo": 43.193291835921755, "hi": 46.13610913535314, "wins": 615, "losses": 915, "draws": 0, "matches": 1530, "winRate": 0.4019607843137255, "sos": 0.5019223375624761, "bradleyTerry": 0.6410026061327478, "prevRank": 37, "prevScore": 44.49648343518402, "delta": 0.08973769674491905, "deltaRank": 0}, {"uuid": "32d35c40-fed8-47a0-a196-32f464931baa", "name": "Blindingly Shamed Olga", "set": "CotA", "tier": 2, "rank": 38, "score": 44.35877975865391, "lo": 42.99693484814808, "hi": 45.69750833845504, "wins": 609, "losses": 921, "draws": 0, "matches": 1530, "winRate": 0.3980392156862745, "sos": 0.501999231064975, "bradleyTerry": 0.6294448325941441, "prevRank": 38, "prevScore": 44.30695318754094, "delta": 0.05182657111296862, "deltaRank": 0}, {"uuid": "c8956c78-fa6c-4b9d-ab3a-50ea245d75d4", "name": "Parthenia “Garra”, a Precavida", "set": "CotA", "tier": 4, "rank": 39, "score": 44.28282240376856, "lo": 43.07222949847121, "hi": 45.55094885226043, "wins": 607, "losses": 923, "draws": 0, "matches": 1530, "winRate": 0.39673202614379083, "sos": 0.5020248622324747, "bradleyTerry": 0.6256315530306475, "prevRank": 39, "prevScore": 44.1550057808424, "delta": 0.12781662292616147, "deltaRank": 0}, {"uuid": "7ca540a8-7c04-4b98-9151-c8a3d18ad662", "name": "Zoe Molren, Khan di Timonebecero", "set": "CotA", "tier": 2, "rank": 40, "score": 44.0926046252076, "lo": 42.69539067480672, "hi": 45.380458777778045, "wins": 602, "losses": 928, "draws": 0, "matches": 1530, "winRate": 0.3934640522875817, "sos": 0.502088940151224, "bradleyTerry": 0.6161831261744034, "prevRank": 40, "prevScore": 44.002761620463026, "delta": 0.08984300474457285, "deltaRank": 0}, {"uuid": "b68d16d8-8e51-45f1-9bac-04e14b919e63", "name": "\"Greeneyes\" Ulysses, Circuit Tickler", "set": "CotA", "tier": 2, "rank": 41, "score": 43.901909603952255, "lo": 42.63512432372034, "hi": 45.29591363193856, "wins": 597, "losses": 933, "draws": 0, "matches": 1530, "winRate": 0.39019607843137255, "sos": 0.5021530180699731, "bradleyTerry": 0.606854221780088, "prevRank": 41, "prevScore": 43.888378441409515, "delta": 0.01353116254274056, "deltaRank": 0}, {"uuid": "be3ecd0c-354e-4e4e-8fec-4bf33b186156", "name": "Martínez, Marshcot's Painter", "set": "CotA", "tier": 3, "rank": 42, "score": 42.8631500417185, "lo": 41.438620365748854, "hi": 44.5515780945851, "wins": 570, "losses": 960, "draws": 0, "matches": 1530, "winRate": 0.37254901960784315, "sos": 0.5024990388312188, "bradleyTerry": 0.5584627028930246, "prevRank": 42, "prevScore": 42.77304055721518, "delta": 0.09010948450331568, "deltaRank": 0}, {"uuid": "d14ba742-4ffb-40bc-8b13-06ed872ff204", "name": "The Quick Sycophant of Claybourne", "set": "CotA", "tier": 5, "rank": 43, "score": 41.530005743386084, "lo": 39.91939088201452, "hi": 43.18660573789503, "wins": 536, "losses": 994, "draws": 0, "matches": 1530, "winRate": 0.3503267973856209, "sos": 0.5029347686787135, "bradleyTerry": 0.5019679592997754, "prevRank": 43, "prevScore": 41.20095342416157, "delta": 0.32905231922451605, "deltaRank": 0}, {"uuid": "50f333f2-a32a-4fb9-815c-182439d332a3", "name": "Curtius, the Sycophant of Constellations", "set": "CotA", "tier": 2, "rank": 44, "score": 39.505540562634266, "lo": 38.10422847199201, "hi": 40.918925803016, "wins": 486, "losses": 1044, "draws": 0, "matches": 1530, "winRate": 0.3176470588235294, "sos": 0.5035755478662054, "bradleyTerry": 0.42691250123859203, "prevRank": 44, "prevScore": 39.45606287247473, "delta": 0.049477690159534404, "deltaRank": 0}, {"uuid": "9959466e-b4ff-4b35-871f-76d8a4023474", "name": "Eraz-Toth, the Solid City Doctor", "set": "CotA", "tier": 0, "rank": 45, "score": 39.256520658575454, "lo": 37.63663718426824, "hi": 40.51915651493072, "wins": 480, "losses": 1050, "draws": 0, "matches": 1530, "winRate": 0.3137254901960784, "sos": 0.5036524413687044, "bradleyTerry": 0.41849187902113927, "prevRank": 45, "prevScore": 39.12396103443365, "delta": 0.13255962414180544, "deltaRank": 0}, {"uuid": "b66e669d-7e08-48d4-a8b2-22c6e641416f", "name": "González the Swiftly Secret", "set": "CotA", "tier": 3, "rank": 46, "score": 37.68658089913237, "lo": 36.320212409171745, "hi": 39.30420685637201, "wins": 443, "losses": 1087, "draws": 0, "matches": 1530, "winRate": 0.28954248366013075, "sos": 0.5041266179674484, "bradleyTerry": 0.36909804155411546, "prevRank": 46, "prevScore": 37.59533226687927, "delta": 0.0912486322531052, "deltaRank": 0}, {"uuid": "747023ab-d6ad-49dc-a655-50efc936bd43", "name": "D. Ewing, the Canyon Rogue", "set": "CotA", "tier": 2, "rank": 47, "score": 37.42589600770872, "lo": 35.91994471983024, "hi": 38.88104694453363, "wins": 437, "losses": 1093, "draws": 0, "matches": 1530, "winRate": 0.2856209150326797, "sos": 0.5042035114699475, "bradleyTerry": 0.3614802883421372, "prevRank": 47, "prevScore": 37.15973254623739, "delta": 0.2661634614713293, "deltaRank": 0}, {"uuid": "1d380430-91c0-4162-8f66-9f8a31217ae0", "name": "Chaos, Baltiholt's Deuce", "set": "CotA", "tier": 3, "rank": 48, "score": 37.03135434966629, "lo": 35.574898378969145, "hi": 38.80469275074584, "wins": 428, "losses": 1102, "draws": 0, "matches": 1530, "winRate": 0.2797385620915033, "sos": 0.5043188517236961, "bradleyTerry": 0.35024894744568985, "prevRank": 48, "prevScore": 36.93996544335668, "delta": 0.09138890630961072, "deltaRank": 0}, {"uuid": "05bb2699-8fe8-4db5-b3b5-c265f941ee19", "name": "Vitositus, the Enchantress Traveller", "set": "CotA", "tier": 2, "rank": 49, "score": 34.893740722760825, "lo": 33.34306604349877, "hi": 36.42862291992896, "wins": 381, "losses": 1149, "draws": 0, "matches": 1530, "winRate": 0.24901960784313726, "sos": 0.5049211841599386, "bradleyTerry": 0.29519468561606804, "prevRank": 49, "prevScore": 34.7077169137505, "delta": 0.18602380901032234, "deltaRank": 0}, {"uuid": "12b6cad6-57d4-45fa-ad4d-cf53218eddc2", "name": "Xipty J. Buwaaoki, The Fifteenth", "set": "CotA", "tier": 0, "rank": 50, "score": 31.45342234732269, "lo": 29.52773806990169, "hi": 33.19166824476695, "wins": 312, "losses": 1218, "draws": 0, "matches": 1530, "winRate": 0.20392156862745098, "sos": 0.5058054594386774, "bradleyTerry": 0.224171104552831, "prevRank": 50, "prevScore": 31.414047551625497, "delta": 0.039374795697192155, "deltaRank": 0}, {"uuid": "d09ffcf1-a49f-42d9-a3d5-29f6c58495c4", "name": "Patricia, Hacker da Vila Primordial", "set": "CotA", "tier": 0, "rank": 51, "score": 30.64354402799504, "lo": 28.786183334355783, "hi": 32.09779770182229, "wins": 297, "losses": 1233, "draws": 0, "matches": 1530, "winRate": 0.19411764705882353, "sos": 0.5059976931949252, "bradleyTerry": 0.21010751046893864, "prevRank": 51, "prevScore": 30.550938810623737, "delta": 0.0926052173713039, "deltaRank": 0}, {"uuid": "08201ef0-1fa6-4ad4-9e14-1da7672d8428", "name": "The Braggart that Mortifies Carnivals", "set": "CotA", "tier": 2, "rank": 52, "score": 29.919635807614608, "lo": 28.14970251369175, "hi": 31.32994382439752, "wins": 284, "losses": 1246, "draws": 0, "matches": 1530, "winRate": 0.18562091503267975, "sos": 0.506164295783673, "bradleyTerry": 0.198285259158169, "prevRank": 52, "prevScore": 29.883381467507718, "delta": 0.03625434010688977, "deltaRank": 0}], "h2h": [[null, [14, 16], [18, 12], [21, 9], [20, 10], [12, 18], [15, 15], [22, 8], [17, 13], [23, 7], [16, 14], [22, 8], [20, 10], [21, 9], [24, 6], [20, 10], [23, 7], [25, 5], [27, 3], [21, 9], [27, 3], [23, 7], [26, 4], [22, 8], [24, 6], [22, 8], [28, 2], [22, 8], [24, 6], [25, 5], [30, 0], [27, 3], [27, 3], [30, 0], [29, 1], [27, 3], [29, 1], [28, 2], [26, 4], [23, 7], [26, 4], [25, 5], [26, 4], [28, 2], [29, 1], [28, 2], [30, 0], [29, 1], [29, 1], [30, 0], [28, 2], [29, 1]], [[16, 14], null, [14, 16], [16, 14], [16, 14], [14, 16], [18, 12], [19, 11], [20, 10], [14, 16], [25, 5], [24, 6], [22, 8], [21, 9], [22, 8], [20, 10], [23, 7], [25, 5], [24, 6], [17, 13], [24, 6], [25, 5], [26, 4], [27, 3], [27, 3], [22, 8], [25, 5], [22, 8], [26, 4], [28, 2], [28, 2], [26, 4], [22, 8], [28, 2], [25, 5], [29, 1], [30, 0], [24, 6], [26, 4], [29, 1], [22, 8], [29, 1], [24, 6], [28, 2], [28, 2], [30, 0], [29, 1], [29, 1], [26, 4], [28, 2], [30, 0], [29, 1]], [[12, 18], [16, 14], null, [16, 14], [18, 12], [20, 10], [17, 13], [20, 10], [17, 13], [22, 8], [18, 12], [23, 7], [15, 15], [23, 7], [21, 9], [19, 11], [24, 6], [26, 4], [23, 7], [20, 10], [25, 5], [18, 12], [25, 5], [24, 6], [28, 2], [24, 6], [22, 8], [20, 10], [26, 4], [22, 8], [28, 2], [27, 3], [23, 7], [26, 4], [28, 2], [27, 3], [27, 3], [22, 8], [24, 6], [25, 5], [26, 4], [29, 1], [25, 5], [27, 3], [26, 4], [28, 2], [28, 2], [29, 1], [28, 2], [26, 4], [29, 1], [30, 0]], [[9, 21], [14, 16], [14, 16], null, [21, 9], [16, 14], [13, 17], [16, 14], [19, 11], [19, 11], [21, 9], [24, 6], [14, 16], [20, 10], [23, 7], [19, 11], [17, 13], [22, 8], [22, 8], [26, 4], [23, 7], [25, 5], [27, 3], [25, 5], [25, 5], [26, 4], [21, 9], [24, 6], [22, 8], [22, 8], [26, 4], [25, 5], [23, 7], [19, 11], [26, 4], [24, 6], [27, 3], [26, 4], [28, 2], [28, 2], [23, 7], [29, 1], [29, 1], [28, 2], [29, 1], [29, 1], [22, 8], [30, 0], [28, 2], [27, 3], [30, 0], [29, 1]], [[10, 20], [14, 16], [12, 18], [9, 21], null, [15, 15], [11, 19], [18, 12], [21, 9], [22, 8], [22, 8], [23, 7], [20, 10], [18, 12], [22, 8], [18, 12], [19, 11], [24, 6], [17, 13], [15, 15], [23, 7], [17, 13], [25, 5], [26, 4], [25, 5], [22, 8], [25, 5], [28, 2], [23, 7], [24, 6], [22, 8], [25, 5], [22, 8], [26, 4], [23, 7], [19, 11], [24, 6], [27, 3], [27, 3], [27, 3], [26, 4], [27, 3], [21, 9], [28, 2], [28, 2], [25, 5], [26, 4], [30, 0], [28, 2], [25, 5], [28, 2], [26, 4]], [[18, 12], [16, 14], [10, 20], [14, 16], [15, 15], null, [18, 12], [12, 18], [16, 14], [17, 13], [23, 7], [22, 8], [20, 10], [15, 15], [13, 17], [19, 11], [21, 9], [26, 4], [26, 4], [20, 10], [26, 4], [20, 10], [18, 12], [27, 3], [28, 2], [25, 5], [24, 6], [13, 17], [23, 7], [21, 9], [22, 8], [24, 6], [21, 9], [27, 3], [23, 7], [21, 9], [22, 8], [25, 5], [26, 4], [26, 4], [24, 6], [26, 4], [22, 8], [27, 3], [27, 3], [26, 4], [27, 3], [28, 2], [27, 3], [30, 0], [28, 2], [30, 0]], [[15, 15], [12, 18], [13, 17], [17, 13], [19, 11], [12, 18], null, [19, 11], [15, 15], [14, 16], [16, 14], [20, 10], [12, 18], [16, 14], [19, 11], [16, 14], [20, 10], [18, 12], [22, 8], [19, 11], [22, 8], [16, 14], [25, 5], [21, 9], [23, 7], [25, 5], [19, 11], [22, 8], [24, 6], [23, 7], [22, 8], [22, 8], [22, 8], [20, 10], [26, 4], [25, 5], [22, 8], [20, 10], [27, 3], [23, 7], [26, 4], [27, 3], [28, 2], [26, 4], [24, 6], [22, 8], [28, 2], [27, 3], [28, 2], [28, 2], [26, 4], [30, 0]], [[8, 22], [11, 19], [10, 20], [14, 16], [12, 18], [18, 12], [11, 19], null, [17, 13], [16, 14], [16, 14], [15, 15], [14, 16], [13, 17], [16, 14], [20, 10], [22, 8], [18, 12], [19, 11], [23, 7], [24, 6], [22, 8], [22, 8], [19, 11], [19, 11], [17, 13], [26, 4], [13, 17], [22, 8], [23, 7], [24, 6], [20, 10], [25, 5], [23, 7], [27, 3], [26, 4], [24, 6], [28, 2], [24, 6], [27, 3], [25, 5], [26, 4], [24, 6], [28, 2], [27, 3], [27, 3], [27, 3], [24, 6], [26, 4], [28, 2], [30, 0], [26, 4]], [[13, 17], [10, 20], [13, 17], [11, 19], [9, 21], [14, 16], [15, 15], [13, 17], null, [16, 14], [16, 14], [19, 11], [19, 11], [16, 14], [18, 12], [20, 10], [20, 10], [19, 11], [16, 14], [22, 8], [20, 10], [21, 9], [21, 9], [17, 13], [21, 9], [19, 11], [20, 10], [24, 6], [16, 14], [21, 9], [20, 10], [25, 5], [27, 3], [18, 12], [21, 9], [25, 5], [23, 7], [21, 9], [21, 9], [23, 7], [21, 9], [24, 6], [25, 5], [27, 3], [25, 5], [25, 5], [28, 2], [26, 4], [29, 1], [29, 1], [28, 2], [26, 4]], [[7, 23], [16, 14], [8, 22], [11, 19], [8, 22], [13, 17], [16, 14], [14, 16], [14, 16], null, [16, 14], [15, 15], [10, 20], [15, 15], [18, 12], [15, 15], [24, 6], [18, 12], [17, 13], [22, 8], [23, 7], [18, 12], [21, 9], [21, 9], [18, 12], [20, 10], [20, 10], [22, 8], [26, 4], [21, 9], [20, 10], [26, 4], [21, 9], [15, 15], [18, 12], [25, 5], [18, 12], [19, 11], [27, 3], [24, 6], [21, 9], [24, 6], [19, 11], [22, 8], [21, 9], [26, 4], [27, 3], [29, 1], [28, 2], [27, 3], [27, 3], [28, 2]], [[14, 16], [5, 25], [12, 18], [9, 21], [8, 22], [7, 23], [14, 16], [14, 16], [14, 16], [14, 16], null, [11, 19], [13, 17], [12, 18], [16, 14], [19, 11], [12, 18], [19, 11], [16, 14], [20, 10], [15, 15], [16, 14], [20, 10], [27, 3], [19, 11], [22, 8], [23, 7], [17, 13], [18, 12], [19, 11], [20, 10], [18, 12], [27, 3], [25, 5], [22, 8], [23, 7], [23, 7], [24, 6], [25, 5], [27, 3], [22, 8], [22, 8], [24, 6], [25, 5], [27, 3], [30, 0], [27, 3], [27, 3], [25, 5], [30, 0], [25, 5], [27, 3]], [[8, 22], [6, 24], [7, 23], [6, 24], [7, 23], [8, 22], [10, 20], [15, 15], [11, 19], [15, 15], [19, 11], null, [17, 13], [22, 8], [10, 20], [16, 14], [16, 14], [21, 9], [19, 11], [12, 18], [15, 15], [17, 13], [16, 14], [27, 3], [24, 6], [15, 15], [19, 11], [17, 13], [20, 10], [20, 10], [19, 11], [20, 10], [20, 10], [26, 4], [19, 11], [22, 8], [23, 7], [24, 6], [26, 4], [26, 4], [26, 4], [25, 5], [21, 9], [25, 5], [25, 5], [25, 5], [24, 6], [29, 1], [23, 7], [26, 4], [28, 2], [30, 0]], [[10, 20], [8, 22], [15, 15], [16, 14], [10, 20], [10, 20], [18, 12], [16, 14], [11, 19], [20, 10], [17, 13], [13, 17], null, [15, 15], [21, 9], [11, 19], [18, 12], [8, 22], [18, 12], [11, 19], [14, 16], [23, 7], [18, 12], [18, 12], [14, 16], [22, 8], [19, 11], [29, 1], [20, 10], [18, 12], [17, 13], [23, 7], [24, 6], [19, 11], [26, 4], [18, 12], [19, 11], [20, 10], [24, 6], [21, 9], [18, 12], [22, 8], [28, 2], [27, 3], [22, 8], [21, 9], [23, 7], [23, 7], [26, 4], [26, 4], [26, 4], [22, 8]], [[9, 21], [9, 21], [7, 23], [10, 20], [12, 18], [15, 15], [14, 16], [17, 13], [14, 16], [15, 15], [18, 12], [8, 22], [15, 15], null, [15, 15], [12, 18], [12, 18], [16, 14], [23, 7], [18, 12], [19, 11], [15, 15], [20, 10], [21, 9], [23, 7], [18, 12], [23, 7], [12, 18], [22, 8], [24, 6], [25, 5], [21, 9], [19, 11], [16, 14], [23, 7], [22, 8], [23, 7], [17, 13], [19, 11], [18, 12], [25, 5], [18, 12], [24, 6], [20, 10], [22, 8], [27, 3], [27, 3], [25, 5], [25, 5], [28, 2], [28, 2], [26, 4]], [[6, 24], [8, 22], [9, 21], [7, 23], [8, 22], [17, 13], [11, 19], [14, 16], [12, 18], [12, 18], [14, 16], [20, 10], [9, 21], [15, 15], null, [17, 13], [15, 15], [16, 14], [14, 16], [18, 12], [16, 14], [13, 17], [14, 16], [15, 15], [18, 12], [22, 8], [21, 9], [17, 13], [22, 8], [22, 8], [25, 5], [15, 15], [19, 11], [28, 2], [21, 9], [25, 5], [25, 5], [20, 10], [24, 6], [22, 8], [22, 8], [26, 4], [21, 9], [25, 5], [25, 5], [19, 11], [22, 8], [27, 3], [25, 5], [28, 2], [28, 2], [29, 1]], [[10, 20], [10, 20], [11, 19], [11, 19], [12, 18], [11, 19], [14, 16], [10, 20], [10, 20], [15, 15], [11, 19], [14, 16], [19, 11], [18, 12], [13, 17], null, [16, 14], [18, 12], [20, 10], [18, 12], [17, 13], [15, 15], [15, 15], [19, 11], [19, 11], [16, 14], [18, 12], [20, 10], [23, 7], [18, 12], [17, 13], [21, 9], [20, 10], [24, 6], [19, 11], [21, 9], [19, 11], [18, 12], [13, 17], [22, 8], [19, 11], [24, 6], [24, 6], [21, 9], [18, 12], [23, 7], [22, 8], [24, 6], [27, 3], [25, 5], [26, 4], [29, 1]], [[7, 23], [7, 23], [6, 24], [13, 17], [11, 19], [9, 21], [10, 20], [8, 22], [10, 20], [6, 24], [18, 12], [14, 16], [12, 18], [18, 12], [15, 15], [14, 16], null, [15, 15], [15, 15], [13, 17], [12, 18], [17, 13], [23, 7], [21, 9], [17, 13], [20, 10], [20, 10], [19, 11], [23, 7], [20, 10], [18, 12], [17, 13], [19, 11], [21, 9], [25, 5], [15, 15], [17, 13], [27, 3], [22, 8], [20, 10], [18, 12], [22, 8], [21, 9], [24, 6], [22, 8], [22, 8], [24, 6], [25, 5], [23, 7], [23, 7], [28, 2], [26, 4]], [[5, 25], [5, 25], [4, 26], [8, 22], [6, 24], [4, 26], [12, 18], [12, 18], [11, 19], [12, 18], [11, 19], [9, 21], [22, 8], [14, 16], [14, 16], [12, 18], [15, 15], null, [16, 14], [15, 15], [14, 16], [18, 12], [18, 12], [17, 13], [19, 11], [14, 16], [16, 14], [19, 11], [19, 11], [17, 13], [19, 11], [20, 10], [20, 10], [26, 4], [16, 14], [16, 14], [21, 9], [26, 4], [20, 10], [18, 12], [21, 9], [24, 6], [24, 6], [25, 5], [23, 7], [27, 3], [24, 6], [24, 6], [26, 4], [27, 3], [27, 3], [27, 3]], [[3, 27], [6, 24], [7, 23], [8, 22], [13, 17], [4, 26], [8, 22], [11, 19], [14, 16], [13, 17], [14, 16], [11, 19], [12, 18], [7, 23], [16, 14], [10, 20], [15, 15], [14, 16], null, [15, 15], [15, 15], [12, 18], [14, 16], [18, 12], [21, 9], [18, 12], [20, 10], [16, 14], [12, 18], [20, 10], [15, 15], [18, 12], [21, 9], [23, 7], [16, 14], [20, 10], [23, 7], [17, 13], [25, 5], [17, 13], [21, 9], [20, 10], [20, 10], [24, 6], [26, 4], [24, 6], [26, 4], [24, 6], [26, 4], [28, 2], [25, 5], [27, 3]], [[9, 21], [13, 17], [10, 20], [4, 26], [15, 15], [10, 20], [11, 19], [7, 23], [8, 22], [8, 22], [10, 20], [18, 12], [19, 11], [12, 18], [12, 18], [12, 18], [17, 13], [15, 15], [15, 15], null, [12, 18], [17, 13], [17, 13], [15, 15], [17, 13], [17, 13], [15, 15], [13, 17], [12, 18], [9, 21], [19, 11], [28, 2], [19, 11], [15, 15], [22, 8], [21, 9], [21, 9], [18, 12], [23, 7], [20, 10], [15, 15], [22, 8], [24, 6], [23, 7], [21, 9], [21, 9], [21, 9], [17, 13], [25, 5], [24, 6], [26, 4], [23, 7]], [[3, 27], [6, 24], [5, 25], [7, 23], [7, 23], [4, 26], [8, 22], [6, 24], [10, 20], [7, 23], [15, 15], [15, 15], [16, 14], [11, 19], [14, 16], [13, 17], [18, 12], [16, 14], [15, 15], [18, 12], null, [11, 19], [16, 14], [18, 12], [16, 14], [16, 14], [17, 13], [15, 15], [17, 13], [20, 10], [15, 15], [14, 16], [22, 8], [18, 12], [18, 12], [22, 8], [15, 15], [23, 7], [15, 15], [20, 10], [27, 3], [23, 7], [24, 6], [21, 9], [25, 5], [21, 9], [23, 7], [22, 8], [27, 3], [26, 4], [24, 6], [28, 2]], [[7, 23], [5, 25], [12, 18], [5, 25], [13, 17], [10, 20], [14, 16], [8, 22], [9, 21], [12, 18], [14, 16], [13, 17], [7, 23], [15, 15], [17, 13], [15, 15], [13, 17], [12, 18], [18, 12], [13, 17], [19, 11], null, [18, 12], [16, 14], [17, 13], [21, 9], [18, 12], [13, 17], [16, 14], [17, 13], [15, 15], [17, 13], [17, 13], [11, 19], [19, 11], [20, 10], [16, 14], [17, 13], [19, 11], [17, 13], [19, 11], [18, 12], [23, 7], [26, 4], [19, 11], [22, 8], [26, 4], [27, 3], [21, 9], [23, 7], [24, 6], [28, 2]], [[4, 26], [4, 26], [5, 25], [3, 27], [5, 25], [12, 18], [5, 25], [8, 22], [9, 21], [9, 21], [10, 20], [14, 16], [12, 18], [10, 20], [16, 14], [15, 15], [7, 23], [12, 18], [16, 14], [13, 17], [14, 16], [12, 18], null, [20, 10], [19, 11], [21, 9], [11, 19], [16, 14], [20, 10], [19, 11], [20, 10], [18, 12], [17, 13], [15, 15], [12, 18], [19, 11], [23, 7], [24, 6], [20, 10], [19, 11], [19, 11], [20, 10], [20, 10], [24, 6], [20, 10], [18, 12], [18, 12], [24, 6], [28, 2], [20, 10], [24, 6], [27, 3]], [[8, 22], [3, 27], [6, 24], [5, 25], [4, 26], [3, 27], [9, 21], [11, 19], [13, 17], [9, 21], [3, 27], [3, 27], [12, 18], [9, 21], [15, 15], [11, 19], [9, 21], [13, 17], [12, 18], [15, 15], [12, 18], [14, 16], [10, 20], null, [17, 13], [12, 18], [16, 14], [20, 10], [14, 16], [19, 11], [16, 14], [16, 14], [21, 9], [21, 9], [21, 9], [25, 5], [20, 10], [22, 8], [22, 8], [19, 11], [20, 10], [22, 8], [20, 10], [23, 7], [19, 11], [22, 8], [21, 9], [26, 4], [22, 8], [24, 6], [28, 2], [27, 3]], [[6, 24], [3, 27], [2, 28], [5, 25], [5, 25], [2, 28], [7, 23], [11, 19], [9, 21], [12, 18], [11, 19], [6, 24], [16, 14], [7, 23], [12, 18], [11, 19], [13, 17], [11, 19], [9, 21], [13, 17], [14, 16], [13, 17], [11, 19], [13, 17], null, [14, 16], [22, 8], [11, 19], [13, 17], [12, 18], [17, 13], [16, 14], [21, 9], [25, 5], [18, 12], [14, 16], [20, 10], [19, 11], [19, 11], [21, 9], [26, 4], [19, 11], [27, 3], [22, 8], [25, 5], [26, 4], [21, 9], [25, 5], [21, 9], [30, 0], [26, 4], [27, 3]], [[8, 22], [8, 22], [6, 24], [4, 26], [8, 22], [5, 25], [5, 25], [13, 17], [11, 19], [10, 20], [8, 22], [15, 15], [8, 22], [12, 18], [8, 22], [14, 16], [10, 20], [16, 14], [12, 18], [13, 17], [14, 16], [9, 21], [9, 21], [18, 12], [16, 14], null, [9, 21], [17, 13], [20, 10], [16, 14], [18, 12], [17, 13], [18, 12], [25, 5], [21, 9], [23, 7], [21, 9], [17, 13], [21, 9], [11, 19], [17, 13], [16, 14], [17, 13], [25, 5], [20, 10], [17, 13], [23, 7], [22, 8], [26, 4], [21, 9], [28, 2], [27, 3]], [[2, 28], [5, 25], [8, 22], [9, 21], [5, 25], [6, 24], [11, 19], [4, 26], [10, 20], [10, 20], [7, 23], [11, 19], [11, 19], [7, 23], [9, 21], [12, 18], [10, 20], [14, 16], [10, 20], [15, 15], [13, 17], [12, 18], [19, 11], [14, 16], [8, 22], [21, 9], null, [22, 8], [20, 10], [21, 9], [15, 15], [16, 14], [17, 13], [16, 14], [16, 14], [19, 11], [19, 11], [20, 10], [14, 16], [17, 13], [19, 11], [18, 12], [16, 14], [22, 8], [24, 6], [23, 7], [20, 10], [21, 9], [24, 6], [20, 10], [26, 4], [21, 9]], [[8, 22], [8, 22], [10, 20], [6, 24], [2, 28], [17, 13], [8, 22], [17, 13], [6, 24], [8, 22], [13, 17], [13, 17], [1, 29], [18, 12], [13, 17], [10, 20], [11, 19], [11, 19], [14, 16], [17, 13], [15, 15], [17, 13], [14, 16], [10, 20], [19, 11], [13, 17], [8, 22], null, [12, 18], [16, 14], [14, 16], [14, 16], [18, 12], [10, 20], [16, 14], [26, 4], [16, 14], [9, 21], [17, 13], [16, 14], [11, 19], [18, 12], [25, 5], [17, 13], [22, 8], [18, 12], [19, 11], [21, 9], [26, 4], [24, 6], [22, 8], [28, 2]], [[6, 24], [4, 26], [4, 26], [8, 22], [7, 23], [7, 23], [6, 24], [8, 22], [14, 16], [4, 26], [12, 18], [10, 20], [10, 20], [8, 22], [8, 22], [7, 23], [7, 23], [11, 19], [18, 12], [18, 12], [13, 17], [14, 16], [10, 20], [16, 14], [17, 13], [10, 20], [10, 20], [18, 12], null, [16, 14], [18, 12], [13, 17], [8, 22], [19, 11], [11, 19], [19, 11], [25, 5], [19, 11], [16, 14], [19, 11], [15, 15], [19, 11], [20, 10], [21, 9], [24, 6], [20, 10], [19, 11], [23, 7], [21, 9], [27, 3], [25, 5], [26, 4]], [[5, 25], [2, 28], [8, 22], [8, 22], [6, 24], [9, 21], [7, 23], [7, 23], [9, 21], [9, 21], [11, 19], [10, 20], [12, 18], [6, 24], [8, 22], [12, 18], [10, 20], [13, 17], [10, 20], [21, 9], [10, 20], [13, 17], [11, 19], [11, 19], [18, 12], [14, 16], [9, 21], [14, 16], [14, 16], null, [11, 19], [19, 11], [24, 6], [15, 15], [20, 10], [17, 13], [16, 14], [16, 14], [21, 9], [21, 9], [21, 9], [22, 8], [13, 17], [11, 19], [20, 10], [20, 10], [24, 6], [19, 11], [22, 8], [26, 4], [23, 7], [24, 6]], [[0, 30], [2, 28], [2, 28], [4, 26], [8, 22], [8, 22], [8, 22], [6, 24], [10, 20], [10, 20], [10, 20], [11, 19], [13, 17], [5, 25], [5, 25], [13, 17], [12, 18], [11, 19], [15, 15], [11, 19], [15, 15], [15, 15], [10, 20], [14, 16], [13, 17], [12, 18], [15, 15], [16, 14], [12, 18], [19, 11], null, [15, 15], [18, 12], [16, 14], [18, 12], [20, 10], [17, 13], [19, 11], [17, 13], [19, 11], [24, 6], [19, 11], [15, 15], [17, 13], [23, 7], [21, 9], [19, 11], [22, 8], [24, 6], [25, 5], [20, 10], [26, 4]], [[3, 27], [4, 26], [3, 27], [5, 25], [5, 25], [6, 24], [8, 22], [10, 20], [5, 25], [4, 26], [12, 18], [10, 20], [7, 23], [9, 21], [15, 15], [9, 21], [13, 17], [10, 20], [12, 18], [2, 28], [16, 14], [13, 17], [12, 18], [14, 16], [14, 16], [13, 17], [14, 16], [16, 14], [17, 13], [11, 19], [15, 15], null, [12, 18], [17, 13], [21, 9], [12, 18], [18, 12], [18, 12], [10, 20], [20, 10], [23, 7], [16, 14], [20, 10], [20, 10], [21, 9], [26, 4], [13, 17], [23, 7], [17, 13], [22, 8], [28, 2], [28, 2]], [[3, 27], [8, 22], [7, 23], [7, 23], [8, 22], [9, 21], [8, 22], [5, 25], [3, 27], [9, 21], [3, 27], [10, 20], [6, 24], [11, 19], [11, 19], [10, 20], [11, 19], [10, 20], [9, 21], [11, 19], [8, 22], [13, 17], [13, 17], [9, 21], [9, 21], [12, 18], [13, 17], [12, 18], [22, 8], [6, 24], [12, 18], [18, 12], null, [16, 14], [17, 13], [16, 14], [11, 19], [10, 20], [17, 13], [12, 18], [13, 17], [21, 9], [16, 14], [18, 12], [14, 16], [24, 6], [21, 9], [16, 14], [22, 8], [21, 9], [25, 5], [22, 8]], [[0, 30], [2, 28], [4, 26], [11, 19], [4, 26], [3, 27], [10, 20], [7, 23], [12, 18], [15, 15], [5, 25], [4, 26], [11, 19], [14, 16], [2, 28], [6, 24], [9, 21], [4, 26], [7, 23], [15, 15], [12, 18], [19, 11], [15, 15], [9, 21], [5, 25], [5, 25], [14, 16], [20, 10], [11, 19], [15, 15], [14, 16], [13, 17], [14, 16], null, [20, 10], [20, 10], [15, 15], [14, 16], [12, 18], [23, 7], [16, 14], [11, 19], [17, 13], [17, 13], [18, 12], [19, 11], [23, 7], [17, 13], [18, 12], [18, 12], [23, 7], [24, 6]], [[1, 29], [5, 25], [2, 28], [4, 26], [7, 23], [7, 23], [4, 26], [3, 27], [9, 21], [12, 18], [8, 22], [11, 19], [4, 26], [7, 23], [9, 21], [11, 19], [5, 25], [14, 16], [14, 16], [8, 22], [12, 18], [11, 19], [18, 12], [9, 21], [12, 18], [9, 21], [14, 16], [14, 16], [19, 11], [10, 20], [12, 18], [9, 21], [13, 17], [10, 20], null, [13, 17], [16, 14], [14, 16], [16, 14], [9, 21], [11, 19], [24, 6], [16, 14], [22, 8], [12, 18], [22, 8], [16, 14], [22, 8], [19, 11], [23, 7], [20, 10], [24, 6]], [[3, 27], [1, 29], [3, 27], [6, 24], [11, 19], [9, 21], [5, 25], [4, 26], [5, 25], [5, 25], [7, 23], [8, 22], [12, 18], [8, 22], [5, 25], [9, 21], [15, 15], [14, 16], [10, 20], [9, 21], [8, 22], [10, 20], [11, 19], [5, 25], [16, 14], [7, 23], [11, 19], [4, 26], [11, 19], [13, 17], [10, 20], [18, 12], [14, 16], [10, 20], [17, 13], null, [17, 13], [19, 11], [14, 16], [16, 14], [16, 14], [17, 13], [17, 13], [18, 12], [23, 7], [14, 16], [20, 10], [22, 8], [19, 11], [22, 8], [25, 5], [22, 8]], [[1, 29], [0, 30], [3, 27], [3, 27], [6, 24], [8, 22], [8, 22], [6, 24], [7, 23], [12, 18], [7, 23], [7, 23], [11, 19], [7, 23], [5, 25], [11, 19], [13, 17], [9, 21], [7, 23], [9, 21], [15, 15], [14, 16], [7, 23], [10, 20], [10, 20], [9, 21], [11, 19], [14, 16], [5, 25], [14, 16], [13, 17], [12, 18], [19, 11], [15, 15], [14, 16], [13, 17], null, [19, 11], [15, 15], [12, 18], [14, 16], [14, 16], [19, 11], [16, 14], [15, 15], [18, 12], [22, 8], [27, 3], [23, 7], [18, 12], [24, 6], [24, 6]], [[2, 28], [6, 24], [8, 22], [4, 26], [3, 27], [5, 25], [10, 20], [2, 28], [9, 21], [11, 19], [6, 24], [6, 24], [10, 20], [13, 17], [10, 20], [12, 18], [3, 27], [4, 26], [13, 17], [12, 18], [7, 23], [13, 17], [6, 24], [8, 22], [11, 19], [13, 17], [10, 20], [21, 9], [11, 19], [14, 16], [11, 19], [12, 18], [20, 10], [16, 14], [16, 14], [11, 19], [11, 19], null, [13, 17], [9, 21], [17, 13], [14, 16], [16, 14], [23, 7], [17, 13], [18, 12], [19, 11], [20, 10], [15, 15], [18, 12], [24, 6], [26, 4]], [[4, 26], [4, 26], [6, 24], [2, 28], [3, 27], [4, 26], [3, 27], [6, 24], [9, 21], [3, 27], [5, 25], [4, 26], [6, 24], [11, 19], [6, 24], [17, 13], [8, 22], [10, 20], [5, 25], [7, 23], [15, 15], [11, 19], [10, 20], [8, 22], [11, 19], [9, 21], [16, 14], [13, 17], [14, 16], [9, 21], [13, 17], [20, 10], [13, 17], [18, 12], [14, 16], [16, 14], [15, 15], [17, 13], null, [20, 10], [16, 14], [12, 18], [14, 16], [16, 14], [16, 14], [24, 6], [23, 7], [15, 15], [22, 8], [22, 8], [23, 7], [19, 11]], [[7, 23], [1, 29], [5, 25], [2, 28], [3, 27], [4, 26], [7, 23], [3, 27], [7, 23], [6, 24], [3, 27], [4, 26], [9, 21], [12, 18], [8, 22], [8, 22], [10, 20], [12, 18], [13, 17], [10, 20], [10, 20], [13, 17], [11, 19], [11, 19], [9, 21], [19, 11], [13, 17], [14, 16], [11, 19], [9, 21], [11, 19], [10, 20], [18, 12], [7, 23], [21, 9], [14, 16], [18, 12], [21, 9], [10, 20], null, [12, 18], [18, 12], [18, 12], [22, 8], [17, 13], [18, 12], [17, 13], [19, 11], [18, 12], [23, 7], [20, 10], [16, 14]], [[4, 26], [8, 22], [4, 26], [7, 23], [4, 26], [6, 24], [4, 26], [5, 25], [9, 21], [9, 21], [8, 22], [4, 26], [12, 18], [5, 25], [8, 22], [11, 19], [12, 18], [9, 21], [9, 21], [15, 15], [3, 27], [11, 19], [11, 19], [10, 20], [4, 26], [13, 17], [11, 19], [19, 11], [15, 15], [9, 21], [6, 24], [7, 23], [17, 13], [14, 16], [19, 11], [14, 16], [16, 14], [13, 17], [14, 16], [18, 12], null, [9, 21], [16, 14], [23, 7], [18, 12], [19, 11], [19, 11], [17, 13], [18, 12], [22, 8], [17, 13], [22, 8]], [[5, 25], [1, 29], [1, 29], [1, 29], [3, 27], [4, 26], [3, 27], [4, 26], [6, 24], [6, 24], [8, 22], [5, 25], [8, 22], [12, 18], [4, 26], [6, 24], [8, 22], [6, 24], [10, 20], [8, 22], [7, 23], [12, 18], [10, 20], [8, 22], [11, 19], [14, 16], [12, 18], [12, 18], [11, 19], [8, 22], [11, 19], [14, 16], [9, 21], [19, 11], [6, 24], [13, 17], [16, 14], [16, 14], [18, 12], [12, 18], [21, 9], null, [16, 14], [16, 14], [22, 8], [17, 13], [20, 10], [18, 12], [18, 12], [24, 6], [23, 7], [27, 3]], [[4, 26], [6, 24], [5, 25], [1, 29], [9, 21], [8, 22], [2, 28], [6, 24], [5, 25], [11, 19], [6, 24], [9, 21], [2, 28], [6, 24], [9, 21], [6, 24], [9, 21], [6, 24], [10, 20], [6, 24], [6, 24], [7, 23], [10, 20], [10, 20], [3, 27], [13, 17], [14, 16], [5, 25], [10, 20], [17, 13], [15, 15], [10, 20], [14, 16], [13, 17], [14, 16], [13, 17], [11, 19], [14, 16], [16, 14], [12, 18], [14, 16], [14, 16], null, [14, 16], [21, 9], [15, 15], [16, 14], [18, 12], [16, 14], [21, 9], [16, 14], [18, 12]], [[2, 28], [2, 28], [3, 27], [2, 28], [2, 28], [3, 27], [4, 26], [2, 28], [3, 27], [8, 22], [5, 25], [5, 25], [3, 27], [10, 20], [5, 25], [9, 21], [6, 24], [5, 25], [6, 24], [7, 23], [9, 21], [4, 26], [6, 24], [7, 23], [8, 22], [5, 25], [8, 22], [13, 17], [9, 21], [19, 11], [13, 17], [10, 20], [12, 18], [13, 17], [8, 22], [12, 18], [14, 16], [7, 23], [14, 16], [8, 22], [7, 23], [14, 16], [16, 14], null, [16, 14], [11, 19], [22, 8], [23, 7], [21, 9], [19, 11], [22, 8], [24, 6]], [[1, 29], [2, 28], [4, 26], [1, 29], [2, 28], [3, 27], [6, 24], [3, 27], [5, 25], [9, 21], [3, 27], [5, 25], [8, 22], [8, 22], [5, 25], [12, 18], [8, 22], [7, 23], [4, 26], [9, 21], [5, 25], [11, 19], [10, 20], [11, 19], [5, 25], [10, 20], [6, 24], [8, 22], [6, 24], [10, 20], [7, 23], [9, 21], [16, 14], [12, 18], [18, 12], [7, 23], [15, 15], [13, 17], [14, 16], [13, 17], [12, 18], [8, 22], [9, 21], [14, 16], null, [16, 14], [15, 15], [15, 15], [20, 10], [20, 10], [21, 9], [19, 11]], [[2, 28], [0, 30], [2, 28], [1, 29], [5, 25], [4, 26], [8, 22], [3, 27], [5, 25], [4, 26], [0, 30], [5, 25], [9, 21], [3, 27], [11, 19], [7, 23], [8, 22], [3, 27], [6, 24], [9, 21], [9, 21], [8, 22], [12, 18], [8, 22], [4, 26], [13, 17], [7, 23], [12, 18], [10, 20], [10, 20], [9, 21], [4, 26], [6, 24], [11, 19], [8, 22], [16, 14], [12, 18], [12, 18], [6, 24], [12, 18], [11, 19], [13, 17], [15, 15], [19, 11], [14, 16], null, [12, 18], [13, 17], [13, 17], [18, 12], [15, 15], [16, 14]], [[0, 30], [1, 29], [2, 28], [8, 22], [4, 26], [3, 27], [2, 28], [3, 27], [2, 28], [3, 27], [3, 27], [6, 24], [7, 23], [3, 27], [8, 22], [8, 22], [6, 24], [6, 24], [4, 26], [9, 21], [7, 23], [4, 26], [12, 18], [9, 21], [9, 21], [7, 23], [10, 20], [11, 19], [11, 19], [6, 24], [11, 19], [17, 13], [9, 21], [7, 23], [14, 16], [10, 20], [8, 22], [11, 19], [7, 23], [13, 17], [11, 19], [10, 20], [14, 16], [8, 22], [15, 15], [18, 12], null, [8, 22], [17, 13], [18, 12], [18, 12], [19, 11]], [[1, 29], [1, 29], [1, 29], [0, 30], [0, 30], [2, 28], [3, 27], [6, 24], [4, 26], [1, 29], [3, 27], [1, 29], [7, 23], [5, 25], [3, 27], [6, 24], [5, 25], [6, 24], [6, 24], [13, 17], [8, 22], [3, 27], [6, 24], [4, 26], [5, 25], [8, 22], [9, 21], [9, 21], [7, 23], [11, 19], [8, 22], [7, 23], [14, 16], [13, 17], [8, 22], [8, 22], [3, 27], [10, 20], [15, 15], [11, 19], [13, 17], [12, 18], [12, 18], [7, 23], [15, 15], [17, 13], [22, 8], null, [23, 7], [21, 9], [24, 6], [21, 9]], [[1, 29], [4, 26], [2, 28], [2, 28], [2, 28], [3, 27], [2, 28], [4, 26], [1, 29], [2, 28], [5, 25], [7, 23], [4, 26], [5, 25], [5, 25], [3, 27], [7, 23], [4, 26], [4, 26], [5, 25], [3, 27], [9, 21], [2, 28], [8, 22], [9, 21], [4, 26], [6, 24], [4, 26], [9, 21], [8, 22], [6, 24], [13, 17], [8, 22], [12, 18], [11, 19], [11, 19], [7, 23], [15, 15], [8, 22], [12, 18], [12, 18], [12, 18], [14, 16], [9, 21], [10, 20], [17, 13], [13, 17], [7, 23], null, [18, 12], [17, 13], [15, 15]], [[0, 30], [2, 28], [4, 26], [3, 27], [5, 25], [0, 30], [2, 28], [2, 28], [1, 29], [3, 27], [0, 30], [4, 26], [4, 26], [2, 28], [2, 28], [5, 25], [7, 23], [3, 27], [2, 28], [6, 24], [4, 26], [7, 23], [10, 20], [6, 24], [0, 30], [9, 21], [10, 20], [6, 24], [3, 27], [4, 26], [5, 25], [8, 22], [9, 21], [12, 18], [7, 23], [8, 22], [12, 18], [12, 18], [8, 22], [7, 23], [8, 22], [6, 24], [9, 21], [11, 19], [10, 20], [12, 18], [12, 18], [9, 21], [12, 18], null, [8, 22], [11, 19]], [[2, 28], [0, 30], [1, 29], [0, 30], [2, 28], [2, 28], [4, 26], [0, 30], [2, 28], [3, 27], [5, 25], [2, 28], [4, 26], [2, 28], [2, 28], [4, 26], [2, 28], [3, 27], [5, 25], [4, 26], [6, 24], [6, 24], [6, 24], [2, 28], [4, 26], [2, 28], [4, 26], [8, 22], [5, 25], [7, 23], [10, 20], [2, 28], [5, 25], [7, 23], [10, 20], [5, 25], [6, 24], [6, 24], [7, 23], [10, 20], [13, 17], [7, 23], [14, 16], [8, 22], [9, 21], [15, 15], [12, 18], [6, 24], [13, 17], [22, 8], null, [11, 19]], [[1, 29], [1, 29], [0, 30], [1, 29], [4, 26], [0, 30], [0, 30], [4, 26], [4, 26], [2, 28], [3, 27], [0, 30], [8, 22], [4, 26], [1, 29], [1, 29], [4, 26], [3, 27], [3, 27], [7, 23], [2, 28], [2, 28], [3, 27], [3, 27], [3, 27], [3, 27], [9, 21], [2, 28], [4, 26], [6, 24], [4, 26], [2, 28], [8, 22], [6, 24], [6, 24], [8, 22], [6, 24], [4, 26], [11, 19], [14, 16], [8, 22], [3, 27], [12, 18], [6, 24], [11, 19], [14, 16], [11, 19], [9, 21], [15, 15], [19, 11], [19, 11], null]]}</script>
+<script>
+"use strict";
+const RAW = JSON.parse(document.getElementById("data").textContent);
+const DECKS = RAW.decks;               // ordered by rank
+const BYID = Object.fromEntries(DECKS.map(d => [d.uuid, d]));
+const TIER_NAMES = {6:"S+",5:"S",4:"A",3:"B",2:"C",1:"D",0:"Z"};
+const TIER_ORDER = [6,5,4,3,2,1,0];
+const fmt1 = x => x == null ? "–" : (Math.round(x*10)/10).toFixed(1);
+const fmtPct = x => x == null ? "–" : (x*100).toFixed(1) + "%";
+
+/* ---------- state ---------- */
+const state = { q:"", set:"ALL", tier:null, sel:null, sortKey:"rank", sortDir:1 };
+
+/* ---------- filters ---------- */
+function applyFilters() {
+  const q = state.q.toLowerCase();
+  return DECKS.filter(d =>
+    (state.set === "ALL" || d.set === state.set) &&
+    (state.tier === null || d.tier === state.tier) &&
+    (!q || d.name.toLowerCase().includes(q) || String(d.rank) === q));
+}
+function chip(label, on, cls) {
+  const c = document.createElement("span");
+  c.className = "chip " + (cls||"") + (on ? " on" : "");
+  c.textContent = label;
+  return c;
+}
+function buildFilterChips() {
+  const setBox = document.getElementById("setChips"); setBox.innerHTML = "";
+  const sets = [...new Set(DECKS.map(d => d.set).filter(Boolean))];
+  setBox.appendChild(chip("All sets", state.set === "ALL"));
+  setBox.firstChild.onclick = () => { state.set = "ALL"; buildFilterChips(); renderAll(); };
+  for (const s of sets) {
+    const c = chip(s, state.set === s);
+    c.onclick = () => { state.set = s; buildFilterChips(); renderAll(); };
+    setBox.appendChild(c);
+  }
+  const tierBox = document.getElementById("tierChips"); tierBox.innerHTML = "";
+  const tiers = [...new Set(DECKS.map(d => d.tier).filter(t => t != null))].sort((a,b)=>b-a);
+  tierBox.appendChild(chip("All tiers", state.tier === null, "tierchip"));
+  tierBox.firstChild.onclick = () => { state.tier = null; buildFilterChips(); renderAll(); };
+  for (const t of tiers) {
+    const c = chip(TIER_NAMES[t], state.tier === t, "tierchip t" + t);
+    c.onclick = () => { state.tier = t; buildFilterChips(); renderAll(); };
+    tierBox.appendChild(c);
+  }
+  const legend = document.getElementById("tierLegend"); legend.innerHTML = "";
+  for (const t of TIER_ORDER) {
+    if (!DECKS.some(d => d.tier === t)) continue;
+    const c = chip(TIER_NAMES[t] + " × " + DECKS.filter(d => d.tier === t).length, false, "tierchip t" + t);
+    c.style.cursor = "default"; legend.appendChild(c);
+  }
+}
+document.getElementById("filterSearch").addEventListener("input", e => { state.q = e.target.value; renderAll(); });
+
+/* ---------- tier colors for fills ---------- */
+function tierColor(d) { const el = document.createElement("span"); el.className = "badge t" + (d.tier==null?0:d.tier); return getComputedStyle(el).getPropertyValue("--tc").trim() || "#8b93a7"; }
+
+/* ---------- overview ---------- */
+function esc(s){ const d = document.createElement("div"); d.textContent = s; return d.innerHTML; }
+function renderOverview() {
+  const box = document.getElementById("statCards"); box.innerHTML = "";
+  const stat = (v, l, s) => { const d = document.createElement("div"); d.className = "stat";
+    d.innerHTML = `<div class="v">${esc(v)}</div><div class="l">${esc(l)}</div>` + (s?`<div class="s">${esc(s)}</div>`:""); box.appendChild(d); };
+  stat(DECKS.length, "decks", RAW.config.ai + " AI" + (RAW.config.seatAlternation ? ", seats alternated" : ""));
+  stat(RAW.matches.toLocaleString(), "matches", RAW.config.matchesPerPairing + " per pairing");
+  stat(fmt1(RAW.avgRounds), "avg rounds", RAW.draws + " draws");
+  stat(fmt1(RAW.avgFidelity) + "%", "avg fidelity", "declared, play-weighted");
+  if (RAW.corr) stat(fmt1(RAW.corr.rankCorrelation), "rank corr vs prev", "agreement " + fmtPct(RAW.corr.pairwiseAgreement));
+  if (RAW.tierValidation) stat(fmt1(RAW.tierValidation.spearman), "tier Spearman", fmtPct(RAW.tierValidation.agreement) + " pairwise, " + RAW.tierValidation.decks + " decks");
+  if (RAW.prev) stat("Δ vs prev", "previous ladder", RAW.prev.uuid.slice(0,8) + " · " + (RAW.prev.completedAt||"").slice(0,10));
+
+  const ins = document.getElementById("insights");
+  const items = [];
+  const withPrev = DECKS.filter(d => d.prevScore != null);
+  if (withPrev.length) {
+    const up = [...withPrev].sort((a,b) => b.delta - a.delta)[0];
+    const down = [...withPrev].sort((a,b) => a.delta - b.delta)[0];
+    items.push(`Biggest riser: <b>${esc(up.name)}</b> ${fmt1(up.delta>=0?"+":"")+fmt1(up.delta)} (rank ${up.prevRank} → ${up.rank}).`);
+    items.push(`Biggest faller: <b>${esc(down.name)}</b> ${fmt1(down.delta>=0?"+":"")+fmt1(down.delta)} (rank ${down.prevRank} → ${down.rank}).`);
+  }
+  // upsets: weaker deck (higher rank number) beats stronger deck ≥ 60% over ≥ 12 games
+  const upsets = [];
+  for (let i = 0; i < DECKS.length; i++) {
+    for (let j = 0; j < DECKS.length; j++) {
+      if (i === j) continue;
+      const cell = RAW.h2h[i][j]; if (!cell) continue;
+      const w = cell[0], n = cell[0] + cell[1];
+      if (n >= 12 && j < i && w / n >= 0.6) upsets.push({a: DECKS[i], b: DECKS[j], w, n, p: w/n});
+    }
+  }
+  upsets.sort((x, y) => (y.p - 0.5) * Math.log(y.a.rank / y.b.rank + 1) - (x.p - 0.5) * Math.log(x.a.rank / x.b.rank + 1));
+  for (const u of upsets.slice(0, 4))
+    items.push(`Upset: <b>${esc(u.a.name)}</b> (rank ${u.a.rank}) beats ${esc(u.b.name)} (rank ${u.b.rank}) ${u.w}-${u.n-u.w} (${fmtPct(u.p)}).`);
+  if (!upsets.length) items.push("No matchup in this run had a lower-ranked deck winning ≥ 60% over ≥ 12 games.");
+  const byTier = {};
+  for (const d of DECKS) if (d.tier != null) (byTier[d.tier] = byTier[d.tier] || []).push(d.score);
+  const sep = TIER_ORDER.filter(t => byTier[t] && byTier[t].length).map(t => TIER_NAMES[t] + " " + fmt1(byTier[t].reduce((a,b)=>a+b,0)/byTier[t].length));
+  items.push("Average Aember Score by tier: " + sep.join(" · ") + (DECKS.some(d => d.tier == null) ? " (unlabelled decks excluded)" : "") + ".");
+  const devsUp = allDeviations(0).filter(x => x.dev > 0 && x.r.rank > x.c.rank).sort((a, b) => b.dev - a.dev);
+  if (devsUp.length) {
+    const w = devsUp[0];
+    items.push(`Largest upset vs the model: <b>${esc(w.r.name)}</b> (rank ${w.r.rank}${w.r.tier != null ? ", " + TIER_NAMES[w.r.tier] : ""}) beats ${esc(w.c.name)} (rank ${w.c.rank}${w.c.tier != null ? ", " + TIER_NAMES[w.c.tier] : ""}) ${w.cell[0]}-${w.cell[1]} (${fmtPct(w.p)}) where the model expected ${fmtPct(w.exp)}.`);
+  }
+  ins.innerHTML = "<ul>" + items.map(i => `<li>${i}</li>`).join("") + "</ul>";
+}
+
+/* ---------- standings ---------- */
+function sortVal(d, key) {
+  switch (key) {
+    case "rank": return d.rank;
+    case "deck": return d.name.toLowerCase();
+    case "set": return d.set || "";
+    case "tier": return d.tier == null ? -1 : d.tier;
+    case "score": return d.score;
+    case "ci": return d.lo == null ? -1 : (d.hi - d.lo);
+    case "wl": return d.wins - d.losses;
+    case "winRate": return d.winRate;
+    case "sos": return d.sos;
+    case "delta": return d.delta == null ? -999 : d.delta;
+    case "deltaRank": return d.deltaRank == null ? -999 : d.deltaRank;
+  }
+}
+function renderStandings() {
+  const t = document.getElementById("standingsTable"); t.innerHTML = "";
+  const cols = [["rank","#"],["deck","Deck"],["set","Set"],["tier","Tier"],["score","Score ±95%"],["ci","±"],["wl","W-L"],["winRate","Win%"],["sos","SOS"],["deltaRank","Δrank"],["delta","Δscore"]];
+  const thead = document.createElement("thead"); const hr = document.createElement("tr");
+  for (const [k, label] of cols) {
+    const th = document.createElement("th"); th.textContent = label + (state.sortKey === k ? (state.sortDir > 0 ? " ▲" : " ▼") : "");
+    th.onclick = () => { if (state.sortKey === k) state.sortDir *= -1; else { state.sortKey = k; state.sortDir = k === "rank" ? 1 : -1; } renderStandings(); };
+    hr.appendChild(th);
+  }
+  thead.appendChild(hr); t.appendChild(thead);
+  const tbody = document.createElement("tbody");
+  const rows = applyFilters().sort((a, b) => {
+    const va = sortVal(a, state.sortKey), vb = sortVal(b, state.sortKey);
+    const c = va < vb ? -1 : va > vb ? 1 : 0;
+    return c * state.sortDir || a.rank - b.rank;
+  });
+  for (const d of rows) {
+    const tr = document.createElement("tr");
+    tr.className = "t" + (d.tier == null ? 0 : d.tier) + (state.sel === d.uuid ? " sel" : "");
+    tr.onclick = () => selectDeck(d.uuid, true);
+    const td = (html, cls) => { const c = document.createElement("td"); c.className = cls || ""; if (html instanceof Node) c.appendChild(html); else c.innerHTML = html; tr.appendChild(c); };
+    td(String(d.rank), "num");
+    td(esc(d.name));
+    td(esc(d.set || ""));
+    if (d.tier == null) td("");
+    else { const b = document.createElement("span"); b.className = "badge t" + d.tier; b.textContent = TIER_NAMES[d.tier]; td(b); }
+    const sc = document.createElement("span"); sc.className = "num"; sc.textContent = fmt1(d.score);
+    td(sc);
+    td(d.lo == null ? "" : `<span class="num" style="color:var(--faint)">±${fmt1((d.hi-d.lo)/2)}</span>`, "num");
+    td(`<span class="num">${d.wins}-${d.losses}</span>`, "num");
+    const bar = document.createElement("span"); bar.className = "winbar";
+    const fill = document.createElement("i"); fill.style.width = (d.winRate*100).toFixed(1) + "%"; bar.appendChild(fill);
+    td(`${bar.outerHTML} <span class="num">${fmtPct(d.winRate)}</span>`, "num");
+    td(fmt1(d.sos), "num");
+    if (d.deltaRank == null) td("", "num delta-0");
+    else td(`<span class="delta-${d.deltaRank > 0 ? "up" : d.deltaRank < 0 ? "down" : "0"}">${d.deltaRank > 0 ? "▲" : d.deltaRank < 0 ? "▼" : "="} ${Math.abs(d.deltaRank)}</span>`, "num");
+    if (d.delta == null) td("", "num delta-0");
+    else td(`<span class="num delta-${d.delta > 0.05 ? "up" : d.delta < -0.05 ? "down" : "0"}">${d.delta > 0 ? "+" : ""}${fmt1(d.delta)}</span>`, "num");
+    tbody.appendChild(tr);
+  }
+  t.appendChild(tbody);
+}
+
+/* ---------- svg helpers ---------- */
+const NS = "http://www.w3.org/2000/svg";
+function svgEl(tag, attrs) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  return e;
+}
+function barChart(container, items, opts) {
+  container.innerHTML = "";
+  const W = opts.width || 640, bh = opts.barH || 15, gap = 1.5, padL = opts.padL || 170, padR = 46;
+  const H = items.length * (bh + gap) + 20;
+  const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, width: "100%", style: `max-width:${W}px` });
+  const vmax = Math.max(...items.map(i => Math.abs(i.value)), opts.zero || 0.001);
+  const vmin = Math.min(...items.map(i => i.value), opts.zero || 0);
+  const scale = opts.diverging
+    ? x => x >= 0 ? padL + 30 + x / Math.max(vmax, 0.001) * (W - padL - padR - 30) : padL + 30 + x / Math.max(-vmin, 0.001) * (padL - 20)
+    : x => x / Math.max(vmax, 0.001) * (W - padL - padR);
+  const bx0 = opts.diverging ? padL + 30 : padL;
+  for (const it of items) {
+    const y = it.y * (bh + gap);
+    if (opts.diverging) {
+      const z = svgEl("line", { x1: bx0, x2: bx0, y1: 0, y2: H, stroke: "#273040", "stroke-width": 1 });
+      if (it.y === 0) svg.appendChild(z);
+    }
+    const r = svgEl("rect", {
+      x: it.value >= 0 ? bx0 : bx0 + scale(it.value), y: y + 1,
+      width: Math.max(Math.abs(scale(it.value)), 1), height: bh, rx: 2,
+      fill: it.color || "var(--amber)", class: "hoverable",
+    });
+    if (it.tooltip) r.appendChild(svgEl("title", {})).textContent = it.tooltip;
+    if (opts.onClick) r.addEventListener("click", () => opts.onClick(it));
+    svg.appendChild(r);
+    const t = svgEl("text", { x: opts.diverging ? 4 : 4, y: y + bh - 3 });
+    t.textContent = it.label.length > (opts.labelMax || 30) ? it.label.slice(0, opts.labelMax - 1) + "…" : it.label;
+    svg.appendChild(t);
+    const v = svgEl("text", { x: it.value >= 0 ? bx0 + scale(it.value) + 4 : bx0 + scale(it.value) - 4, y: y + bh - 3, "text-anchor": it.value >= 0 ? "start" : "end" });
+    v.textContent = it.show != null ? it.show : fmt1(it.value);
+    svg.appendChild(v);
+  }
+  container.appendChild(svg);
+}
+
+/* ---------- charts ---------- */
+function renderCharts() {
+  const rows = applyFilters();
+  const sorted = [...rows].sort((a, b) => a.score - b.score);
+  barChart(document.getElementById("chartScore"),
+    sorted.map((d, i) => ({ label: `${d.rank}. ${d.name}`, value: d.score, color: tierColor(d), y: i, tooltip: `${d.name} — score ${fmt1(d.score)} (±${fmt1(d.lo==null?0:(d.hi-d.lo)/2)}), win ${fmtPct(d.winRate)}, SOS ${fmt1(d.sos)}`, show: fmt1(d.score) })),
+    { width: 660, padL: 190, barH: 13, labelMax: 34, onClick: it => { const r = DECKS.find(d => `${d.rank}. ${d.name}` === it.label); if (r) selectDeck(r.uuid, false); } });
+
+  const movers = DECKS.filter(d => d.delta != null && Math.abs(d.delta) > 0.001)
+    .sort((a, b) => a.delta - b.delta);
+  barChart(document.getElementById("chartMove"),
+    movers.map((d, i) => ({ label: `${d.rank}. ${d.name}`, value: d.delta, color: d.delta > 0 ? "var(--up)" : "var(--down)", y: i,
+      tooltip: `${d.name} — ${fmt1(d.delta)} (rank ${d.prevRank} → ${d.rank})`, show: (d.delta>0?"+":"") + fmt1(d.delta) })),
+    { width: 660, padL: 190, barH: 13, diverging: true, zero: 0, labelMax: 34,
+      onClick: it => { const d = DECKS.find(x => `${x.rank}. ${x.name}` === it.label); if (d) selectDeck(d.uuid, false); } });
+
+  // scatter: win rate vs SOS
+  const sc = document.getElementById("chartScatter"); sc.innerHTML = "";
+  const W = 640, H = 400, padL = 48, padB = 30, padT = 12, padR = 14;
+  const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, width: "100%", style: `max-width:${W}px` });
+  const xs = rows.map(d => d.winRate), ys = rows.map(d => d.sos);
+  const xmin = Math.min(...xs, 0), xmax = Math.max(...xs, 1), ymin = Math.min(...ys, .45), ymax = Math.max(...ys, .56);
+  const X = v => padL + (v - xmin) / Math.max(xmax - xmin, 0.001) * (W - padL - padR);
+  const Y = v => H - padB - (v - ymin) / Math.max(ymax - ymin, 0.001) * (H - padT - padB);
+  for (let gx = 0; gx <= 4; gx++) {
+    const v = xmin + (xmax - xmin) * gx / 4;
+    svg.appendChild(svgEl("line", { x1: X(v), x2: X(v), y1: padT, y2: H - padB, stroke: "#1d2430" }));
+    const t = svgEl("text", { x: X(v), y: H - padB + 14, "text-anchor": "middle" }); t.textContent = Math.round(v * 100) + "%"; svg.appendChild(t);
+  }
+  for (let gy = 0; gy <= 3; gy++) {
+    const v = ymin + (ymax - ymin) * gy / 3;
+    svg.appendChild(svgEl("line", { x1: padL, x2: W - padR, y1: Y(v), y2: Y(v), stroke: "#1d2430" }));
+    const t = svgEl("text", { x: padL - 4, y: Y(v) + 3, "text-anchor": "end" }); t.textContent = fmt1(v); svg.appendChild(t);
+  }
+  for (const d of rows) {
+    const c = svgEl("circle", { cx: X(d.winRate), cy: Y(d.sos), r: 4.5, fill: tierColor(d), "fill-opacity": .85, class: "hoverable" });
+    const ti = svgEl("title", {}); ti.textContent = `${d.rank}. ${d.name} — win ${fmtPct(d.winRate)}, SOS ${fmt1(d.sos)}, score ${fmt1(d.score)}`; c.appendChild(ti);
+    c.addEventListener("click", () => selectDeck(d.uuid, false));
+    svg.appendChild(c);
+  }
+  const xt = svgEl("text", { x: (padL + W - padR) / 2, y: H - 2, "text-anchor": "middle" }); xt.textContent = "win rate"; svg.appendChild(xt);
+  const yt = svgEl("text", { x: 10, y: padT + 4 }); yt.textContent = "SOS"; svg.appendChild(yt);
+  sc.appendChild(svg);
+
+  // tier averages
+  const tb = document.getElementById("chartTier"); tb.innerHTML = "";
+  const byTier = {};
+  for (const d of rows) if (d.tier != null) (byTier[d.tier] = byTier[d.tier] || []).push(d.score);
+  const items = TIER_ORDER.filter(t => byTier[t]).map(t => ({ label: TIER_NAMES[t], value: byTier[t].reduce((a, b) => a + b, 0) / byTier[t].length, color: tierColor({tier: t}), y: itemsY(t), tooltip: `${TIER_NAMES[t]}: ${byTier[t].length} decks, avg score ${fmt1(byTier[t].reduce((a,b)=>a+b,0)/byTier[t].length)}`, show: fmt1(byTier[t].reduce((a,b)=>a+b,0)/byTier[t].length) }));
+  function itemsY(t) { return TIER_ORDER.indexOf(t); }
+  barChart(tb, items, { width: 400, padL: 46, barH: 24 });
+}
+
+/* ---------- deck finder + detail ---------- */
+const dInput = document.getElementById("deckSearch");
+const dResults = document.getElementById("deckResults");
+let dIdx = -1, dMatches = [];
+dInput.addEventListener("input", () => { showDeckResults(dInput.value); });
+dInput.addEventListener("keydown", e => {
+  if (!dMatches.length) return;
+  if (e.key === "ArrowDown") { dIdx = Math.min(dIdx + 1, dMatches.length - 1); paintResults(); e.preventDefault(); }
+  else if (e.key === "ArrowUp") { dIdx = Math.max(dIdx - 1, 0); paintResults(); e.preventDefault(); }
+  else if (e.key === "Enter") { const d = dMatches[Math.max(dIdx, 0)]; pickDeck(d); }
+  else if (e.key === "Escape") { dResults.style.display = "none"; }
+});
+function showDeckResults(q) {
+  q = q.trim().toLowerCase();
+  dMatches = q ? DECKS.filter(d => d.name.toLowerCase().includes(q) || String(d.rank) === q || (d.tier != null && TIER_NAMES[d.tier].toLowerCase() === q)).slice(0, 30) : [];
+  dIdx = dMatches.length ? 0 : -1;
+  paintResults();
+}
+function paintResults() {
+  dResults.innerHTML = ""; dResults.style.display = dMatches.length ? "block" : "none";
+  dMatches.forEach((d, i) => {
+    const o = document.createElement("div"); o.className = "opt" + (i === dIdx ? " act" : "");
+    const rk = document.createElement("span"); rk.className = "rk t" + (d.tier == null ? 0 : d.tier); rk.textContent = d.rank;
+    const nm = document.createElement("span"); nm.textContent = d.name;
+    const tg = document.createElement("span"); tg.style.cssText = "color:var(--faint);font-size:11px;margin-left:auto";
+    tg.textContent = [d.set, d.tier != null ? TIER_NAMES[d.tier] : null].filter(Boolean).join(" · ");
+    o.appendChild(rk); o.appendChild(nm); o.appendChild(tg);
+    o.onclick = () => pickDeck(d);
+    dResults.appendChild(o);
+  });
+}
+function pickDeck(d) { selectDeck(d.uuid, false); dResults.style.display = "none"; dInput.value = d.name; dInput.blur(); }
+document.addEventListener("click", e => { if (!e.target.closest(".deckfinder")) dResults.style.display = "none"; });
+
+function selectDeck(uuid, scroll) {
+  state.sel = uuid;
+  renderStandings(); renderDeckDetail();
+  const box = document.getElementById("deckDetail");
+  if (scroll) box.scrollIntoView({ block: "start" });
+}
+function renderDeckDetail() {
+  const box = document.getElementById("deckDetail");
+  const d = BYID[state.sel];
+  if (!d) { box.style.display = "none"; return; }
+  box.style.display = "block";
+  box.innerHTML = "";
+  const row = i => RAW.h2h[DECKS.indexOf(d)][i];
+
+  const head = document.createElement("div"); head.className = "dd-head";
+  const nm = document.createElement("span"); nm.className = "name"; nm.textContent = `${d.rank}. ${d.name}`;
+  const tag = document.createElement("span"); tag.style.color = "var(--dim)";
+  tag.textContent = [d.set, d.tier != null ? "tier " + TIER_NAMES[d.tier] : null, "from batch " + RAW.batchUuid.slice(0, 8)].filter(Boolean).join(" · ");
+  head.appendChild(nm); head.appendChild(tag); box.appendChild(head);
+
+  const chips = document.createElement("div"); chips.className = "dd-chips";
+  const pill = (l, v) => { const p = document.createElement("span"); p.className = "pill"; p.innerHTML = `<span class="l">${esc(l)}</span>${esc(v)}`; chips.appendChild(p); };
+  pill("Aember Score", `${fmt1(d.score)} ±${fmt1(d.lo==null?0:(d.hi-d.lo)/2)}`);
+  pill("Record", `${d.wins}-${d.losses}${d.draws ? "-" + d.draws : ""} (${fmtPct(d.winRate)})`);
+  pill("SOS", fmt1(d.sos));
+  pill("Bradley-Terry", fmt1(d.bradleyTerry || null));
+  if (d.prevScore != null) pill("vs prev ladder", `Δ ${d.delta > 0 ? "+" : ""}${fmt1(d.delta)} · rank ${d.prevRank} → ${d.rank}`);
+  box.appendChild(chips);
+
+  const grid = document.createElement("div"); grid.className = "dd-grid";
+
+  // per-opponent table
+  const opBox = document.createElement("div"); opBox.className = "dd-box";
+  const h = document.createElement("h3"); h.style.cssText = "margin:0 0 8px;font-size:13px;color:var(--dim)"; h.textContent = "Matchups (this run)"; opBox.appendChild(h);
+  const ot = document.createElement("table"); ot.className = "opptable";
+  const thead = document.createElement("thead"); const hr = document.createElement("tr");
+  for (const x of ["#", "Opponent", "Set", "Tier", "W-L", "Win%"]) { const th = document.createElement("th"); th.textContent = x; hr.appendChild(th); }
+  thead.appendChild(hr); ot.appendChild(thead);
+  const tbody = document.createElement("tbody");
+  const opps = DECKS.map((o, i) => ({ o, cell: row(i) })).filter(x => x.cell);
+  let best = null, worst = null;
+  for (const x of opps) { const n = x.cell[0] + x.cell[1]; const p = n ? x.cell[0] / n : -1; if (best === null || p > best.p) best = { ...x, p }; if (worst === null || p < worst.p) worst = { ...x, p }; }
+  for (const { o, cell } of opps) {
+    const tr = document.createElement("tr");
+    if (best && o.uuid === best.o.uuid && (cell[0] + cell[1]) >= 10) tr.className = "best";
+    if (worst && o.uuid === worst.o.uuid && (cell[0] + cell[1]) >= 10) tr.className = "worst";
+    tr.onclick = () => selectDeck(o.uuid, true);
+    const td = (t, c) => { const x = document.createElement("td"); x.textContent = t; if (c) x.className = c; tr.appendChild(x); return x; };
+    td(String(o.rank), "num");
+    td(o.name);
+    td(o.set || "");
+    td(o.tier != null ? TIER_NAMES[o.tier] : "");
+    td(`${cell[0]}-${cell[1]}`, "num");
+    const n = cell[0] + cell[1]; const p = n ? cell[0] / n : 0;
+    const bar = document.createElement("span"); bar.className = "winbar"; const f = document.createElement("i"); f.style.width = (p * 100).toFixed(0) + "%"; bar.appendChild(f);
+    const pc = td("", "num"); pc.appendChild(bar); pc.appendChild(document.createTextNode(" " + (n ? fmtPct(p) : "–")));
+    tbody.appendChild(tr);
+  }
+  ot.appendChild(tbody); opBox.appendChild(ot);
+  const note = document.createElement("div"); note.className = "opp-note";
+  note.textContent = "Best/worst highlighted (≥10 games). Click an opponent to analyse it.";
+  opBox.appendChild(note);
+  grid.appendChild(opBox);
+
+  // summary card
+  const sumBox = document.createElement("div"); sumBox.className = "dd-box";
+  const h2 = document.createElement("h3"); h2.style.cssText = h.style.cssText; h2.textContent = "Profile"; sumBox.appendChild(h2);
+  const ul = document.createElement("ul"); ul.style.cssText = "margin:0;padding-left:18px";
+  const li = html => { const x = document.createElement("li"); x.innerHTML = html; ul.appendChild(x); };
+  const winsPairs = opps.filter(x => x.cell[0] > x.cell[1]).length, lostPairs = opps.filter(x => x.cell[1] > x.cell[0]).length;
+  li(`Winning record against <b>${winsPairs}</b> decks, losing against <b>${lostPairs}</b>${opps.length - winsPairs - lostPairs ? `, even with ${opps.length - winsPairs - lostPairs}` : ""} (of ${opps.length}).`);
+  if (best && worst && best.o !== worst.o) {
+    li(`Best matchup: ${esc(best.o.name)} (${fmtPct(best.p)}). Worst: ${esc(worst.o.name)} (${fmtPct(worst.p)}).`);
+  }
+  const sameSet = opps.filter(x => x.o.set === d.set);
+  if (sameSet.length && sameSet.length < opps.length) {
+    const wr = sameSet.reduce((a, x) => a + x.cell[0], 0) / Math.max(sameSet.reduce((a, x) => a + x.cell[0] + x.cell[1], 0), 1);
+    const other = opps.filter(x => x.o.set !== d.set);
+    const wo = other.reduce((a, x) => a + x.cell[0], 0) / Math.max(other.reduce((a, x) => a + x.cell[0] + x.cell[1], 0), 1);
+    li(`Win rate within ${d.set}: <b>${fmtPct(wr)}</b>; cross-set: <b>${fmtPct(wo)}</b>.`);
+  }
+  if (d.prevScore != null) {
+    li(`Moved ${d.delta > 0 ? "up" : d.delta < 0 ? "down" : "neutrally"} ${fmt1(Math.abs(d.delta))} points since the previous ladder (${esc(RAW.prev.uuid.slice(0, 8))}).`);
+  }
+  sumBox.appendChild(ul);
+  grid.appendChild(sumBox);
+  box.appendChild(grid);
+}
+
+/* ---------- deviations ---------- */
+const DEV_THRESHOLD = 0.25, DEV_MIN_GAMES = 12;
+function btExpected(d, o) {
+  const a = d.bradleyTerry, b = o.bradleyTerry;
+  return (a == null || b == null) ? 0.5 : a / (a + b);
+}
+let devSort = { key: "dev", dir: -1 };
+let devDir = -1;  // -1 = row deck underperforms (default: one side of each pair), +1 = overperforms, 0 = all
+function allDeviations(direction) {
+  const dir = direction == null ? devDir : direction;
+  const rows = applyFilters(), out = [];
+  for (const r of rows) {
+    const ri = DECKS.indexOf(r);
+    for (const c of DECKS) {
+      if (c === r) continue;
+      const cell = RAW.h2h[ri][DECKS.indexOf(c)];
+      if (!cell) continue;
+      const n = cell[0] + cell[1];
+      if (n < DEV_MIN_GAMES) continue;
+      const p = cell[0] / n, exp = btExpected(r, c), dev = p - exp;
+      if (Math.abs(dev) >= DEV_THRESHOLD && (dir === 0 || Math.sign(dev) === dir)) out.push({ r, c, cell, n, p, exp, dev });
+    }
+  }
+  return out;
+}
+function renderDevChips() {
+  const box = document.getElementById("devChips"); box.innerHTML = "";
+  const opts = [[-1, "▼ under-performing"], [1, "▲ over-performing"], [0, "all"]];
+  for (const [v, label] of opts) {
+    const c = chip(label, devDir === v, v === 1 ? "tierchip t4" : v === -1 ? "tierchip t0" : "");
+    c.onclick = () => { devDir = v; renderDevChips(); renderDeviations(); };
+    box.appendChild(c);
+  }
+}
+function renderDeviations() {
+  const t = document.getElementById("devTable"); t.innerHTML = "";
+  const pairs = allDeviations();
+  const val = (x, k) => {
+    switch (k) {
+      case "dev": return Math.abs(x.dev);
+      case "p": return x.p;
+      case "exp": return x.exp;
+      case "games": return x.n;
+      case "rank": return x.r.rank;
+      case "opprank": return x.c.rank;
+      case "set": return x.r.set || "";
+      case "oppset": return x.c.set || "";
+      case "tier": return x.r.tier == null ? -1 : x.r.tier;
+      case "opptier": return x.c.tier == null ? -1 : x.c.tier;
+      case "deck": return x.r.name.toLowerCase();
+      case "opp": return x.c.name.toLowerCase();
+    }
+  };
+  const cols = [["deck", "Deck"], ["set", "Set"], ["tier", "Tier"], ["opprank", "vs #"], ["opp", "Opponent"], ["oppset", "Set"], ["opptier", "Tier"], ["games", "Games"], ["p", "Observed"], ["exp", "Expected"], ["dev", "Δ"]];
+  const thead = document.createElement("thead"); const hr = document.createElement("tr");
+  for (const [k, label] of cols) {
+    const th = document.createElement("th"); th.textContent = label + (devSort.key === k ? (devSort.dir > 0 ? " ▲" : " ▼") : "");
+    th.style.cursor = "pointer";
+    th.onclick = () => { if (devSort.key === k) devSort.dir *= -1; else { devSort.key = k; devSort.dir = (k === "deck" || k === "opp") ? 1 : -1; } renderDeviations(); };
+    hr.appendChild(th);
+  }
+  thead.appendChild(hr); t.appendChild(thead);
+  const tbody = document.createElement("tbody");
+  pairs.sort((a, b) => (val(a, devSort.key) < val(b, devSort.key) ? -1 : val(a, devSort.key) > val(b, devSort.key) ? 1 : 0) * devSort.dir);
+  for (const x of pairs) {
+    const tr = document.createElement("tr");
+    tr.onclick = () => selectDeck(x.r.uuid, true);
+    const td = (t, c) => { const d = document.createElement("td"); d.textContent = t; if (c) d.className = c; tr.appendChild(d); return d; };
+    td(`${x.r.rank}. ${x.r.name}`);
+    td(x.r.set || "");
+    td(x.r.tier != null ? TIER_NAMES[x.r.tier] : "");
+    td(String(x.c.rank), "num");
+    td(x.c.name);
+    td(x.c.set || "");
+    td(x.c.tier != null ? TIER_NAMES[x.c.tier] : "");
+    td(String(x.n), "num");
+    const pc = td("", "num");
+    const bar = document.createElement("span"); bar.className = "winbar";
+    const f = document.createElement("i"); f.style.width = (x.p * 100).toFixed(0) + "%"; bar.appendChild(f);
+    pc.appendChild(bar); pc.appendChild(document.createTextNode(" " + fmtPct(x.p)));
+    td(fmtPct(x.exp), "num");
+    td(`${x.dev > 0 ? "+" : ""}${fmt1(x.dev * 100)}pp`, "num delta-" + (x.dev > 0 ? "up" : "down"));
+    tbody.appendChild(tr);
+  }
+  if (!pairs.length) {
+    const tr = document.createElement("tr"); const td = document.createElement("td");
+    td.colSpan = cols.length; td.style.cssText = "text-align:left;color:var(--dim);padding:10px";
+    td.textContent = "No matchup deviates this far from the rating model under the current filters.";
+    tr.appendChild(td); tbody.appendChild(tr);
+  }
+  t.appendChild(tbody);
+  document.getElementById("devNote").textContent =
+    `${pairs.length} matchups shown (direction chips + deck filters). Expected win rate comes from this run's Bradley-Terry ` +
+    `ratings — the same model behind the Aember Score — so a flag means the ranking did not predict this matchup. ` +
+    `Default shows the under-performing side only, so every matchup appears once (switch to "all" to see both directions). ` +
+    `Threshold: |Δ| ≥ ${Math.round(DEV_THRESHOLD * 100)}pp with ≥ ${DEV_MIN_GAMES} games; at ${RAW.config.matchesPerPairing} games per pairing ` +
+    `noise is roughly ±9pp, so treat flags as strong signals to probe with more games, not proofs.`;
+}
+
+/* ---------- floating tooltip (native <title> is slow and often suppressed) ---------- */
+const tip = document.createElement("div"); tip.id = "tip"; document.body.appendChild(tip);
+let tipCell = null;
+function showTip(lines, x, y) {
+  tip.innerHTML = lines.map(l => `<div class="${l[0]}">${l[1]}</div>`).join("");
+  tip.style.display = "block";
+  moveTip(x, y);
+}
+function moveTip(x, y) {
+  const pad = 14, w = tip.offsetWidth, h = tip.offsetHeight;
+  let left = x + pad, top = y + pad;
+  if (left + w > window.innerWidth - 8) left = x - w - pad;
+  if (top + h > window.innerHeight - 8) top = y - h - pad;
+  tip.style.left = Math.max(8, left) + "px";
+  tip.style.top = Math.max(8, top) + "px";
+}
+function hideTip() { tip.style.display = "none"; tipCell = null; }
+function deckLine(d) {
+  return `${esc(String(d.rank))}. ${esc(d.name)}` +
+    [d.set, d.tier != null ? TIER_NAMES[d.tier] : null].filter(Boolean).map(s => " · " + esc(s)).join("");
+}
+
+/* ---------- matrix ---------- */
+function heat(winRate, games) {
+  if (!games) return "background:#141a24";
+  const t = Math.min(1, Math.abs(winRate - 0.5) * 2.4);
+  if (winRate >= 0.5) return `background:rgba(76,195,138,${(0.10 + 0.55 * t).toFixed(2)})`;
+  return `background:rgba(229,83,75,${(0.10 + 0.55 * t).toFixed(2)})`;
+}
+function renderMatrix() {
+  const t = document.getElementById("matrixTable"); t.innerHTML = "";
+  const rows = applyFilters();
+  const thead = document.createElement("thead"); const hr = document.createElement("tr");
+  const thd = document.createElement("th"); thd.className = "rowhead"; thd.textContent = "deck ↓ vs →"; hr.appendChild(thd);
+  for (const c of DECKS) {
+    const th = document.createElement("th");
+    th.textContent = c.rank;
+    if (c.tier != null) { th.classList.add("tc", "t" + c.tier); th.style.setProperty("--tc", tierColor(c)); }
+    th.dataset.col = c.uuid;
+    if (c.set) { const s = document.createElement("span"); s.className = "setmark"; s.textContent = c.set[0]; th.appendChild(s); }
+    hr.appendChild(th);
+  }
+  thead.appendChild(hr); t.appendChild(thead);
+  const tbody = document.createElement("tbody");
+  for (const r of rows) {
+    const tr = document.createElement("tr"); tr.dataset.row = r.uuid;
+    const th = document.createElement("th"); th.className = "rowhead t" + (r.tier == null ? 0 : r.tier); th.dataset.row = r.uuid;
+    const mh = document.createElement("span"); mh.className = "mh";
+    const rk = document.createElement("span"); rk.textContent = r.rank + ".";
+    const nm = document.createElement("span"); nm.textContent = r.name;
+    mh.appendChild(rk); mh.appendChild(nm);
+    if (r.set) { const s = document.createElement("span"); s.className = "st"; s.textContent = r.set; mh.appendChild(s); }
+    if (r.tier != null) { const b = document.createElement("span"); b.className = "badge t" + r.tier; b.textContent = TIER_NAMES[r.tier]; mh.appendChild(b); }
+    th.appendChild(mh);
+    th.onclick = () => selectDeck(r.uuid, false);
+    tr.appendChild(th);
+    const ri = DECKS.indexOf(r);
+    for (const c of DECKS) {
+      const td = document.createElement("td"); td.dataset.row = r.uuid; td.dataset.col = c.uuid;
+      if (c.uuid === r.uuid) { td.textContent = "—"; td.style.background = "transparent"; }
+      else {
+        const cell = RAW.h2h[ri][DECKS.indexOf(c)];
+        if (cell) {
+          const n = cell[0] + cell[1], p = cell[0] / n;
+          const exp = btExpected(r, c), dev = p - exp;
+          td.textContent = `${cell[0]}-${cell[1]}`;
+          if (n >= DEV_MIN_GAMES && Math.abs(dev) >= DEV_THRESHOLD) {
+            const m = document.createElement("span");
+            m.className = "devm " + (dev > 0 ? "up" : "down");
+            m.textContent = dev > 0 ? "▲" : "▼";
+            td.appendChild(m);
+          }
+          td.style.cssText = heat(p, n);
+          td.className = p >= .5 ? "mheat-hi" : "mheat-lo";
+          td.onclick = () => selectDeck(r.uuid, false);
+        } else { td.textContent = "·"; td.style.background = "transparent"; }
+      }
+      tr.appendChild(td);
+    }
+    tbody.appendChild(tr);
+  }
+  t.appendChild(tbody);
+  const HIGHLIGHT_SEL = "td[data-col], th[data-col], th.rowhead[data-row]";
+  t.addEventListener("mouseover", e => {
+    const el = e.target.closest && e.target.closest(HIGHLIGHT_SEL);
+    if (!el || el === tipCell) return;
+    tipCell = el;
+    const col = el.dataset.col, row = el.dataset.row;
+    if (col) t.querySelectorAll(`td[data-col="${col}"]`).forEach(x => x.classList.add("hl"));
+    if (col && row) {
+      const rh = t.querySelector(`th.rowhead[data-row="${row}"]`);
+      if (rh) rh.classList.add("hl");
+      const ch = t.querySelector(`thead th[data-col="${col}"]`);
+      if (ch) ch.classList.add("hl");
+    }
+    if (el.tagName === "TD" && col) {
+      const r = BYID[row], c = BYID[col];
+      const ri = DECKS.indexOf(r), ci = DECKS.indexOf(c);
+      const cell = ri >= 0 && ci >= 0 ? RAW.h2h[ri][ci] : null;
+      if (!cell) { hideTip(); return; }
+      const n = cell[0] + cell[1], p = cell[0] / n;
+      const exp = btExpected(r, c), dev = p - exp;
+      const lines = [
+        ["t", `${deckLine(r)} vs ${deckLine(c)}`],
+        ["d", `this run: <span class="v">${cell[0]}-${cell[1]}</span> (${fmtPct(p)}, ${n} games)`],
+      ];
+      if (n >= DEV_MIN_GAMES)
+        lines.push(["d", `model expected <span class="v">${fmtPct(exp)}</span> — Δ <span class="v">${dev > 0 ? "+" : ""}${(dev * 100).toFixed(0)}pp</span>${Math.abs(dev) >= DEV_THRESHOLD ? " (flagged)" : ""}`]);
+      showTip(lines, e.clientX, e.clientY);
+    } else {
+      const d = BYID[col || row];
+      if (!d) { hideTip(); return; }
+      showTip([["t", deckLine(d)],
+               ["d", `score <span class="v">${fmt1(d.score)}</span> · win ${fmtPct(d.winRate)} · SOS ${fmt1(d.sos)}`]],
+              e.clientX, e.clientY);
+    }
+  });
+  t.addEventListener("mousemove", e => { if (tip.style.display === "block") moveTip(e.clientX, e.clientY); });
+  t.addEventListener("mouseout", e => {
+    const el = e.target.closest && e.target.closest(HIGHLIGHT_SEL);
+    if (el && tipCell === el && !(e.relatedTarget && el.contains(e.relatedTarget))) hideTip();
+    const col = el && el.dataset.col;
+    if (!col) return;
+    t.querySelectorAll(`td[data-col="${col}"]`).forEach(x => x.classList.remove("hl"));
+    const rh = t.querySelector(`th.rowhead[data-row="${el.dataset.row}"]`);
+    if (rh) rh.classList.remove("hl");
+    const ch = t.querySelector(`thead th[data-col="${col}"]`);
+    if (ch) ch.classList.remove("hl");
+  });
+  const lg = document.getElementById("matrixLegend"); lg.innerHTML = "";
+  const mk = (label, css) => { const s = document.createElement("span"); const sw = document.createElement("span"); sw.className = "sw"; sw.style.cssText = css; s.appendChild(sw); s.appendChild(document.createTextNode(label)); return s; };
+  lg.appendChild(mk("row deck wins big", heat(1, 1)));
+  lg.appendChild(mk("row deck wins slight", heat(0.55, 1)));
+  lg.appendChild(mk("even", heat(0.5, 1)));
+  lg.appendChild(mk("row deck loses slight", heat(0.45, 1)));
+  lg.appendChild(mk("row deck loses big", heat(0, 1)));
+  lg.appendChild(document.createElement("span")).innerHTML =
+    '<span class="devm up">▲</span>/<span class="devm down">▼</span> = matchup deviates ≥ '
+    + Math.round(DEV_THRESHOLD * 100) + "pp from the rating model (▲ row deck overperforms, ▼ underperforms; see <a href='#deviations'>Matchup deviations</a>)";
+  lg.appendChild(document.createTextNode(" Cells are W-L from the row deck's perspective; columns are opponents by rank. Hover a column to highlight it; click a name/cell to analyse that deck."));
+}
+
+/* ---------- boot ---------- */
+function renderAll() { renderStandings(); renderCharts(); renderMatrix(); renderDevChips(); renderDeviations(); renderOverview(); }
+document.getElementById("pageTitle").textContent = RAW.title;
+document.getElementById("pageMeta").textContent =
+  `batch ${RAW.batchUuid.slice(0, 8)} · completed ${RAW.completedAt || "?"} · ${RAW.matches.toLocaleString()} matches · ${RAW.config.matchesPerPairing}/pairing · ${RAW.config.ai} AI${RAW.config.seatAlternation ? " · seats alternated" : ""}`;
+buildFilterChips();
+renderAll();
+</script>
+</body>
+</html>

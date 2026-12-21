@@ -60,6 +60,7 @@ def main():
     ap.add_argument("--decks", help="comma-separated name substrings")
     ap.add_argument("--vs-card", help="attackers mode: every other pool deck plays the variant against each deck holding this card")
     ap.add_argument("--holders-of", help="the decks of the pool that hold this card are the targets")
+    ap.add_argument("--holders-tag", help="the decks of the pool that hold any card with this tag in card-tags.txt are the targets")
     ap.add_argument("--top-burst", type=int, help="the N pool decks with the highest burst score")
     ap.add_argument("--a", default="tactical")
     ap.add_argument("--b", action="append", required=True, help="variant to compare with A; repeatable")
@@ -81,6 +82,11 @@ def main():
     if a.vs_card:
         attackers = holders
         targets = pdecks
+    elif a.holders_tag:
+        tagged = {l.split()[0] for l in open(os.path.join(os.path.dirname(__file__), "..", "src/main/resources/catalog/card-tags.txt"))
+                  if l.strip() and not l.startswith("#") and a.holders_tag in l.split()}
+        targets = [d for d in pdecks if any(c["cardId"] in tagged for c in get(f"/api/decks/{d['uuid']}")["cards"])]
+        print("holders of", a.holders_tag, ":", len(targets), "decks")
     elif a.holders_of:
         targets = holders
     elif a.top_burst:
