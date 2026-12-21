@@ -190,8 +190,9 @@ internal val wcUntamedCards: List<Pair<String, CardDefinition>> = listOf(
     },
     card("creed-of-nature") {
         omni(custom("Sacrifice Creed of Nature. Choose a creature: it gains skirmish and assault X (its power) this turn") {
-            val pick = mine.filter { !it.exhausted }.maxByOrNull { it.power } ?: mine.maxByOrNull { it.power }
             r.destroyArtifact(g, c)
+            // keyteki: "if you do, choose a creature" (any side)
+            val pick = pick("creed-of-nature", all) { mine.filter { !it.exhausted }.maxByOrNull { it.power } ?: mine.maxByOrNull { it.power } }
             pick?.let {
                 it.grantedKeywordsThisTurn["skirmish"] = 1
                 it.grantedKeywordsThisTurn["assault"] = it.power

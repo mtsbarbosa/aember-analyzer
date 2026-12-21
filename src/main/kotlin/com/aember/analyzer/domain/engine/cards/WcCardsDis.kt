@@ -16,7 +16,7 @@ import com.aember.analyzer.domain.model.House
 /** "Destroy a [trait] creature": mandatory when one is in play, an enemy one first. */
 private fun destroyTrait(trait: String): Effect = removal("Destroy a $trait creature", anyCreatureSides) {
     val pool = (mine + theirs).filter { it.has(trait) }
-    (pool.filter { it.controllerIndex != p.index }.maxByOrNull { it.worth } ?: pool.minByOrNull { it.worth })?.let { destroy(it) }
+    pick("bane", pool) { pool.filter { it.controllerIndex != p.index }.maxByOrNull { it.worth } ?: pool.minByOrNull { it.worth } }?.let { destroy(it) }
 }
 
 private fun Ctx.keyCostPlus3() {

@@ -23,7 +23,7 @@ private val allTypes = setOf(CardType.CREATURE, CardType.ARTIFACT, CardType.UPGR
 
 private fun Ctx.bane(trait: String) {
     val pool = (mine + theirs).filter { it.has(trait) }
-    (pool.filter { it.controllerIndex != p.index }.maxByOrNull { it.worth } ?: pool.minByOrNull { it.worth })?.let { destroy(it) }
+    pick("bane", pool) { pool.filter { it.controllerIndex != p.index }.maxByOrNull { it.worth } ?: pool.minByOrNull { it.worth } }?.let { destroy(it) }
 }
 
 private fun Ctx.hostOfThis(): InPlayCard? = host

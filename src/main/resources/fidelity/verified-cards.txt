@@ -530,3 +530,27 @@ peace-accord
 # LATER-SET: Securi-Droid (MM) has the same mode and is not in the catalog.
 calv-1n
 explo-rover
+
+# Worlds Collide, parity batch 22 (engine/wc/WcParityBatch22Test): the eight brews (any creature of either side gets 2 power counters; the
+# choice is the "brew" pick, default our strongest), the seven banes (the "bane" pick among the creatures with the trait, mandatory when
+# one exists), Creed of Nature (the creature is chosen after the sacrifice, any side), Good of the Many and Grimlocus Dux.
+# good-of-the-many: keyteki counts the controller's artifacts too in "another card in its battleline" and destroys a warded loner (the ward is
+# spent); ours looked at creatures only and spared warded ones. Fixed.
+alaka-s-brew
+chieftain-s-brew
+cowfyne-s-brew
+groke-s-brew
+gron-s-brew
+mogghunter-s-brew
+narp-s-brew
+shorty-s-brew
+beasts--bane
+demons--bane
+dinosaurs--bane
+giants--bane
+humans--bane
+scientists--bane
+thieves--bane
+creed-of-nature
+good-of-the-many
+grimlocus-dux

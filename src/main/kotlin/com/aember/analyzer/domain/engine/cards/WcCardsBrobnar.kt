@@ -19,7 +19,8 @@ import com.aember.analyzer.domain.model.House
 
 /** "Give a creature two +1 power counters": one of ours, the one that gains most from it. */
 private fun brew(): Effect = custom("Give a creature two +1 power counters") {
-    mine.maxByOrNull { it.power - it.damage }?.let { addPower(it, 2) }
+    // keyteki: any creature, either side
+    pick("brew", all) { mine.maxByOrNull { it.power - it.damage } }?.let { addPower(it, 2) }
 }
 
 private fun Ctx.isFlankCreature(target: com.aember.analyzer.domain.engine.model.InPlayCard) = isFlank(target)

@@ -220,8 +220,10 @@ internal val wcSaurianCards: List<Pair<String, CardDefinition>> = listOf(
     },
     card("good-of-the-many") {
         val loners = { g: com.aember.analyzer.domain.engine.model.GameState, _: com.aember.analyzer.domain.engine.model.PlayerState ->
+            // keyteki: the controller's whole battleline counts, artifacts too; a warded loner is still destroyed (the ward is spent)
             g.players.flatMap { it.creatures }.filter { creature ->
-                !creature.ward && g.player(creature.controllerIndex).creatures.none { other -> other !== creature && other.traits.any { it in creature.traits } }
+                val line = g.player(creature.controllerIndex)
+                (line.creatures + line.artifacts).none { other -> other !== creature && other.traits.any { it in creature.traits } }
             }
         }
         play(wipe("Destroy each creature that shares no trait with another creature in its battleline", loners))
