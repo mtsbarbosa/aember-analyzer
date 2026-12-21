@@ -179,7 +179,7 @@ internal val aoaLogosCards: List<Pair<String, CardDefinition>> = listOf(
     },
     card("fila-the-researcher") {
         on("After a creature is played next to Fila, draw a card", { g, p, card, e ->
-            e is CreatureEnteredPlay && e.playerIndex == p.index && e.instanceId != card.instanceId && p.creatures.let { line ->
+            e is CreatureEnteredPlay && e.played && e.playerIndex == p.index && e.instanceId != card.instanceId && p.creatures.let { line ->
                 val at = line.indexOfFirst { it.instanceId == card.instanceId }
                 at >= 0 && listOfNotNull(line.getOrNull(at - 1), line.getOrNull(at + 1)).any { it.instanceId == e.instanceId }
             }

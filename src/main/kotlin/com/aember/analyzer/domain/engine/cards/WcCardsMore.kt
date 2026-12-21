@@ -309,7 +309,7 @@ internal val wcMoreCards: List<Pair<String, CardDefinition>> = listOf(
     },
     card("sci-officer-morpheus") {
         on("After you play a creature with a play effect, trigger its play effect an additional time", { _, p, _, e ->
-            e is CreatureEnteredPlay && e.playerIndex == p.index
+            e is CreatureEnteredPlay && e.played && e.playerIndex == p.index
         }) {
             val ev = g.currentEvent as? CreatureEnteredPlay ?: return@on
             val entered = find(ev.instanceId) ?: return@on

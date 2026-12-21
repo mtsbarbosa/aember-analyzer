@@ -65,7 +65,7 @@ internal val wcBrobnarCards: List<Pair<String, CardDefinition>> = listOf(
     },
     card("stilt-kin") {
         on("After a Giant creature is played adjacent to Stilt-Kin, ready and fight with Stilt-Kin", { g, _, card, e ->
-            e is CreatureEnteredPlay && e.playerIndex == card.controllerIndex && g.player(card.controllerIndex).creatures.let { line ->
+            e is CreatureEnteredPlay && e.played && e.playerIndex == card.controllerIndex && g.player(card.controllerIndex).creatures.let { line ->
                 val at = line.indexOf(card)
                 listOfNotNull(line.getOrNull(at - 1), line.getOrNull(at + 1)).any { it.instanceId == e.instanceId && it.has("giant") }
             }
@@ -254,7 +254,7 @@ internal val wcBrobnarCards: List<Pair<String, CardDefinition>> = listOf(
     },
     card("the-big-one") {
         on("After a creature is played, put a fuse counter on The Big One. With 10 or more, destroy each creature and artifact", { _, _, card, e ->
-            e is CreatureEnteredPlay && e.instanceId != card.instanceId
+            e is CreatureEnteredPlay && e.played && e.instanceId != card.instanceId
         }) {
             val n = (c.counters["fuse"] ?: 0) + 1
             c.counters["fuse"] = n

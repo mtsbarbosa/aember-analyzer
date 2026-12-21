@@ -88,7 +88,7 @@ internal val wcUntamedCards: List<Pair<String, CardDefinition>> = listOf(
     },
     card("harmonia") {
         on("After you play a creature, if there are more enemy creatures than friendly creatures, gain 1A", { _, p, _, e ->
-            e is CreatureEnteredPlay && e.playerIndex == p.index
+            e is CreatureEnteredPlay && e.played && e.playerIndex == p.index
         }) { if (p.creatures.size < opp.creatures.size) gain(1) }
         full()
     },
