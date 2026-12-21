@@ -29,6 +29,39 @@ private fun Ctx.bane(trait: String) {
 
 private fun Ctx.hostOfThis(): InPlayCard? = host
 
+/** Makes Mimic Gel the copy it enters play as; returns the copied card's id, or null when there is nothing to copy. */
+private fun Ctx.copyAsEnters(asPlayed: Boolean): String? {
+    val others = (mine + theirs).filter { it !== c }
+    // by default not an Alpha creature the gel would have to go back to hand for
+    val target = pick("mimic-gel", others) {
+        others.filter { !asPlayed || g.actionsThisPhase == 0 || data(it.copyOf ?: it.cardId)?.keywords?.none { k -> k.startsWith("alpha") } != false }
+            .maxByOrNull { it.worth } ?: others.maxByOrNull { it.worth }
+    } ?: return null
+    val copyId = target.copyOf ?: target.cardId
+    val printed = data(copyId) ?: return null
+    c.copyOf = copyId
+    // an artifact that is a creature right now (Auto-Legionary) is copied with the power it has as a creature
+    c.basePower = if (printed.type == CardType.CREATURE) printed.power ?: 0 else target.basePower
+    c.power = c.basePower
+    c.baseArmor = printed.armor ?: 0
+    c.armor = c.baseArmor
+    c.traits = printed.traits.map { it.lowercase() }
+    // the printed keywords of the copied card, not the ones its upgrades or effects granted it
+    c.baseKeywords = (r.library?.cardData(copyId)?.keywords ?: emptyList()).associate { k ->
+        val parts = k.lowercase().split(":")
+        parts[0] to (parts.getOrNull(1)?.toIntOrNull() ?: 1)
+    }
+    c.keywords = c.baseKeywords
+    c.house = House.LOGOS
+    c.baseHouse = House.LOGOS
+    val copied = r.library?.scriptFor(copyId)
+    // the copied card's enters-play statics (stunned, ready) apply to the copy as it enters
+    if (copied?.cardEntersStunned() == true) c.stun = true
+    if (copied?.cardEntersReady() == true) c.exhausted = false
+    log("${c.cardId} copies $copyId")
+    return copyId
+}
+
 internal val wcMoreCards: List<Pair<String, CardDefinition>> = listOf(
     card("draining-touch") {
         play(removal("Destroy a creature with no A on it", anyCreatureSides) {
@@ -263,40 +296,37 @@ internal val wcMoreCards: List<Pair<String, CardDefinition>> = listOf(
         full()
     },
     card("mimic-gel") {
-        hooks { playable = { g, _ -> g.players.any { it.creatures.isNotEmpty() } } }
+        hooks {
+            playable = { g, _ -> g.players.any { it.creatures.isNotEmpty() } }
+            // put into play by an effect (Gebuk): it still enters as a copy, but nothing is played
+            onPutIntoPlay = { r, g, p, c -> Ctx(r, g, p, c).copyAsEnters(asPlayed = false) }
+        }
         play(custom("Enters play as a copy of another creature in play, except it belongs to house Logos") {
-            // keyteki: the player picks any other creature in play (either side); copying a copy copies the original card.
-            val others = (mine + theirs).filter { it !== c }
-            val target = pick("mimic-gel", others) { others.maxByOrNull { it.worth } } ?: return@custom
-            val copyId = target.copyOf ?: target.cardId
+            val copyId = copyAsEnters(asPlayed = true) ?: return@custom
             val printed = data(copyId) ?: return@custom
-            c.copyOf = copyId
-            // an artifact that is a creature right now (Auto-Legionary) is copied with the power it has as a creature
-            c.basePower = if (printed.type == CardType.CREATURE) printed.power ?: 0 else target.basePower
-            c.power = c.basePower
-            c.baseArmor = printed.armor ?: 0
-            c.armor = c.baseArmor
-            c.traits = printed.traits.map { it.lowercase() }
-            // the printed keywords of the copied card, not the ones its upgrades or effects granted it
-            c.baseKeywords = (r.library?.cardData(copyId)?.keywords ?: emptyList()).associate { k ->
-                val parts = k.lowercase().split(":")
-                parts[0] to (parts.getOrNull(1)?.toIntOrNull() ?: 1)
+            // an Alpha creature copied later than the first play sends the gel back to hand
+            if ("alpha" in c.baseKeywords && g.actionsThisPhase > 0) {
+                if (p.creatures.remove(c)) {
+                    g.player(c.ownerIndex).hand.add(c.cardId)
+                    c.relocated = true
+                    log("${c.cardId} returns to hand: its copy has Alpha")
+                }
+                return@custom
             }
-            c.keywords = c.baseKeywords
-            c.house = House.LOGOS
-            c.baseHouse = House.LOGOS
-            val copied = r.library?.scriptFor(copyId)
-            // the copied card's enters-play statics (stunned, ready) apply to the copy as it enters
-            if (copied?.cardEntersStunned() == true) c.stun = true
-            if (copied?.cardEntersReady() == true) c.exhausted = false
+            // a copy with deploy may go anywhere in the battleline
+            if ("deploy" in c.baseKeywords && c in p.creatures && p.creatures.size > 2) {
+                val current = p.creatures.indexOf(c)
+                val position = choose((0 until p.creatures.size).map { "position $it" }) { listOf(current) }.firstOrNull() ?: current
+                p.creatures.remove(c)
+                p.creatures.add(position.coerceIn(0, p.creatures.size), c)
+            }
             // a copied Omega keyword ends the main phase as the copy enters
             if ("omega" in c.baseKeywords) { g.endPhaseRightNow = true; log("Omega ends the main phase") }
-            log("${c.cardId} copies $copyId")
             // keyteki's copy has the copied card's bonus icons when it is played
             printed.amber?.takeIf { it > 0 }?.let { gain(it) }
-            copied?.onPlay(g, p, c)
+            r.library?.scriptFor(copyId)?.onPlay(g, p, c)
         })
-        partial("Mimic Gel as a copy of a card in a pile, the original's lasting effects and a copy of a gigantic creature are not modelled")
+        full("Not modelled: the \"Mimic Gel as X\" name, and copies of later-set creatures (gigantic, token)")
     },
     card("auto-legionary") {
         restrictions { selfUsableAsActiveHouse() }

@@ -37,6 +37,8 @@ class ScriptHooks {
     var redirectsNeighborDamage = false
     var protectsNeighbors = false
     var invulnerableWhileFighting = false
+    /** The card changes as it is put into play by an effect (Mimic Gel). */
+    var onPutIntoPlay: ((EffectResolver, GameState, PlayerState, InPlayCard) -> Unit)? = null
     var playAbilitiesAddReap = false
     var purgesDestroyedCreatures = false
     var staticBehaviors: List<StaticBehavior> = emptyList()
@@ -47,6 +49,6 @@ class ScriptHooks {
             forbidsForge, hostWouldBeDestroyed, hostDestroyed, neighborDestroyed, hostFight, armorPrevented,
             poisonWhenAttacking, grantsEntersReady, refillPenalty, fightDamage, playable, entersReadyIf, refillBonusIf, selfWouldBeDestroyed, grantsActions, interceptsForge, onReadyStepEnd
         ).any { it != null } || targetsEnemyCreatures || paysFromSupply || entersReady || capturesOpponentAmberGains || stealsBecomeCaptures ||
-            capturesOpponentReapGains || invulnerableWhileFighting || playAbilitiesAddReap ||
+            capturesOpponentReapGains || invulnerableWhileFighting || playAbilitiesAddReap || onPutIntoPlay != null ||
             redirectsNeighborDamage || protectsNeighbors || purgesDestroyedCreatures || staticBehaviors.isNotEmpty()
 }

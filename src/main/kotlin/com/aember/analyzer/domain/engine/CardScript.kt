@@ -87,6 +87,9 @@ interface CardScript {
      */
     fun redirectsNeighborDamage(): Boolean = false
 
+    /** The card was put into play by an effect, not played (Mimic Gel enters as a copy). */
+    fun onPutIntoPlay(game: GameState, player: PlayerState, card: InPlayCard) {}
+
     /** Nizak: cannot be dealt damage or destroyed while fighting. */
     fun invulnerableWhileFighting(): Boolean = false
 

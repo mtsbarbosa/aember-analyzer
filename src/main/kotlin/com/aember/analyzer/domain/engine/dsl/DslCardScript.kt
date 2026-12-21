@@ -95,6 +95,10 @@ class DslCardScript(
 
     override fun playAbilitiesAddReap(): Boolean = hooks.playAbilitiesAddReap
 
+    override fun onPutIntoPlay(game: GameState, player: PlayerState, card: InPlayCard) {
+        hooks.onPutIntoPlay?.invoke(resolver, game, player, card)
+    }
+
     // "Play/Reap:" is one ability, written here as the same effect under each trigger: it must not resolve twice.
     override fun onReapAlso(game: GameState, player: PlayerState, card: InPlayCard, play: Boolean, fight: Boolean) {
         val extra = listOfNotNull(definition.playEffect.takeIf { play }, definition.fightEffect.takeIf { fight })
