@@ -526,7 +526,7 @@ peace-accord
 # upgrade play with the rules of an upgrade (Lifeward and Quixxle Stone do not stop it), CardLibrary.scriptOf runs the upgrade text.
 # calv-1n, explo-rover: BLOCKED the two Masterplan cases (keyteki lets the player pick "Play this upgrade" for a card played from beneath
 # Masterplan; ours plays it as a creature, which is the first Masterplan case), the UI-only prompt-button cases, the Exhume-from-discard
-# upgrade case of AoA batch 1 and the upgrade-on-an-artifact cases of tachyon-pulse (upgrades only go on creatures here).
+# upgrade case of AoA batch 1.
 # LATER-SET: Securi-Droid (MM) has the same mode and is not in the catalog.
 calv-1n
 explo-rover
@@ -682,3 +682,6 @@ xenos-bloodshadow
 # picks, with keyteki still waiting for the fourth (Dodger's own Fight steal; keyteki AllocateAmberPrompt is one prompt per steal), so ours
 # ends 4 captured and 2 left. BLOCKED: the Essence Entangler case (later set).
 gargantodon
+# WC parity batch 33 (2026-12-21, WcParityBatch33Test). No card difference; both keyteki cases ported (Nexus, which wears the upgrades, is a
+# creature, so the earlier note about upgrades on artifacts was wrong).
+tachyon-pulse
