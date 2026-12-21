@@ -1,5 +1,6 @@
 package com.aember.analyzer.domain.engine.dsl
 
+import com.aember.analyzer.domain.engine.model.forgeColor
 import com.aember.analyzer.domain.engine.ForgeRules
 import com.aember.analyzer.domain.engine.events.EventBus
 import com.aember.analyzer.domain.engine.model.GameState
@@ -247,6 +248,7 @@ internal fun EffectResolver.forgeKey(game: GameState, player: PlayerState, effec
     }
     player.amber -= cost - fromCards
     player.keys += 1
+    game.forgeColor(player)
     player.forgedKeyThisTurn = true
     player.statistics.keysForged++
     game.log("${player.name} forges a key at cost $cost! Keys: ${player.keys} (${player.name}: $before -> ${player.amber})")

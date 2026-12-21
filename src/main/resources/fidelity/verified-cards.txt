@@ -693,3 +693,9 @@ ghostform
 nizak-the-forgotten
 infomancer
 memolith
+# WC parity batch 35 (2026-12-21, WcParityBatch35Test). New mechanics: key colours, and play/fight/reap abilities taking on extra triggers.
+# Gaps outside the specs: Kompsos and Livia do not extend abilities an upgrade grants or that are written as reactions (Operations Officer
+# Yshi); Key Hammer unforges the latest colour instead of letting the player choose.
+the-red-baron
+kompsos-haruspex
+livia-the-elder

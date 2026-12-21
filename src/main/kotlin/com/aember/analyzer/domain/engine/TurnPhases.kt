@@ -1,5 +1,6 @@
 package com.aember.analyzer.domain.engine
 
+import com.aember.analyzer.domain.engine.model.forgeColor
 import com.aember.analyzer.domain.engine.effects.EffectRegistry
 import com.aember.analyzer.domain.engine.events.EventBus
 import com.aember.analyzer.domain.engine.events.KeyForged
@@ -99,6 +100,7 @@ internal object TurnPhases {
             val before = player.amber
             player.amber -= effectiveCost
             player.keys += 1
+            game.forgeColor(player)
             player.forgedKeyThisTurn = true
             player.statistics.keysForged++
             // Consume the amber that came off cards first (cheapest card first).
@@ -190,6 +192,7 @@ internal object TurnPhases {
         player.mayFightHouseThisTurn = null
         player.allCreaturesFightOnlyThisTurn = false
         player.reapAmberStolenFromOpponent = false
+        player.fightReapShared = false
         player.nextCreatureOfHouseEntersReady = null
         // Temporary house changes (Brain Stem Antenna) last "for the remainder of the turn".
         game.players.forEach { p -> p.creatures.forEach { if (it.house != it.baseHouse && !it.counters.containsKey("controlHouse")) it.house = it.baseHouse } }

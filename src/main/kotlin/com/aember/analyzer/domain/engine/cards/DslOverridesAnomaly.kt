@@ -279,7 +279,7 @@ val dslCardOverridesAnomaly: List<Pair<String, CardDefinition>> = listOf(
         play(Sequence(listOf(
             Conditional(OpponentForgedKeyLastTurn, CustomEffect("unforge a key") { _, g, p, _ ->
                 val foe = g.opponent(p)
-                if (foe.keys > 0) { foe.keys--; g.log("${foe.name}'s most recent key is unforged (keys: ${foe.keys})") }
+                if (foe.keys > 0) { foe.keys--; foe.forgedColors.removeLastOrNull(); g.log("${foe.name}'s most recent key is unforged (keys: ${foe.keys})") }
             }),
             GainAmberOpponent(6)
         )))

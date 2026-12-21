@@ -2,11 +2,15 @@ package com.aember.analyzer.domain.engine.cards
 
 import com.aember.analyzer.domain.engine.dsl.*
 import com.aember.analyzer.domain.engine.effects.HostCreatureScope
+import com.aember.analyzer.domain.engine.effects.SelfScope
+import com.aember.analyzer.domain.engine.effects.StaticEffect
+import com.aember.analyzer.domain.engine.effects.StaticEffectKind
 import com.aember.analyzer.domain.engine.model.Keyword
 import com.aember.analyzer.domain.engine.events.CardLeftPlay
 import com.aember.analyzer.domain.engine.events.CreatureReaped
 import com.aember.analyzer.domain.engine.events.FightResolved
 import com.aember.analyzer.domain.engine.model.InPlayCard
+import com.aember.analyzer.domain.engine.model.KeyColor
 import com.aember.analyzer.domain.engine.model.Zone
 import com.aember.analyzer.domain.model.CardType
 import com.aember.analyzer.domain.model.House
@@ -161,6 +165,32 @@ internal val wcAnomalyCards: List<Pair<String, CardDefinition>> = listOf(
             if (at < hand.size) graft(hand[at]) else under[at - hand.size].let { triggerGrafted(it.first, it.second) }
         })
         dropsGraftedCards()
+        full()
+    }
+)
+
+/** The Red Baron, Kompsos Haruspex and Livia the Elder: key colours and abilities that take on extra triggers. */
+internal val wcAbilityCards: List<Pair<String, CardDefinition>> = listOf(
+    card("the-red-baron") {
+        persistent {
+            conditional(StaticEffect(StaticEffectKind.ADD_KEYWORD, scope = SelfScope, keyword = Keyword.ELUSIVE, amount = 1)) { g, self ->
+                KeyColor.RED in g.player(1 - self.controllerIndex).forgedColors
+            }
+        }
+        reap(custom("If your red key is forged, steal 1A") { if (KeyColor.RED in p.forgedColors) steal(1) })
+        full()
+    },
+    card("kompsos-haruspex") {
+        hooks { playAbilitiesAddReap = true }
+        full()
+    },
+    card("livia-the-elder") {
+        reap(custom("You may exalt Livia the Elder: fight and reap effects are fight/reap effects this turn") {
+            val others = mine.any { it !== c && !it.exhausted }
+            if (!confirm("exalt", others)) return@custom
+            exalt(c)
+            p.fightReapShared = true
+        })
         full()
     }
 )

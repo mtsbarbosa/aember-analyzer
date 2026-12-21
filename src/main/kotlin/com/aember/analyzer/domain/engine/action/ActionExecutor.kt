@@ -443,6 +443,10 @@ class ActionExecutor(
                     game.gainAmber(player, it, "${player.name} gains $it amber from a creature reaping (Song of the Wild)")
                 }
                 library.scriptOf(creature).onReap(game, player, creature)
+                val playToo = player.creatures.any { library.scriptOf(it).playAbilitiesAddReap() }
+                if ((playToo || player.fightReapShared) && inPlay(game, creature)) {
+                    library.scriptOf(creature).onReapAlso(game, player, creature, playToo, player.fightReapShared)
+                }
                 if (creature.instanceId in player.reapDrawCreatureIds) {
                     com.aember.analyzer.domain.engine.dsl.drawCards(game, player, 1)
                 }
@@ -751,6 +755,10 @@ class ActionExecutor(
         // Only an attacker still in play resolves its Fight / After Fight abilities.
         if (inPlay(game, attacker)) {
             library.scriptOf(attacker).onFight(game, player, attacker, defender)
+            if (player.fightReapShared && inPlay(game, attacker)) {
+                val playToo = player.creatures.any { library.scriptOf(it).playAbilitiesAddReap() }
+                library.scriptOf(attacker).onFightAlso(game, player, attacker, true, playToo)
+            }
             library.scriptOf(attacker).onAfterFight(game, player, attacker, defender)
             attacker.upgrades.toList().forEach { library.scriptOf(it).onHostFight(game, player, it, attacker) }
             if (attacker.readiesAfterFightThisTurn) {

@@ -34,6 +34,7 @@ data class GameState(
     var keyDiscountOwner: Int = 0,
     var keyDiscountOwnerTurnStarted: Boolean = false,
     var endPhaseRightNow: Boolean = false,
+    var keyColorChooser: ((PlayerState, List<KeyColor>) -> KeyColor?)? = null,
     /** Book of leQ: the turn that is ending has no ready or draw step. */
     var skipReadyAndDraw: Boolean = false,
     // Temporary state used inside a single effect resolution.

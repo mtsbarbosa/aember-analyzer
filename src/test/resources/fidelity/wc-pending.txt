@@ -2,15 +2,12 @@
 # Starts full (WC_PLAN.md C3); delete an id when its card is implemented, tagged and reviewed. Stale entries fail.
 
 # brobnar
-the-red-baron
 
 # dis
 
 # logos
 
 # saurian
-kompsos-haruspex
-livia-the-elder
 
 # shadows
 

@@ -90,6 +90,15 @@ interface CardScript {
     /** Nizak: cannot be dealt damage or destroyed while fighting. */
     fun invulnerableWhileFighting(): Boolean = false
 
+    /** Kompsos Haruspex: friendly creatures' play effects are play/reap effects. */
+    fun playAbilitiesAddReap(): Boolean = false
+
+    /** The play and fight abilities that a reap also triggers (Kompsos Haruspex, Livia the Elder). */
+    fun onReapAlso(game: GameState, player: PlayerState, card: InPlayCard, play: Boolean, fight: Boolean) {}
+
+    /** The reap and play abilities that a fight also triggers (Livia the Elder, with Kompsos Haruspex for play). */
+    fun onFightAlso(game: GameState, player: PlayerState, card: InPlayCard, reap: Boolean, play: Boolean) {}
+
     /**
      * Static ability: if true, this creature ignores taunt targeting restrictions
      * and elusive when it is the attacker (Niffle Ape).

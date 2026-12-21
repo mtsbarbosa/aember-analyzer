@@ -47,7 +47,7 @@ internal fun Ctx.heal(target: InPlayCard, amount: Int) {
 internal fun CardDefinition.wcFull(notes: String = "All effect sentences implemented") = full(notes)
 
 /** Every hand-written Worlds Collide card, registered after the AoA set by `buildCoreCardLibrary`. */
-internal val wcCards: List<Pair<String, CardDefinition>> = wcWardEnrageCards + wcSaurianCards + wcStarAllianceCards + wcBlasterCards + wcBrobnarCards + wcDisCards + wcLogosCards + wcShadowsCards + wcUntamedCards + wcMoreCards + wcAnomalyCards
+internal val wcCards: List<Pair<String, CardDefinition>> = wcWardEnrageCards + wcSaurianCards + wcStarAllianceCards + wcBlasterCards + wcBrobnarCards + wcDisCards + wcLogosCards + wcShadowsCards + wcUntamedCards + wcMoreCards + wcAnomalyCards + wcAbilityCards
 
 /** Exalt: puts 1 amber on [target] from nowhere (keyteki `ExaltAction`); it is the same token as captured amber. */
 internal fun Ctx.exalt(target: InPlayCard, times: Int = 1) {

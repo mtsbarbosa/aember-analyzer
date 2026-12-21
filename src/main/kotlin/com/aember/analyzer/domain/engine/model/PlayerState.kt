@@ -19,6 +19,10 @@ data class PlayerState(
     val creatures: MutableList<InPlayCard> = mutableListOf(),
     val artifacts: MutableList<InPlayCard> = mutableListOf(),
     var keys: Int = 0,
+    /** The colours of the forged keys, in the order forged. */
+    val forgedColors: MutableList<KeyColor> = mutableListOf(),
+    /** Livia the Elder: fight effects and reap effects are fight/reap effects for the rest of the turn. */
+    var fightReapShared: Boolean = false,
     var amber: Int = 0,
     var chains: Int = 0,
     val statistics: MatchStatistics = MatchStatistics(),
@@ -139,4 +143,17 @@ class TypedNonHousePlay(
         left > 0 && house != notHouse && type in types && live()
 
     fun allowsUseOf(house: House) = allowsUse && left > 0 && house != notHouse && live()
+}
+
+/**
+ * Records the colour of the key just forged. The forger may choose among the unforged ones; by default red goes first, or
+ * last when only the opponent's deck holds The Red Baron, which gains elusive from it.
+ */
+fun GameState.forgeColor(player: PlayerState) {
+    val unforged = KeyColor.values().filter { it !in player.forgedColors }
+    if (unforged.isEmpty()) return
+    fun PlayerState.hasBaron() = deck.cards.any { it.cardId == "the-red-baron" }
+    val redLast = opponent(player).hasBaron() && !player.hasBaron()
+    val default = if (redLast) unforged.last() else unforged.first()
+    player.forgedColors += keyColorChooser?.invoke(player, unforged)?.takeIf { it in unforged } ?: default
 }
