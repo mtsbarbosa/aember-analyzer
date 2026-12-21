@@ -8,6 +8,7 @@ import com.aember.analyzer.domain.engine.effects.NeighborsOfSelfScope
 import com.aember.analyzer.domain.engine.effects.PayerScope
 import com.aember.analyzer.domain.engine.events.CreatureReaped
 import com.aember.analyzer.domain.engine.events.FightResolved
+import com.aember.analyzer.domain.engine.events.FightUsed
 import com.aember.analyzer.domain.engine.events.HouseChosen
 import com.aember.analyzer.domain.engine.model.GameState
 import com.aember.analyzer.domain.engine.model.InPlayCard
@@ -222,8 +223,8 @@ internal val wcStarAllianceCards: List<Pair<String, CardDefinition>> = listOf(
     },
     card("peace-accord") {
         play(custom("Each player gains 2A") { gain(2, p); gain(2, opp) })
-        on("After a creature is used to fight, its controller loses 4A and Peace Accord is destroyed", { _, _, _, e -> e is FightResolved }) {
-            val fight = g.currentEvent as? FightResolved ?: return@on
+        on("After a creature is used to fight, its controller loses 4A and Peace Accord is destroyed", { _, _, _, e -> e is FightUsed }) {
+            val fight = g.currentEvent as? FightUsed ?: return@on
             lose(g.player(fight.attackerController), 4)
             r.destroyArtifact(g, c)
         }

@@ -53,6 +53,16 @@ data class FightResolved(
 ) : GameEvent
 
 /**
+ * A creature was used to fight (keyteki `onUseCard` with a fight event), emitted after every fight that was carried out, including
+ * one cut short because assault or hazardous destroyed a participant. [FightResolved] is not emitted for those.
+ */
+data class FightUsed(
+    val attackerInstanceId: String,
+    val attackerCardId: String,
+    val attackerController: Int
+) : GameEvent
+
+/**
  * A creature was destroyed and removed from play. Emitted after removal;
  * the destroyed card itself no longer receives reactions.
  */

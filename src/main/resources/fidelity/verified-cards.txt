@@ -501,3 +501,22 @@ sow-salt
 hapsis
 snag
 edai-edie-4x4
+
+# Worlds Collide, parity batch 20 (engine/wc/WcParityBatch20Test).
+# song-of-the-wild, sic-semper-tyrannosaurus (any creature tied for most power is a choice), saury-about-that (target is a choice),
+# regrettable-meteor, psionic-officer-lang, power-of-fire (target is a choice; "if you do" follows the destroy, so a ward or Self-Bolstering
+# Automata's rebuild costs no amber), peace-accord, shattered-throne (both now react to the new FightUsed event, which also fires for a fight
+# cut short by assault or hazardous), ragwarg, quixxle-stone.
+# BLOCKED: shattered-throne's two cases that order it against Groke's Fight ability (trigger-order prompt); ragwarg's Jargogle + Strange
+# Gizmo start-of-turn case; quixxle-stone's Explo-Rover "play as an upgrade" case (engine, batch 21).
+# LATER-SET: saury-about-that's destroyed-ability case uses Keyfrog (see docs/fidelity/wc-later-set-notes.md).
+song-of-the-wild
+sic-semper-tyrannosaurus
+shattered-throne
+saury-about-that
+regrettable-meteor
+ragwarg
+quixxle-stone
+psionic-officer-lang
+power-of-fire
+peace-accord

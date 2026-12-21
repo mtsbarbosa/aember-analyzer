@@ -9,6 +9,7 @@ import com.aember.analyzer.domain.engine.effects.StaticEffectKind
 import com.aember.analyzer.domain.engine.events.CreatureEnteredPlay
 import com.aember.analyzer.domain.engine.events.CreatureReaped
 import com.aember.analyzer.domain.engine.events.FightResolved
+import com.aember.analyzer.domain.engine.events.FightUsed
 import com.aember.analyzer.domain.engine.events.TurnEnded
 import com.aember.analyzer.domain.engine.events.TurnStarted
 import com.aember.analyzer.domain.engine.model.Keyword
@@ -117,12 +118,16 @@ internal val wcBrobnarCards: List<Pair<String, CardDefinition>> = listOf(
     },
     card("power-of-fire") {
         play(custom("Sacrifice a friendly creature. If you do, each player loses A equal to half its power. Gain 1 chain") {
-            val victim = mine.minByOrNull { it.worth } ?: run { p.chains += 1; return@custom }
+            val victim = pick("power-of-fire", mine.toList()) { mine.minByOrNull { it.worth } } ?: run { p.chains += 1; return@custom }
             val half = victim.power / 2
-            destroy(victim)
+            // "if you do": the destroy event must not be cancelled (a ward spent on it cancels it)
+            // (a replacement such as Self-Bolstering Automata's rebuild also cancels it, so the destroy is carried out right now)
+            (g.playBridge ?: r.playBridge)?.destroyNow(g, listOf(victim)) ?: destroy(victim)
+            val destroyed = victim !in p.creatures || victim.damage == Int.MAX_VALUE
+            if (destroyed) log("${p.name} destroys ${victim.cardId}")
             p.chains += 1
             log("${p.name} gains 1 chain (${p.chains})")
-            if (victim.damage == Int.MAX_VALUE || victim !in p.creatures) {
+            if (destroyed) {
                 lose(opp, half)
                 lose(p, half)
             }
@@ -218,9 +223,9 @@ internal val wcBrobnarCards: List<Pair<String, CardDefinition>> = listOf(
         full()
     },
     card("shattered-throne") {
-        on("After a creature is used to fight, it captures 1A", { _, _, _, e -> e is FightResolved }) {
-            val fight = g.currentEvent as? FightResolved ?: return@on
-            if (!fight.attackerDestroyed) find(fight.attackerInstanceId)?.let { capture(it, 1) }
+        on("After a creature is used to fight, it captures 1A", { _, _, _, e -> e is FightUsed }) {
+            val fight = g.currentEvent as? FightUsed ?: return@on
+            find(fight.attackerInstanceId)?.let { capture(it, 1) }
         }
         full()
     },

@@ -14,6 +14,7 @@ import com.aember.analyzer.domain.engine.events.CreatureReaped
 import com.aember.analyzer.domain.engine.events.ArtifactUsed
 import com.aember.analyzer.domain.engine.events.CardDiscarded
 import com.aember.analyzer.domain.engine.events.FightDeclared
+import com.aember.analyzer.domain.engine.events.FightUsed
 import com.aember.analyzer.domain.engine.events.HouseChosen
 import com.aember.analyzer.domain.engine.events.EventBus
 import com.aember.analyzer.domain.engine.events.FightResolved
@@ -651,6 +652,8 @@ class ActionExecutor(
         if (attacker.damage >= attacker.power || defender.damage >= defender.power) {
             defender.elusiveUsed = true // keyteki: any fight against it uses up elusive
             game.log("Fight cancelled because a participant was destroyed")
+            stateCheck(game)
+            EventBus.emit(library, game, FightUsed(attacker.instanceId, attacker.cardId, attacker.controllerIndex))
             return
         }
 
@@ -733,6 +736,8 @@ class ActionExecutor(
                 defenderHouses = defenderHouses
             )
         )
+
+        EventBus.emit(library, game, FightUsed(attacker.instanceId, attacker.cardId, attacker.controllerIndex))
 
         val amberPerFight = player.turnTriggerAmber[TurnTrigger.FRIENDLY_CREATURE_FIGHTS] ?: 0
         if (amberPerFight > 0) {

@@ -242,7 +242,7 @@ internal val wcSaurianCards: List<Pair<String, CardDefinition>> = listOf(
     },
     card("saury-about-that") {
         play(removal("Destroy a creature. Its controller gains 1A", anyCreatureSides) {
-            val target = target() ?: return@removal
+            val target = pick("saury-about-that", all) { target() } ?: return@removal
             val controller = g.player(target.controllerIndex)
             destroy(target)
             gain(1, controller)
@@ -251,8 +251,12 @@ internal val wcSaurianCards: List<Pair<String, CardDefinition>> = listOf(
     },
     card("sic-semper-tyrannosaurus") {
         play(removal("Move each A from the most powerful creature to your pool and destroy it", anyCreatureSides) {
-            val best = all.maxWithOrNull(compareBy<InPlayCard> { it.power }.thenBy { it.controllerIndex == opp.index }.thenBy { it.capturedAmber })
-                ?: return@removal
+            // keyteki "mostStat": every creature tied for the highest power can be chosen.
+            val top = all.maxOfOrNull { it.power } ?: return@removal
+            val tied = all.filter { it.power == top }
+            val best = pick("sic-semper-tyrannosaurus", tied) {
+                tied.maxWithOrNull(compareBy<InPlayCard> { it.controllerIndex == opp.index }.thenBy { it.capturedAmber })
+            } ?: return@removal
             val amber = best.capturedAmber
             best.capturedAmber = 0
             gain(amber)
