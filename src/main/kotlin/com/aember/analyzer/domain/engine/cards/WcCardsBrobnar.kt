@@ -304,7 +304,7 @@ internal val wcBrobnarCards: List<Pair<String, CardDefinition>> = listOf(
                     shuffled += upgrade.ownerIndex
                     if (upgrade.ownerIndex == p.index) n++
                     log("${upgrade.cardId} is shuffled into ${g.player(upgrade.ownerIndex).name}'s deck")
-                    r.upgradeLeft(g, upgrade)
+                    r.announceLeftPlay(g, upgrade)
                 }
             }
             mine.toList().forEach {

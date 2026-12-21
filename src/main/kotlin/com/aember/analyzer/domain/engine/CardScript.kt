@@ -87,6 +87,9 @@ interface CardScript {
      */
     fun redirectsNeighborDamage(): Boolean = false
 
+    /** Nizak: cannot be dealt damage or destroyed while fighting. */
+    fun invulnerableWhileFighting(): Boolean = false
+
     /**
      * Static ability: if true, this creature ignores taunt targeting restrictions
      * and elusive when it is the attacker (Niffle Ape).

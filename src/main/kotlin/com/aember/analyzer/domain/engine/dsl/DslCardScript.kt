@@ -176,6 +176,8 @@ class DslCardScript(
 
     override fun redirectsNeighborDamage(): Boolean = hooks.redirectsNeighborDamage
 
+    override fun invulnerableWhileFighting(): Boolean = hooks.invulnerableWhileFighting
+
     override fun protectsNeighbors(): Boolean = hooks.protectsNeighbors
 
     override fun purgesDestroyedCreatures(): Boolean = hooks.purgesDestroyedCreatures

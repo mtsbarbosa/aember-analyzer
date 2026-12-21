@@ -1,5 +1,6 @@
 package com.aember.analyzer.domain.engine.dsl
 
+import com.aember.analyzer.domain.engine.model.invulnerable
 import com.aember.analyzer.domain.engine.events.CreatureEnteredPlay
 import com.aember.analyzer.domain.engine.events.FightDeclared
 import com.aember.analyzer.domain.engine.model.GameState
@@ -285,7 +286,7 @@ internal fun EffectResolver.splashToNeighbors(game: GameState, target: InPlayCar
 internal fun EffectResolver.applyDamage(game: GameState, card: InPlayCard, amount: Int, ignoreArmor: Boolean = false) {
     if (amount <= 0) return
     val actualTarget = resolveDamageTarget(game, card)
-    if (actualTarget.immuneToDamageThisTurn) {
+    if (actualTarget.immuneToDamageThisTurn || actualTarget.invulnerable) {
         game.log("${actualTarget.cardId} cannot be dealt damage this turn")
         return
     }

@@ -2,11 +2,6 @@
 # Starts full (WC_PLAN.md C3); delete an id when its card is implemented, tagged and reviewed. Stale entries fail.
 
 # brobnar
-ghostform
-infomancer
-lateral-shift
-memolith
-nizak-the-forgotten
 the-red-baron
 
 # dis
@@ -20,7 +15,6 @@ livia-the-elder
 # shadows
 
 # staralliance
-book-of-leq
 
 # untamed
 creed-of-nurture

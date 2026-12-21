@@ -685,3 +685,11 @@ gargantodon
 # WC parity batch 33 (2026-12-21, WcParityBatch33Test). No card difference; both keyteki cases ported (Nexus, which wears the upgrades, is a
 # creature, so the earlier note about upgrades on artifacts was wrong).
 tachyon-pulse
+# WC parity batch 34 (2026-12-21, WcParityBatch34Test). New mechanics: invulnerable, graft, playing from the opponent's hand, ending a turn
+# without ready and draw. LATER-SET: Lateral Shift with Befuddle, Book of leQ's house pips (docs/fidelity/wc-later-set-notes.md).
+lateral-shift
+book-of-leq
+ghostform
+nizak-the-forgotten
+infomancer
+memolith

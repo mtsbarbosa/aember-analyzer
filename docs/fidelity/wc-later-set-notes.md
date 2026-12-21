@@ -24,6 +24,8 @@ Cards and what is left out:
 | The Colosseum | `WcParityBatch30Test` | Gladiodontus | Troll stands in as the attacker of the ward and Armageddon Cloak case. |
 | Snag's Mirror | `WcParityBatch31Test` | Tachyon Manifold | The case using both is not ported. |
 | Gargantodon | `WcParityBatch32Test` | Essence Entangler | The mass-steal case is not ported; a steal is captured one amber at a time, state checks after. |
+| Lateral Shift | `WcParityBatch34Test` | Befuddle | The two cases about revealing a hand with nothing playable are not ported. |
+| Book of leQ | `WcParityBatch34Test` | House pips | The two cases with a house-pipped top card are not ported. |
 
 Earlier batches left similar later-set cases out; they are listed as BLOCKED comments in
 `src/main/resources/fidelity/verified-cards.txt` (Tachyon Manifold, Infomorph, Niffle Kong, Bot Bookton, Seismo Entangler, Waspscream,

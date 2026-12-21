@@ -36,6 +36,7 @@ class ScriptHooks {
     var capturesOpponentReapGains = false
     var redirectsNeighborDamage = false
     var protectsNeighbors = false
+    var invulnerableWhileFighting = false
     var purgesDestroyedCreatures = false
     var staticBehaviors: List<StaticBehavior> = emptyList()
 
@@ -45,6 +46,6 @@ class ScriptHooks {
             forbidsForge, hostWouldBeDestroyed, hostDestroyed, neighborDestroyed, hostFight, armorPrevented,
             poisonWhenAttacking, grantsEntersReady, refillPenalty, fightDamage, playable, entersReadyIf, refillBonusIf, selfWouldBeDestroyed, grantsActions, interceptsForge, onReadyStepEnd
         ).any { it != null } || targetsEnemyCreatures || paysFromSupply || entersReady || capturesOpponentAmberGains || stealsBecomeCaptures ||
-            capturesOpponentReapGains ||
+            capturesOpponentReapGains || invulnerableWhileFighting ||
             redirectsNeighborDamage || protectsNeighbors || purgesDestroyedCreatures || staticBehaviors.isNotEmpty()
 }

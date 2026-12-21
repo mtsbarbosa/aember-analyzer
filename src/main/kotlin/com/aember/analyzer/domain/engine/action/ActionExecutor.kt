@@ -93,7 +93,7 @@ class ActionExecutor(
 
     override fun destroyNow(game: GameState, creatures: List<InPlayCard>) {
         val dying = creatures.map { game.player(it.controllerIndex) to it }
-            .filter { (player, creature) -> creature in player.creatures }
+            .filter { (player, creature) -> creature in player.creatures && !creature.invulnerable }
             .filterNot { (_, creature) -> game.wardBlocks(creature, "being destroyed") }
         destroyTogether(game, dying)
     }
@@ -610,7 +610,17 @@ class ActionExecutor(
         game.fightVictims = emptySet()
     }
 
-    private fun fight(
+    private fun fight(game: GameState, player: PlayerState, attacker: InPlayCard, defender: InPlayCard) {
+        listOf(attacker, defender).forEach { it.fightInvulnerable = library.scriptOf(it).invulnerableWhileFighting() }
+        try {
+            resolveFight(game, player, attacker, defender)
+        } finally {
+            attacker.fightInvulnerable = false
+            defender.fightInvulnerable = false
+        }
+    }
+
+    private fun resolveFight(
         game: GameState,
         player: PlayerState,
         attacker: InPlayCard,
@@ -831,6 +841,7 @@ class ActionExecutor(
                     }
                 }
             }
+            dead.removeAll { (_, creature) -> creature.invulnerable }
             // A ward stops the destruction of a creature that is lethally damaged some other way (lost power).
             dead.removeAll { (_, creature) -> creature.instanceId !in terminal && game.wardBlocks(creature, "being destroyed") }
             if (dead.isEmpty()) return

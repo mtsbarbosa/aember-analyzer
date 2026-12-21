@@ -34,6 +34,8 @@ data class GameState(
     var keyDiscountOwner: Int = 0,
     var keyDiscountOwnerTurnStarted: Boolean = false,
     var endPhaseRightNow: Boolean = false,
+    /** Book of leQ: the turn that is ending has no ready or draw step. */
+    var skipReadyAndDraw: Boolean = false,
     // Temporary state used inside a single effect resolution.
     var lastStealAmount: Int = 0,
     var lastDamageDestroyed: Boolean = false,
@@ -226,6 +228,10 @@ data class GameState(
 
     /** Marks [target] to be destroyed at the next state check unless its ward stops it. False when it did not. */
     fun markDestroyed(target: InPlayCard): Boolean {
+        if (target.invulnerable) {
+            log("${target.cardId} is invulnerable and cannot be destroyed")
+            return false
+        }
         if (wardBlocks(target, "being destroyed")) return false
         if (target.damage != Int.MAX_VALUE) target.damageWhenMarked = target.damage
         target.damage = Int.MAX_VALUE

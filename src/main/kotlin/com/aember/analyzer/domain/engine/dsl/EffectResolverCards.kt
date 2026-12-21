@@ -521,12 +521,7 @@ internal fun EffectResolver.destroyArtifact(game: GameState, artifact: InPlayCar
     val owner = game.player(artifact.ownerIndex)
     owner.discard.add(artifact.cardId)
     game.log("${artifact.cardId} is destroyed")
-    if (library != null) {
-        EventBus.emit(
-            library, game,
-            CardLeftPlay(artifact.instanceId, artifact.cardId, artifact.ownerIndex, artifact.controllerIndex)
-        )
-    }
+    announceLeftPlay(game, artifact)
 }
 
 internal fun EffectResolver.returnArtifactToHand(game: GameState, artifact: InPlayCard) {
@@ -535,12 +530,7 @@ internal fun EffectResolver.returnArtifactToHand(game: GameState, artifact: InPl
     val owner = game.player(artifact.ownerIndex)
     owner.hand.add(artifact.cardId)
     game.log("${artifact.cardId} returns to hand")
-    if (library != null) {
-        EventBus.emit(
-            library, game,
-            CardLeftPlay(artifact.instanceId, artifact.cardId, artifact.ownerIndex, artifact.controllerIndex)
-        )
-    }
+    announceLeftPlay(game, artifact)
 }
 
 internal fun drawCards(game: GameState, player: PlayerState, amount: Int) {
@@ -883,11 +873,11 @@ internal enum class LeaveDestination { DISCARD, SHUFFLE_INTO_DECK, TOP_OF_DECK, 
  * upgrades fall off to their owner's discard and the Annihilation Ritual
  * purge replacement applies to discards (not to explicit deck destinations).
  */
-/** Tells an upgrade, and everything listening, that it left play. */
-internal fun EffectResolver.upgradeLeft(game: GameState, upgrade: InPlayCard) {
+/** Tells a card that has left play (its own "Leaves Play:" abilities), and everything listening. */
+internal fun EffectResolver.announceLeftPlay(game: GameState, card: InPlayCard) {
     val cards = library ?: return
-    val event = CardLeftPlay(upgrade.instanceId, upgrade.cardId, upgrade.ownerIndex, upgrade.controllerIndex)
-    EventBus.deliver(cards, game, game.player(upgrade.controllerIndex), upgrade, event)
+    val event = CardLeftPlay(card.instanceId, card.cardId, card.ownerIndex, card.controllerIndex)
+    EventBus.deliver(cards, game, game.player(card.controllerIndex), card, event)
     EventBus.emit(cards, game, event)
 }
 
@@ -901,7 +891,7 @@ internal fun EffectResolver.leavePlay(game: GameState, card: InPlayCard, destina
     // Upgrades fall off to their owner's discard (mirrors the destroy path).
     card.upgrades.forEach { upgrade ->
         game.player(upgrade.ownerIndex).discard.add(upgrade.cardId)
-        upgradeLeft(game, upgrade)
+        announceLeftPlay(game, upgrade)
     }
     card.upgrades.clear()
     val owner = game.player(card.ownerIndex)
@@ -949,12 +939,7 @@ internal fun EffectResolver.leavePlay(game: GameState, card: InPlayCard, destina
             }
         }
     }
-    if (library != null) {
-        EventBus.emit(
-            library, game,
-            CardLeftPlay(card.instanceId, card.cardId, card.ownerIndex, card.controllerIndex)
-        )
-    }
+    announceLeftPlay(game, card)
 }
 
 internal fun EffectResolver.purgeReplacementActive(game: GameState): Boolean {

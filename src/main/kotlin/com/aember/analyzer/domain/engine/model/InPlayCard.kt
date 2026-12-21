@@ -34,6 +34,8 @@ data class InPlayCard(
     var elusiveUsed: Boolean = false,
     var attackedThisTurn: Boolean = false,
     var immuneToDamageThisTurn: Boolean = false,
+    /** Nizak: invulnerable for as long as the current fight lasts. */
+    var fightInvulnerable: Boolean = false,
     /** Armor already spent blocking damage (or stripped) this turn; keyteki `armorUsed`. */
     var armorUsedThisTurn: Int = 0,
     /** Cards placed facedown beneath this card (Masterplan). */
@@ -86,6 +88,9 @@ data class InPlayCard(
     /** Into the Fray: "Fight: Ready this creature" for the rest of the turn. */
     var readiesAfterFightThisTurn: Boolean = false
 }
+
+/** Cannot be dealt damage or destroyed. */
+val InPlayCard.invulnerable: Boolean get() = fightInvulnerable || hasKeyword(Keyword.INVULNERABLE)
 
 fun InPlayCard.hasKeyword(keyword: Keyword): Boolean = keywordValue(keyword) > 0
 

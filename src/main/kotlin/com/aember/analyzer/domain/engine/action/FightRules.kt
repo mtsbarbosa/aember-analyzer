@@ -1,5 +1,6 @@
 package com.aember.analyzer.domain.engine.action
 
+import com.aember.analyzer.domain.engine.model.invulnerable
 import com.aember.analyzer.domain.engine.CardLibrary
 import com.aember.analyzer.domain.engine.model.GameState
 import com.aember.analyzer.domain.engine.model.InPlayCard
@@ -41,7 +42,7 @@ class FightRules(private val library: CardLibrary) {
 
     /** [amount] (above zero) against [receiver]: immunity, then ward, then armor. */
     fun hit(receiver: InPlayCard, amount: Int, warded: Boolean = receiver.ward, armor: Int = receiver.armorLeft): DamageHit {
-        if (receiver.immuneToDamageThisTurn) return DamageHit(0, immune = true)
+        if (receiver.immuneToDamageThisTurn || receiver.invulnerable || library.scriptOf(receiver).invulnerableWhileFighting()) return DamageHit(0, immune = true)
         if (warded) return DamageHit(0, warded = true)
         val total = amount + receiver.bonusDamageThisTurn
         val effective = (total - armor).coerceAtLeast(0)

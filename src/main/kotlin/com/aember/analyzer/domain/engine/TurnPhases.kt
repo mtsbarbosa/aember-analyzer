@@ -237,9 +237,12 @@ internal object TurnPhases {
      * the game has ended, so callers can stop without starting the next turn.
      */
     fun finishTurn(game: GameState, library: CardLibrary): Boolean {
-        readyPhase(game)
-        game.activePlayer().creatures.toList().forEach { library.scriptOf(it).onReadyStepEnd(game, game.activePlayer(), it) }
-        drawPhase(game, library)
+        if (!game.skipReadyAndDraw) {
+            readyPhase(game)
+            game.activePlayer().creatures.toList().forEach { library.scriptOf(it).onReadyStepEnd(game, game.activePlayer(), it) }
+            drawPhase(game, library)
+        }
+        game.skipReadyAndDraw = false
         if (checkGameOver(game)) return true
         endPhase(game, library) { checkGameOver(it) }
         return checkGameOver(game)
