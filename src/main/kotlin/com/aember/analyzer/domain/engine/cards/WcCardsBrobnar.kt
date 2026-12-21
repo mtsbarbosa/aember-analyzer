@@ -98,7 +98,9 @@ internal val wcBrobnarCards: List<Pair<String, CardDefinition>> = listOf(
     card("narp-s-brew") { play(brew()); full() },
     card("shorty-s-brew") { play(brew()); full() },
     card("mega-ganger-chieftain") {
-        play(custom("You may ready and fight with a neighboring creature") { readyAndUse(neighbors(c), fightOnly = true) })
+        play(custom("You may ready and fight with a neighboring creature") {
+            if (confirm("mega-ganger-chieftain", true)) readyAndUse(neighbors(c), fightOnly = true)
+        })
         full()
     },
     card("mega-groke") {

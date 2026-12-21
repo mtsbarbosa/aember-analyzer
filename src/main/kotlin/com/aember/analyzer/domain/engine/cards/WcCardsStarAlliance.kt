@@ -214,8 +214,12 @@ internal val wcStarAllianceCards: List<Pair<String, CardDefinition>> = listOf(
     },
     card("information-officer-gray") {
         playFightReap(custom("You may reveal a non-Star Alliance card from your hand and archive it") {
-            val pick = p.hand.filter { house(it) != House.STAR_ALLIANCE }.maxByOrNull { playValue(it) } ?: return@custom
-            archiveFromHand(pick)
+            val options = p.hand.filter { house(it) != House.STAR_ALLIANCE }
+            if (options.isEmpty()) return@custom
+            // keyteki: up to 1 card; the player may pick none
+            val best = options.maxByOrNull { playValue(it) }!!
+            val picked = choose(options) { listOf(options.indexOf(best)) }.firstOrNull { it in options.indices } ?: return@custom
+            archiveFromHand(options[picked])
         })
         full()
     },

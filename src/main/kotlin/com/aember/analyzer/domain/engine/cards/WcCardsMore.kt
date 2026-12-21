@@ -32,7 +32,7 @@ internal val wcMoreCards: List<Pair<String, CardDefinition>> = listOf(
     card("draining-touch") {
         play(removal("Destroy a creature with no A on it", anyCreatureSides) {
             val pool = (mine + theirs).filter { it.capturedAmber == 0 }
-            (pool.filter { it.controllerIndex != p.index }.maxByOrNull { it.worth } ?: pool.minByOrNull { it.worth })?.let { destroy(it) }
+            pick("draining-touch", pool) { pool.filter { it.controllerIndex != p.index }.maxByOrNull { it.worth } ?: pool.minByOrNull { it.worth } }?.let { destroy(it) }
         })
         full()
     },

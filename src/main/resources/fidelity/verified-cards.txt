@@ -554,3 +554,17 @@ thieves--bane
 creed-of-nature
 good-of-the-many
 grimlocus-dux
+
+# Worlds Collide, parity batch 23 (engine/wc/WcParityBatch23Test). Draining Touch's creature is a pick (any side, "draining-touch"), Information
+# Officer Gray's archive is up to one card of the player's choice (may be none; before: always the best one), Mega Ganger Chieftain is a "may"
+# (confirm "mega-ganger-chieftain"). The other seven matched keyteki as written.
+discombobulator
+draining-touch
+gravelguts
+igon-the-terrible
+information-officer-gray
+instrument-of-silence
+low-dawn
+mega-alaka
+mega-cowfyne
+mega-ganger-chieftain
