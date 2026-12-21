@@ -93,5 +93,7 @@ data class KeyRaceSettings(
     /** The AoA key forges from hand (Nightforge, Might Makes Right) are treated as key cheats. */
     val aoaKeyCheats: Boolean = true,
     /** The WC key forges from hand (Data Forge, Imperial Forge, Forging an Alliance) are treated as key cheats. */
-    val wcKeyCheats: Boolean = true
+    val wcKeyCheats: Boolean = true,
+    /** A Key Imp is not played while the key it blocks is our next one and not the opponent's. */
+    val keyImpSelfLock: Boolean = true
 )

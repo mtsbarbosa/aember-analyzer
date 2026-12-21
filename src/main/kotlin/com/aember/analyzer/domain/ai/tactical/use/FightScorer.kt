@@ -94,10 +94,12 @@ class FightScorer(private val context: AiContext) {
         val targetThreat = context.creatureValue.creatureWorth(target)
         val killedThreat = context.creatureValue.creatureWorth(f.receiver)
         val gang = isGangKill(fight, f)
+        val pointless = combat.fightPayoffOnly && !f.kills && !gang && !hasPayoff(fight, f)
         val killValue = if (f.kills) killedThreat * core.threatRemovalWeight
             else if (gang) killedThreat * core.threatRemovalWeight * combat.gangKillShare
+            else if (pointless) 0.0
             else targetThreat * 0.3
-        val survivalBonus = if (!f.dies) 0.5 else 0.0
+        val survivalBonus = if (!f.dies && !pointless) 0.5 else 0.0
         val stuck = stuckBehindBan(fight)
         val exitGain = banExitGain(attacker, f, stuck)
         val riskPenalty = if (f.dies && stuck == 0) context.creatureValue.creatureWorth(attacker) * 0.5 else 0.0
@@ -107,6 +109,7 @@ class FightScorer(private val context: AiContext) {
         val score = (killValue + survivalBonus - riskPenalty + boardDelta + exitGain) * core.fightWeight
         val rationale = buildString {
             append("${fight.label}, threat=${format(targetThreat)}, willKill=${f.kills}, gang=$gang, dies=${f.dies}")
+            if (pointless) append(", noPayoff")
             if (exitGain > 0) append(", banExit=${format(exitGain)}")
             if (f.receiver !== target) append(", damageGoesTo=${f.receiver.cardId}")
             append(", boardDelta=${format(boardDelta)}, survival=${format(survivalBonus)}, risk=${format(riskPenalty)}")
@@ -127,6 +130,16 @@ class FightScorer(private val context: AiContext) {
         val others = otherFighters(game, attacker)
             .sumOf { rules.preview(game, it, target).dealt }
         return f.dealt + others >= target.power - target.damage
+    }
+
+    /** What a fight that does not kill can still be for. */
+    private fun hasPayoff(fight: Fight, f: FightPreview): Boolean {
+        val (game, attacker, target) = fight
+        if (library.cardData(attacker.cardId)?.tags?.contains(CardTag.FIGHT) == true) return true
+        val others = otherFighters(game, attacker)
+        if (target.ward && f.receiver === target && others.isNotEmpty()) return true
+        return f.receiver === target &&
+            f.dealt + others.sumOf { rules.preview(game, it, target).dealt } >= target.power - target.damage
     }
 
     private fun otherFighters(game: GameState, attacker: InPlayCard): List<InPlayCard> {
