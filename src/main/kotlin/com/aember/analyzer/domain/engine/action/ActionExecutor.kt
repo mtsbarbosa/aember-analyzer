@@ -193,9 +193,23 @@ class ActionExecutor(
     override fun useByEffect(game: GameState, player: PlayerState, creatureInstanceId: String, fightOnly: Boolean): Boolean {
         if (game.activePlayerIndex != player.index) return false
         val creature = player.creatures.find { it.instanceId == creatureInstanceId } ?: return false
-        val best = effectUseOptions(game, player, creature, fightOnly).maxByOrNull { it.second } ?: return false
-        execute(game, best.first)
+        val options = effectUseOptions(game, player, creature, fightOnly)
+        val best = options.maxByOrNull { it.second } ?: return false
+        // keyteki asks which use ("Reap with this creature", "Fight with this creature", ...): scripted by tests, the greedy best otherwise
+        val chooser = game.cardChooser
+        val picked = if (chooser != null && options.size > 1) {
+            val labels = options.map { useLabel(it.first.useType) }
+            chooser("use-option", labels)?.firstOrNull()?.let { options.getOrNull(it) }
+        } else null
+        execute(game, (picked ?: best).first)
         return true
+    }
+
+    private fun useLabel(type: CreatureUseType) = when (type) {
+        is ReapUse -> "reap"
+        is FightUse -> "fight"
+        is ActionAbilityUse -> "action"
+        else -> "other"
     }
 
     fun execute(game: GameState, action: Action) {

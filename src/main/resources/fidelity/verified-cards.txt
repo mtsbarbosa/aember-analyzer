@@ -568,3 +568,19 @@ low-dawn
 mega-alaka
 mega-cowfyne
 mega-ganger-chieftain
+
+# Worlds Collide, parity batch 24 (engine/wc/WcParityBatch24Test). Barn Razing listened to FightResolved, which a fight cut short by
+# assault or hazardous never emits; it uses FightUsed now (keyteki onUseCard). Doctor Driscoll's creature is a pick (any creature, even an
+# undamaged one that heals nothing, "doctor-driscoll"). Effect uses (Crash Muldoon and the like) ask which use through cardChooser
+# ("use-option": reap / fight / action; greedy best when unset). The other seven matched keyteki as written.
+# BLOCKED: Nogi Smartfist's second spec needs Hazard Zerp (later set, random discard with a Scrap ability), see docs/fidelity/wc-later-set-notes.md.
+nogi-smartfist
+operations-officer-yshi
+primus-unguis
+special-agent-fingers
+techivore-pulpate
+terrordactyl
+academy-training
+barn-razing
+crash-muldoon
+doctor-driscoll

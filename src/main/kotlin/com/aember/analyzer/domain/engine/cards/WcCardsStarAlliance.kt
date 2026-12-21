@@ -287,7 +287,10 @@ internal val wcStarAllianceCards: List<Pair<String, CardDefinition>> = listOf(
     },
     card("doctor-driscoll") {
         action("Heal 2 damage from a creature. Gain 1A for each damage healed this way", custom("Heal 2 damage from a creature and gain that much amber") {
-            val target = (mine + theirs).filter { it.damage > 0 }.maxByOrNull { minOf(2, it.damage) * 10 + if (it.controllerIndex == p.index) 1 else 0 } ?: return@custom
+            val options = mine + theirs
+            val target = pick("doctor-driscoll", options) {
+                options.filter { it.damage > 0 }.maxByOrNull { minOf(2, it.damage) * 10 + if (it.controllerIndex == p.index) 1 else 0 }
+            } ?: return@custom
             val healed = minOf(2, target.damage)
             heal(target, 2)
             gain(healed)

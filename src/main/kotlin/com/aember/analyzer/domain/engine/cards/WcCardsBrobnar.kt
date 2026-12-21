@@ -269,7 +269,7 @@ internal val wcBrobnarCards: List<Pair<String, CardDefinition>> = listOf(
     card("barn-razing") {
         play(ActivateTurnReaction("barn razing"))
         reaction("your opponent loses 1A each time a friendly creature fights", LoseAmberOpponent(1), subscription = true) { _, player, _, e ->
-            e is FightResolved && e.attackerController == player.index
+            e is FightUsed && e.attackerController == player.index
         }
         full()
     },
