@@ -598,3 +598,19 @@ zenzizenzizenzic
 city-gates
 disruption-field
 greater-oxtet
+
+# WC parity batch 26 (2026-12-21, WcParityBatch26Test). Fixed: Imperial Road left the played creature's card in hand too and stunned it only
+# after its Play ability; Igon the Green was never purged (it looked in the discard pile before it got there); Ragnarok missed fights cut
+# short by assault or hazardous; Harvest Time paid for warded cards; Snaglet's trap was lost when it left play. The choices of The Grim
+# Reaper, Imperial Road, Noname, Snaglet, Tertiate and Harvest Time are scriptable; defaults unchanged. Alaka and Overrun matched.
+# LATER-SET: Imperial Road with Bestiarii Urso, Snaglet with Tachyon Manifold (docs/fidelity/wc-later-set-notes.md).
+the-grim-reaper
+imperial-road
+noname
+snaglet
+tertiate
+alaka
+overrun
+igon-the-green
+ragnarok
+harvest-time

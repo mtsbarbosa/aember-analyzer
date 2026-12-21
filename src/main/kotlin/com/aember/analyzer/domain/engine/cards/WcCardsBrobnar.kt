@@ -162,7 +162,10 @@ internal val wcBrobnarCards: List<Pair<String, CardDefinition>> = listOf(
     },
     card("igon-the-green") {
         destroyed(custom("Purge Igon the Green. Return an Igon the Terrible from your discard pile to your hand") {
-            if (p.discard.remove("igon-the-green")) { p.purged.add("igon-the-green"); log("igon-the-green is purged") }
+            // the card is not in the discard pile yet when its Destroyed ability resolves
+            c.relocated = true
+            g.player(c.ownerIndex).purged.add(c.cardId)
+            log("igon-the-green is purged")
             if (p.discard.remove("igon-the-terrible")) { p.hand.add("igon-the-terrible"); log("igon-the-terrible returns to ${p.name}'s hand") }
         })
         full()
@@ -220,8 +223,9 @@ internal val wcBrobnarCards: List<Pair<String, CardDefinition>> = listOf(
             g.noReapThisTurn = true
             r.resolveInternal(g, p, c, ActivateTurnReaction("ragnarok"))
         })
+        // FightUsed also covers a fight cut short by assault or hazardous (keyteki onUseCard)
         reaction("gain 1A whenever a friendly creature fights", GainAmber(1), subscription = true) { _, player, _, e ->
-            e is FightResolved && e.attackerController == player.index
+            e is FightUsed && e.attackerController == player.index
         }
         reaction("at the end of the turn, destroy each creature", custom("Destroy each creature") { (mine + theirs).toList().forEach { destroy(it) } }, subscription = true) { _, _, _, e ->
             e is TurnEnded
@@ -298,8 +302,8 @@ internal val wcBrobnarCards: List<Pair<String, CardDefinition>> = listOf(
     card("the-grim-reaper") {
         hooks { entersReadyIf = { _, player -> player.discard.size >= 10 } }
         reap(removal("Purge an enemy creature and a friendly creature", anyCreatureSides) {
-            val enemy = theirs.maxByOrNull { it.worth }
-            val friend = mine.filter { it !== c }.minByOrNull { it.worth } ?: mine.minByOrNull { it.worth }
+            val enemy = pick("grim-reaper-enemy", theirs) { theirs.maxByOrNull { it.worth } }
+            val friend = pick("grim-reaper-friend", mine) { mine.filter { it !== c }.minByOrNull { it.worth } ?: mine.minByOrNull { it.worth } }
             enemy?.let { remove(it, LeaveDestination.PURGED, "is purged") }
             friend?.let { remove(it, LeaveDestination.PURGED, "is purged") }
         })

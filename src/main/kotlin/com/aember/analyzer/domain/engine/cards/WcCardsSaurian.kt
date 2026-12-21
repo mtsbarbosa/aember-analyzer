@@ -238,8 +238,20 @@ internal val wcSaurianCards: List<Pair<String, CardDefinition>> = listOf(
     },
     card("tertiate") {
         play(removal("Destroy one third of all enemy creatures and of all friendly creatures", anyCreatureSides) {
-            theirs.sortedByDescending { it.worth }.take((theirs.size + 2) / 3).forEach { destroy(it) }
-            mine.sortedBy { it.worth }.take((mine.size + 2) / 3).forEach { destroy(it) }
+            // the player chooses both sets (keyteki), a third rounded up of each side
+            fun chosen(side: List<com.aember.analyzer.domain.engine.model.InPlayCard>, purpose: String): List<com.aember.analyzer.domain.engine.model.InPlayCard> {
+                val n = (side.size + 2) / 3
+                val picked = mutableListOf<com.aember.analyzer.domain.engine.model.InPlayCard>()
+                val left = side.toMutableList()
+                repeat(n) {
+                    val next = pick(purpose, left.toList()) { left.firstOrNull() } ?: return@repeat
+                    picked += next; left -= next
+                }
+                return picked
+            }
+            val enemies = chosen(theirs.sortedByDescending { it.worth }, "tertiate-enemy")
+            val own = chosen(mine.sortedBy { it.worth }, "tertiate-friend")
+            (enemies + own).forEach { destroy(it) }
         })
         full()
     },

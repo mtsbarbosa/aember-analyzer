@@ -301,7 +301,8 @@ class ActionExecutor(
             entersReady = true
             player.nextPlaysEnterReady--
         }
-        val entersStunned = catalog.type == CardType.CREATURE && library.scriptFor(cardId).cardEntersStunned()
+        val entersStunned = catalog.type == CardType.CREATURE && (library.scriptFor(cardId).cardEntersStunned() || player.nextCreatureEntersStunned)
+        if (catalog.type == CardType.CREATURE) player.nextCreatureEntersStunned = false
         val inPlay = InPlayCard(
             instanceId = instanceId,
             cardId = cardId,

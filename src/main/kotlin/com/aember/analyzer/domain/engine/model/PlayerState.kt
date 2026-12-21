@@ -36,6 +36,8 @@ data class PlayerState(
     val deniedHousesNextTurn: MutableSet<House> = mutableSetOf(),
     /** Control the Weak: this player must choose this house as their active house next turn (if able). */
     var forcedHouseNextTurn: House? = null,
+    /** Imperial Road: the creature being played by it enters play stunned. */
+    var nextCreatureEntersStunned: Boolean = false,
     /** Snag: this player must choose one of these houses as their active house next turn (if able); empty = none. */
     var forcedHousesNextTurn: Set<House> = emptySet(),
     /** One entry per "draw when you play another card" effect in play this turn; null = any house. */

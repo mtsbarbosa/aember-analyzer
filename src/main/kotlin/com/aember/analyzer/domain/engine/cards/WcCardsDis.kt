@@ -6,7 +6,6 @@ import com.aember.analyzer.domain.engine.events.CardDiscarded
 import com.aember.analyzer.domain.engine.events.CreatureEnteredPlay
 import com.aember.analyzer.domain.engine.events.FightResolved
 import com.aember.analyzer.domain.engine.events.HouseChosen
-import com.aember.analyzer.domain.engine.events.TurnEnded
 import com.aember.analyzer.domain.engine.events.TurnStarted
 import com.aember.analyzer.domain.engine.model.InPlayCard
 import com.aember.analyzer.domain.model.House
@@ -215,23 +214,31 @@ internal val wcDisCards: List<Pair<String, CardDefinition>> = listOf(
             val inPlay = (p.cardsInPlay() + opp.cardsInPlay())
             val traits = inPlay.flatMap { it.traits }.toSet()
             fun score(t: String) = inPlay.filter { t in it.traits }.sumOf { if (it.controllerIndex == p.index) -1 - it.worth else 1 + it.worth }
-            val best = traits.maxByOrNull { score(it) } ?: return@custom
+            val greedy = traits.maxByOrNull { score(it) } ?: return@custom
+            val named = traits.toList()
+            val best = choose(named) { listOf(named.indexOf(greedy)) }.firstOrNull()?.let { named.getOrNull(it) } ?: greedy
             val purge = inPlay.filter { best in it.traits }
-            val mineN = purge.count { it.controllerIndex == p.index }
-            val theirN = purge.size - mineN
             purge.forEach {
                 if (it.type == com.aember.analyzer.domain.model.CardType.CREATURE) remove(it, LeaveDestination.PURGED, "is purged")
                 else { g.player(it.controllerIndex).artifacts.remove(it); g.player(it.ownerIndex).purged.add(it.cardId); log("${it.cardId} is purged") }
             }
-            gain(mineN, p); gain(theirN, opp)
+            // a warded card stays (the ward is spent) and pays nothing
+            val gone = purge.filter { card -> g.players.none { card in it.creatures || card in it.artifacts } }
+            gain(gone.count { it.controllerIndex == p.index }, p)
+            gain(gone.count { it.controllerIndex != p.index }, opp)
         })
         full()
     },
     card("noname") {
         persistent { modifyPower(SelfScope) { g, _ -> g.players.sumOf { it.purged.size } } }
         playFightReap(custom("Purge a card in a discard pile") {
-            val owner = if (opp.discard.isNotEmpty()) opp else p
-            val id = owner.discard.maxByOrNull { playValue(it) } ?: return@custom
+            // either discard pile; by default the opponent's best card
+            val options = opp.discard.map { opp to it } + p.discard.map { p to it }
+            if (options.isEmpty()) return@custom
+            val (owner, id) = choose(options.map { it.second }) {
+                val best = (if (opp.discard.isNotEmpty()) opp else p).discard.maxByOrNull { playValue(it) }
+                listOf(options.indexOfFirst { it.second == best })
+            }.firstOrNull()?.let { options.getOrNull(it) } ?: return@custom
             owner.discard.remove(id); owner.purged.add(id)
             log("$id is purged from a discard pile")
         })
@@ -265,14 +272,19 @@ internal val wcDisCards: List<Pair<String, CardDefinition>> = listOf(
     },
     card("snaglet") {
         action("Choose a house. If your opponent chooses that house as their active house on their next turn, steal 2A", custom("Choose a house; if the opponent chooses it next turn, steal 2A") {
-            val house = (opp.hand.mapNotNull { house(it, opp) } + opp.deck.houses).groupingBy { it }.eachCount().maxByOrNull { it.value }?.key ?: return@custom
-            c.counters["trap"] = house.ordinal + 1
-            log("${c.cardId} names $house")
+            val guess = (opp.hand.mapNotNull { house(it, opp) } + opp.deck.houses).groupingBy { it }.eachCount().maxByOrNull { it.value }?.key ?: return@custom
+            val named = choose(House.entries.map { it.name }) { listOf(guess.ordinal) }.firstOrNull()?.let { House.entries.getOrNull(it) } ?: guess
+            log("${c.cardId} names $named")
+            // a lasting effect: it stays when Snaglet leaves play (keyteki duringOpponentNextTurn)
+            val thief = p.index
+            val ctx = this
+            g.turnScopedReactions += TurnScopedReaction(
+                ownerIndex = thief,
+                activeThroughTurn = g.turn + 1,
+                check = { e -> e is HouseChosen && e.playerIndex != thief && e.house == named },
+                fire = { _, player -> ctx.steal(2, player) }
+            )
         })
-        on("Steal 2A when the named house is chosen", { _, p, card, e ->
-            e is HouseChosen && e.playerIndex != p.index && (card.counters["trap"] ?: 0) == e.house.ordinal + 1
-        }) { c.counters["trap"] = 0; steal(2) }
-        on("The named house expires at the end of the opponent's turn", { _, p, _, e -> e is TurnEnded && e.playerIndex != p.index }) { c.counters["trap"] = 0 }
         full()
     }
 )

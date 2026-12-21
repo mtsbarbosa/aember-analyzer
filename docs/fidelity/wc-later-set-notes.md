@@ -16,6 +16,8 @@ Cards and what is left out:
 | Edai-Edie 4x4 | `WcParityBatch19Test` | none | Verified; the Harland Mindlock case needs the flank choice of a taken creature (engine, not a later set). |
 | Calv-1N, Explo-Rover | `WcParityBatch21Test` | Securi-Droid (MM, same upgrade mode) | Verified since batch 21 (upgrade mode is modelled). Still blocked: the Masterplan "Play this upgrade" choice and upgrades on artifacts (Tachyon Pulse). |
 | Nogi Smartfist | `WcParityBatch24Test` | Hazard Zerp (random discard with a Scrap ability) | The second spec (a Scrap card discarded by Nogi's random discard) is not ported; the draw-2-discard-2 spec runs. |
+| Imperial Road | `WcParityBatch26Test` | Bestiarii Urso (unstuns itself on play) | The case is not ported; a creature played by Imperial Road now enters play stunned before its Play ability. |
+| Snaglet | `WcParityBatch26Test` | Tachyon Manifold | The case using both is not ported; the trap itself lasts into the opponent's turn. |
 
 Earlier batches left similar later-set cases out; they are listed as BLOCKED comments in
 `src/main/resources/fidelity/verified-cards.txt` (Tachyon Manifold, Infomorph, Niffle Kong, Bot Bookton, Seismo Entangler, Waspscream,

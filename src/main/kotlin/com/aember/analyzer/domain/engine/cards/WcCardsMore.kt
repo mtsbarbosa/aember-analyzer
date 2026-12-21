@@ -75,9 +75,14 @@ internal val wcMoreCards: List<Pair<String, CardDefinition>> = listOf(
     },
     card("imperial-road") {
         omni(custom("Play a Saurian creature. That creature enters play stunned") {
-            val id = p.hand.filter { house(it) == House.SAURIAN && data(it)?.type == CardType.CREATURE }.maxByOrNull { playValue(it) } ?: return@custom
-            val before = p.creatures.map { it.instanceId }.toSet()
-            if (playNow(id)) p.creatures.firstOrNull { it.instanceId !in before }?.let { it.stun = true; log("${it.cardId} enters play stunned") }
+            val options = p.hand.filter { house(it) == House.SAURIAN && data(it)?.type == CardType.CREATURE }
+            if (options.isEmpty()) return@custom
+            val id = choose(options) { listOf(options.indexOf(options.maxByOrNull { playValue(it) })) }.firstOrNull()?.let { options.getOrNull(it) } ?: return@custom
+            // it is stunned as it enters, before its Play ability (keyteki entersPlayStunned)
+            p.nextCreatureEntersStunned = true
+            p.hand.remove(id) // playNow takes a card already out of its zone
+            playNow(id)
+            p.nextCreatureEntersStunned = false
         })
         full()
     },

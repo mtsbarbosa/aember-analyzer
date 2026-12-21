@@ -179,7 +179,8 @@ internal object TurnPhases {
         })
         player.activeHouse = null
         player.noActiveHouse = false
-        game.turnScopedReactions.clear()
+        // Snaglet's lasts into the opponent's turn
+        game.turnScopedReactions.removeAll { it.activeThroughTurn <= game.turn }
         game.noReapThisTurn = false
         // Turn-scoped may-use/fight allowances (Sigil of Brotherhood, Combat Pheromones,
         // Follow the Leader, Brothers in Battle, Horseman of War, Dimension Door, Blypyp).
