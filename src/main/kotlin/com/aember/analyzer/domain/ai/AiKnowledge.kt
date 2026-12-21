@@ -4,20 +4,22 @@ package com.aember.analyzer.domain.ai
 class AiKnowledge private constructor(
     private val situational: Map<String, SituationalTag>,
     private val aoaSituational: Map<String, SituationalTag>,
+    private val wcSituational: Map<String, SituationalTag>,
     val playTiming: PlayTimingTags,
     val damageCombo: DamageComboTags,
     val burstWeights: Map<String, Int>,
     /** Artifacts whose ready action is no reason to choose their house. */
     val supportArtifacts: Set<String>
 ) {
-    fun situationalTags(includeAoa: Boolean): Map<String, SituationalTag> =
-        if (includeAoa) situational + aoaSituational else situational
+    fun situationalTags(includeAoa: Boolean, includeWc: Boolean = false): Map<String, SituationalTag> =
+        situational + (if (includeAoa) aoaSituational else emptyMap()) + (if (includeWc) wcSituational else emptyMap())
 
     companion object {
         val bundled: AiKnowledge by lazy {
             AiKnowledge(
                 situationalTags("/ai/situational-cards.txt"),
                 situationalTags("/ai/situational-cards-aoa.txt"),
+                situationalTags("/ai/situational-cards-wc.txt"),
                 PlayTimingTags(),
                 DamageComboTags(),
                 weights("/ai/burst-cards.txt"),

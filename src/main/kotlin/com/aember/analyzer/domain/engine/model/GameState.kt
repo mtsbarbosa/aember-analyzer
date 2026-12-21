@@ -21,7 +21,22 @@ data class GameState(
      * playing or discarding. Set by the engine at setup, cleared at the end of that main phase.
      */
     var firstTurnRule: Boolean = false,
+    /** Ragnarok: no creature can reap for the rest of the turn. */
+    var noReapThisTurn: Boolean = false,
+    /** Into the Night: until the start of this player's next turn, non-Shadows creatures cannot be used to fight. */
+    var noNonShadowsFightUntilTurnOf: Int? = null,
+    /** Sow Salt: until the start of this player's next turn, creatures cannot be used to reap. */
+    var noReapUntilTurnOf: Int? = null,
+    /** We Can All Win: both players' keys cost this much less until the end of [keyDiscountOwner]'s next turn. */
+    var keyDiscount: Int = 0,
+    /** Diplo-Macy: until the start of this player's next turn every creature exalts itself before it fights. */
+    var exaltBeforeFightUntilTurnOf: Int? = null,
+    var keyDiscountOwner: Int = 0,
+    var keyDiscountOwnerTurnStarted: Boolean = false,
     var endPhaseRightNow: Boolean = false,
+    var keyColorChooser: ((PlayerState, List<KeyColor>) -> KeyColor?)? = null,
+    /** Book of leQ: the turn that is ending has no ready or draw step. */
+    var skipReadyAndDraw: Boolean = false,
     // Temporary state used inside a single effect resolution.
     var lastStealAmount: Int = 0,
     var lastDamageDestroyed: Boolean = false,
@@ -33,6 +48,9 @@ data class GameState(
 
     /** The creature currently being fought (Before Fight triggers read it: Lord Golgotha, Zorg). */
     var currentFightTargetId: String? = null,
+
+    /** Creatures the current fight's damage kills: they are "destroyed fighting" (splash and redirects included). */
+    var fightVictims: Set<String> = emptySet(),
 
     /** Neighbors of the last declared defender, taken before the fight resolved (Smite). */
     var lastFightDefenderNeighbors: List<String> = emptyList(),
@@ -98,6 +116,13 @@ data class GameState(
      * own fixed choice. Lets tests make the choices keyteki prompts for.
      */
     @get:com.fasterxml.jackson.annotation.JsonIgnore
+    var creaturePicker: ((String, String, List<InPlayCard>) -> InPlayCard?)? = null
+
+    /** Yes/no choices (source card id, purpose); null answer or unset = the card's own fixed choice. Tests only. */
+    @get:com.fasterxml.jackson.annotation.JsonIgnore
+    var confirmChooser: ((String, String) -> Boolean?)? = null
+
+    @get:com.fasterxml.jackson.annotation.JsonIgnore
     var cardChooser: ((String, List<String>) -> List<Int>?)? = null
 
     /** Whether the player turns down a "you may" fight worth this much (their AI's call). */
@@ -118,6 +143,7 @@ data class GameState(
 
     /** House whose creatures Blinding Light stuns; null = the most creatures of both sides. */
     @get:com.fasterxml.jackson.annotation.JsonIgnore
+    var keyforgeryChooser: ((PlayerState, PlayerState) -> com.aember.analyzer.domain.model.House?)? = null
     var stunHouseChooser: ((PlayerState) -> com.aember.analyzer.domain.model.House?)? = null
 
     /** Placement of a creature an effect puts into play (by card id); null = left flank. */
@@ -187,6 +213,30 @@ data class GameState(
             player.amber += amount
             log("$logMessage (${player.name}: $before -> ${player.amber})")
         }
+    }
+
+    /**
+     * A ward stops one destroy, purge or leave-play of its creature, then it is gone (keyteki `Card.js`: an interrupt
+     * on `onCardDestroyed`, `onCardPurged` and `onCardLeavesPlay` cancels the event and removes the ward).
+     * Call before moving a creature out of play; true means "do not move it".
+     */
+    fun wardBlocks(card: InPlayCard, what: String = "leaving play"): Boolean {
+        if (card.type != com.aember.analyzer.domain.model.CardType.CREATURE || !card.ward) return false
+        card.spendWard()
+        log("${card.cardId}'s ward prevents $what and is removed")
+        return true
+    }
+
+    /** Marks [target] to be destroyed at the next state check unless its ward stops it. False when it did not. */
+    fun markDestroyed(target: InPlayCard): Boolean {
+        if (target.invulnerable) {
+            log("${target.cardId} is invulnerable and cannot be destroyed")
+            return false
+        }
+        if (wardBlocks(target, "being destroyed")) return false
+        if (target.damage != Int.MAX_VALUE) target.damageWhenMarked = target.damage
+        target.damage = Int.MAX_VALUE
+        return true
     }
 
     /**

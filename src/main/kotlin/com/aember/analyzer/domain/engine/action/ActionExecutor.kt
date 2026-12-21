@@ -1,5 +1,6 @@
 package com.aember.analyzer.domain.engine.action
 
+import com.aember.analyzer.domain.engine.model.spendWard
 import com.aember.analyzer.domain.model.CardTag
 import com.aember.analyzer.domain.engine.CardLibrary
 import com.aember.analyzer.domain.engine.dsl.TurnTrigger
@@ -14,6 +15,7 @@ import com.aember.analyzer.domain.engine.events.CreatureReaped
 import com.aember.analyzer.domain.engine.events.ArtifactUsed
 import com.aember.analyzer.domain.engine.events.CardDiscarded
 import com.aember.analyzer.domain.engine.events.FightDeclared
+import com.aember.analyzer.domain.engine.events.FightUsed
 import com.aember.analyzer.domain.engine.events.HouseChosen
 import com.aember.analyzer.domain.engine.events.EventBus
 import com.aember.analyzer.domain.engine.events.FightResolved
@@ -33,6 +35,9 @@ class ActionExecutor(
     private val idGenerator: IdGenerator
 ) : com.aember.analyzer.domain.engine.dsl.CardPlayBridge {
     private val fightRules = FightRules(library)
+
+    override fun canPlayByEffect(game: GameState, player: PlayerState, cardId: String, playingNow: Int): Boolean =
+        effectUseGenerator.mayPlayByEffect(game, player, cardId, playingNow)
 
     /** Masterplan/Chaos Portal: play a card that was just moved into the player's hand. */
     override fun playCardFromHand(game: GameState, player: PlayerState, cardId: String, targetCreatureId: String?, ownerIndex: Int?) {
@@ -59,14 +64,43 @@ class ActionExecutor(
             byEffect = true, ownerIndex = ownerIndex)
     }
 
+    override fun putCreatureIntoPlay(game: GameState, player: PlayerState, cardId: String, index: Int, ownerIndex: Int?): InPlayCard? {
+        val catalog = library.cardData(cardId) ?: return null
+        if (catalog.type != CardType.CREATURE) return null
+        val owner = ownerIndex ?: player.index
+        val stunned = library.scriptFor(cardId).cardEntersStunned()
+        val inPlay = InPlayCard(
+            instanceId = idGenerator.nextId(cardId),
+            cardId = cardId,
+            ownerIndex = owner,
+            controllerIndex = player.index,
+            zone = Zone.PLAY_AREA,
+            house = catalog.house,
+            type = catalog.type,
+            exhausted = !library.scriptFor(cardId).cardEntersReady(),
+            power = catalog.power ?: 0,
+            armor = catalog.armor ?: 0,
+            keywords = parseKeywords(catalog.keywords),
+            traits = catalog.traits.map { it.lowercase() },
+            stun = stunned
+        )
+        if (player.creaturesBlanked) { inPlay.blanked = true; inPlay.keywords = emptyMap() }
+        player.creatures.add(index.coerceIn(0, player.creatures.size), inPlay)
+        game.log("${player.name} puts ${catalog.name} into play")
+        library.scriptFor(cardId).onPutIntoPlay(game, player, inPlay)
+        EventBus.emit(library, game, CreatureEnteredPlay(player.index, inPlay.instanceId, cardId, inPlay.house, played = false))
+        return inPlay
+    }
+
     override fun destroyNow(game: GameState, creatures: List<InPlayCard>) {
         val dying = creatures.map { game.player(it.controllerIndex) to it }
-            .filter { (player, creature) -> creature in player.creatures }
+            .filter { (player, creature) -> creature in player.creatures && !creature.invulnerable }
+            .filterNot { (_, creature) -> game.wardBlocks(creature, "being destroyed") }
         destroyTogether(game, dying)
     }
 
     /** Creatures destroyed together still have each other as neighbors (Archimedes). */
-    private fun destroyTogether(game: GameState, dying: List<Pair<PlayerState, InPlayCard>>) {
+    private fun destroyTogether(game: GameState, dying: List<Pair<PlayerState, InPlayCard>>, terminal: Set<String> = emptySet()) {
         val neighbors = dying.associate { (player, creature) ->
             val at = player.creatures.indexOf(creature)
             creature.instanceId to listOfNotNull(player.creatures.getOrNull(at - 1), player.creatures.getOrNull(at + 1))
@@ -76,7 +110,7 @@ class ActionExecutor(
             .map { it.instanceId }
             .filter { game.dyingTogether.add(it) }
         try {
-            dying.forEach { (player, creature) -> destroyCreature(game, player, creature, neighbors.getValue(creature.instanceId)) }
+            dying.forEach { (player, creature) -> destroyCreature(game, player, creature, neighbors.getValue(creature.instanceId), creature.instanceId in terminal) }
         } finally {
             game.dyingTogether.removeAll(leaving.toSet())
         }
@@ -137,12 +171,47 @@ class ActionExecutor(
         return effectUseOptions(game, player, creature, fightOnly).maxOfOrNull { it.second }
     }
 
+    override fun reapWith(game: GameState, player: PlayerState, creatureInstanceId: String): Boolean {
+        if (game.activePlayerIndex != player.index) return false
+        val creature = player.creatures.find { it.instanceId == creatureInstanceId } ?: return false
+        if (creature.stun) {
+            // keyteki: reaping a stunned creature removes the stun (it is exhausted by it).
+            execute(game, UseCreatureAction(creature.instanceId, RemoveStunUse))
+            return true
+        }
+        if (creature.exhausted || player.cannotUseCardsNextTurn) return false
+        // keyteki `ReapGameAction` builds the reap itself: an enraged creature that could fight may still be told to reap.
+        val wasEnraged = creature.enraged
+        creature.enraged = false
+        val reap = try {
+            effectUseGenerator.generateCreatureUses(game, creature, library.scriptOf(creature), false)
+                .filterIsInstance<UseCreatureAction>().firstOrNull { it.useType is ReapUse }
+        } finally { creature.enraged = wasEnraged } ?: return false
+        if (game.noReapThisTurn || player.cannotReapNextTurn || creature.house == player.cannotReapHouseNextTurn) return false
+        execute(game, reap)
+        return true
+    }
+
     override fun useByEffect(game: GameState, player: PlayerState, creatureInstanceId: String, fightOnly: Boolean): Boolean {
         if (game.activePlayerIndex != player.index) return false
         val creature = player.creatures.find { it.instanceId == creatureInstanceId } ?: return false
-        val best = effectUseOptions(game, player, creature, fightOnly).maxByOrNull { it.second } ?: return false
-        execute(game, best.first)
+        val options = effectUseOptions(game, player, creature, fightOnly)
+        val best = options.maxByOrNull { it.second } ?: return false
+        // keyteki asks which use ("Reap with this creature", "Fight with this creature", ...): scripted by tests, the greedy best otherwise
+        val chooser = game.cardChooser
+        val picked = if (chooser != null && options.size > 1) {
+            val labels = options.map { useLabel(it.first.useType) }
+            chooser("use-option", labels)?.firstOrNull()?.let { options.getOrNull(it) }
+        } else null
+        execute(game, (picked ?: best).first)
         return true
+    }
+
+    private fun useLabel(type: CreatureUseType) = when (type) {
+        is ReapUse -> "reap"
+        is FightUse -> "fight"
+        is ActionAbilityUse -> "action"
+        else -> "other"
     }
 
     fun execute(game: GameState, action: Action) {
@@ -164,6 +233,7 @@ class ActionExecutor(
         player.lastChosenHouse = null
         player.deniedHousesNextTurn.clear()
         player.forcedHouseNextTurn = null
+        player.forcedHousesNextTurn = emptySet()
         game.log("${player.name} has no house to choose and plays without an active house")
     }
 
@@ -173,6 +243,7 @@ class ActionExecutor(
         player.lastChosenHouse = house
         player.deniedHousesNextTurn.clear()
         player.forcedHouseNextTurn = null
+        player.forcedHousesNextTurn = emptySet()
         game.log("${player.name} chooses $house")
         player.statistics.housesChosen[house.name] = (player.statistics.housesChosen[house.name] ?: 0) + 1
         EventBus.emit(library, game, HouseChosen(player.index, house))
@@ -184,8 +255,13 @@ class ActionExecutor(
         val cardId = action.cardId
         require(player.hand.remove(cardId)) { "Card $cardId not in hand" }
 
-        val catalog = library.cardData(cardId, owner.deck)
+        val printed = library.cardData(cardId, owner.deck)
             ?: throw IllegalStateException("Unknown card: $cardId")
+        // A creature played as an upgrade is an upgrade for as long as it is played this way (no power, armor or keywords of its own).
+        val catalog = if (action.asUpgrade) {
+            require(library.scriptFor(cardId).upgradeMode() != null) { "$cardId cannot be played as an upgrade" }
+            printed.copy(type = CardType.UPGRADE, power = null, armor = null, keywords = emptyList())
+        } else printed
         logCardFidelity(game, cardId, "play")
 
         // Customs Office: playing an artifact costs amber paid to the aura's controller.
@@ -209,7 +285,7 @@ class ActionExecutor(
             game.players.any { p ->
                 p.cardsInPlay().any { library.scriptOf(it).readiesFirstCreatureEachTurn() }
             }
-        val selfEntersReady = catalog.type == CardType.CREATURE && library.scriptFor(cardId).cardEntersReady()
+        val selfEntersReady = catalog.type == CardType.CREATURE && library.scriptFor(cardId).entersReadyNow(game, player)
         val grantedReady = game.players.any { p ->
             p.cardsInPlay().any { library.scriptOf(it).grantsEntersReady(it, player, catalog.type) }
         }
@@ -227,7 +303,8 @@ class ActionExecutor(
             entersReady = true
             player.nextPlaysEnterReady--
         }
-        val entersStunned = catalog.type == CardType.CREATURE && library.scriptFor(cardId).cardEntersStunned()
+        val entersStunned = catalog.type == CardType.CREATURE && (library.scriptFor(cardId).cardEntersStunned() || player.nextCreatureEntersStunned)
+        if (catalog.type == CardType.CREATURE) player.nextCreatureEntersStunned = false
         val inPlay = InPlayCard(
             instanceId = instanceId,
             cardId = cardId,
@@ -247,6 +324,18 @@ class ActionExecutor(
         if (catalog.type == CardType.CREATURE && player.creaturesBlanked) {
             inPlay.blanked = true
             inPlay.keywords = emptyMap()
+        }
+
+        // The allowance is used when the card is played, before its own effect can grant a new one (Com. Officer Kirby).
+        // Cards played by an effect do not use up a play allowance.
+        if (!byEffect) {
+            spendOffHouse(player, catalog.house)
+            // keyteki uses an allowance on any card of another house, the active one included.
+            if (player.mayPlayNonHouseThisTurn != null && catalog.house != player.mayPlayNonHouseThisTurn &&
+                player.nonHousePlaysLeft > 0
+            ) player.nonHousePlaysLeft--
+            // The narrowest allowance that fits is spent first, keeping the wider one for later.
+            player.typedNonHousePlays.filter { it.allows(catalog.house, catalog.type) }.minByOrNull { it.types.size }?.let { it.left-- }
         }
 
         val drawEffects = player.drawOnCardPlayHouses
@@ -278,6 +367,7 @@ class ActionExecutor(
             }
             CardType.ACTION -> {
                 game.log("${player.name} plays ${catalog.name}")
+                EventBus.emit(library, game, com.aember.analyzer.domain.engine.events.ActionCardPlaying(player.index, cardId))
                 library.scriptFor(cardId).onPlay(game, player, inPlay)
                 if (!inPlay.relocated) owner.discard.add(cardId)
             }
@@ -290,19 +380,11 @@ class ActionExecutor(
                 inPlay.hostId = target.instanceId
                 target.upgrades.add(inPlay)
                 game.log("${player.name} upgrades ${target.cardId} with ${catalog.name}")
-                library.scriptFor(cardId).onPlay(game, player, inPlay)
+                library.scriptOf(inPlay).onPlay(game, player, inPlay)
             }
             else -> throw IllegalStateException("Cannot play card type ${catalog.type}")
         }
 
-        // Cards played by an effect do not use up a play allowance.
-        if (!byEffect) {
-            spendOffHouse(player, catalog.house)
-            // keyteki uses an allowance on any card of another house, the active one included.
-            if (player.mayPlayNonHouseThisTurn != null && catalog.house != player.mayPlayNonHouseThisTurn &&
-                player.nonHousePlaysLeft > 0
-            ) player.nonHousePlaysLeft--
-        }
         player.cardNamesPlayedOrUsedThisRound[cardId] = (player.cardNamesPlayedOrUsedThisRound[cardId] ?: 0) + 1
         player.cardsPlayedThisTurnByHouse[catalog.house] = (player.cardsPlayedThisTurnByHouse[catalog.house] ?: 0) + 1
         player.statistics.cardsPlayed++
@@ -333,10 +415,12 @@ class ActionExecutor(
             ?: throw IllegalStateException("Creature not found")
         logCardFidelity(game, creature.cardId, "use-creature")
         spendOffHouse(player, creature.house)
+        if ((action.useType as? ActionAbilityUse)?.abilityId != "Omni") spendTypedUse(player, creature.house)
 
         when (action.useType) {
             is ReapUse -> {
                 library.scriptOf(creature).onBeforeReap(game, player, creature)
+                player.reapedThisTurn = true
                 creature.exhausted = true
                 creature.usedThisTurn++
                 // Dimension Door: reap amber is taken from the opponent instead of the supply.
@@ -356,7 +440,14 @@ class ActionExecutor(
                 (player.turnTriggerAmber[TurnTrigger.CREATURE_REAPS] ?: 0).takeIf { it > 0 }?.let {
                     game.gainAmber(player, it, "${player.name} gains $it amber from a creature reaping (Crystal Hive)")
                 }
+                (player.turnTriggerAmber[TurnTrigger.FRIENDLY_CREATURE_REAPS] ?: 0).takeIf { it > 0 }?.let {
+                    game.gainAmber(player, it, "${player.name} gains $it amber from a creature reaping (Song of the Wild)")
+                }
                 library.scriptOf(creature).onReap(game, player, creature)
+                val playToo = player.creatures.any { library.scriptOf(it).playAbilitiesAddReap() }
+                if ((playToo || player.fightReapShared) && inPlay(game, creature)) {
+                    library.scriptOf(creature).onReapAlso(game, player, creature, playToo, player.fightReapShared)
+                }
                 if (creature.instanceId in player.reapDrawCreatureIds) {
                     com.aember.analyzer.domain.engine.dsl.drawCards(game, player, 1)
                 }
@@ -375,15 +466,23 @@ class ActionExecutor(
                 fight(game, player, creature, target)
                 player.cardNamesPlayedOrUsedThisRound[creature.cardId] = (player.cardNamesPlayedOrUsedThisRound[creature.cardId] ?: 0) + 1
                 player.statistics.fights++
+                player.creaturesFoughtThisTurn++
                 game.actionsThisPhase++
             }
             is ActionAbilityUse -> {
                 creature.exhausted = true
                 creature.usedThisTurn++
                 game.log("${player.name} uses ${creature.cardId}'s ${action.useType.abilityId}")
-                library.scriptOf(creature).resolveActionAbility(
-                    action.useType.abilityId, game, player, creature
-                )
+                val abilityId = action.useType.abilityId
+                if (abilityId.startsWith("Granted:")) {
+                    val parts = abilityId.removePrefix("Granted:").split(":")
+                    val source = game.player(creature.controllerIndex).creatures.firstOrNull { it.instanceId == parts.last() }
+                    if (source != null) {
+                        library.scriptOf(source).resolveGrantedAction(parts.dropLast(1).joinToString(":"), game, player, source, creature)
+                    }
+                } else {
+                    library.scriptOf(creature).resolveActionAbility(abilityId, game, player, creature)
+                }
                 player.cardNamesPlayedOrUsedThisRound[creature.cardId] = (player.cardNamesPlayedOrUsedThisRound[creature.cardId] ?: 0) + 1
                 trackAbilityUse(game, action.useType.abilityId)
                 game.actionsThisPhase++
@@ -405,6 +504,12 @@ class ActionExecutor(
         if (house != player.activeHouse && left > 0) player.offHouseAllowance[house] = left - 1
     }
 
+    /** A use of a card of another house spends a "play or use" allowance (CXO Taber), unless the house is the active one. */
+    private fun spendTypedUse(player: PlayerState, house: House) {
+        if (house == player.activeHouse) return
+        player.typedNonHousePlays.firstOrNull { it.allowsUseOf(house) }?.let { it.left-- }
+    }
+
     private fun useArtifact(game: GameState, action: UseArtifactAction) {
         val player = game.activePlayer()
         val artifact = player.artifacts.find { it.instanceId == action.instanceId }
@@ -417,6 +522,7 @@ class ActionExecutor(
         payArtifactCost(game, player, charge)
         artifact.exhausted = true
         spendOffHouse(player, artifact.house)
+        if (action.abilityId != "Omni") spendTypedUse(player, artifact.house)
         game.log("${player.name} uses ${artifact.cardId}'s ${action.abilityId}")
         library.scriptOf(artifact).resolveActionAbility(action.abilityId, game, player, artifact)
         player.cardNamesPlayedOrUsedThisRound[artifact.cardId] = (player.cardNamesPlayedOrUsedThisRound[artifact.cardId] ?: 0) + 1
@@ -503,16 +609,37 @@ class ActionExecutor(
         }
     }
 
-    private fun fight(
+    private fun destroyFightVictims(game: GameState) {
+        game.fightVictims = game.players.flatMap { it.creatures }.filter { it.damage >= it.power }.map { it.instanceId }.toSet()
+        stateCheck(game)
+        game.fightVictims = emptySet()
+    }
+
+    private fun fight(game: GameState, player: PlayerState, attacker: InPlayCard, defender: InPlayCard) {
+        listOf(attacker, defender).forEach { it.fightInvulnerable = library.scriptOf(it).invulnerableWhileFighting() }
+        try {
+            resolveFight(game, player, attacker, defender)
+        } finally {
+            attacker.fightInvulnerable = false
+            defender.fightInvulnerable = false
+        }
+    }
+
+    private fun resolveFight(
         game: GameState,
         player: PlayerState,
         attacker: InPlayCard,
         defender: InPlayCard
     ) {
         game.log("${player.name} fights with ${attacker.cardId} against ${defender.cardId}")
+        // keyteki's attackerTargetClone: the houses the defender belongs to when the fight starts (Snag).
+        val defenderHouses: Set<House> =
+            if (defender.upgrades.any { up -> library.scriptOf(up).selfRestrictions().any { it is SelfRestriction.UsableAsActiveHouse } }) House.values().toSet()
+            else setOf(defender.house)
         attacker.attackedThisTurn = true
         defender.attackedThisTurn = true
         attacker.exhausted = true
+        attacker.enraged = false
         val battleline = game.player(defender.controllerIndex).creatures
         val at = battleline.indexOf(defender)
         game.lastFightDefenderNeighbors =
@@ -536,15 +663,23 @@ class ActionExecutor(
         }
         // Before Fight triggers resolve before Assault/Hazardous. The fight
         // target is exposed for Before Fight effects (Lord Golgotha, Zorg).
+        if (game.exaltBeforeFightUntilTurnOf != null) {
+            attacker.capturedAmber += 1
+            game.log("${attacker.cardId} is exalted before it fights (Diplo-Macy)")
+        }
         game.currentFightTargetId = defender.instanceId
         library.scriptOf(attacker).onBeforeFight(game, player, attacker, defender)
         game.currentFightTargetId = null
+        // A Before Fight ability can change what the fight deals (Tribune Pompitus exalts itself: +2 power per amber).
+        EffectRegistry.recalculate(library, game)
 
         // Assault and Hazardous resolve before normal fight damage.
         val assault = attacker.keywordValue(Keyword.ASSAULT)
+        var assaultKilled = false
         if (assault > 0) {
             game.log("Assault $assault hits ${defender.cardId}")
             dealDamage(game, defender, assault)
+            assaultKilled = defender.damage >= defender.power
         }
         val hazardous = defender.keywordValue(Keyword.HAZARDOUS)
         if (hazardous > 0) {
@@ -556,6 +691,15 @@ class ActionExecutor(
         if (attacker.damage >= attacker.power || defender.damage >= defender.power) {
             defender.elusiveUsed = true // keyteki: any fight against it uses up elusive
             game.log("Fight cancelled because a participant was destroyed")
+            destroyFightVictims(game)
+            // Only a creature that really was destroyed counts: a ward or a replacement saves it (Sköll).
+            if (assaultKilled && !inPlay(game, defender)) {
+                EventBus.emit(
+                    library, game,
+                    com.aember.analyzer.domain.engine.events.AssaultKill(attacker.instanceId, attacker.controllerIndex, defender.instanceId, defender.cardId)
+                )
+            }
+            EventBus.emit(library, game, FightUsed(attacker.instanceId, attacker.cardId, attacker.controllerIndex))
             return
         }
 
@@ -592,10 +736,12 @@ class ActionExecutor(
         val attackerPoison = fightRules.attackerIsPoisonous(game, attacker, defender)
         if (hitByAttacker != null && attackerPoison) {
             game.log("${hitByAttacker.cardId} is destroyed by ${attacker.cardId}'s poison")
+            hitByAttacker.damageWhenMarked = hitByAttacker.damage
             hitByAttacker.damage = Int.MAX_VALUE
         }
         if (hitByDefender != null && defender.hasKeyword(Keyword.POISON)) {
             game.log("${hitByDefender.cardId} is destroyed by ${defender.cardId}'s poison")
+            hitByDefender.damageWhenMarked = hitByDefender.damage
             hitByDefender.damage = Int.MAX_VALUE
         }
 
@@ -603,13 +749,17 @@ class ActionExecutor(
         // Destroyed abilities and the reactions to them go first. A replacement (Armageddon Cloak) saves one.
         val attackerLethal = attacker.damage >= attacker.power
         val defenderLethal = defender.damage >= defender.power
-        stateCheck(game)
+        destroyFightVictims(game)
         val attackerDestroyed = attackerLethal && !inPlay(game, attacker)
         val defenderDestroyed = defenderLethal && !inPlay(game, defender)
 
         // Only an attacker still in play resolves its Fight / After Fight abilities.
         if (inPlay(game, attacker)) {
             library.scriptOf(attacker).onFight(game, player, attacker, defender)
+            if (player.fightReapShared && inPlay(game, attacker)) {
+                val playToo = player.creatures.any { library.scriptOf(it).playAbilitiesAddReap() }
+                library.scriptOf(attacker).onFightAlso(game, player, attacker, true, playToo)
+            }
             library.scriptOf(attacker).onAfterFight(game, player, attacker, defender)
             attacker.upgrades.toList().forEach { library.scriptOf(it).onHostFight(game, player, it, attacker) }
             if (attacker.readiesAfterFightThisTurn) {
@@ -634,9 +784,12 @@ class ActionExecutor(
                 defenderDestroyed = defenderDestroyed,
                 attackerDestroyed = attackerDestroyed,
                 attackerOwner = attacker.ownerIndex,
-                defenderOwner = defender.ownerIndex
+                defenderOwner = defender.ownerIndex,
+                defenderHouses = defenderHouses
             )
         )
+
+        EventBus.emit(library, game, FightUsed(attacker.instanceId, attacker.cardId, attacker.controllerIndex))
 
         val amberPerFight = player.turnTriggerAmber[TurnTrigger.FRIENDLY_CREATURE_FIGHTS] ?: 0
         if (amberPerFight > 0) {
@@ -657,7 +810,7 @@ class ActionExecutor(
             return null
         }
         if (hit.warded) {
-            actualTarget.ward = false
+            actualTarget.spendWard()
             game.log("${actualTarget.cardId}'s ward prevents $amount damage")
             return null
         }
@@ -670,6 +823,8 @@ class ActionExecutor(
         return actualTarget.takeIf { hit.effective > 0 }
     }
 
+    override fun checkState(game: GameState) = stateCheck(game)
+
     private fun stateCheck(game: GameState) {
         // Recompute static-effect auras and destroy lethal-damaged creatures until stable.
         // Destroying a creature can invalidate auras (e.g. removing a power buff kills
@@ -679,6 +834,8 @@ class ActionExecutor(
             val dead = game.players.flatMap { player ->
                 player.creatures.filter { it.damage >= it.power || it.power <= 0 }.map { player to it }
             }.toMutableList()
+            // keyteki `terminalCondition` (Weasand, Tireless Crocag): the destruction ignores ward and replacement upgrades.
+            val terminal = mutableSetOf<String>()
             // Self-destruct conditions (Phase 2.3, e.g. Tireless Crocag with no enemy creatures).
             game.players.forEach { player ->
                 player.creatures.forEach { creature ->
@@ -688,12 +845,16 @@ class ActionExecutor(
                             dead.none { it.second.instanceId == creature.instanceId }
                         ) {
                             dead += player to creature
+                            terminal += creature.instanceId
                         }
                     }
                 }
             }
+            dead.removeAll { (_, creature) -> creature.invulnerable }
+            // A ward stops the destruction of a creature that is lethally damaged some other way (lost power).
+            dead.removeAll { (_, creature) -> creature.instanceId !in terminal && game.wardBlocks(creature, "being destroyed") }
             if (dead.isEmpty()) return
-            destroyTogether(game, dead)
+            destroyTogether(game, dead, terminal)
         }
     }
 
@@ -701,11 +862,14 @@ class ActionExecutor(
         game: GameState,
         player: PlayerState,
         creature: InPlayCard,
-        neighbors: List<InPlayCard>
+        neighbors: List<InPlayCard>,
+        terminal: Boolean = false
     ) {
         logCardFidelity(game, creature.cardId, "destroyed")
+        // "Destroyed: instead of destroying this creature, ..." (Reassembling Automaton).
+        if (library.scriptOf(creature).selfWouldBeDestroyed(game, player, creature)) return
         // Upgrade destruction replacements (Armageddon Cloak, Phoenix Heart).
-        for (upgrade in creature.upgrades.toList()) {
+        for (upgrade in if (terminal) emptyList() else creature.upgrades.toList()) {
             if (library.scriptOf(upgrade).onHostWouldBeDestroyed(game, player, upgrade, creature)) {
                 creature.upgrades.remove(upgrade)
                 game.player(upgrade.ownerIndex).discard.add(upgrade.cardId)
@@ -728,6 +892,10 @@ class ActionExecutor(
             // Destruction was replaced: it left play but was not destroyed.
             emitLeavePlay(game, creature, destroyed = false)
             return
+        }
+        if (EffectRegistry.amberGoesToSupplyOnDestroy(library, game, creature)) {
+            game.log("${creature.capturedAmber} amber on ${creature.cardId} goes to the common supply")
+            creature.capturedAmber = 0
         }
         library.scriptOf(creature).onDestroyed(game, player, creature)
         // "Destroyed:" abilities granted by upgrades and neighbors.
@@ -781,7 +949,8 @@ class ActionExecutor(
                 instanceId = creature.instanceId,
                 cardId = creature.cardId,
                 controllerIndex = creature.controllerIndex,
-                ownerIndex = creature.ownerIndex
+                ownerIndex = creature.ownerIndex,
+                destroyedFighting = creature.instanceId in game.fightVictims
             )
         )
         EventBus.emit(

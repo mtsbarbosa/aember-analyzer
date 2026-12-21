@@ -5,7 +5,8 @@ Usage:
   python3 tools/ladder-h2h.py <batchUuid> [--tiers docs/deck-pool/cota-tiers.json]
                               [--out docs/deck-pool/<pool>-head-to-head.md]
 
-Reads `.simulations/<uuid>/matches/*/result.json` directly (NOT the API's
+Reads `.simulations/<uuid>/matches.jsonl.gz` (or the legacy per-match
+`result.json` files) directly (NOT the API's
 pairAggregates, which counts winsA/winsB by seat and is wrong for
 seat-alternated batches) and writes a matrix: row deck vs column deck, each
 cell "W-L" from the row deck's perspective. Rows and columns are ordered by
@@ -14,14 +15,13 @@ maps numbers to decks.
 Nothing here is typed by hand — regenerate instead of editing the output.
 """
 import argparse
-import glob
-import json
 import os
 import sys
 from collections import defaultdict
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from ratings_io import ROOT, load_batch, load_names, load_ratings, load_sets  # noqa: E402
+from sim_results_io import iter_results  # noqa: E402
 import importlib.util  # noqa: E402
 
 _spec = importlib.util.spec_from_file_location(
@@ -47,15 +47,10 @@ def main():
 
     wins = defaultdict(dict)  # wins[deckA][deckB] = times A beat B
     draws = defaultdict(int)
-    matches_dir = os.path.join(ROOT, ".simulations", args.batch, "matches")
-    files = glob.glob(os.path.join(matches_dir, "*", "result.json"))
-    if not files:
-        sys.exit(f"No matches found for batch {args.batch} under {matches_dir}")
-    for path in files:
-        try:
-            m = json.load(open(path))
-        except Exception:
-            continue
+    results = list(iter_results(args.batch, ROOT))
+    if not results:
+        sys.exit(f"No matches found for batch {args.batch} under .simulations/{args.batch}")
+    for m in results:
         a, b, w = m.get("deckUuidA"), m.get("deckUuidB"), m.get("winnerIndex")
         if a not in rank or b not in rank:
             continue

@@ -25,7 +25,7 @@ class JsonCardCatalogLoader(
      * has it (release order), so Core rows never move to a later expansion.
      */
     fun loadSupportedSets(): List<CatalogCard> =
-        loadExpansions().flatMap { loadPack(it.pack) }.distinctBy { it.id }
+        loadExpansions().mapNotNull { it.pack }.distinct().flatMap { loadPack(it) }.distinctBy { it.id }
 
     /** The supported expansions of keyteki's `expansions.json`, in release order. */
     fun loadExpansions(): List<ExpansionInfo> {
@@ -33,7 +33,11 @@ class JsonCardCatalogLoader(
         val byId = root.associateBy { it.get("id").asInt() }
         return SUPPORTED_EXPANSIONS.map { id ->
             val node = byId[id] ?: error("Expansion $id is missing from expansions.json")
-            ExpansionInfo(id, node.get("code").asText(), node.get("name").asText(), node.get("pack").asText())
+            // An anomaly expansion (WC 453) has no pack of its own: its cards sit in the parent set's pack.
+            // It shares the parent's code in keyteki; `expansions.code` is unique here, so it gets a suffix.
+            val pack = node.get("pack")?.asText()
+            val code = node.get("code").asText().let { if (pack == null) "$it-A" else it }
+            ExpansionInfo(id, code, node.get("name").asText(), pack)
         }
     }
 
@@ -68,9 +72,7 @@ class JsonCardCatalogLoader(
         )
     }
 
-    private fun parseHouse(value: String): House =
-        House.entries.firstOrNull { it.name.equals(value.replace(" ", ""), ignoreCase = true) }
-            ?: throw IllegalArgumentException("Unknown house: $value")
+    private fun parseHouse(value: String): House = House.parse(value)
 
     private fun parseType(value: String): CardType =
         when (value.lowercase()) {
@@ -97,12 +99,12 @@ class JsonCardCatalogLoader(
     companion object {
         const val CORE_EXPANSION = 341
 
-        /** Call of the Archons, Age of Ascension. */
-        val SUPPORTED_EXPANSIONS = listOf(CORE_EXPANSION, 435)
+        /** Call of the Archons, Age of Ascension, Worlds Collide and its anomalies. */
+        val SUPPORTED_EXPANSIONS = listOf(CORE_EXPANSION, 435, 452, 453)
     }
 }
 
-data class ExpansionInfo(val id: Int, val code: String, val name: String, val pack: String)
+data class ExpansionInfo(val id: Int, val code: String, val name: String, val pack: String?)
 
 /**
  * Rewrites later packs' card text into the Core conventions the AI and the lint tests read: amber and

@@ -60,6 +60,11 @@ data class CombatSettings(
      * outnumbered side (unused enemy creatures minus our unused ones), the opposite of how people fight.
      */
     val fightBoardAhead: Boolean = true,
+    /**
+     * A fight that does not kill keeps its value only for a payoff: a "Fight:" ability, other ready fighters that
+     * finish the target this turn, or a ward stripped for them. Off, any such fight scored the same whatever it did.
+     */
+    val fightPayoffOnly: Boolean = true,
     /** A "may ready and fight" (Ganger Chieftain, Sergeant Zakiel) is declined when the best fight loses value. */
     val declineBadOptionalFight: Boolean = true,
     /**

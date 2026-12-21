@@ -18,6 +18,8 @@ class DslCardScript(
 
     override fun fidelity(): CardFidelity = definition.fidelity
 
+    override fun upgradeMode(): CardScript? = definition.upgradeMode?.let { DslCardScript(it, resolver) }
+
     override fun staticEffects(): List<StaticEffect> = definition.staticEffects
 
     override fun cardEntersStunned(): Boolean = definition.entersPlayStunned
@@ -25,6 +27,27 @@ class DslCardScript(
     override fun ignoresTauntAndElusiveWhenAttacking(): Boolean = definition.ignoresTauntElusive
 
     override fun drawRefillBonus(): Int = definition.drawRefillBonusAmount
+
+    override fun onReadyStepEnd(game: GameState, player: PlayerState, card: InPlayCard) {
+        hooks.onReadyStepEnd?.invoke(resolver, game, player, card)
+    }
+
+    override fun grantedActions(game: GameState, source: InPlayCard, target: InPlayCard): List<String> =
+        hooks.grantsActions?.invoke(game, source, target)?.map { it.first } ?: emptyList()
+
+    override fun resolveGrantedAction(abilityId: String, game: GameState, player: PlayerState, source: InPlayCard, target: InPlayCard) {
+        val effect = hooks.grantsActions?.invoke(game, source, target)?.find { it.first == abilityId }?.second ?: return
+        resolver.resolve(game, player, target, effect)
+    }
+
+    override fun interceptsForge(game: GameState, source: InPlayCard, payer: PlayerState): Boolean =
+        hooks.interceptsForge?.invoke(resolver, game, source, payer) ?: false
+
+    override fun drawRefillBonusFor(game: GameState, card: InPlayCard): Int =
+        definition.drawRefillBonusAmount + (hooks.refillBonusIf?.invoke(game, card) ?: 0)
+
+    override fun selfWouldBeDestroyed(game: GameState, player: PlayerState, card: InPlayCard): Boolean =
+        hooks.selfWouldBeDestroyed?.invoke(resolver, game, player, card) ?: false
 
     override fun drawRefillOpponentPenalty(): Int = definition.opponentRefillPenaltyAmount
 
@@ -47,6 +70,8 @@ class DslCardScript(
     override fun hasReapAbility(): Boolean =
         definition.reapEffect != NoEffect || definition.beforeReapEffect != NoEffect || definition.afterReapEffect != NoEffect
 
+    override fun hasPlayAbility(): Boolean = definition.playEffect != NoEffect
+
     override fun grantsReapAbility(): Boolean = definition.grantsReap
 
     override fun onPlay(game: GameState, player: PlayerState, card: InPlayCard) {
@@ -66,6 +91,27 @@ class DslCardScript(
         if (definition.fightEffect != NoEffect) {
             resolver.resolve(game, player, card, definition.fightEffect)
         }
+    }
+
+    override fun playAbilitiesAddReap(): Boolean = hooks.playAbilitiesAddReap
+
+    override fun onPutIntoPlay(game: GameState, player: PlayerState, card: InPlayCard) {
+        hooks.onPutIntoPlay?.invoke(resolver, game, player, card)
+    }
+
+    // "Play/Reap:" is one ability, written here as the same effect under each trigger: it must not resolve twice.
+    override fun onReapAlso(game: GameState, player: PlayerState, card: InPlayCard, play: Boolean, fight: Boolean) {
+        val extra = listOfNotNull(definition.playEffect.takeIf { play }, definition.fightEffect.takeIf { fight })
+        resolveAlso(game, player, card, extra, definition.reapEffect)
+    }
+
+    override fun onFightAlso(game: GameState, player: PlayerState, card: InPlayCard, reap: Boolean, play: Boolean) {
+        val extra = listOfNotNull(definition.reapEffect.takeIf { reap }, definition.playEffect.takeIf { play })
+        resolveAlso(game, player, card, extra, definition.fightEffect)
+    }
+
+    private fun resolveAlso(game: GameState, player: PlayerState, card: InPlayCard, extra: List<Effect>, printed: Effect) {
+        extra.distinct().filter { it != NoEffect && it != printed }.forEach { resolver.resolve(game, player, card, it) }
     }
 
     override fun onBeforeFight(game: GameState, player: PlayerState, card: InPlayCard, target: InPlayCard) {
@@ -140,11 +186,18 @@ class DslCardScript(
 
     override fun cardEntersReady(): Boolean = hooks.entersReady
 
+    override fun entersReadyNow(game: GameState, player: PlayerState): Boolean =
+        hooks.entersReady || hooks.entersReadyIf?.invoke(game, player) == true
+
     override fun capturesOpponentAmberGains(): Boolean = hooks.capturesOpponentAmberGains
+
+    override fun stealsBecomeCaptures(): Boolean = hooks.stealsBecomeCaptures
 
     override fun capturesOpponentReapGains(): Boolean = hooks.capturesOpponentReapGains
 
     override fun redirectsNeighborDamage(): Boolean = hooks.redirectsNeighborDamage
+
+    override fun invulnerableWhileFighting(): Boolean = hooks.invulnerableWhileFighting
 
     override fun protectsNeighbors(): Boolean = hooks.protectsNeighbors
 

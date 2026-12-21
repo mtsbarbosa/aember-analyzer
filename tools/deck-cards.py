@@ -6,7 +6,9 @@ B = os.environ.get("BASE_URL", "http://localhost:8080")
 g = lambda p: json.load(urllib.request.urlopen(B + p))
 decks = [d for d in g("/api/decks") if sys.argv[1].lower() in d["name"].lower()]
 d = g("/api/decks/" + decks[0]["uuid"])
-pack = {c["id"]: c for c in json.load(open(os.path.expanduser("~/work/keyteki/master-vault-data/packs/CotA.json")))["cards"]}
+pack = {}
+for _set in ("CotA", "AoA", "WC"):  # later sets last: a reprint shows its newest printing
+    pack.update({c["id"]: c for c in json.load(open(os.path.expanduser(f"~/work/keyteki/master-vault-data/packs/{_set}.json")))["cards"]})
 print(d["name"], d["houses"])
 for h in d["houses"]:
     print(f"\n{h}")

@@ -15,5 +15,15 @@ enum class House {
     SKYBORN,
     STAR_ALLIANCE,
     UNFATHOMABLE,
-    UNTAMED
+    UNTAMED;
+
+    companion object {
+        private fun key(value: String) = value.filterNot { it == ' ' || it == '_' }.lowercase()
+
+        /** Master Vault writes `staralliance`, the catalog `Star Alliance`, the enum `STAR_ALLIANCE`. */
+        fun parseOrNull(value: String): House? = entries.firstOrNull { key(it.name) == key(value) }
+
+        fun parse(value: String): House =
+            parseOrNull(value) ?: throw IllegalArgumentException("Unknown house: $value")
+    }
 }

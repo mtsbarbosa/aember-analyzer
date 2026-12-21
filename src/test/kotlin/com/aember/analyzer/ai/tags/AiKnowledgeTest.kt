@@ -17,7 +17,7 @@ class AiKnowledgeTest {
 
     @Test
     fun `every tagged id is a catalog card`() {
-        val ids = knowledge.situationalTags(includeAoa = true).keys + knowledge.burstWeights.keys +
+        val ids = knowledge.situationalTags(includeAoa = true, includeWc = true).keys + knowledge.burstWeights.keys +
             knowledge.supportArtifacts + DamageComboTags().ids() +
             PlayTiming.entries.flatMap { PlayTimingTags().cardsWith(it) }
         assertThat(ids.filter { library.cardData(it) == null }).isEmpty()

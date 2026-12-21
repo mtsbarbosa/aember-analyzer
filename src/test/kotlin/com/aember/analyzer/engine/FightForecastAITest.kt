@@ -74,4 +74,24 @@ class FightForecastAITest {
         assertThat(isFight(best(s.game))).isFalse()
         assertThat(isFight(best(s.game, AISettings.DEFAULT.withOverrides("fightBoardAhead=false")))).isTrue()
     }
+
+    @Test
+    fun `a fight that neither kills nor pays is not taken over a reap`() {
+        // Ether Spider deals no fight damage and captures the reap, so the old free value of a chip fight beat it.
+        val s = scenario {
+            player1 { house(House.BROBNAR); inPlay("troll", power = 3) }
+            player2 { house(House.MARS); inPlay("ether-spider") }
+        }
+        assertThat(isFight(best(s.game))).isFalse()
+        assertThat(isFight(best(s.game, AISettings.DEFAULT.withOverrides("fightPayoffOnly=false")))).isTrue()
+    }
+
+    @Test
+    fun `a chip fight stays when another fighter can finish the target`() {
+        val s = scenario {
+            player1 { house(House.BROBNAR); inPlay("troll", power = 4); inPlay("troll", power = 4) }
+            player2 { house(House.MARS); inPlay("ether-spider") }
+        }
+        assertThat(isFight(best(s.game))).isTrue()
+    }
 }

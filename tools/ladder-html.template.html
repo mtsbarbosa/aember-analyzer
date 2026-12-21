@@ -135,6 +135,16 @@ table.matrix { font-size: 11px; border-collapse: separate; border-spacing: 0; }
 .matrix td { border-bottom: 1px solid #141a24; }
 .matrix tr:hover td { filter: brightness(1.35); }
 .matrix td.rowhead { cursor: pointer; }
+.matrix .hl { outline: 1px solid var(--amber-dim); outline-offset: -1px; }
+#tip {
+  position: fixed; z-index: 100; display: none; pointer-events: none;
+  background: #1d2534; border: 1px solid var(--border2); border-radius: 8px;
+  padding: 8px 12px; font-size: 12px; line-height: 1.45; max-width: 340px;
+  box-shadow: 0 8px 24px rgba(0,0,0,.55);
+}
+#tip .t { color: var(--amber); font-weight: 600; margin-bottom: 2px; }
+#tip .d { color: var(--dim); }
+#tip .v { color: var(--text); font-family: var(--mono); }
 .mheat-hi { color: #08130c; } .mheat-lo { color: #ffd7d5; }
 .mlegend { display: flex; gap: 14px; align-items: center; color: var(--dim); font-size: 11px; margin-top: 8px; flex-wrap: wrap; }
 .mlegend .sw { display: inline-block; width: 14px; height: 12px; border-radius: 3px; vertical-align: -2px; margin-right: 4px; }
@@ -691,6 +701,28 @@ function renderDeviations() {
     `noise is roughly ±9pp, so treat flags as strong signals to probe with more games, not proofs.`;
 }
 
+/* ---------- floating tooltip (native <title> is slow and often suppressed) ---------- */
+const tip = document.createElement("div"); tip.id = "tip"; document.body.appendChild(tip);
+let tipCell = null;
+function showTip(lines, x, y) {
+  tip.innerHTML = lines.map(l => `<div class="${l[0]}">${l[1]}</div>`).join("");
+  tip.style.display = "block";
+  moveTip(x, y);
+}
+function moveTip(x, y) {
+  const pad = 14, w = tip.offsetWidth, h = tip.offsetHeight;
+  let left = x + pad, top = y + pad;
+  if (left + w > window.innerWidth - 8) left = x - w - pad;
+  if (top + h > window.innerHeight - 8) top = y - h - pad;
+  tip.style.left = Math.max(8, left) + "px";
+  tip.style.top = Math.max(8, top) + "px";
+}
+function hideTip() { tip.style.display = "none"; tipCell = null; }
+function deckLine(d) {
+  return `${esc(String(d.rank))}. ${esc(d.name)}` +
+    [d.set, d.tier != null ? TIER_NAMES[d.tier] : null].filter(Boolean).map(s => " · " + esc(s)).join("");
+}
+
 /* ---------- matrix ---------- */
 function heat(winRate, games) {
   if (!games) return "background:#141a24";
@@ -708,8 +740,6 @@ function renderMatrix() {
     th.textContent = c.rank;
     if (c.tier != null) { th.classList.add("tc", "t" + c.tier); th.style.setProperty("--tc", tierColor(c)); }
     th.dataset.col = c.uuid;
-    const t = svgEl("title", {}); t.textContent = `${c.rank}. ${c.name}${c.set ? " · " + c.set : ""}${c.tier != null ? " · tier " + TIER_NAMES[c.tier] : ""}`;
-    th.appendChild(t);
     if (c.set) { const s = document.createElement("span"); s.className = "setmark"; s.textContent = c.set[0]; th.appendChild(s); }
     hr.appendChild(th);
   }
@@ -745,10 +775,6 @@ function renderMatrix() {
           }
           td.style.cssText = heat(p, n);
           td.className = p >= .5 ? "mheat-hi" : "mheat-lo";
-          const ti = svgEl("title", {});
-          ti.textContent = `${r.name} vs ${c.name}: ${cell[0]}-${cell[1]} (${fmtPct(p)}, ${n} games this run)`
-            + (n >= DEV_MIN_GAMES ? ` — model expected ${fmtPct(exp)} (Δ ${(dev * 100).toFixed(0)}pp)` : "");
-          td.appendChild(ti);
           td.onclick = () => selectDeck(r.uuid, false);
         } else { td.textContent = "·"; td.style.background = "transparent"; }
       }
@@ -757,15 +783,52 @@ function renderMatrix() {
     tbody.appendChild(tr);
   }
   t.appendChild(tbody);
+  const HIGHLIGHT_SEL = "td[data-col], th[data-col], th.rowhead[data-row]";
   t.addEventListener("mouseover", e => {
-    const col = e.target.dataset && e.target.dataset.col;
-    if (!col) return;
-    t.querySelectorAll(`td[data-col="${col}"]`).forEach(x => x.style.outline = "1px solid var(--amber-dim)");
+    const el = e.target.closest && e.target.closest(HIGHLIGHT_SEL);
+    if (!el || el === tipCell) return;
+    tipCell = el;
+    const col = el.dataset.col, row = el.dataset.row;
+    if (col) t.querySelectorAll(`td[data-col="${col}"]`).forEach(x => x.classList.add("hl"));
+    if (col && row) {
+      const rh = t.querySelector(`th.rowhead[data-row="${row}"]`);
+      if (rh) rh.classList.add("hl");
+      const ch = t.querySelector(`thead th[data-col="${col}"]`);
+      if (ch) ch.classList.add("hl");
+    }
+    if (el.tagName === "TD" && col) {
+      const r = BYID[row], c = BYID[col];
+      const ri = DECKS.indexOf(r), ci = DECKS.indexOf(c);
+      const cell = ri >= 0 && ci >= 0 ? RAW.h2h[ri][ci] : null;
+      if (!cell) { hideTip(); return; }
+      const n = cell[0] + cell[1], p = cell[0] / n;
+      const exp = btExpected(r, c), dev = p - exp;
+      const lines = [
+        ["t", `${deckLine(r)} vs ${deckLine(c)}`],
+        ["d", `this run: <span class="v">${cell[0]}-${cell[1]}</span> (${fmtPct(p)}, ${n} games)`],
+      ];
+      if (n >= DEV_MIN_GAMES)
+        lines.push(["d", `model expected <span class="v">${fmtPct(exp)}</span> — Δ <span class="v">${dev > 0 ? "+" : ""}${(dev * 100).toFixed(0)}pp</span>${Math.abs(dev) >= DEV_THRESHOLD ? " (flagged)" : ""}`]);
+      showTip(lines, e.clientX, e.clientY);
+    } else {
+      const d = BYID[col || row];
+      if (!d) { hideTip(); return; }
+      showTip([["t", deckLine(d)],
+               ["d", `score <span class="v">${fmt1(d.score)}</span> · win ${fmtPct(d.winRate)} · SOS ${fmt1(d.sos)}`]],
+              e.clientX, e.clientY);
+    }
   });
+  t.addEventListener("mousemove", e => { if (tip.style.display === "block") moveTip(e.clientX, e.clientY); });
   t.addEventListener("mouseout", e => {
-    const col = e.target.dataset && e.target.dataset.col;
+    const el = e.target.closest && e.target.closest(HIGHLIGHT_SEL);
+    if (el && tipCell === el && !(e.relatedTarget && el.contains(e.relatedTarget))) hideTip();
+    const col = el && el.dataset.col;
     if (!col) return;
-    t.querySelectorAll(`td[data-col="${col}"]`).forEach(x => x.style.outline = "");
+    t.querySelectorAll(`td[data-col="${col}"]`).forEach(x => x.classList.remove("hl"));
+    const rh = t.querySelector(`th.rowhead[data-row="${el.dataset.row}"]`);
+    if (rh) rh.classList.remove("hl");
+    const ch = t.querySelector(`thead th[data-col="${col}"]`);
+    if (ch) ch.classList.remove("hl");
   });
   const lg = document.getElementById("matrixLegend"); lg.innerHTML = "";
   const mk = (label, css) => { const s = document.createElement("span"); const sw = document.createElement("span"); sw.className = "sw"; sw.style.cssText = css; s.appendChild(sw); s.appendChild(document.createTextNode(label)); return s; };

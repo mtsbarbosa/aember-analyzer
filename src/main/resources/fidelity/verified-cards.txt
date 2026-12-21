@@ -253,3 +253,455 @@ zysysyx-shockworm
 # BLOCKED neffru: the two Obsidian Forge wipes (another choice than ours) and Soulkeeper with A Gift of Æmber
 # (later-set card).
 neffru
+
+# Worlds Collide, ward and enrage (engine/wc/WcWardEnrageTest). Cases where keyteki lets the player pick another
+# target than our greedy one are BLOCKED. Not listed: hapsis (assault, Garcia's Blaster, Harbinger of Doom and
+# Bonerot Venom cases not ported) and hunter-or-hunted (ward tokens stack in keyteki).
+imperium
+ancient-power
+axiom-of-grisk
+tricerian-legionary
+medic-ingram
+the-feathered-shaman
+hologrammophone
+force-field
+encounter-suit
+shorty
+mega-shorty
+irestaff
+soul-fiddle
+pestering-blow
+prescriptive-grammarbot
+slimy-jark
+
+# Worlds Collide, parity batch 1 (engine/wc/WcParityBatch1Test). BLOCKED: Tachyon Manifold's extra turn (the-evil-eye
+# and inky-gloom "after taking another turn" cases), Mimic Gel (edai-edie-4x4), the Qincan and Tachyon cases of
+# information-exchange / rhetor-gallim, which stay unverified.
+wormhole-technician
+trust-no-one
+red-alert
+hock
+tautau-vapors
+festering-touch
+praefectus-ludo
+babbling-bibliophile
+imperial-scutum
+
+# WC parity batch 2 (engine/wc/WcParityBatch2Test). BLOCKED: Tachyon Manifold's extra turn (sensor-chief-garcia and
+# stealth-mode "after taking another turn" cases), so those two stay unverified.
+subtle-chain
+impspector
+rotgrub
+sanitation-engineer
+quant
+
+# WC parity batch 1/2, cards whose only unported cases need Tachyon Manifold (Grim Reminders, a later set; its extra
+# turn is not in the catalog). rhetor-gallim: keyteki's "optional exalt" case needs a choice our fixed one does not make.
+sensor-chief-garcia
+stealth-mode
+the-evil-eye
+inky-gloom
+
+# WC choice parity (engine/wc/WcChoiceParityTest; choices scripted through GameState.creaturePicker / confirmChooser).
+# zap: keyteki's "cannot select 0 targets" prompt rule is not a game outcome and is not ported.
+quintrino-flux
+tribute
+zap
+phalanx-strike
+# Parity batch 3 (WcParityBatch3Test): Hit and Run (03-WC) and three Core cards the WC decks lean on.
+# interdimensional-graft: BLOCKED the "after taking another turn" case (Tachyon Manifold, a later-set card); the same-round case needs the opponent to forge on the owner's own turn, which the harness cannot do.
+# wild-wormhole: BLOCKED the three Library Access cases, where keyteki asks the player to order two triggers; ours resolves Wild Wormhole first.
+hit-and-run
+too-much-to-protect
+interdimensional-graft
+wild-wormhole
+# Parity batch 4 (WcParityBatch4Test).
+# infurnace: BLOCKED the enhanced-icon case (enhancements are a later-set mechanic) and the two prompt-pile cases (user interface only).
+# com-officer-kirby: BLOCKED the floating-effect case (needs Helmsman Spears' hand choice).
+# transporter-platform: the Calv-1N cases are ported with the real upgrade mode since batch 21.
+infurnace
+com-officer-kirby
+sci-officer-qincan
+transporter-platform
+obsidian-forge
+# Parity batch 5 (WcParityBatch5Test).
+# rhetor-gallim: BLOCKED the Tachyon Manifold case (later set) and the same-round case (the opponent forging on the owner's own turn).
+# senator-shrix: the prompt wording ("Any reactions...") is not ported; the exalt choices and the forge are.
+# hapsis: verified in batch 19 (WcParityBatch19Test); the later-set cases are commented out, see docs/fidelity/wc-later-set-notes.md.
+information-exchange
+rhetor-gallim
+armsmaster-molina
+titan-guardian
+berserker-slam
+thero-centurion
+senator-shrix
+# Parity batch 6 (WcParityBatch6Test).
+# etaromme, commander-chan, buzzle: the spec's "choose a creature" prompts go through the scripted picks; buzzle's "may" through confirmChooser.
+# snag: verified in batch 19 (WcParityBatch19Test); the later-set cases are commented out, see docs/fidelity/wc-later-set-notes.md.
+odoac-the-patrician
+etaromme
+commander-chan
+chain-gang
+buzzle
+# Parity batch 7 (WcParityBatch7Test). Moves on a battleline are scripted as keyteki's prompts (creature, creature to move next to, side).
+# chief-engineer-walls: BLOCKED the Walls' Blaster cases (trigger-order prompts, an upgrade).
+# fidgit: the Seeker Missiles case (a played action that asks for a target) is covered with Virtuous Works; the random-archive cases use fixed picks.
+chief-engineer-walls
+thorium-plasmate
+malison
+fidgit
+e-e-on-the-fringes
+code-monkey
+# Parity batch 8 (WcParityBatch8Test).
+# quadracorder: BLOCKED the Auto-Legionary case (a copy's house); its enemy-host cases need PayerScope.OPPONENT_OF_OWNER.
+# molephin: the Swindle case runs through a real forge turn; the Spike Trap case also sees Tentacus charge for the artifact use.
+questor-jarta
+chant-of-hubris
+a-vinda
+j-vinda
+xenotraining
+quadracorder
+orator-hissaro
+nurse-soto
+molephin
+# Parity batch 9 (WcParityBatch9Test).
+# the-callipygian-ideal: BLOCKED the forge-key and spend-amount prompts (the engine pays the cost itself).
+# light-of-the-archons: the Explo-Rover upgrade step is ported since batch 21; armor is +1 per upgrade.
+# legatus-raptor: the spec reaps with the readied creature; ours takes its best use (the choice of use is not scripted).
+# kirby-s-blaster: the shared blaster choices (use, move, officer, damage target) are scriptable; ported for Kirby only.
+the-callipygian-ideal
+light-of-the-archons
+legatus-raptor
+lay-of-the-land
+kymoor-eclipse
+kirby-s-blaster
+# Parity batch 10 (WcParityBatch10Test).
+# keyforgery: BLOCKED the Keyfrog and Turnkey cases (cards not in the catalog) and the order prompt of two Keyforgeries; any house may be named, also one outside the owner's deck.
+keyforgery
+hugger-mugger
+harbinger-of-doom
+groupthink-tank
+gron-nine-toes
+gleeful-mayhem
+dendrix
+daughter
+# Parity batch 11 (WcParityBatch11Test).
+# universal-translator: the spec reaps with the used creature; ours takes the creature's best use (the choice of use is not scripted).
+cloaking-dongle
+centurion-stenopius
+bramble-lynx
+whisper
+unsuspecting-prey
+universal-translator
+tribune-pompitus
+stunner
+# Parity batch 12 (WcParityBatch12Test).
+# sci-officer-morpheus: BLOCKED the Sea Urchin / Evil Twin case (neither card is in the catalog); the Mindlock case runs on the default pick (Mindlock takes the flank creature of its own choice, the spec clicks Morpheus and "Left").
+# kangaphant: BLOCKED the chat-log message spec.
+stilt-kin
+stomp
+spike-trap
+narp
+reassembling-automaton
+musthic-murmook
+lilithal
+kangaphant
+imprinted-murmook
+first-officer-frane
+exile
+cxo-taber
+data-forge
+sci-officer-morpheus
+# Parity batch 13 (WcParityBatch13Test).
+# the-golden-spiral: the spec picks reap, fight or the action of the used creature; ours takes the creature's best use (the creature is a scripted pick).
+# senator-bracchus: BLOCKED the amber-source prompts (the spec spends 1 from each of three creatures; ours spends the creatures' amber first).
+city-state-interest
+breaker-hill
+ballcano
+warriors--refrain
+vineapple-tree
+velum
+unnatural-selection
+triumph
+the-quiet-anvil
+symon
+the-golden-spiral
+senator-bracchus
+# Parity batch 14 (WcParityBatch14Test).
+philophosaurus
+paraguardian
+no-safety-in-numbers
+mug
+mini-groupthink-tank
+mab-the-mad
+# Parity batch 15 (WcParityBatch15Test).
+# lord-invidius: BLOCKED the Waspscream case (later set) and Chan's Blaster case (trigger-order prompts).
+# lesser-oxtet, into-the-night: BLOCKED the Tachyon Manifold cases (later set).
+# helmsman-spears: BLOCKED the Scrap cases (Hazard Zerp, Brillix Ponder are later-set cards).
+# fyre-breath: BLOCKED the case where assault kills the defender first (keyteki asks which interrupt resolves first; ours resolves Before Fight first).
+# gargantodon is NOT listed: the Dodger vs Brend spec expects 3 captures, ours gives 4 (see WcParityBatch15Test).
+lord-invidius
+logos-plant
+lesser-oxtet
+into-the-night
+hyde
+helmsman-spears
+harmonia
+fyre-breath
+# gebuk: BLOCKED the Niffle Kong case (a gigantic card, later set).
+# eldest-bear: BLOCKED the Fyre Breath / Harland Mindlock / Soulkeeper case (Infomorph is a later-set card).
+# diplo-macy: BLOCKED the Tachyon Manifold case (later set).
+# ghosthawk: BLOCKED the Bot Bookton case (later-set card) and the Seismo Entangler cases (house-forcing prompt not modelled).
+gebuk
+galactic-census
+frane-s-blaster
+forging-an-alliance
+eldest-bear
+dis-plant
+diplo-macy
+deepwood-druid
+crassosaurus
+cincinnatus-rex
+ghosthawk
+# weasand: BLOCKED Creed of Nurture (not in the catalog), the Harland Mindlock cases (the flank a controlled creature returns to is not a choice), and the case where Interdimensional Graft resolves before Weasand (keyteki asks for the trigger order; ours resolves Weasand first).
+# we-can-all-win: BLOCKED the Tachyon Manifold case (later set).
+favor-of-rex
+fangtooth-cavern
+draco-praeco
+dr-milli
+cauldron-boil
+borr-nit-s-touch
+borr-nit
+auto-legionary
+weasand
+we-can-all-win
+# walls--blaster: the three-upgrade case with Explo-Rover is ported since batch 21.
+# qincan-s-blaster: matches the specs as ported (no blocked case).
+# universal-keylock, uncharted-lands, the-floor-is-lava, the-fittest, the-big-one: the Explo-Rover-as-upgrade case is ported since batch 21.
+# tactical-officer-moon: assault 2 is the printed keyword.
+# spartasaur: BLOCKED Enlist Numeri, Crushing Charge, Bestiarii Urso, Tya-Arhi Esquire and the Grunt token cases (cards or tokens not in the catalog).
+# sow-salt: BLOCKED the Tachyon Manifold case (later set).
+walls--blaster
+qincan-s-blaster
+universal-keylock
+uncharted-lands
+the-floor-is-lava
+the-fittest
+the-big-one
+tactical-officer-moon
+spartasaur
+sow-salt
+
+# Worlds Collide, parity batch 19 (engine/wc/WcParityBatch19Test): the cards whose specs use later-set cards. The later-set cases are
+# kept as comments in the test (LATER-SET) and listed in docs/fidelity/wc-later-set-notes.md.
+# hapsis: LATER-SET Chronus, Bull-wark (stood in for by a granted assault keyword) and Dark Minion cases.
+# snag: LATER-SET the Grumpus token and Tachyon Manifold cases.
+# edai-edie-4x4: BLOCKED (engine) the Harland Mindlock case (the flank a taken creature lands on is not a choice).
+# mimic-gel is NOT listed: it stays PARTIAL (see the notes file).
+hapsis
+snag
+edai-edie-4x4
+
+# Worlds Collide, parity batch 20 (engine/wc/WcParityBatch20Test).
+# song-of-the-wild, sic-semper-tyrannosaurus (any creature tied for most power is a choice), saury-about-that (target is a choice),
+# regrettable-meteor, psionic-officer-lang, power-of-fire (target is a choice; "if you do" follows the destroy, so a ward or Self-Bolstering
+# Automata's rebuild costs no amber), peace-accord, shattered-throne (both now react to the new FightUsed event, which also fires for a fight
+# cut short by assault or hazardous), ragwarg, quixxle-stone.
+# BLOCKED: shattered-throne's two cases that order it against Groke's Fight ability (trigger-order prompt); ragwarg's Jargogle + Strange
+# Gizmo start-of-turn case; (quixxle-stone's Explo-Rover "play as an upgrade" case is ported in WcParityBatch21Test.)
+# LATER-SET: saury-about-that's destroyed-ability case uses Keyfrog (see docs/fidelity/wc-later-set-notes.md).
+song-of-the-wild
+sic-semper-tyrannosaurus
+shattered-throne
+saury-about-that
+regrettable-meteor
+ragwarg
+quixxle-stone
+psionic-officer-lang
+power-of-fire
+peace-accord
+
+# Worlds Collide, parity batch 21 (engine/wc/WcParityBatch21Test): a creature that "may be played as an upgrade instead of a creature, with
+# the text ..." (keyteki canPlayAsUpgrade). PlayCardAction.asUpgrade, CardScript.upgradeMode (DSL asUpgrade { }), ActionGenerator offers the
+# upgrade play with the rules of an upgrade (Lifeward and Quixxle Stone do not stop it), CardLibrary.scriptOf runs the upgrade text.
+# calv-1n, explo-rover: BLOCKED the two Masterplan cases (keyteki lets the player pick "Play this upgrade" for a card played from beneath
+# Masterplan; ours plays it as a creature, which is the first Masterplan case), the UI-only prompt-button cases, the Exhume-from-discard
+# upgrade case of AoA batch 1.
+# LATER-SET: Securi-Droid (MM) has the same mode and is not in the catalog.
+calv-1n
+explo-rover
+
+# Worlds Collide, parity batch 22 (engine/wc/WcParityBatch22Test): the eight brews (any creature of either side gets 2 power counters; the
+# choice is the "brew" pick, default our strongest), the seven banes (the "bane" pick among the creatures with the trait, mandatory when
+# one exists), Creed of Nature (the creature is chosen after the sacrifice, any side), Good of the Many and Grimlocus Dux.
+# good-of-the-many: keyteki counts the controller's artifacts too in "another card in its battleline" and destroys a warded loner (the ward is
+# spent); ours looked at creatures only and spared warded ones. Fixed.
+alaka-s-brew
+chieftain-s-brew
+cowfyne-s-brew
+groke-s-brew
+gron-s-brew
+mogghunter-s-brew
+narp-s-brew
+shorty-s-brew
+beasts--bane
+demons--bane
+dinosaurs--bane
+giants--bane
+humans--bane
+scientists--bane
+thieves--bane
+creed-of-nature
+good-of-the-many
+grimlocus-dux
+
+# Worlds Collide, parity batch 23 (engine/wc/WcParityBatch23Test). Draining Touch's creature is a pick (any side, "draining-touch"), Information
+# Officer Gray's archive is up to one card of the player's choice (may be none; before: always the best one), Mega Ganger Chieftain is a "may"
+# (confirm "mega-ganger-chieftain"). The other seven matched keyteki as written.
+discombobulator
+draining-touch
+gravelguts
+igon-the-terrible
+information-officer-gray
+instrument-of-silence
+low-dawn
+mega-alaka
+mega-cowfyne
+mega-ganger-chieftain
+
+# Worlds Collide, parity batch 24 (engine/wc/WcParityBatch24Test). Barn Razing listened to FightResolved, which a fight cut short by
+# assault or hazardous never emits; it uses FightUsed now (keyteki onUseCard). Doctor Driscoll's creature is a pick (any creature, even an
+# undamaged one that heals nothing, "doctor-driscoll"). Effect uses (Crash Muldoon and the like) ask which use through cardChooser
+# ("use-option": reap / fight / action; greedy best when unset). The other seven matched keyteki as written.
+# BLOCKED: Nogi Smartfist's second spec needs Hazard Zerp (later set, random discard with a Scrap ability), see docs/fidelity/wc-later-set-notes.md.
+nogi-smartfist
+operations-officer-yshi
+primus-unguis
+special-agent-fingers
+techivore-pulpate
+terrordactyl
+academy-training
+barn-razing
+crash-muldoon
+doctor-driscoll
+
+# WC parity batch 25 (2026-12-21, WcParityBatch25Test). Giant Gnawbill lets the chooser pick the artifact; Guji Dinosaur Hunter,
+# Library of Polliasaurus, City Gates (creature) and Greater Oxtet (purged card) are choices; Old Boomy may reveal past three cards
+# (by default it still stops at three). Defaults unchanged. The other four matched keyteki as written.
+giant-gnawbill
+guji-dinosaur-hunter
+imperial-forge
+library-of-polliasaurus
+old-boomy
+the-shadow-council
+zenzizenzizenzic
+city-gates
+disruption-field
+greater-oxtet
+
+# WC parity batch 26 (2026-12-21, WcParityBatch26Test). Fixed: Imperial Road left the played creature's card in hand too and stunned it only
+# after its Play ability; Igon the Green was never purged (it looked in the discard pile before it got there); Ragnarok missed fights cut
+# short by assault or hazardous; Harvest Time paid for warded cards; Snaglet's trap was lost when it left play. The choices of The Grim
+# Reaper, Imperial Road, Noname, Snaglet, Tertiate and Harvest Time are scriptable; defaults unchanged. Alaka and Overrun matched.
+# LATER-SET: Imperial Road with Bestiarii Urso, Snaglet with Tachyon Manifold (docs/fidelity/wc-later-set-notes.md).
+the-grim-reaper
+imperial-road
+noname
+snaglet
+tertiate
+alaka
+overrun
+igon-the-green
+ragnarok
+harvest-time
+
+# WC parity batch 27 (2026-12-21, WcParityBatch27Test). Nepeta Gigantica only stunned enemies; it may stun any eligible creature, and must
+# stun one of ours when only ours qualify. Mogghunter's and Mega Mogghunter's flank creature and Nepeta's target are scriptable.
+# The other seven matched keyteki as written.
+mogghunter
+mega-groke
+mega-gron-nine-toes
+mega-mogghunter
+mega-narp
+plasma-nozzle
+wild-spirit
+moor-wolf
+nepeta-gigantica
+toad
+
+# WC parity batch 28 (2026-12-21, WcParityBatch28Test). Fixed: Dexus and Sinestra also taxed a creature only put into play (keyteki: played);
+# General Order 24 only marked its victims, so they were still there when the house was chosen. Orb of Wonder's card, General Order 24's
+# creature and Saurus Rex's exalt and Saurian card are scriptable; defaults unchanged. The Plants and Kaloch Stonefather matched keyteki.
+# BLOCKED: Sinestra with Hunting Witch needs the player to order the two triggers.
+orb-of-wonder
+brobnar-plant
+saurian-plant
+star-alliance-plant
+untamed-plant
+dexus
+general-order-24
+kaloch-stonefather
+sinestra
+saurus-rex
+# WC parity batch 29 (2026-12-21, WcParityBatch29Test). Fixed: Captain Val Jericho only granted its play when in the center at the house
+# choice; Timequake left upgrades behind, put artifacts into the controller's deck and drew for warded cards; a destroy effect counted as
+# damage for Self-Bolstering Automata; Hunter or Hunted could not stack a moved ward; United Action ignored upgrades and later plays.
+# Gambling Den, Valoocanth, Manchego, Hunter or Hunted and Positron Bolt's flank are scriptable. Jericho and Com. Officer Kirby both
+# applying: the narrower allowance is spent first, without asking. LATER-SET cases: docs/fidelity/wc-later-set-notes.md.
+finch-cloak
+captain-val-jericho
+self-bolstering-automata
+gambling-den
+united-action
+valoocanth
+hunter-or-hunted
+timequake
+navigator-ali
+manchego
+# WC parity batch 30 (2026-12-21, WcParityBatch30Test). Fixed: The Colosseum only counted the two fighters' own combat deaths; it counts every
+# enemy creature a fight's damage destroys (assault, hazardous, splash, redirect). Ingram's Blaster heals a creature of either side, Molina's
+# and Chan's optional bonuses can be declined; defaults unchanged.
+garcia-s-blaster
+khrkhar-s-blaster
+molina-s-blaster
+chan-s-blaster
+ingram-s-blaster
+the-colosseum
+# WC parity batch 31 (2026-12-21, WcParityBatch31Test). Only Snag's Mirror has a keyteki spec (BLOCKED: its Tachyon Manifold case, later set);
+# the others are tested against their keyteki card file, or their pack text where keyteki has none (vanilla keyword creatures). Fixed: Sköll
+# was rewarded for assault damage a replacement then saved from; its creature and the Universal Recycle Bin's card are now choices.
+snag-s-mirror
+brutodon-auxiliary
+cndle-unit
+mbertracker
+lieutenant-khrkhar
+skll
+universal-recycle-bin
+xenos-bloodshadow
+# WC parity batch 32 (2026-12-21, WcParityBatch32Test). No card difference. The Brend spec that looked like one asserts after three capture
+# picks, with keyteki still waiting for the fourth (Dodger's own Fight steal; keyteki AllocateAmberPrompt is one prompt per steal), so ours
+# ends 4 captured and 2 left. BLOCKED: the Essence Entangler case (later set).
+gargantodon
+# WC parity batch 33 (2026-12-21, WcParityBatch33Test). No card difference; both keyteki cases ported (Nexus, which wears the upgrades, is a
+# creature, so the earlier note about upgrades on artifacts was wrong).
+tachyon-pulse
+# WC parity batch 34 (2026-12-21, WcParityBatch34Test). New mechanics: invulnerable, graft, playing from the opponent's hand, ending a turn
+# without ready and draw. LATER-SET: Lateral Shift with Befuddle, Book of leQ's house pips (docs/fidelity/wc-later-set-notes.md).
+lateral-shift
+book-of-leq
+ghostform
+nizak-the-forgotten
+infomancer
+memolith
+# WC parity batch 35 (2026-12-21, WcParityBatch35Test). New mechanics: key colours, and play/fight/reap abilities taking on extra triggers.
+# Gaps outside the specs: Kompsos and Livia do not extend abilities an upgrade grants or that are written as reactions (Operations Officer
+# Yshi); Key Hammer unforges the latest colour instead of letting the player choose.
+the-red-baron
+kompsos-haruspex
+livia-the-elder
+# WC parity batch 36 (2026-12-21, WcParityBatch36Test). New mechanic: a creature gains another card's text box for the turn.
+# Gap outside the spec: an action of the gained card is not offered when the creature already has one of the same id.
+creed-of-nurture
+# WC parity batch 37 (2026-12-21, WcParityBatch19Test and WcParityBatch37Test). Not modelled: the "Mimic Gel as X" name; later-set cases
+# are listed in docs/fidelity/wc-later-set-notes.md. The Spectral Tunneler case checks the reap ability only (its flank half is not modelled).
+mimic-gel

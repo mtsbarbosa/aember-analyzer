@@ -17,7 +17,7 @@ data class InPlayCard(
     var controllerIndex: Int,
     var zone: Zone,
     var house: House,
-    val type: CardType,
+    var type: CardType,
     var exhausted: Boolean = true,
     var power: Int = 0,
     var armor: Int = 0,
@@ -25,9 +25,17 @@ data class InPlayCard(
     var capturedAmber: Int = 0,
     var stun: Boolean = false,
     var ward: Boolean = false,
+    /** Ward tokens beyond the first (only a moved ward can stack them). */
+    var extraWards: Int = 0,
+    /** Damage it had when something marked it destroyed ([damage] then holds the mark). */
+    var damageWhenMarked: Int = 0,
+    /** Must fight if able until it fights (keyteki `enrage` token). */
+    var enraged: Boolean = false,
     var elusiveUsed: Boolean = false,
     var attackedThisTurn: Boolean = false,
     var immuneToDamageThisTurn: Boolean = false,
+    /** Nizak: invulnerable for as long as the current fight lasts. */
+    var fightInvulnerable: Boolean = false,
     /** Armor already spent blocking damage (or stripped) this turn; keyteki `armorUsed`. */
     var armorUsedThisTurn: Int = 0,
     /** Cards placed facedown beneath this card (Masterplan). */
@@ -49,13 +57,25 @@ data class InPlayCard(
     var baseKeywords: Map<String, Int> = keywords
     /** Printed house; temporary house changes (Brain Stem Antenna) restore this at turn start. */
     var baseHouse: House = house
+    /** Lord Invidius: the house this creature belongs to while the player [houseControllerIndex] controls it. */
+    var houseWhileControlled: House? = null
+    var houseControllerIndex: Int = -1
     /** Set once a script moved this card out of play itself, so destroy/discard paths do not move it again. */
     var relocated: Boolean = false
 
     /** +1 power counters (already included in [basePower]), so effects can remove them. */
     var powerCounters: Int = 0
+
+    /** Named counters other than power counters (fuse, disruption, glory): see the cards that use them. */
+    val counters: MutableMap<String, Int> = mutableMapOf()
     var doomCounter: Boolean = false
     var blanked: Boolean = false
+    /** Mimic Gel: the card whose text box and printed values this creature copied. */
+    var copyOf: String? = null
+    /** Creature cards whose text box this creature has gained for the rest of the turn (Creed of Nurture). */
+    val gainedText: MutableList<String> = mutableListOf()
+    /** [traits] as they were before the first gained text box. */
+    var traitsBeforeGainedText: List<String>? = null
     /** Lethal Distraction: extra damage each time this creature takes damage this turn. */
     var bonusDamageThisTurn: Int = 0
     var armorBonusThisTurn: Int = 0
@@ -73,6 +93,14 @@ data class InPlayCard(
     var readiesAfterFightThisTurn: Boolean = false
 }
 
+/** Cannot be dealt damage or destroyed. */
+val InPlayCard.invulnerable: Boolean get() = fightInvulnerable || hasKeyword(Keyword.INVULNERABLE)
+
 fun InPlayCard.hasKeyword(keyword: Keyword): Boolean = keywordValue(keyword) > 0
 
 fun InPlayCard.keywordValue(keyword: Keyword): Int = keywords[keyword.name.lowercase()] ?: 0
+
+/** Uses up one ward token. */
+fun InPlayCard.spendWard() {
+    if (extraWards > 0) extraWards-- else ward = false
+}

@@ -41,6 +41,15 @@ class KeyCheatAITest {
         TacticalAI(library, settings).choose(game, ActionGenerator(library).generate(game))
 
     @Test
+    fun `bronze key imp is not played while it would lock only our first key`() {
+        val behind = gameWith(amber = 0, hand = listOf("bronze-key-imp"), house = House.DIS)
+        behind.opponent().keys = 1
+        assertThat(best(behind)).isNotEqualTo(PlayCardAction("bronze-key-imp"))
+        val even = gameWith(amber = 0, hand = listOf("bronze-key-imp"), house = House.DIS)
+        assertThat(best(even)).isEqualTo(PlayCardAction("bronze-key-imp"))
+    }
+
+    @Test
     fun `key charge is held while the amber is close to what it needs`() {
         val game = gameWith(amber = 4, hand = listOf("key-charge", "fogbank"))
         assertThat(best(game)).isNotEqualTo(DiscardAction("key-charge"))

@@ -13,6 +13,7 @@ import com.aember.analyzer.domain.engine.CardLibrary
 import com.aember.analyzer.domain.engine.action.*
 import com.aember.analyzer.domain.engine.model.*
 import com.aember.analyzer.domain.model.House
+import com.aember.analyzer.domain.model.TagChanges
 
 /**
  * A heuristic AI that evaluates the board state before choosing an action.
@@ -26,12 +27,15 @@ import com.aember.analyzer.domain.model.House
  * Decision rationale is written to the game log so it can be inspected in verbose output.
  */
 class TacticalAI(
-    private val library: CardLibrary,
+    engineLibrary: CardLibrary,
     private val settings: AISettings = AISettings.DEFAULT
 ) : AIPlayer {
 
+    /** What this AI reads cards from: the engine's library, with the tag changes of the `tags` setting when it has any. */
+    private val library = engineLibrary.withTags(TagChanges.parse(settings.cards.tags))
+
     private val context = AiContext(library, settings)
-    private val mulliganEvaluator = MulliganEvaluator(library, context.wipeValue, aoaKeyCheats = context.settings.keys.aoaKeyCheats)
+    private val mulliganEvaluator = MulliganEvaluator(library, context.wipeValue, aoaKeyCheats = context.settings.keys.aoaKeyCheats, wcKeyCheats = context.settings.keys.wcKeyCheats)
     private val arise = AriseValuation(context)
     private val shuffle = ShuffleValuation(context)
     private val cardValue = CardPlayValuation(context, arise)
@@ -98,6 +102,17 @@ class TacticalAI(
     override fun chooseStunHouse(game: GameState, player: PlayerState): House? =
         if (settings.wipes.stunHouseSmart) stuns.best(game, player).house else null
 
+    override fun chooseKeyforgeryHouse(game: GameState, namer: PlayerState, owner: PlayerState): House? {
+        if (!settings.picks.keyforgeryNaming) return null
+        val seen = (owner.discard + owner.purged).groupingBy { it }.eachCount().toMutableMap()
+        (game.players.flatMap { it.cardsInPlay() + it.creatures.flatMap { c -> c.upgrades } })
+            .filter { it.ownerIndex == owner.index }.forEach { seen.merge(it.cardId, 1, Int::plus) }
+        val unseen = owner.deck.cards.filter { !it.isNonDeck }.groupBy { it.effectiveHouse }.mapValues { (_, cards) ->
+            cards.sumOf { (it.count - (seen[it.cardId] ?: 0)).coerceAtLeast(0) }
+        }
+        return unseen.maxByOrNull { it.value }?.key
+    }
+
     override fun chooseHouseBan(game: GameState, player: PlayerState): House? = houseBan.choose(game, player)
 
     override fun chooseForcedHouse(game: GameState, player: PlayerState): House? = forcedHouse.choose(game, player)
@@ -138,7 +153,13 @@ class TacticalAI(
         return action
     }
 
-    private fun chooseMainPhaseAction(game: GameState, actions: List<Action>): Action {
+    private fun chooseMainPhaseAction(game: GameState, allActions: List<Action>): Action {
+        // A creature that may be played as an upgrade is one only when its creature play is not legal (Quixxle Stone, Lifeward,
+        // Grommid ...): the body is worth more than the upgrade text (paired A/B, see AGENTS.md batch 109).
+        val creatureCards = allActions.filterIsInstance<PlayCardAction>().filter { !it.asUpgrade }.map { it.cardId }.toSet()
+        val actions = allActions.filterNot {
+            it is PlayCardAction && it.asUpgrade && (!settings.cards.playAsUpgrade || it.cardId in creatureCards)
+        }
         val scored = actions.map { scoreAction(game, it) }
         val best = turnOrder.pickBest(scored)
         val runnerUp = scored.filter { it.action != best.action }.maxByOrNull { it.score }

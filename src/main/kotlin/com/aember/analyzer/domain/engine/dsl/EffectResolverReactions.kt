@@ -230,6 +230,7 @@ internal fun EffectResolver.returnArtifactOrFlankCreatureToHand(game: GameState,
         game.log("${player.name} finds no artifact or flank creature to return")
         return
     }
+    if (game.wardBlocks(target, "returning to hand")) return
     val controller = game.player(target.controllerIndex)
     controller.creatures.remove(target)
     game.releaseCapturedAmber(target)

@@ -27,7 +27,7 @@ val dslCardOverridesReactions: List<Pair<String, CardDefinition>> = listOf(
             "after you play another Mars creature, fully heal Tunk",
             Heal(3, SelfCreature, fully = true),
             matches = { _, player, card, event ->
-                event is CreatureEnteredPlay && event.house == House.MARS &&
+                event is CreatureEnteredPlay && event.played && event.house == House.MARS &&
                     event.playerIndex == player.index && event.cardId != card.cardId
             }
         )
@@ -278,7 +278,7 @@ val dslCardOverridesReactions: List<Pair<String, CardDefinition>> = listOf(
             effect = DealDamage(2, EnemyCreature()),
             subscription = true,
             matches = { _, player, _, event ->
-                event is CreatureEnteredPlay && event.playerIndex == player.index
+                event is CreatureEnteredPlay && event.played && event.playerIndex == player.index
             }
         )
         fidelity(FidelityLevel.FULL, "Play: for the remainder of the turn, each creature you play gains 'Play: deal 2 damage to an enemy creature'")
@@ -341,7 +341,7 @@ val dslCardOverridesReactions: List<Pair<String, CardDefinition>> = listOf(
             "each time your opponent plays a creature, gain 1 amber",
             GainAmber(1),
             matches = { _, player, _, event ->
-                event is CreatureEnteredPlay && event.playerIndex != player.index
+                event is CreatureEnteredPlay && event.played && event.playerIndex != player.index
             }
         )
         fidelity(FidelityLevel.FULL, "Each time your opponent plays a creature, gain 1 amber")
@@ -441,7 +441,7 @@ val dslCardOverridesReactions: List<Pair<String, CardDefinition>> = listOf(
             "each time you play another creature, gain 1 amber",
             GainAmber(1),
             matches = { _, player, card, event ->
-                event is CreatureEnteredPlay && event.playerIndex == player.index && event.instanceId != card.instanceId
+                event is CreatureEnteredPlay && event.played && event.playerIndex == player.index && event.instanceId != card.instanceId
             }
         )
         fidelity(FidelityLevel.FULL, "Each time you play another creature, gain 1 amber")

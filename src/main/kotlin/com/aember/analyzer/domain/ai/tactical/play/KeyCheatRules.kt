@@ -79,4 +79,18 @@ internal object KeyCheatRules {
         val penalty = cost * keys.selfAmberCostPerAmber + (if (spoilsForge) keys.selfAmberCostForgePenalty else 0.0)
         Adjustment(-penalty, if (penalty > 0) "selfAmberCost=${format(penalty)}" else null)
     }
+
+    /**
+     * A Key Imp stops every player forging one particular key. While only we are at that key it locks
+     * ourselves, so it waits until the opponent is there too or we are past it. Gold Key Imp is left out: the
+     * same rule did not help its decks.
+     */
+    val keyImpSelfLock = PlayRule { play ->
+        val locked = KEY_IMPS[play.cardId]
+        if (!play.settings.keys.keyImpSelfLock || locked == null ||
+            play.player.keys != locked || play.opponent.keys == locked) null
+        else Adjustment(-10.0, "keyImpLocksOnlyUs")
+    }
+
+    private val KEY_IMPS = mapOf("bronze-key-imp" to 0, "silver-key-imp" to 1)
 }

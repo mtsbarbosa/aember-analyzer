@@ -69,7 +69,7 @@ tasks.register<Exec>("specDriftCheck") {
     description = "Fails if keyteki sources drifted since docs/fidelity/*-inventory.csv was generated."
     commandLine(
         "sh", "-c",
-        "python3 tools/fidelity-inventory.py --check-drift && python3 tools/fidelity-inventory.py --set aoa --check-drift"
+        "python3 tools/fidelity-inventory.py --check-drift && python3 tools/fidelity-inventory.py --set aoa --check-drift && python3 tools/fidelity-inventory.py --set wc --check-drift"
     )
 }
 

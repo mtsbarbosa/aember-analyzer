@@ -8,12 +8,18 @@ import com.aember.analyzer.domain.rating.DeckRating
 import com.aember.analyzer.domain.ports.MassSimulationRepository
 import com.fasterxml.jackson.databind.ObjectMapper
 import com.fasterxml.jackson.module.kotlin.readValue
+import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.stereotype.Component
+import java.io.BufferedReader
+import java.nio.charset.StandardCharsets
 import java.nio.file.Files
 import java.nio.file.Path
-import java.time.LocalDateTime
-import java.time.format.DateTimeFormatter
+import java.nio.file.StandardCopyOption
+import java.nio.file.StandardOpenOption
+import java.util.concurrent.ConcurrentHashMap
+import java.util.zip.GZIPInputStream
+import java.util.zip.GZIPOutputStream
 import kotlin.io.path.exists
 import kotlin.io.path.isDirectory
 import kotlin.io.path.name
@@ -25,8 +31,16 @@ import kotlin.io.path.readText
  * Layout:
  *   {storagePath}/{batchUuid}/batch.json
  *   {storagePath}/{batchUuid}/ratings.json
- *   {storagePath}/{batchUuid}/matches/{index}-{yyyyMMdd-HHmmss}-{seed}/result.json
- *   {storagePath}/{batchUuid}/matches/{index}-{yyyyMMdd-HHmmss}-{seed}/log.json
+ *   {storagePath}/{batchUuid}/fidelity-cards.json
+ *   {storagePath}/{batchUuid}/matches.jsonl(.gz)   one minified JSON object per match, streamed (no batchUuid field)
+ *   {storagePath}/{batchUuid}/logs.jsonl(.gz)      one minified JSON object per verbose log, streamed
+ *
+ * Match results and logs are appended line by line while the batch runs (single
+ * writer per batch; a torn last line after a crash is skipped on read). When the
+ * batch completes the journals are recompressed to `.gz` by
+ * [finalizeBatchArtifacts]. Batches written before this layout keep their
+ * `matches/<id>.../result.json` files and are still read (legacy path); the
+ * jsonl formats win whenever they exist.
  */
 @Component
 class FileSystemMassSimulationRepository(
@@ -34,8 +48,10 @@ class FileSystemMassSimulationRepository(
     private val objectMapper: ObjectMapper
 ) : MassSimulationRepository {
 
+    private val log = LoggerFactory.getLogger(FileSystemMassSimulationRepository::class.java)
+
     private val basePath: Path by lazy { Path.of(storagePath).toAbsolutePath().normalize() }
-    private val matchTimestampFormatter = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss")
+    private val appendLocks = ConcurrentHashMap<String, Any>()
 
     override fun save(batch: MassSimulationBatch) {
         val path = batchPath(batch.uuid)
@@ -59,36 +75,84 @@ class FileSystemMassSimulationRepository(
     }
 
     override fun saveResult(result: MassSimulationMatchResult) {
-        val dir = matchPath(result.batchUuid, result.id, result.seed)
-        Files.createDirectories(dir)
-        writeJson(dir.resolve(RESULT_FILE), result)
+        val line = MatchLine(
+            id = result.id,
+            seed = result.seed,
+            winnerIndex = result.winnerIndex,
+            endCause = result.endCause,
+            turns = result.turns,
+            rounds = result.rounds,
+            fidelityScore = result.fidelityScore,
+            statistics = result.statistics,
+            deckUuidA = result.deckUuidA,
+            deckUuidB = result.deckUuidB
+        )
+        appendLine(batchPath(result.batchUuid).resolve(RESULT_JOURNAL), objectMapper.writeValueAsString(line))
     }
 
     override fun findResultsByBatchUuid(uuid: String): List<MassSimulationMatchResult> {
-        val matchesDir = batchPath(uuid).resolve(MATCHES_DIR)
-        if (!matchesDir.exists()) return emptyList()
-        return Files.list(matchesDir).use { stream ->
-            stream.filter { it.isDirectory() }
-                .toList()
-                .mapNotNull { dir ->
-                    val resultFile = dir.resolve(RESULT_FILE)
-                    if (resultFile.exists()) readJson<MassSimulationMatchResult>(resultFile) else null
+        readJournalLines(batchPath(uuid).resolve(RESULT_JOURNAL))?.let { lines ->
+            return lines.mapNotNull { text ->
+                try {
+                    val line = objectMapper.readValue<MatchLine>(text)
+                    MassSimulationMatchResult(
+                        id = line.id,
+                        batchUuid = uuid,
+                        seed = line.seed,
+                        winnerIndex = line.winnerIndex,
+                        endCause = line.endCause,
+                        turns = line.turns,
+                        rounds = line.rounds,
+                        fidelityScore = line.fidelityScore,
+                        statistics = line.statistics,
+                        deckUuidA = line.deckUuidA,
+                        deckUuidB = line.deckUuidB
+                    )
+                } catch (e: Exception) {
+                    // A torn trailing line (crash mid-append) is tolerated; anything else is worth a warning.
+                    log.warn("Skipping unreadable match line in {} ({}): {}", uuid, e.javaClass.simpleName, e.message)
+                    null
                 }
-                .sortedBy { it.id }
+            }.sortedBy { it.id }
         }
+        return findLegacyResults(uuid)
     }
 
     override fun saveLog(log: MassSimulationMatchLog) {
-        val dir = findMatchDir(log.batchUuid, log.matchResultId)
-            ?: matchPath(log.batchUuid, log.matchResultId, log.seed)
-        Files.createDirectories(dir)
-        writeJson(dir.resolve(LOG_FILE), log)
+        val line = LogLine(
+            matchResultId = log.matchResultId,
+            seed = log.seed,
+            logEntries = log.logEntries
+        )
+        appendLine(batchPath(log.batchUuid).resolve(LOG_JOURNAL), objectMapper.writeValueAsString(line))
     }
 
     override fun findLog(batchUuid: String, matchResultId: Int): MassSimulationMatchLog? {
-        val dir = findMatchDir(batchUuid, matchResultId) ?: return null
-        val logFile = dir.resolve(LOG_FILE)
-        return if (logFile.exists()) readJson(logFile) else null
+        val journal = batchPath(batchUuid).resolve(LOG_JOURNAL)
+        if (journal.exists() || journal.resolveSibling(journal.fileName.toString() + ".gz").exists()) {
+            openJournalReader(journal)?.use { reader ->
+                var found: MassSimulationMatchLog? = null
+                while (found == null) {
+                    val text = reader.readLine() ?: break
+                    try {
+                        val line = objectMapper.readValue<LogLine>(text)
+                        if (line.matchResultId == matchResultId) {
+                            found = MassSimulationMatchLog(
+                                matchResultId = line.matchResultId,
+                                batchUuid = batchUuid,
+                                seed = line.seed,
+                                logEntries = line.logEntries
+                            )
+                        }
+                    } catch (e: Exception) {
+                        log.warn("Skipping unreadable log line in {} ({}): {}", batchUuid, e.javaClass.simpleName, e.message)
+                    }
+                }
+                found
+            }?.let { return it }
+            return null
+        }
+        return findLegacyLog(batchUuid, matchResultId)
     }
 
     override fun saveRatings(batchUuid: String, ratings: List<DeckRating>) {
@@ -115,6 +179,81 @@ class FileSystemMassSimulationRepository(
         return objectMapper.readValue(file.readText())
     }
 
+    override fun finalizeBatchArtifacts(batchUuid: String) {
+        val dir = batchPath(batchUuid)
+        compressJournal(dir.resolve(RESULT_JOURNAL))
+        compressJournal(dir.resolve(LOG_JOURNAL))
+    }
+
+    private fun compressJournal(journal: Path) {
+        if (!journal.exists()) return
+        val gzPath = journal.resolveSibling(journal.fileName.toString() + ".gz")
+        if (gzPath.exists()) {
+            Files.delete(journal)
+            return
+        }
+        val temp = journal.resolveSibling("${journal.fileName}.gz.tmp-${java.util.UUID.randomUUID()}")
+        GZIPOutputStream(Files.newOutputStream(temp)).use { out ->
+            Files.newInputStream(journal).use { it.copyTo(out) }
+        }
+        try {
+            Files.move(temp, gzPath, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
+        } catch (e: java.nio.file.AtomicMoveNotSupportedException) {
+            Files.move(temp, gzPath, StandardCopyOption.REPLACE_EXISTING)
+        }
+        Files.delete(journal)
+    }
+
+    /** Reads the journal as lines; `.gz` first, then plain. Null when neither exists (legacy layout). */
+    private fun readJournalLines(journal: Path): List<String>? {
+        val lines = mutableListOf<String>()
+        val reader = openJournalReader(journal) ?: return null
+        reader.use { it.forEachLine { lines.add(it) } }
+        return lines
+    }
+
+    /** Reader over the `.gz` journal when it exists, else the plain one; null when neither exists. */
+    private fun openJournalReader(journal: Path): BufferedReader? {
+        val gzPath = journal.resolveSibling(journal.fileName.toString() + ".gz")
+        return when {
+            gzPath.exists() -> BufferedReader(
+                java.io.InputStreamReader(GZIPInputStream(Files.newInputStream(gzPath)), StandardCharsets.UTF_8)
+            )
+            journal.exists() -> Files.newBufferedReader(journal, StandardCharsets.UTF_8)
+            else -> null
+        }
+    }
+
+    /** Appends one line under the batch's lock so concurrent matches stay line-atomic. */
+    private fun appendLine(journal: Path, line: String) {
+        val lock = appendLocks.computeIfAbsent(journal.parent.name) { Any() }
+        synchronized(lock) {
+            Files.createDirectories(journal.parent)
+            Files.writeString(journal, line + "\n", StandardCharsets.UTF_8, StandardOpenOption.CREATE, StandardOpenOption.APPEND)
+        }
+    }
+
+    /** Batches predating the journal layout: one directory per match with a pretty-printed result.json. */
+    private fun findLegacyResults(uuid: String): List<MassSimulationMatchResult> {
+        val matchesDir = batchPath(uuid).resolve(MATCHES_DIR)
+        if (!matchesDir.exists()) return emptyList()
+        return Files.list(matchesDir).use { stream ->
+            stream.filter { it.isDirectory() }
+                .toList()
+                .mapNotNull { dir ->
+                    val resultFile = dir.resolve(RESULT_FILE)
+                    if (resultFile.exists()) readJson<MassSimulationMatchResult>(resultFile) else null
+                }
+                .sortedBy { it.id }
+        }
+    }
+
+    private fun findLegacyLog(batchUuid: String, matchResultId: Int): MassSimulationMatchLog? {
+        val dir = findMatchDir(batchUuid, matchResultId) ?: return null
+        val logFile = dir.resolve(LOG_FILE)
+        return if (logFile.exists()) readJson(logFile) else null
+    }
+
     override fun delete(batchUuid: String): Boolean {
         require(SAFE_UUID.matches(batchUuid)) { "Invalid batch id: $batchUuid" }
         val dir = batchPath(batchUuid)
@@ -136,27 +275,46 @@ class FileSystemMassSimulationRepository(
 
     private fun batchPath(uuid: String): Path = basePath.resolve(uuid)
 
-    private fun matchPath(batchUuid: String, matchId: Int, seed: Long): Path {
-        val timestamp = LocalDateTime.now().format(matchTimestampFormatter)
-        val dirName = String.format("%04d-%s-%d", matchId, timestamp, seed)
-        return batchPath(batchUuid).resolve(MATCHES_DIR).resolve(dirName)
-    }
-
     private fun writeJson(path: Path, value: Any) {
         // Write to a temp file in the same directory and atomically move it into
         // place so concurrent readers never observe a partial JSON document.
         val temp = path.resolveSibling("${path.fileName}.tmp-${java.util.UUID.randomUUID()}")
         Files.writeString(temp, objectMapper.writerWithDefaultPrettyPrinter().writeValueAsString(value))
         try {
-            Files.move(temp, path, java.nio.file.StandardCopyOption.REPLACE_EXISTING, java.nio.file.StandardCopyOption.ATOMIC_MOVE)
+            Files.move(temp, path, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
         } catch (e: java.nio.file.AtomicMoveNotSupportedException) {
-            Files.move(temp, path, java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+            Files.move(temp, path, StandardCopyOption.REPLACE_EXISTING)
         }
     }
 
     private inline fun <reified T> readJson(path: Path): T {
         return objectMapper.readValue(path.readText())
     }
+
+    /**
+     * Journal line for a match result. The batch uuid is carried by the directory
+     * name and filled in on read; deck uuids stay per line because they vary
+     * per pairing in multi-deck batches (null for two-deck batches).
+     */
+    private data class MatchLine(
+        val id: Int,
+        val seed: Long,
+        val winnerIndex: Int?,
+        val endCause: com.aember.analyzer.domain.engine.model.EndCause?,
+        val turns: Int,
+        val rounds: Int,
+        val fidelityScore: Double,
+        val statistics: List<com.aember.analyzer.domain.engine.model.MatchStatistics>,
+        val deckUuidA: String? = null,
+        val deckUuidB: String? = null
+    )
+
+    /** Journal line for a verbose log; same reasoning as [MatchLine] for the batch uuid. */
+    private data class LogLine(
+        val matchResultId: Int,
+        val seed: Long,
+        val logEntries: List<com.aember.analyzer.domain.engine.model.LogEntry>
+    )
 
     companion object {
         private const val BATCH_FILE = "batch.json"
@@ -166,5 +324,7 @@ class FileSystemMassSimulationRepository(
         private const val RATINGS_FILE = "ratings.json"
         private const val CARD_FIDELITY_FILE = "fidelity-cards.json"
         private const val MATCHES_DIR = "matches"
+        private const val RESULT_JOURNAL = "matches.jsonl"
+        private const val LOG_JOURNAL = "logs.jsonl"
     }
 }

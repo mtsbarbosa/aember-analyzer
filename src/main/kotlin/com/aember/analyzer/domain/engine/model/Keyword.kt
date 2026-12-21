@@ -9,5 +9,6 @@ enum class Keyword {
     OMEGA,
     HAZARDOUS,
     ASSAULT,
-    POISON
+    POISON,
+    INVULNERABLE
 }

@@ -13,6 +13,10 @@ data class CardRuleSettings(
     val leaveStealDiscard: Double = 0.2,
     /** Ablation switch (card ids separated by '|'): these cards are never played, only discarded. */
     val avoidPlays: String = "",
+    /** "Play/Fight:", "Play/Reap:" and "Play/Fight/Reap:" creatures have a play effect worth replaying (Arise!, bounces, shuffles). */
+    val playCombinedSeen: Boolean = true,
+    /** Tag A/B (see [com.aember.analyzer.domain.model.TagChanges]): "card:+TAG=3|card:-TAG"; the variant's AI reads the changed tags. */
+    val tags: String = "",
     /**
      * Alpha/Omega ordering (keywords that only AoA cards have, so CotA games are unaffected): a worthwhile
      * Alpha card is played first, an Omega card only when nothing else useful is left, and a card with both
@@ -55,5 +59,17 @@ data class CardRuleSettings(
     /** "Play: Deal 4<D>" counts as a Play effect worth replaying (the text never says "damage"). */
     val playDamageSeen: Boolean = true,
     /** Binate Rupture is played with Interdimensional Graft in hand when the forge it gives the opponent pays us. */
-    val graftCombo: Boolean = true
+    val graftCombo: Boolean = true,
+    /**
+     * Crassosaurus captures 10A from any combination of the players and is purged when it holds fewer than 10,
+     * which hands what it captured to the opponent: it is only worth playing when both banks together reach 10.
+     */
+    val crassosaurusGate: Boolean = true,
+    val crassosaurusPenalty: Double = 3.0,
+    /**
+     * Creatures that "may be played as an upgrade" (Calv-1N, Explo-Rover) are played as upgrades, on the host the upgrade rules like
+     * best, when their creature play is not legal (Quixxle Stone, Lifeward). Always on top of the creature play it lost win rate
+     * (Bishop -5%), the body is worth more. Off, the AI only ever plays them as creatures.
+     */
+    val playAsUpgrade: Boolean = true
 )

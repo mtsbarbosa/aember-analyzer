@@ -49,7 +49,7 @@ def load_tiers(path):
         return json.load(open(path))
     merged = {}
     if os.path.basename(path) == "all-tiers.json":
-        for name in ("cota-tiers.json", "aoa-tiers.json"):
+        for name in ("cota-tiers.json", "aoa-tiers.json", "wc-tiers.json"):
             merged.update(load_tiers(os.path.join(os.path.dirname(path), name)))
     return merged
 
@@ -80,7 +80,7 @@ def main():
     sets = load_sets()
     # The set name and tier file named in the report follow the --tiers file (<set>-tiers.json).
     pool = os.path.basename(args.tiers).removesuffix("-tiers.json")
-    title = {"cota": "CotA", "aoa": "AoA", "all": "All sets"}.get(pool, pool)
+    title = {"cota": "CotA", "aoa": "AoA", "wc": "WC", "all": "All sets"}.get(pool, pool)
     total = sum(r["matches"] for r in ratings) // 2
     draws = sum(r["draws"] for r in ratings) // 2
 
@@ -92,7 +92,7 @@ def main():
         f"{len(ratings)} decks, round-robin, {total:,} matches, tactical AI, "
         f"{draws} draws. Aember Score = `50 + 12.5·ln(r/median)` (≈ 1 point per 2pp win-rate edge); "
         "± is the 95% stratified-bootstrap interval. `SOS` = strength of schedule. Hand tiers come from "
-        + ("`cota-tiers.json` and `aoa-tiers.json`." if pool == "all" else f"`{pool}-tiers.json`."),
+        + ("`cota-tiers.json`, `aoa-tiers.json` and `wc-tiers.json`." if pool == "all" else f"`{pool}-tiers.json`."),
         "",
         "| Rank | Deck | Set | Tier | Aember Score | ±95% | W-L | Win% | SOS |",
         "|-----:|------|:----:|:----:|-------------:|:----:|:----|-----:|----:|",

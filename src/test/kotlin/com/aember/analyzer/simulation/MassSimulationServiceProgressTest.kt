@@ -173,6 +173,8 @@ class MassSimulationServiceProgressTest {
 
         override fun findCardFidelity(batchUuid: String): List<CardFidelityStats>? = null
 
+        override fun finalizeBatchArtifacts(batchUuid: String) = Unit
+
         override fun delete(batchUuid: String): Boolean = batches.remove(batchUuid) != null
     }
 }

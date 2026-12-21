@@ -30,7 +30,5 @@ class DeckQueryService(
         return deckRepository.search(criteria)
     }
 
-    private fun parseHouse(value: String): House =
-        House.entries.firstOrNull { it.name.equals(value.replace(" ", ""), ignoreCase = true) }
-            ?: throw IllegalArgumentException("Unknown house: $value")
+    private fun parseHouse(value: String): House = House.parse(value)
 }

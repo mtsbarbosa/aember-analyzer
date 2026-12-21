@@ -34,6 +34,14 @@ interface MassSimulationRepository {
 
     fun findCardFidelity(batchUuid: String): List<CardFidelityStats>?
 
+    /**
+     * Called once when a batch completes: recompresses the streamed match/log
+     * journals (`matches.jsonl` / `logs.jsonl`) in place to `.gz`. Idempotent —
+     * no-op when there is nothing to compress. A batch may stay `RUNNING` with
+     * an uncompressed journal if it crashed before this ran; readers accept both.
+     */
+    fun finalizeBatchArtifacts(batchUuid: String)
+
     /** Removes the whole batch directory (batch, matches, ratings, fidelity); returns false if it did not exist. */
     fun delete(batchUuid: String): Boolean
 }

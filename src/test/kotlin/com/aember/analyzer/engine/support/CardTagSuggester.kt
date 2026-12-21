@@ -29,6 +29,7 @@ object CardTagSuggester {
 
     private val rules: List<Rule> = listOf(
         has(CardTag.PLAY) { text, _ -> "Play:" in text },
+        matches(CardTag.PLAY_COMBINED, """play/(fight|reap)"""),
         has(CardTag.MENTIONS_PLAY) { text, _ -> "Play" in text },
         word(CardTag.REAP, "reap:"),
         has(CardTag.FIGHT) { _, lower -> "fight:" in lower || "fight/reap:" in lower },
@@ -91,6 +92,9 @@ object CardTagSuggester {
 
         word(CardTag.SKIRMISH_TEXT, "skirmish"),
         word(CardTag.HAZARDOUS_TEXT, "hazardous"),
+        word(CardTag.EXALTS, "exalt"),
+        matches(CardTag.GRANTS_WARD, """\bward\b"""),
+        matches(CardTag.ENRAGES, """\benrage\b"""),
         word(CardTag.ELUSIVE_TEXT, "elusive"),
         word(CardTag.TAUNT_TEXT, "taunt"),
         word(CardTag.ASSAULT_TEXT, "assault")

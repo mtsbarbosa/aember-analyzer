@@ -109,7 +109,7 @@ def load_tiers(path):
         return json.load(open(path))
     merged = {}
     if os.path.basename(path) == "all-tiers.json":
-        for name in ("cota-tiers.json", "aoa-tiers.json"):
+        for name in ("cota-tiers.json", "aoa-tiers.json", "wc-tiers.json"):
             merged.update(load_tiers(os.path.join(os.path.dirname(path), name)))
     return merged
 

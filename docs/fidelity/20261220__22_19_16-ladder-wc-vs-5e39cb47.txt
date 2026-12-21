@@ -1,0 +1,37 @@
+ladder comparison: 5e39cb47-b466-41e6-a998-a5fb659e0565 -> e26871cc-56c6-4978-bebe-c69e29560d6f
+generated: 2026-12-20 22:23:47 UTC | old batch completed: 2026-12-20T22:05:16.862808860Z | new batch completed: 2026-12-20T22:19:16.179156223Z
+rank correlation between ladders: 0.998 | pairwise agreement: 99.2%
+
+rank  set tier deck                                          old  new  drk    old    new     dA   win%
+   1   WC   S+ Spirit Kareem Spectratog                        1    1    0   81.9   82.2   +0.3   92.0
+   2   WC    S Tordustress of the Buccaneer’s Room             2    2    0   63.1   63.6   +0.5   72.6
+   3   WC    S Hecate, Store Leader of the Castle              3    3    0   62.9   62.8   -0.0   71.5
+   4   WC    B Monarchin „Inferno“ Strobeck                    5    4    1   60.8   60.9   +0.1   68.5
+   5   WC    S Rikka, Wanting Observatory Coachman             4    5   -1   60.8   60.8   -0.0   68.4
+   6   WC    A Gaspard, délégué du temple adorable             6    6    0   59.5   59.7   +0.1   66.5
+   7   WC   S+ Clark, Fattucchiere Isolato                     7    7    0   59.0   58.8   -0.2   65.1
+   8   WC   S+ Ikari the Badly Curious                         8    8    0   55.8   56.1   +0.4   60.6
+   9   WC    S The Tyrant that Injures Politics                9    9    0   55.3   55.2   -0.1   59.0
+  10   WC   S+ Pelifiel, the Representative Expert            10   10    0   54.3   53.6   -0.8   56.2
+  11   WC   S+ Guru F. Tsarwhili                              11   11    0   53.0   53.2   +0.2   55.6
+  12   WC    A Kassandra, Schülerin der breiten Mauer         12   12    0   52.6   52.5   -0.1   54.3
+  13   WC    A Sandor, Damning Swamp Champion                 13   13    0   51.5   51.7   +0.1   52.8
+  14   WC    B HRH Slatecave Krylov                           14   14    0   50.1   50.1   +0.1   50.1
+  15   WC    B Alston, the Butcher of Eastpark                15   15    0   49.9   49.9   -0.1   49.6
+  16   WC    A Elder K. Sinkstep                              17   16    1   49.1   49.5   +0.4   49.0
+  17   WC    A “Meteora”, Guaritrice di Gioiellotenace        18   17    1   49.0   49.2   +0.3   48.5
+  18   WC    S Yseult “Diesel” la sauvage                     16   18   -2   49.2   49.2   -0.0   48.4
+  19   WC    C Krillix, the Armorer of Dread                  19   19    0   49.0   49.1   +0.1   48.3
+  20   WC    C Luminous Alaire of the Residence               20   20    0   44.2   44.2   +0.0   39.8
+  21   WC    C Teeth Zaos Gigantotonitrus                     21   21    0   42.4   42.6   +0.1   36.9
+  22   WC    B Spiderbia Chapman-Vitor, Announcer             22   22    0   41.5   41.6   +0.1   35.3
+  23   WC    B Phyllis V. Murkwriter, the Sixth               23   23    0   41.4   41.5   +0.1   35.2
+  24   WC    C The Dignified Soothsayer of Everwick           24   24    0   38.0   37.9   -0.1   29.5
+  25   WC    C Nero “Crazybones” Sheu                         25   25    0   36.6   36.8   +0.2   27.9
+  26   WC    Z „Der Hammer“ der Last                          26   26    0   34.3   34.4   +0.1   24.4
+  27   WC    Z Bishop the Oddly Practical                     27   27    0   32.2   32.4   +0.2   21.7
+  28   WC    Z Sandz of Eastfen                               28   28    0   23.3   23.6   +0.2   12.2
+
+tier validation (old, 28 labelled decks): Spearman 0.81, pairwise agreement 86.0%
+
+tier validation (new, 28 labelled decks): Spearman 0.81, pairwise agreement 85.2%

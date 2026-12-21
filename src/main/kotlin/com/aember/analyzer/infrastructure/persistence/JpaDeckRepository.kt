@@ -108,6 +108,6 @@ class JpaDeckRepository(
 
     private fun houseName(idByHouseId: Map<Int, String>, houseId: Int): House {
         val name = idByHouseId[houseId] ?: "Brobnar"
-        return House.entries.first { it.name.equals(name.replace(" ", ""), ignoreCase = true) }
+        return House.parse(name)
     }
 }

@@ -127,7 +127,7 @@ object TendrilsOfPain : CardScript {
         val extra = if (game.opponent(player).forgedKeyLastTurn) 3 else 0
         val total = 1 + extra
         allCreatures.forEach {
-            it.damage += it.spendArmor(total)
+            if (!game.wardBlocks(it, "$total damage")) it.damage += it.spendArmor(total)
         }
         game.log("Tendrils of Pain deals $total damage to all creatures")
     }

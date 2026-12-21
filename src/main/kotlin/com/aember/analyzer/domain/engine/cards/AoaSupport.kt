@@ -25,6 +25,13 @@ internal class Ctx(val r: EffectResolver, val g: GameState, val p: PlayerState, 
     val theirs: List<InPlayCard> get() = opp.creatures.filter { it.damage < it.power }
     val all: List<InPlayCard> get() = mine + theirs
 
+    /** A creature choice keyteki prompts for (source card, purpose, options); unset, the card's own greedy [default]. */
+    fun pick(purpose: String, options: List<InPlayCard>, default: () -> InPlayCard?): InPlayCard? =
+        g.creaturePicker?.invoke(c.cardId, purpose, options) ?: default()
+
+    /** A yes/no choice; unset, [default]. */
+    fun confirm(purpose: String, default: Boolean): Boolean = g.confirmChooser?.invoke(c.cardId, purpose) ?: default
+
     /** Positions picked from [options] (card ids): the match's scripted choice, else [default]. */
     fun choose(options: List<String>, default: () -> Collection<Int>): Collection<Int> =
         g.cardChooser?.invoke(c.cardId, options) ?: default()
@@ -49,7 +56,7 @@ internal class Ctx(val r: EffectResolver, val g: GameState, val p: PlayerState, 
     }
 
     fun destroy(target: InPlayCard) {
-        target.damage = Int.MAX_VALUE
+        if (!g.markDestroyed(target)) return
         g.lastDamagedTargetId = target.instanceId
         g.lastDamageDestroyed = true
         g.log("${p.name} destroys ${target.cardId}")
@@ -82,8 +89,13 @@ internal class Ctx(val r: EffectResolver, val g: GameState, val p: PlayerState, 
         val supply = r.paysFromSupply(from)
         val stolen = minOf(amount, from.amber)
         if (!supply) from.amber -= stolen
+        if (r.stealBecomesCapture(g, from, stolen)) return
         g.lastStealAmount = stolen
+        if (stolen > 0 && g.activePlayerIndex == by.index) by.stoleAmberThisTurn = true
         g.gainAmber(by, stolen, "${by.name} steals $stolen amber from ${from.name} (${from.name}: ${from.amber})")
+        if (stolen > 0) r.library?.let {
+            com.aember.analyzer.domain.engine.events.EventBus.emit(it, g, com.aember.analyzer.domain.engine.events.AmberStolen(from.index, by.index, stolen))
+        }
     }
 
     /** [creature] captures [amount] from [from] (its controller's opponent by default). */
@@ -149,6 +161,10 @@ internal class Ctx(val r: EffectResolver, val g: GameState, val p: PlayerState, 
         bridge.playCardFromHand(g, p, cardId, host, owner.index)
         return true
     }
+
+    /** Puts a creature into play (not played) at [index]; null when the bridge cannot. */
+    fun putIntoPlay(cardId: String, index: Int, owner: PlayerState = p): InPlayCard? =
+        (g.playBridge ?: r.playBridge)?.putCreatureIntoPlay(g, p, cardId, index, owner.index)
 
     /** How much we would like to play this card right now. */
     fun playValue(cardId: String): Int {

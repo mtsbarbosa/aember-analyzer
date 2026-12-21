@@ -63,7 +63,9 @@ SOURCES_SHA = os.path.join(ROOT, "docs/fidelity/keyteki-sources.sha")
 
 SETS = {
     "cota": {"pack": "CotA", "dir": "01-Core", "out": "core", "sha": "keyteki-sources.sha", "prefix": None},
-    "aoa": {"pack": "AoA", "dir": "02-AoA", "out": "aoa", "sha": "keyteki-sources-aoa.sha", "prefix": "Aoa"},
+    "aoa": {"pack": "AoA", "dir": "02-AoA", "out": "aoa", "sha": "keyteki-sources-aoa.sha", "prefix": ["Aoa"]},
+    # WC's reprints come from the Core and AoA files; its own cards from Wc*.
+    "wc": {"pack": "WC", "dir": "03-WC", "out": "wc", "sha": "keyteki-sources-wc.sha", "prefix": ["Aoa", "Wc"]},
 }
 
 
@@ -358,7 +360,9 @@ def main():
     impact, n_decks = pool_impact(args.server, args.pool, args.decks_dir)
     if conf["prefix"]:
         # A later set's own files; its reprints keep the implementation of the earlier set.
-        later = parse_set_cards(CARDS_DIR, conf["prefix"])
+        later = {}
+        for prefix in conf["prefix"]:
+            later.update(parse_set_cards(CARDS_DIR, prefix))
     else:
         later = {}
 

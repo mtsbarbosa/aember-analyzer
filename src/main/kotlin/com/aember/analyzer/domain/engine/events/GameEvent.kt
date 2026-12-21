@@ -10,6 +10,9 @@ import com.aember.analyzer.domain.model.House
  */
 sealed interface GameEvent
 
+/** An action card was played and its play effect has not resolved yet (keyteki interrupt on `onCardPlayed`). */
+data class ActionCardPlaying(val playerIndex: Int, val cardId: String) : GameEvent
+
 data class CardPlayed(
     val playerIndex: Int,
     val cardId: String,
@@ -21,7 +24,9 @@ data class CreatureEnteredPlay(
     val playerIndex: Int,
     val instanceId: String,
     val cardId: String,
-    val house: House
+    val house: House,
+    /** False when the creature was put into play without being played. */
+    val played: Boolean = true
 ) : GameEvent
 
 data class CreatureReaped(
@@ -44,7 +49,19 @@ data class FightResolved(
     val defenderDestroyed: Boolean,
     val attackerDestroyed: Boolean,
     val attackerOwner: Int = attackerController,
-    val defenderOwner: Int = defenderController
+    val defenderOwner: Int = defenderController,
+    /** The houses the defender belonged to when the fight started (all of them under Experimental Therapy). */
+    val defenderHouses: Set<House> = emptySet()
+) : GameEvent
+
+/**
+ * A creature was used to fight (keyteki `onUseCard` with a fight event), emitted after every fight that was carried out, including
+ * one cut short because assault or hazardous destroyed a participant. [FightResolved] is not emitted for those.
+ */
+data class FightUsed(
+    val attackerInstanceId: String,
+    val attackerCardId: String,
+    val attackerController: Int
 ) : GameEvent
 
 /**
@@ -55,7 +72,8 @@ data class CreatureDestroyed(
     val instanceId: String,
     val cardId: String,
     val controllerIndex: Int,
-    val ownerIndex: Int
+    val ownerIndex: Int,
+    val destroyedFighting: Boolean = false
 ) : GameEvent
 
 /** A card left play (destroyed, returned to hand, purged, sacrificed). */
@@ -78,6 +96,9 @@ data class ArtifactUsed(
     val cardId: String,
     val abilityId: String
 ) : GameEvent
+
+/** [amount] amber was stolen from [victimIndex] by the other player. */
+data class AmberStolen(val victimIndex: Int, val thiefIndex: Int, val amount: Int) : GameEvent
 
 data class TurnStarted(
     val playerIndex: Int
@@ -110,6 +131,14 @@ data class CardDiscarded(
  * A fight is about to resolve (Evasion Sigil: discard the top card of the
  * attacker's controller's deck and possibly cancel the fight).
  */
+/** An attacker's assault damage destroyed the defender (Sköll). */
+data class AssaultKill(
+    val attackerInstanceId: String,
+    val attackerController: Int,
+    val victimInstanceId: String,
+    val victimCardId: String
+) : GameEvent
+
 data class FightDeclared(
     val attackerInstanceId: String,
     val attackerCardId: String,

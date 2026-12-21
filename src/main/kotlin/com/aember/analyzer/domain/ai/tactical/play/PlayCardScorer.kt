@@ -65,7 +65,9 @@ class PlayCardScorer(
         AmberRules.capBoth,
         AmberRules.jammer,
         KeyCheatRules.ownAmberCost,
+        KeyCheatRules.keyImpSelfLock,
         TargetRules.onlyOwnTargets,
+        WcRules.crassosaurus,
         AmberRules.reapSteal,
         AmberRules.readyCount,
         synergy.fightTiming,
@@ -78,8 +80,10 @@ class PlayCardScorer(
     )
 
     fun score(game: GameState, action: PlayCardAction): ScoredAction {
-        val catalog = context.library.cardData(action.cardId, game.activePlayer().deck)
+        val printed = context.library.cardData(action.cardId, game.activePlayer().deck)
             ?: return ScoredAction(action, 0.0, "play unknown card")
+        // A creature played as an upgrade is scored as an upgrade.
+        val catalog = if (action.asUpgrade) printed.copy(type = CardType.UPGRADE, power = null, armor = null) else printed
         val play = PlayContext(context, game, action, catalog, baseValue(catalog))
         val adjustments = rules.mapNotNull { it.evaluate(play) }
         val plain = adjustments.fold(play.base) { total, a -> total + a.delta } * context.settings.core.playCardWeight

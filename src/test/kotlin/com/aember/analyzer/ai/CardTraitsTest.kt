@@ -51,6 +51,13 @@ class CardTraitsTest {
     }
 
     @Test
+    fun `a Play, Fight and Reap ability counts as a play effect`() {
+        assertThat(traits.hasPlayEffect("guardian-demon")).isTrue()
+        val off = AISettings().withOverrides("playCombinedSeen=false")
+        assertThat(CardTraits(library, off).hasPlayEffect("guardian-demon")).isFalse()
+    }
+
+    @Test
     fun `a play effect that deals damage is recognised though the text never says damage`() {
         assertThat(traits.hasPlayEffect("mighty-tiger")).isTrue()
         val off = AISettings().withOverrides("playDamageSeen=false")

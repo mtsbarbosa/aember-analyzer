@@ -43,7 +43,7 @@ class QualifierLintTest {
 
     @Test
     fun `FULL cards with a qualified each-creature text do not use an unfiltered Scope ALL selector`() {
-        val offenders = CoreCardLibrary.cards.mapNotNull { card ->
+        val offenders = CoreCardLibrary.auditedCards.mapNotNull { card ->
             val script = library.scriptFor(card.id) as? DslCardScript ?: return@mapNotNull null
             val def = script.definition
             if (def.fidelity.level != FidelityLevel.FULL) return@mapNotNull null

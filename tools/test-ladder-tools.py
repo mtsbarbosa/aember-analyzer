@@ -53,9 +53,9 @@ class Fixture:
     def batch(self, uuid, *, ratings=None, matches=(), completed="2026-01-01T00:00:00Z",
               created="2026-01-01T00:00:00Z", failed=0, status="COMPLETED",
               config=(30, "tactical", True), pool=UUIDS, scale=2, draw=0,
-              batch_type="MULTI_DECK"):
+              batch_type="MULTI_DECK", legacy=False, report=False):
         bdir = os.path.join(self.sim, uuid)
-        os.makedirs(os.path.join(bdir, "matches"))
+        os.makedirs(bdir, exist_ok=True)
         pool_entries = [{"uuid": u, "name": n} for u, n in zip(pool, [d for _, d in DECKS[:len(pool)]])]
         meta = {
             "uuid": uuid, "status": status, "batchType": batch_type, "ai": config[1],
@@ -77,13 +77,33 @@ class Fixture:
                     r["scaleVersion"] = 2
                 out.append(r)
             json.dump(out, open(os.path.join(bdir, "ratings.json"), "w"))
-        for i, (a, b, winner) in enumerate(matches, 1):
-            mdir = os.path.join(bdir, "matches", f"{i:04d}")
+        if legacy:
+            mdir = os.path.join(bdir, "matches")
             os.makedirs(mdir)
-            json.dump({"deckUuidA": a, "deckUuidB": b, "winnerIndex": winner,
-                       "endCause": "KEYS" if winner in (0, 1) else "TIMEOUT"},
-                      open(os.path.join(mdir, "result.json"), "w"))
+            for i, (a, b, winner) in enumerate(matches, 1):
+                msub = os.path.join(mdir, f"{i:04d}")
+                os.makedirs(msub)
+                json.dump({"deckUuidA": a, "deckUuidB": b, "winnerIndex": winner,
+                           "endCause": "KEYS" if winner in (0, 1) else "TIMEOUT"},
+                          open(os.path.join(msub, "result.json"), "w"))
+        elif matches:
+            # The journal layout: one minified JSON line per match, compressed.
+            lines = "".join(
+                json.dumps({"deckUuidA": a, "deckUuidB": b, "winnerIndex": winner,
+                            "endCause": "KEYS" if winner in (0, 1) else "TIMEOUT"},
+                           separators=(",", ":")) + "\n"
+                for a, b, winner in matches)
+            import gzip
+            with gzip.open(os.path.join(bdir, "matches.jsonl.gz"), "wt", encoding="utf-8") as f:
+                f.write(lines)
+        if report:
+            open(os.path.join(bdir, "fidelity-cards.json"), "w").write("[]")
         return bdir
+
+    def pool(self, name, uuids):
+        """A stored deck pool, as the cleaner reads them from pools/<name>.json."""
+        os.makedirs(os.path.join(self.sim, "pools"), exist_ok=True)
+        json.dump({"deckUuids": list(uuids)}, open(os.path.join(self.sim, "pools", name + ".json"), "w"))
 
 
 class LadderToolsTest(unittest.TestCase):
@@ -198,6 +218,48 @@ class LadderToolsTest(unittest.TestCase):
         self.assertTrue(any("2-1" in l for l in matrix_rows))
         self.assertTrue(any("1-2" in l for l in matrix_rows))
 
+    def test_h2h_reads_legacy_result_files(self):
+        """Batches predating the journal layout keep their matches/<id>/result.json files."""
+        h2h = load_mod("ladder_h2h", "ladder-h2h.py")
+        self.patch_root(h2h)
+        self.fx.batch("hhleg", ratings=[(u, 50.0, 0) for u in UUIDS],
+                      matches=[("u1", "u2", 0), ("u1", "u2", 1)], legacy=True)
+        out = os.path.join(self.fx.root, "out-h2h-legacy.md")
+        argv = sys.argv
+        sys.argv = ["ladder-h2h.py", "hhleg", "--out", out]
+        try:
+            h2h.main()
+        finally:
+            sys.argv = argv
+        md = open(out).read()
+        self.assertTrue(any("1-1" in l for l in md.splitlines()))
+
+    def test_iter_results_skips_torn_trailing_line(self):
+        """A crashed batch's journal can end mid-line; the reader skips it."""
+        import gzip
+        import sim_results_io
+        bdir = os.path.join(self.fx.sim, "torn")
+        os.makedirs(bdir)
+        lines = (json.dumps({"deckUuidA": "u1", "deckUuidB": "u2", "winnerIndex": 0, "endCause": "KEYS"},
+                            separators=(",", ":")) + "\n"
+                 + '{"deckUuidA": "u1", "seed": 43,')
+        with gzip.open(os.path.join(bdir, "matches.jsonl.gz"), "wt", encoding="utf-8") as f:
+            f.write(lines)
+        results = list(sim_results_io.iter_results("torn", self.fx.root))
+        self.assertEqual(len(results), 1)
+        self.assertEqual(results[0]["winnerIndex"], 0)
+
+    def test_iter_results_falls_back_to_plain_journal(self):
+        """A batch that crashed before compression still has plain matches.jsonl."""
+        import sim_results_io
+        bdir = os.path.join(self.fx.sim, "plain")
+        os.makedirs(bdir)
+        with open(os.path.join(bdir, "matches.jsonl"), "w") as f:
+            f.write(json.dumps({"winnerIndex": 1, "endCause": "KEYS"}, separators=(",", ":")) + "\n")
+        results = list(sim_results_io.iter_results("plain", self.fx.root))
+        self.assertEqual(len(results), 1)
+        self.assertEqual(results[0]["winnerIndex"], 1)
+
     # ---------- ladder-html.py ----------
 
     def build_two_ladders(self):
@@ -305,6 +367,48 @@ class LadderToolsTest(unittest.TestCase):
         page = open(stamped).read()
         self.assertNotIn("__DATA__", page)
         self.assertIn("Head-to-head matrix", page)
+
+
+class CleanSimulationsTest(unittest.TestCase):
+    """clean-simulations.py keeps the newest N report-bearing batches per pool and
+    never touches a batch that is still RUNNING/PENDING (regression: the cleaner
+    once deleted a live ladder and the app kept writing into the rmtree)."""
+
+    def setUp(self):
+        self.fx = Fixture()
+        self.fx.pool("cota", UUIDS)
+        self.patched = sys.argv
+
+    def tearDown(self):
+        sys.argv = self.patched
+        self.fx.close()
+
+    def run_cleaner(self, keep="2"):
+        load_mod("clean_simulations", "clean-simulations.py")
+        sys.argv = ["clean-simulations.py", "--root", self.fx.sim, "--keep", keep]
+        sys.modules["clean_simulations"].main()
+
+    def test_keeps_newest_n_per_pool_and_deletes_older(self):
+        self.fx.batch("a", completed="2026-01-01T00:00:00Z", report=True)
+        self.fx.batch("b", completed="2026-01-02T00:00:00Z", report=True)
+        self.fx.batch("c", completed="2026-01-03T00:00:00Z", report=True)
+        self.run_cleaner()
+        self.assertEqual(sorted(os.listdir(self.fx.sim)), ["b", "c", "pools"])
+
+    def test_running_and_pending_batches_are_never_deleted(self):
+        self.fx.batch("old-running", completed="2026-01-01T00:00:00Z", status="RUNNING")
+        self.fx.batch("old-pending", completed="2026-01-01T00:00:00Z", status="PENDING")
+        self.fx.batch("a", completed="2026-01-02T00:00:00Z", report=True)
+        self.fx.batch("b", completed="2026-01-03T00:00:00Z", report=True)
+        self.run_cleaner()
+        self.assertEqual(sorted(os.listdir(self.fx.sim)), ["a", "b", "old-pending", "old-running", "pools"])
+
+    def test_retired_pool_composition_is_deleted(self):
+        # The batch's deck set matches no stored pool: the pool has changed since it ran.
+        self.fx.batch("retired", pool=["zz1", "zz2"], completed="2026-01-05T00:00:00Z", report=True)
+        self.fx.batch("current", completed="2026-01-06T00:00:00Z", report=True)
+        self.run_cleaner()
+        self.assertEqual(sorted(os.listdir(self.fx.sim)), ["current", "pools"])
 
 
 if __name__ == "__main__":

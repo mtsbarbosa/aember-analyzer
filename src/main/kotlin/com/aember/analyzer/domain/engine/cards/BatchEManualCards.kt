@@ -58,7 +58,7 @@ object PhoenixHeart : CardScript {
         game.player(host.ownerIndex).hand.add(host.cardId)
         game.log("${host.cardId} returns to its owner's hand instead of being destroyed")
         // 3 damage to each creature in play.
-        game.players.flatMap { it.creatures }.forEach { creature -> creature.damage += creature.spendArmor(3) }
+        game.players.flatMap { it.creatures }.forEach { creature -> if (!game.wardBlocks(creature, "3 damage")) creature.damage += creature.spendArmor(3) }
         game.log("Phoenix Heart deals 3 damage to each creature in play")
         return true
     }

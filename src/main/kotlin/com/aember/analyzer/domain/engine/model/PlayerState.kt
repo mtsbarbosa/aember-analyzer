@@ -19,6 +19,10 @@ data class PlayerState(
     val creatures: MutableList<InPlayCard> = mutableListOf(),
     val artifacts: MutableList<InPlayCard> = mutableListOf(),
     var keys: Int = 0,
+    /** The colours of the forged keys, in the order forged. */
+    val forgedColors: MutableList<KeyColor> = mutableListOf(),
+    /** Livia the Elder: fight effects and reap effects are fight/reap effects for the rest of the turn. */
+    var fightReapShared: Boolean = false,
     var amber: Int = 0,
     var chains: Int = 0,
     val statistics: MatchStatistics = MatchStatistics(),
@@ -36,6 +40,10 @@ data class PlayerState(
     val deniedHousesNextTurn: MutableSet<House> = mutableSetOf(),
     /** Control the Weak: this player must choose this house as their active house next turn (if able). */
     var forcedHouseNextTurn: House? = null,
+    /** Imperial Road: the creature being played by it enters play stunned. */
+    var nextCreatureEntersStunned: Boolean = false,
+    /** Snag: this player must choose one of these houses as their active house next turn (if able); empty = none. */
+    var forcedHousesNextTurn: Set<House> = emptySet(),
     /** One entry per "draw when you play another card" effect in play this turn; null = any house. */
     var drawOnCardPlayHouses: List<House?> = emptyList(),
     var forgedKeyThisTurn: Boolean = false,
@@ -44,6 +52,8 @@ data class PlayerState(
     var keyCostNextTurnBonus: Int = 0,
     var cannotFightNextTurn: Boolean = false,
     var cannotUseCardsNextTurn: Boolean = false,
+    /** United Action: houses this player may play cards of for the rest of the turn. */
+    var playsHousesInPlayThisTurn: Boolean = false,
     var deniedCardTypeNextTurn: com.aember.analyzer.domain.model.CardType? = null,
     /** Soft Landing: the next N creatures/artifacts this player plays enter play ready. */
     var nextPlaysEnterReady: Int = 0,
@@ -51,6 +61,8 @@ data class PlayerState(
     var mayPlayNonHouseThisTurn: House? = null,
     /** How many such plays are left (Phase Shift and Helper Bot stack). */
     var nonHousePlaysLeft: Int = 0,
+    /** Com. Officer Kirby: plays of cards of certain types that are not of a house (each entry is used up once). */
+    val typedNonHousePlays: MutableList<TypedNonHousePlay> = mutableListOf(),
     /** The Warchest: enemy creatures (from this player's view) destroyed in fights this turn. */
     var enemyCreaturesDestroyedInFightThisTurn: Int = 0,
     /** Treasure Map: no further plays this turn. */
@@ -84,8 +96,16 @@ data class PlayerState(
 
     /** Creatures this player controlled that were destroyed this turn (Foozle). */
     var creaturesDestroyedThisTurn: Int = 0
+    /** Creatures this player used to fight this turn (Alaka). */
+    var creaturesFoughtThisTurn: Int = 0
+    /** A creature of this player reaped this turn (Bramble Lynx). */
+    var reapedThisTurn: Boolean = false
+    /** Amber was stolen by this player during their latest turn (Information Exchange). */
+    var stoleAmberThisTurn: Boolean = false
     /** Seismo-Entangler: creatures of this house cannot reap during this player's next turn. */
     var cannotReapHouseNextTurn: House? = null
+    /** Inky Gloom: this player cannot use creatures to reap during their next turn. */
+    var cannotReapNextTurn: Boolean = false
     /** Ambassadors: off-house cards of a house that may still be played or used this turn. */
     val offHouseAllowance: MutableMap<House, Int> = mutableMapOf()
     /** Signal Fire: creatures of this house may fight (only) as though in the active house. */
@@ -105,4 +125,35 @@ data class PlayerState(
     val cardsPlayedThisTurn: Int get() = cardsPlayedThisTurnByHouse.values.sum()
 
     fun hasWon(): Boolean = keys >= 3
+}
+
+/** "You may play a non-[notHouse] [types] card this turn" (Com. Officer Kirby). */
+class TypedNonHousePlay(
+    val notHouse: House,
+    val types: Set<com.aember.analyzer.domain.model.CardType>,
+    var left: Int = 1,
+    /** keyteki `canPlayOrUseNonHouse` (CXO Taber): the same allowance may instead use a card in play. */
+    val allowsUse: Boolean = false,
+    /** Instance id of the card granting it, to grant it only once a turn. */
+    val source: String? = null,
+    /** "While ..." allowances only count while this holds (Captain Val Jericho in the center). */
+    val live: () -> Boolean = { true }
+) {
+    fun allows(house: House, type: com.aember.analyzer.domain.model.CardType) =
+        left > 0 && house != notHouse && type in types && live()
+
+    fun allowsUseOf(house: House) = allowsUse && left > 0 && house != notHouse && live()
+}
+
+/**
+ * Records the colour of the key just forged. The forger may choose among the unforged ones; by default red goes first, or
+ * last when only the opponent's deck holds The Red Baron, which gains elusive from it.
+ */
+fun GameState.forgeColor(player: PlayerState) {
+    val unforged = KeyColor.values().filter { it !in player.forgedColors }
+    if (unforged.isEmpty()) return
+    fun PlayerState.hasBaron() = deck.cards.any { it.cardId == "the-red-baron" }
+    val redLast = opponent(player).hasBaron() && !player.hasBaron()
+    val default = if (redLast) unforged.last() else unforged.first()
+    player.forgedColors += keyColorChooser?.invoke(player, unforged)?.takeIf { it in unforged } ?: default
 }

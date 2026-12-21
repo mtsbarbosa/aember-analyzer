@@ -61,7 +61,7 @@ class DeckRatingService(
     )
 
     companion object {
-        private val SET_POOLS = mapOf(341 to "cota", 435 to "aoa")
+        private val SET_POOLS = mapOf(341 to "cota", 435 to "aoa", 452 to "wc")
     }
 }
 

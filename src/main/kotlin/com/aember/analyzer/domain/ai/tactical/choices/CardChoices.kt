@@ -76,7 +76,7 @@ class CardChoices(
         epicQuestArchive(game, player, hand)?.let { return it }
         if (picks.handPickPriorities) return handPicks.archive(game, player, hand) { deadArise(game, player, hand) }
         if (!picks.archiveDeadArise) return null
-        hand.firstOrNull { KeyCheat.of(it, context.settings.keys.aoaKeyCheats)?.archivedFirst == true }
+        hand.firstOrNull { KeyCheat.of(it, context.settings.keys.aoaKeyCheats, context.settings.keys.wcKeyCheats)?.archivedFirst == true }
             ?.let { return it }
         hand.firstOrNull(::isAmberController)?.let { return it }
         return deadArise(game, player, hand)

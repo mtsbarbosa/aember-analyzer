@@ -45,7 +45,8 @@ class CardTraits(private val library: CardLibrary, private val settings: AISetti
 
     fun hasPlayEffect(cardId: String): Boolean {
         val card = library.cardData(cardId) ?: return false
-        return CardTag.PLAY in card.tags && (card.tags.any(
+        val plays = CardTag.PLAY in card.tags || (settings.cards.playCombinedSeen && CardTag.PLAY_COMBINED in card.tags)
+        return plays && (card.tags.any(
             CardTag.CAPTURES, CardTag.STEALS, CardTag.GAIN, CardTag.DRAW, CardTag.DESTROY, CardTag.DAMAGE_WORD,
             CardTag.STUN, CardTag.READY, CardTag.RETURN
         ) || (settings.cards.playDamageSeen && CardTag.DEALS_DAMAGE in card.tags))

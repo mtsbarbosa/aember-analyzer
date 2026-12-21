@@ -1,5 +1,6 @@
 package com.aember.analyzer.domain.engine
 
+import com.aember.analyzer.domain.engine.model.forgeColor
 import com.aember.analyzer.domain.engine.effects.EffectRegistry
 import com.aember.analyzer.domain.engine.events.EventBus
 import com.aember.analyzer.domain.engine.events.KeyForged
@@ -18,6 +19,10 @@ internal object TurnPhases {
 
     /** Per-turn flag reset plus the key (forge) phase; run at the start of every turn. */
     fun startTurn(game: GameState, library: CardLibrary) {
+        if (game.noNonShadowsFightUntilTurnOf == game.activePlayerIndex) game.noNonShadowsFightUntilTurnOf = null
+        if (game.noReapUntilTurnOf == game.activePlayerIndex) game.noReapUntilTurnOf = null
+        if (game.exaltBeforeFightUntilTurnOf == game.activePlayerIndex) game.exaltBeforeFightUntilTurnOf = null
+        if (game.keyDiscount != 0 && game.keyDiscountOwner == game.activePlayerIndex) game.keyDiscountOwnerTurnStarted = true
         game.players.forEach { p ->
             p.creatures.forEach {
                 it.elusiveUsed = false
@@ -30,7 +35,7 @@ internal object TurnPhases {
                 it.armorBonusThisTurn = 0
                 it.readiesAfterFightThisTurn = false
                 // Restore temporary house changes (e.g. Brain Stem Antenna).
-                if (it.house != it.baseHouse) it.house = it.baseHouse
+                if (it.house != it.baseHouse && !it.counters.containsKey("controlHouse")) it.house = it.baseHouse
             }
             p.turnTriggerAmber.clear()
             if (p.index != game.activePlayerIndex) p.creaturesPlayedPreviousTurn = p.creaturesPlayedThisTurn
@@ -43,9 +48,13 @@ internal object TurnPhases {
             p.nextPlaysEnterReady = 0
             p.mayPlayNonHouseThisTurn = null
             p.nonHousePlaysLeft = 0
+            p.typedNonHousePlays.clear()
             p.enemyCreaturesDestroyedInFightThisTurn = 0
             p.cannotPlayCardsThisTurn = false
             p.creaturesDestroyedThisTurn = 0
+            p.creaturesFoughtThisTurn = 0
+            p.reapedThisTurn = false
+            if (p.index == game.activePlayerIndex) p.stoleAmberThisTurn = false
             p.offHouseAllowance.clear()
             p.fightOnlyHouseThisTurn = null
             p.artifactsUsableThisTurn = false
@@ -84,9 +93,14 @@ internal object TurnPhases {
         val availableOnCards = spendable.sumOf { it.second }
         val effectiveCost = (cost - availableOnCards).coerceAtLeast(0)
         while (canForgeKey(player, effectiveCost)) {
+            if (EffectRegistry.forgeIntercepted(library, game, player)) {
+                game.log("${player.name}'s forge is cancelled")
+                break
+            }
             val before = player.amber
             player.amber -= effectiveCost
             player.keys += 1
+            game.forgeColor(player)
             player.forgedKeyThisTurn = true
             player.statistics.keysForged++
             // Consume the amber that came off cards first (cheapest card first).
@@ -105,23 +119,26 @@ internal object TurnPhases {
             }
             game.log("${player.name} forges a key! Keys: ${player.keys} (${player.name}: $before -> ${player.amber})")
             EventBus.emit(library, game, KeyForged(player.index, cost))
+            graftOnForge(game, player)
             if (!player.canForgeSecondKey || EffectRegistry.forgeForbidden(library, game, player)) break
             player.canForgeSecondKey = false
         }
-        if (player.amber < effectiveCost) {
+        if (!player.forgedKeyThisTurn && player.amber < effectiveCost) {
             game.log("${player.name} does not forge a key (amber: ${player.amber})")
         }
-        // Interdimensional Graft: when this player forges a key on their next turn,
-        // all remaining amber goes to the graft's owner (claimed once per forge).
-        player.nextForgeGivesAmberTo?.let { creditorIndex ->
-            if (player.forgedKeyThisTurn && player.amber > 0) {
-                val before = player.amber
-                val creditor = game.player(creditorIndex)
-                player.amber = 0
-                game.gainAmber(creditor, before, "${player.name} gives all $before remaining amber to ${creditor.name} (Interdimensional Graft)")
-            }
-            player.nextForgeGivesAmberTo = null
-        }
+    }
+
+    /**
+     * Interdimensional Graft (keyteki `duringOpponentNextTurn` + `onForgeKey`): every key the marked player forges during
+     * their next turn, in the key phase or by a card, gives all their remaining amber to the graft's owner.
+     */
+    fun graftOnForge(game: GameState, forger: PlayerState) {
+        val creditorIndex = forger.nextForgeGivesAmberTo ?: return
+        if (game.activePlayer() !== forger || forger.amber <= 0) return
+        val given = forger.amber
+        val creditor = game.player(creditorIndex)
+        forger.amber = 0
+        game.gainAmber(creditor, given, "${forger.name} gives all $given remaining amber to ${creditor.name} (Interdimensional Graft)")
     }
 
     private fun canForgeKey(player: PlayerState, cost: Int): Boolean =
@@ -138,7 +155,7 @@ internal object TurnPhases {
         // Succubus refills the opponent to 1 less card).
         val modifier = game.players.flatMap { it.cardsInPlay() }.sumOf { card ->
             val script = library.scriptOf(card)
-            if (card.controllerIndex == player.index) script.drawRefillBonus() else -script.drawRefillOpponentPenalty(game, card)
+            if (card.controllerIndex == player.index) script.drawRefillBonusFor(game, card) else -script.drawRefillOpponentPenalty(game, card)
         }
         // keyteki DrawAction.getAmountAndShedChains: the refill happens, and sheds a chain, whenever the hand is
         // below the maximum, even when the chain penalty leaves nothing to draw (a hand of 5 with 1-6 chains).
@@ -164,7 +181,9 @@ internal object TurnPhases {
         })
         player.activeHouse = null
         player.noActiveHouse = false
-        game.turnScopedReactions.clear()
+        // Snaglet's lasts into the opponent's turn
+        game.turnScopedReactions.removeAll { it.activeThroughTurn <= game.turn }
+        game.noReapThisTurn = false
         // Turn-scoped may-use/fight allowances (Sigil of Brotherhood, Combat Pheromones,
         // Follow the Leader, Brothers in Battle, Horseman of War, Dimension Door, Blypyp).
         player.mayUseHouseThisTurn = null
@@ -173,9 +192,16 @@ internal object TurnPhases {
         player.mayFightHouseThisTurn = null
         player.allCreaturesFightOnlyThisTurn = false
         player.reapAmberStolenFromOpponent = false
+        player.fightReapShared = false
+        game.players.flatMap { it.creatures }.filter { it.gainedText.isNotEmpty() }.forEach { creature ->
+            creature.gainedText.clear()
+            creature.traits = creature.traitsBeforeGainedText ?: creature.traits
+            creature.traitsBeforeGainedText = null
+            creature.grantedKeywordsThisTurn.clear()
+        }
         player.nextCreatureOfHouseEntersReady = null
         // Temporary house changes (Brain Stem Antenna) last "for the remainder of the turn".
-        game.players.forEach { p -> p.creatures.forEach { if (it.house != it.baseHouse) it.house = it.baseHouse } }
+        game.players.forEach { p -> p.creatures.forEach { if (it.house != it.baseHouse && !it.counters.containsKey("controlHouse")) it.house = it.baseHouse } }
         if (isGameOver(game)) return
 
         // Remember whether this player forged a key this turn for "previous turn" checks.
@@ -201,11 +227,18 @@ internal object TurnPhases {
     fun endMainPhase(game: GameState) {
         val player = game.activePlayer()
         game.firstTurnRule = false
+        if (game.keyDiscount != 0 && game.keyDiscountOwnerTurnStarted && game.keyDiscountOwner == game.activePlayerIndex) {
+            game.keyDiscount = 0
+            game.keyDiscountOwnerTurnStarted = false
+        }
         player.cannotFightNextTurn = false
         player.cannotUseCardsNextTurn = false
+        player.playsHousesInPlayThisTurn = false
         player.deniedCardTypeNextTurn = null
         player.cannotReapHouseNextTurn = null
+        player.cannotReapNextTurn = false
         player.keyCostNextTurnBonus = 0
+        player.nextForgeGivesAmberTo = null
     }
 
     /**
@@ -213,8 +246,12 @@ internal object TurnPhases {
      * the game has ended, so callers can stop without starting the next turn.
      */
     fun finishTurn(game: GameState, library: CardLibrary): Boolean {
-        readyPhase(game)
-        drawPhase(game, library)
+        if (!game.skipReadyAndDraw) {
+            readyPhase(game)
+            game.activePlayer().creatures.toList().forEach { library.scriptOf(it).onReadyStepEnd(game, game.activePlayer(), it) }
+            drawPhase(game, library)
+        }
+        game.skipReadyAndDraw = false
         if (checkGameOver(game)) return true
         endPhase(game, library) { checkGameOver(it) }
         return checkGameOver(game)

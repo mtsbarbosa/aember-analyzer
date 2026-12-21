@@ -14,7 +14,8 @@ tier averages), a deck finder with per-matchup detail, and the head-to-head matr
 
 The previous ladder is auto-detected like tools/ladder-publish.sh does (latest
 completed multi-deck batch with the same pool/config, no failed matches) when not
-given. Head-to-heads read `.simulations/<uuid>/matches/*/result.json` directly
+given. Head-to-heads read `.simulations/<uuid>/matches.jsonl.gz` (or the legacy
+per-match result.json files) directly
 (NOT pairAggregates, which counts wins by seat on seat-alternated batches).
 """
 import argparse
@@ -28,6 +29,7 @@ from collections import defaultdict
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from ratings_io import ROOT, load_batch, load_names, load_ratings, load_sets  # noqa: E402
+from sim_results_io import iter_results  # noqa: E402
 
 _spec = importlib.util.spec_from_file_location(
     "ladder_report", os.path.join(os.path.dirname(os.path.abspath(__file__)), "ladder-report.py"))
@@ -63,17 +65,13 @@ def detect_prev(batch):
 
 
 def load_h2h(batch, order, rank):
-    """{wins[deckA][deckB]} from result.json files; returns matrix aligned to order."""
+    """{wins[deckA][deckB]} from the stored match results; returns matrix aligned to order."""
     wins = defaultdict(dict)
     draws = defaultdict(int)
-    files = glob.glob(os.path.join(ROOT, ".simulations", batch, "matches", "*", "result.json"))
-    if not files:
-        sys.exit(f"No matches found for batch {batch} under .simulations/{batch}/matches")
-    for path in files:
-        try:
-            m = json.load(open(path))
-        except Exception:
-            continue
+    results = list(iter_results(batch, ROOT))
+    if not results:
+        sys.exit(f"No matches found for batch {batch} under .simulations/{batch}")
+    for m in results:
         a, b, w = m.get("deckUuidA"), m.get("deckUuidB"), m.get("winnerIndex")
         if a not in rank or b not in rank:
             continue

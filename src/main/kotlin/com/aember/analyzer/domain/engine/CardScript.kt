@@ -67,6 +67,10 @@ interface CardScript {
      */
     fun cardEntersReady(): Boolean = false
 
+    /** [cardEntersReady] for conditions that depend on the game (Alaka: a creature fought this turn; The Grim Reaper: haunted). */
+    fun entersReadyNow(game: com.aember.analyzer.domain.engine.model.GameState, player: com.aember.analyzer.domain.engine.model.PlayerState): Boolean =
+        cardEntersReady()
+
     /**
      * Static aura: if true, the first creature played by this controller each turn
      * enters play ready (e.g., Speed Sigil).
@@ -83,6 +87,21 @@ interface CardScript {
      */
     fun redirectsNeighborDamage(): Boolean = false
 
+    /** The card was put into play by an effect, not played (Mimic Gel enters as a copy). */
+    fun onPutIntoPlay(game: GameState, player: PlayerState, card: InPlayCard) {}
+
+    /** Nizak: cannot be dealt damage or destroyed while fighting. */
+    fun invulnerableWhileFighting(): Boolean = false
+
+    /** Kompsos Haruspex: friendly creatures' play effects are play/reap effects. */
+    fun playAbilitiesAddReap(): Boolean = false
+
+    /** The play and fight abilities that a reap also triggers (Kompsos Haruspex, Livia the Elder). */
+    fun onReapAlso(game: GameState, player: PlayerState, card: InPlayCard, play: Boolean, fight: Boolean) {}
+
+    /** The reap and play abilities that a fight also triggers (Livia the Elder, with Kompsos Haruspex for play). */
+    fun onFightAlso(game: GameState, player: PlayerState, card: InPlayCard, reap: Boolean, play: Boolean) {}
+
     /**
      * Static ability: if true, this creature ignores taunt targeting restrictions
      * and elusive when it is the attacker (Niffle Ape).
@@ -95,6 +114,44 @@ interface CardScript {
      */
     fun drawRefillBonus(): Int = 0
 
+    /** "At the end of your 'ready cards' step, ..." (Greater Oxtet). */
+    fun onReadyStepEnd(game: com.aember.analyzer.domain.engine.model.GameState, player: com.aember.analyzer.domain.engine.model.PlayerState, card: com.aember.analyzer.domain.engine.model.InPlayCard) = Unit
+
+    /** Action abilities this card gives [target] (a creature of its controller), by id. */
+    fun grantedActions(game: com.aember.analyzer.domain.engine.model.GameState, source: com.aember.analyzer.domain.engine.model.InPlayCard, target: com.aember.analyzer.domain.engine.model.InPlayCard): List<String> = emptyList()
+
+    fun resolveGrantedAction(
+        abilityId: String,
+        game: com.aember.analyzer.domain.engine.model.GameState,
+        player: com.aember.analyzer.domain.engine.model.PlayerState,
+        source: com.aember.analyzer.domain.engine.model.InPlayCard,
+        target: com.aember.analyzer.domain.engine.model.InPlayCard
+    ) = Unit
+
+    /**
+     * "When your opponent would forge a key, ...": true cancels this forge (Keyforgery). May have effects
+     * (it names a house, reveals a card and destroys itself).
+     */
+    fun interceptsForge(
+        game: com.aember.analyzer.domain.engine.model.GameState,
+        source: com.aember.analyzer.domain.engine.model.InPlayCard,
+        payer: com.aember.analyzer.domain.engine.model.PlayerState
+    ): Boolean = false
+
+    /** [drawRefillBonus] when it depends on the board (Zenzizenzizenzic: while in the center). */
+    fun drawRefillBonusFor(game: com.aember.analyzer.domain.engine.model.GameState, card: com.aember.analyzer.domain.engine.model.InPlayCard): Int =
+        drawRefillBonus()
+
+    /**
+     * "Destroyed: instead of destroying this creature, ...": true when the script replaced the destruction (the creature
+     * stays in play). Only called for creatures that would be destroyed, after ward.
+     */
+    fun selfWouldBeDestroyed(
+        game: com.aember.analyzer.domain.engine.model.GameState,
+        player: com.aember.analyzer.domain.engine.model.PlayerState,
+        card: com.aember.analyzer.domain.engine.model.InPlayCard
+    ): Boolean = false
+
     /**
      * Draw-phase modifier: while this card is in play controlled by a player, the
      * opponent's draw step refills their hand to [amount] fewer cards (Succubus: 1).
@@ -106,11 +163,17 @@ interface CardScript {
      */
     fun capturesOpponentAmberGains(): Boolean = false
 
+    /** Gargantodon: every amber that would be stolen is captured by a creature of the active player instead. */
+    fun stealsBecomeCaptures(): Boolean = false
+
     /** Static ability: amber an opponent would gain by reaping is captured by this creature instead. */
     fun capturesOpponentReapGains(): Boolean = false
 
     /** The card has a "Reap:" ability of its own (Replicator may only choose such a creature). */
     fun hasReapAbility(): Boolean = false
+
+    /** The card has a "Play:" ability of its own, "Play/Fight/Reap:" ones included (Sci. Officer Morpheus). */
+    fun hasPlayAbility(): Boolean = false
 
     /** Upgrade: the attached creature gains a "Reap:" ability (implemented as a reaction to its reap). */
     fun grantsReapAbility(): Boolean = false
@@ -204,6 +267,12 @@ interface CardScript {
 
     /** Harmful upgrades, attached to an enemy creature. */
     fun targetsEnemyCreatures(): Boolean = false
+
+    /**
+     * The script this creature card runs while it is in play as an upgrade, for a card that "may be played as an upgrade instead of a
+     * creature, with the text ..." (keyteki `canPlayAsUpgrade`); null for every other card.
+     */
+    fun upgradeMode(): CardScript? = null
 
     /** Po's Pixies: amber stolen or captured from the controller comes from the common supply. */
     fun paysFromSupply(): Boolean = false

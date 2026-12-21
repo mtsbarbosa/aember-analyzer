@@ -99,7 +99,7 @@ class JpaCardCatalogAdapter(
             number = entity.number ?: "",
             image = entity.image ?: "",
             expansion = entity.expansionId,
-            house = House.entries.first { it.name.equals(houseName.replace(" ", ""), ignoreCase = true) },
+            house = House.parse(houseName),
             type = CardType.valueOf(entity.type.uppercase()),
             rarity = Rarity.valueOf(entity.rarity.uppercase()),
             amber = entity.amber,

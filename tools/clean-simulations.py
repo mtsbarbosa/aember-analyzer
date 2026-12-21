@@ -3,9 +3,11 @@
 
 Keeps, for each ladder deck pool, the newest N batches that produced a fidelity report (``fidelity-cards.json``
 next to ``batch.json`` — i.e. completed ladder/measure runs) and deletes every
-other batch directory, including stale ``RUNNING``/``FAILED`` leftovers that never
+other batch directory, including stale ``FAILED`` leftovers that never
 produced a report. A round-robin whose deck set no pool has any more (the pool has
-changed since) is retired and deleted too. The ``ai-trace/`` directory (decision-trace baselines) and the ``pools/`` directory (rating snapshots and pool history)
+changed since) is retired and deleted too. Batches that are still ``RUNNING``/``PENDING``
+are never touched — the app writes into them as they run, and deleting one corrupts the
+run. The ``ai-trace/`` directory (decision-trace baselines) and the ``pools/`` directory (rating snapshots and pool history)
 is never touched, and the kept batches' files — including their fidelity
 reports — are left exactly as they are.
 
@@ -111,9 +113,11 @@ def main():
     with_report = [e for e in entries if os.path.exists(os.path.join(args.root, e, "fidelity-cards.json"))]
     with_report.sort(key=lambda e: batch_key(os.path.join(args.root, e)), reverse=True)
     # The newest N per ladder pool (deck set), so reruns of one pool never drop another pool's baseline.
+    # Batches that are still running (or waiting to start) are never deleted, report or not.
     pools = current_pools(args.root)
     keep = set()
     kept_per_set = {}
+    active = set()
     for name in with_report:
         key = deck_set(os.path.join(args.root, name))
         # Two-deck runs have no pool; without stored pools nothing can be judged retired.
@@ -121,8 +125,11 @@ def main():
         if not retired and kept_per_set.get(key, 0) < args.keep:
             kept_per_set[key] = kept_per_set.get(key, 0) + 1
             keep.add(name)
+    for name in entries:
+        if read_batch(os.path.join(args.root, name)).get("status") in ("RUNNING", "PENDING"):
+            active.add(name)
 
-    delete = [e for e in entries if e not in keep]
+    delete = [e for e in entries if e not in keep and e not in active]
 
     # Grouped by pool: current pools first, newest batch first inside each group.
     groups = {}
@@ -138,10 +145,15 @@ def main():
     for group in sorted(groups, key=rank):
         names = groups[group]
         kept = sum(n in keep for n in names)
-        print(f"\n{group}: {kept} kept, {len(names) - kept} {'to delete' if args.dry_run else 'deleted'}")
+        skipped = sum(n in active for n in names)
+        print(f"\n{group}: {kept} kept, {len(names) - kept - skipped} {'to delete' if args.dry_run else 'deleted'}"
+              + (f", {skipped} running skipped" if skipped else ""))
         for name in names:
             path = os.path.join(args.root, name)
             line = describe(path, args.ids)
+            if name in active:
+                print(f"  running {line}  (not touched)")
+                continue
             if name in keep:
                 print(f"  keep    {line}")
                 continue
@@ -149,9 +161,17 @@ def main():
             print(f"  delete  {line}  ({size / 1024 / 1024:.1f} MB)")
             freed += size
             if not args.dry_run:
-                shutil.rmtree(path)
+                # The status can flip to RUNNING between the scan and now; never
+                # delete an active batch, and tolerate a writer racing the walk.
+                if read_batch(path).get("status") in ("RUNNING", "PENDING"):
+                    print(f"  running {line}  (not touched)")
+                    continue
+                try:
+                    shutil.rmtree(path)
+                except OSError as e:
+                    print(f"  delete  {line}  failed: {e}", file=sys.stderr)
 
-    print(f"\n{len(keep)} kept, {len(delete)} deleted, {freed / 1024 / 1024 / 1024:.2f} GB freed"
+    print(f"\n{len(keep) + len(active)} kept ({len(active)} running), {len(delete)} deleted, {freed / 1024 / 1024 / 1024:.2f} GB freed"
           + (" (dry run)" if args.dry_run else ""))
     return 0
 

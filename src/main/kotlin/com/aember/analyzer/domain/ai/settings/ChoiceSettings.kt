@@ -65,6 +65,12 @@ data class ChoiceSettings(
      * they hold, little of it right after they called it. Off, the card's own rule (board, then fewest discarded).
      */
     val forcedHouseSmart: Boolean = true,
+    /**
+     * Keyforgery (the owner reveals a random card from their hand and the forger must have named its house): the forger
+     * names the house with the most cards of the owner's deck not yet seen on the table, in the discard pile or purged.
+     * Off, it is a random house of the owner's deck.
+     */
+    val keyforgeryNaming: Boolean = true,
     /** How much the opponent's creatures and artifacts count against that guess at their hand. */
     val forcedHouseBoardWeight: Double = 0.5,
     /**
