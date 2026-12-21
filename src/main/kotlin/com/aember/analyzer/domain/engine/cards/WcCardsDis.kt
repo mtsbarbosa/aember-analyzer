@@ -1,5 +1,6 @@
 package com.aember.analyzer.domain.engine.cards
 
+import com.aember.analyzer.domain.engine.model.spendWard
 import com.aember.analyzer.domain.engine.dsl.*
 import com.aember.analyzer.domain.engine.effects.SelfScope
 import com.aember.analyzer.domain.engine.events.CardDiscarded
@@ -59,7 +60,7 @@ internal val wcDisCards: List<Pair<String, CardDefinition>> = listOf(
             val purged = if (!confirm("buzzle-purge", take)) null else pick("buzzle", ours) { victim }
             if (purged != null && purged.ward) {
                 // The ward is used up instead of the purge, so there is nothing to ready for.
-                purged.ward = false
+                purged.spendWard()
                 log("${purged.cardId}'s ward prevents it being purged")
             } else if (purged != null) {
                 remove(purged, LeaveDestination.PURGED, "is purged")

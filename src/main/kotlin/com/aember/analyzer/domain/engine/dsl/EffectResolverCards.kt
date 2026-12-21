@@ -883,6 +883,14 @@ internal enum class LeaveDestination { DISCARD, SHUFFLE_INTO_DECK, TOP_OF_DECK, 
  * upgrades fall off to their owner's discard and the Annihilation Ritual
  * purge replacement applies to discards (not to explicit deck destinations).
  */
+/** Tells an upgrade, and everything listening, that it left play. */
+internal fun EffectResolver.upgradeLeft(game: GameState, upgrade: InPlayCard) {
+    val cards = library ?: return
+    val event = CardLeftPlay(upgrade.instanceId, upgrade.cardId, upgrade.ownerIndex, upgrade.controllerIndex)
+    EventBus.deliver(cards, game, game.player(upgrade.controllerIndex), upgrade, event)
+    EventBus.emit(cards, game, event)
+}
+
 internal fun EffectResolver.leavePlay(game: GameState, card: InPlayCard, destination: LeaveDestination, logLine: String) {
     if (game.wardBlocks(card, "leaving play")) return
     val controller = game.player(card.controllerIndex)
@@ -893,11 +901,7 @@ internal fun EffectResolver.leavePlay(game: GameState, card: InPlayCard, destina
     // Upgrades fall off to their owner's discard (mirrors the destroy path).
     card.upgrades.forEach { upgrade ->
         game.player(upgrade.ownerIndex).discard.add(upgrade.cardId)
-        if (library != null) {
-            val upgradeEvent = CardLeftPlay(upgrade.instanceId, upgrade.cardId, upgrade.ownerIndex, upgrade.controllerIndex)
-            EventBus.deliver(library, game, game.player(upgrade.controllerIndex), upgrade, upgradeEvent)
-            EventBus.emit(library, game, upgradeEvent)
-        }
+        upgradeLeft(game, upgrade)
     }
     card.upgrades.clear()
     val owner = game.player(card.ownerIndex)

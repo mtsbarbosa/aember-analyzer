@@ -262,9 +262,11 @@ internal val wcShadowsCards: List<Pair<String, CardDefinition>> = listOf(
             val counts = who.library.groupingBy { r.library?.cardData(it, who.deck)?.house }.eachCount()
             val best = counts.maxByOrNull { it.value } ?: return@on
             // A person only gambles when the named house is more likely than not (they know what is left in their deck).
-            if (best.value * 2 <= who.library.size) return@on
-            val hit = r.library?.cardData(top, who.deck)?.house == best.key
-            log("${who.name} names ${best.key} and reveals $top")
+            if (!confirm("gambling-den", best.value * 2 > who.library.size)) return@on
+            val houses = House.entries.toList()
+            val named = houses.getOrNull(choose(houses.map { it.name }) { listOf(houses.indexOf(best.key)) }.firstOrNull() ?: -1) ?: return@on
+            val hit = r.library?.cardData(top, who.deck)?.house == named
+            log("${who.name} names $named and reveals $top")
             if (hit) gain(2, who) else lose(who, 2)
         }
         full()
@@ -272,7 +274,7 @@ internal val wcShadowsCards: List<Pair<String, CardDefinition>> = listOf(
     card("manchego") {
         play(custom("If you have 5 or fewer cards in your deck, steal 2A") { if (p.library.size <= 5) steal(2) })
         fightReap(custom("You may shuffle Manchego into your deck") {
-            if (p.library.size <= 4) remove(c, LeaveDestination.SHUFFLE_INTO_DECK, "is shuffled into its owner's deck")
+            if (confirm("manchego", p.library.size <= 4)) remove(c, LeaveDestination.SHUFFLE_INTO_DECK, "is shuffled into its owner's deck")
         })
         full()
     },

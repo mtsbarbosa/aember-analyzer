@@ -49,7 +49,7 @@ data class PlayerState(
     var cannotFightNextTurn: Boolean = false,
     var cannotUseCardsNextTurn: Boolean = false,
     /** United Action: houses this player may play cards of for the rest of the turn. */
-    val playableHousesThisTurn: MutableSet<House> = mutableSetOf(),
+    var playsHousesInPlayThisTurn: Boolean = false,
     var deniedCardTypeNextTurn: com.aember.analyzer.domain.model.CardType? = null,
     /** Soft Landing: the next N creatures/artifacts this player plays enter play ready. */
     var nextPlaysEnterReady: Int = 0,
@@ -129,9 +129,14 @@ class TypedNonHousePlay(
     val types: Set<com.aember.analyzer.domain.model.CardType>,
     var left: Int = 1,
     /** keyteki `canPlayOrUseNonHouse` (CXO Taber): the same allowance may instead use a card in play. */
-    val allowsUse: Boolean = false
+    val allowsUse: Boolean = false,
+    /** Instance id of the card granting it, to grant it only once a turn. */
+    val source: String? = null,
+    /** "While ..." allowances only count while this holds (Captain Val Jericho in the center). */
+    val live: () -> Boolean = { true }
 ) {
-    fun allows(house: House, type: com.aember.analyzer.domain.model.CardType) = left > 0 && house != notHouse && type in types
+    fun allows(house: House, type: com.aember.analyzer.domain.model.CardType) =
+        left > 0 && house != notHouse && type in types && live()
 
-    fun allowsUseOf(house: House) = allowsUse && left > 0 && house != notHouse
+    fun allowsUseOf(house: House) = allowsUse && left > 0 && house != notHouse && live()
 }

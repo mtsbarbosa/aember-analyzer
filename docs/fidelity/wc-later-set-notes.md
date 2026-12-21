@@ -18,6 +18,9 @@ Cards and what is left out:
 | Nogi Smartfist | `WcParityBatch24Test` | Hazard Zerp (random discard with a Scrap ability) | The second spec (a Scrap card discarded by Nogi's random discard) is not ported; the draw-2-discard-2 spec runs. |
 | Imperial Road | `WcParityBatch26Test` | Bestiarii Urso (unstuns itself on play) | The case is not ported; a creature played by Imperial Road now enters play stunned before its Play ability. |
 | Snaglet | `WcParityBatch26Test` | Tachyon Manifold | The case using both is not ported; the trap itself lasts into the opponent's turn. |
+| Self-Bolstering Automata | `WcParityBatch29Test` | Plague Wind | The case is not ported; counters for a damaged, ready Automata are covered with Positron Bolt. |
+| United Action | `WcParityBatch29Test` | Diplomat Agung (changes a creature's house), Big Magnet (moves an upgrade) | The cases are not ported; houses are read from the cards as they stand, so a changed house would count. |
+| Valoocanth | `WcParityBatch29Test` | the tide | Valoocanth is always usable here; the low-tide cases are not ported. |
 
 Earlier batches left similar later-set cases out; they are listed as BLOCKED comments in
 `src/main/resources/fidelity/verified-cards.txt` (Tachyon Manifold, Infomorph, Niffle Kong, Bot Bookton, Seismo Entangler, Waspscream,

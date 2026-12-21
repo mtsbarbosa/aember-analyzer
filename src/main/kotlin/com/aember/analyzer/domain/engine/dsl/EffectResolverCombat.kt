@@ -73,7 +73,9 @@ internal fun EffectResolver.registerCombatEffects() {
         }
     }
     register<DealDamageFlankCascade> { game, _, sourceCard, _ ->
-        val flank = targetChooser.chooseCreature(game, FlankCreature, sourceCard).firstOrNull() ?: return@register
+        val greedy = targetChooser.chooseCreature(game, FlankCreature, sourceCard).firstOrNull() ?: return@register
+        val flanks = game.players.flatMap { side -> listOfNotNull(side.creatures.firstOrNull(), side.creatures.lastOrNull()).distinct() }
+        val flank = game.creaturePicker?.invoke(sourceCard.cardId, "positron-bolt", flanks) ?: greedy
         val battleline = game.player(flank.controllerIndex).creatures
         val idx = battleline.indexOf(flank)
         applyDamage(game, flank, 3)

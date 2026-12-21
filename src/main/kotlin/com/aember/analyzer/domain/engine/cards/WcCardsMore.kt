@@ -143,13 +143,19 @@ internal val wcMoreCards: List<Pair<String, CardDefinition>> = listOf(
         full()
     },
     card("captain-val-jericho") {
-        on("During your turn, if in the center of your battleline, you may play one card that is not of the active house", { _, p, _, e ->
-            e is HouseChosen && e.playerIndex == p.index
+        on("During your turn, if in the center of your battleline, you may play one card that is not of the active house", { g, p, card, e ->
+            g.activePlayerIndex == p.index &&
+                ((e is HouseChosen && e.playerIndex == p.index) || (e is CreatureEnteredPlay && e.instanceId == card.instanceId))
         }) {
-            val chosen = (g.currentEvent as? HouseChosen)?.house ?: return@on
-            if (inCenter()) p.typedNonHousePlays += TypedNonHousePlay(chosen, allTypes)
+            val active = p.activeHouse ?: return@on
+            if (p.typedNonHousePlays.any { it.source == c.instanceId }) return@on
+            val self = c
+            val line = p.creatures
+            p.typedNonHousePlays += TypedNonHousePlay(active, allTypes, source = self.instanceId, live = {
+                line.size % 2 == 1 && line.getOrNull(line.size / 2) === self
+            })
         }
-        partial("The allowance is granted when the house is chosen, so moving into the center later in the turn does not count")
+        full()
     },
     card("cxo-taber") {
         fightReap(custom("You may play or use one non-Star Alliance card this turn") {
@@ -211,7 +217,7 @@ internal val wcMoreCards: List<Pair<String, CardDefinition>> = listOf(
     },
     card("united-action") {
         play(custom("For the remainder of the turn, you may play cards of any house you have a card in play. You cannot use cards this turn") {
-            p.playableHousesThisTurn += (mine + p.artifacts).map { it.house }
+            p.playsHousesInPlayThisTurn = true
             p.cannotUseCardsNextTurn = true
         })
         full()

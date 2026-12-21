@@ -224,7 +224,7 @@ internal object TurnPhases {
         }
         player.cannotFightNextTurn = false
         player.cannotUseCardsNextTurn = false
-        player.playableHousesThisTurn.clear()
+        player.playsHousesInPlayThisTurn = false
         player.deniedCardTypeNextTurn = null
         player.cannotReapHouseNextTurn = null
         player.cannotReapNextTurn = false

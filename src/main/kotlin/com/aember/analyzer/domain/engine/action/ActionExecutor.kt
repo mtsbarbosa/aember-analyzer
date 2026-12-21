@@ -1,5 +1,6 @@
 package com.aember.analyzer.domain.engine.action
 
+import com.aember.analyzer.domain.engine.model.spendWard
 import com.aember.analyzer.domain.model.CardTag
 import com.aember.analyzer.domain.engine.CardLibrary
 import com.aember.analyzer.domain.engine.dsl.TurnTrigger
@@ -332,7 +333,8 @@ class ActionExecutor(
             if (player.mayPlayNonHouseThisTurn != null && catalog.house != player.mayPlayNonHouseThisTurn &&
                 player.nonHousePlaysLeft > 0
             ) player.nonHousePlaysLeft--
-            player.typedNonHousePlays.firstOrNull { it.allows(catalog.house, catalog.type) }?.let { it.left-- }
+            // The narrowest allowance that fits is spent first, keeping the wider one for later.
+            player.typedNonHousePlays.filter { it.allows(catalog.house, catalog.type) }.minByOrNull { it.types.size }?.let { it.left-- }
         }
 
         val drawEffects = player.drawOnCardPlayHouses
@@ -710,10 +712,12 @@ class ActionExecutor(
         val attackerPoison = fightRules.attackerIsPoisonous(game, attacker, defender)
         if (hitByAttacker != null && attackerPoison) {
             game.log("${hitByAttacker.cardId} is destroyed by ${attacker.cardId}'s poison")
+            hitByAttacker.damageWhenMarked = hitByAttacker.damage
             hitByAttacker.damage = Int.MAX_VALUE
         }
         if (hitByDefender != null && defender.hasKeyword(Keyword.POISON)) {
             game.log("${hitByDefender.cardId} is destroyed by ${defender.cardId}'s poison")
+            hitByDefender.damageWhenMarked = hitByDefender.damage
             hitByDefender.damage = Int.MAX_VALUE
         }
 
@@ -778,7 +782,7 @@ class ActionExecutor(
             return null
         }
         if (hit.warded) {
-            actualTarget.ward = false
+            actualTarget.spendWard()
             game.log("${actualTarget.cardId}'s ward prevents $amount damage")
             return null
         }

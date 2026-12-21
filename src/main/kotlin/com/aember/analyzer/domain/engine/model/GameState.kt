@@ -216,7 +216,7 @@ data class GameState(
      */
     fun wardBlocks(card: InPlayCard, what: String = "leaving play"): Boolean {
         if (card.type != com.aember.analyzer.domain.model.CardType.CREATURE || !card.ward) return false
-        card.ward = false
+        card.spendWard()
         log("${card.cardId}'s ward prevents $what and is removed")
         return true
     }
@@ -224,6 +224,7 @@ data class GameState(
     /** Marks [target] to be destroyed at the next state check unless its ward stops it. False when it did not. */
     fun markDestroyed(target: InPlayCard): Boolean {
         if (wardBlocks(target, "being destroyed")) return false
+        if (target.damage != Int.MAX_VALUE) target.damageWhenMarked = target.damage
         target.damage = Int.MAX_VALUE
         return true
     }

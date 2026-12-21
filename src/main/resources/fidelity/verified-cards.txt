@@ -643,3 +643,18 @@ general-order-24
 kaloch-stonefather
 sinestra
 saurus-rex
+# WC parity batch 29 (2026-12-21, WcParityBatch29Test). Fixed: Captain Val Jericho only granted its play when in the center at the house
+# choice; Timequake left upgrades behind, put artifacts into the controller's deck and drew for warded cards; a destroy effect counted as
+# damage for Self-Bolstering Automata; Hunter or Hunted could not stack a moved ward; United Action ignored upgrades and later plays.
+# Gambling Den, Valoocanth, Manchego, Hunter or Hunted and Positron Bolt's flank are scriptable. Jericho and Com. Officer Kirby both
+# applying: the narrower allowance is spent first, without asking. LATER-SET cases: docs/fidelity/wc-later-set-notes.md.
+finch-cloak
+captain-val-jericho
+self-bolstering-automata
+gambling-den
+united-action
+valoocanth
+hunter-or-hunted
+timequake
+navigator-ali
+manchego

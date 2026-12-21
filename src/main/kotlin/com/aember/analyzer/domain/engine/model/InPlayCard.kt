@@ -25,6 +25,10 @@ data class InPlayCard(
     var capturedAmber: Int = 0,
     var stun: Boolean = false,
     var ward: Boolean = false,
+    /** Ward tokens beyond the first (only a moved ward can stack them). */
+    var extraWards: Int = 0,
+    /** Damage it had when something marked it destroyed ([damage] then holds the mark). */
+    var damageWhenMarked: Int = 0,
     /** Must fight if able until it fights (keyteki `enrage` token). */
     var enraged: Boolean = false,
     var elusiveUsed: Boolean = false,
@@ -86,3 +90,8 @@ data class InPlayCard(
 fun InPlayCard.hasKeyword(keyword: Keyword): Boolean = keywordValue(keyword) > 0
 
 fun InPlayCard.keywordValue(keyword: Keyword): Int = keywords[keyword.name.lowercase()] ?: 0
+
+/** Uses up one ward token. */
+fun InPlayCard.spendWard() {
+    if (extraWards > 0) extraWards-- else ward = false
+}

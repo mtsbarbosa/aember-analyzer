@@ -1,5 +1,6 @@
 package com.aember.analyzer.domain.engine.cards
 
+import com.aember.analyzer.domain.engine.model.spendWard
 import com.aember.analyzer.domain.engine.model.InPlayCard
 import com.aember.analyzer.domain.engine.dsl.*
 import com.aember.analyzer.domain.engine.events.ActionCardPlaying
@@ -66,15 +67,22 @@ internal val wcWardEnrageCards: List<Pair<String, CardDefinition>> = listOf(
         play(custom("Ward a creature, or move a ward from a creature to another creature") {
             val from = theirs.filter { it.ward }.maxByOrNull { it.worth }
             val to = wardCandidate()
-            if (from != null && to != null) {
-                from.ward = false
-                log("${from.cardId}'s ward moves to ${to.cardId}")
-                ward(to)
+            val modes = listOf("Ward a creature", "Move a ward")
+            val moving = choose(modes) { listOf(if (from != null && to != null) 1 else 0) }.firstOrNull() == 1
+            if (moving) {
+                // keyteki: any creature may be picked; only a warded one has a token to move to another creature.
+                val source = pick("hunter-or-hunted-from", mine + theirs) { from } ?: return@custom
+                val others = (mine + theirs).filter { it !== source }
+                val target = pick("hunter-or-hunted-to", others) { to } ?: return@custom
+                if (!source.ward) return@custom
+                source.spendWard()
+                log("${source.cardId}'s ward moves to ${target.cardId}")
+                if (target.ward) target.extraWards++ else ward(target)
             } else {
-                (to ?: wardCandidate(theirs))?.let { ward(it) }
+                pick("hunter-or-hunted", mine + theirs) { to ?: wardCandidate(theirs) }?.let { ward(it) }
             }
         })
-        partial("Wards are not stacked: moving a ward onto a warded creature gives it two tokens in keyteki")
+        full()
     },
     card("force-field") {
         grantsReap = true

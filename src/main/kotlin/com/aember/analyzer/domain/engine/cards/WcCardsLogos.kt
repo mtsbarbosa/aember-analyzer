@@ -35,7 +35,8 @@ private fun CardDefinition.rebuilds(bonusCounters: Boolean) {
         selfWouldBeDestroyed = { r, g, player, card ->
             if (player.creatures.size > 1) {
                 val ready = !card.exhausted
-                val damaged = card.damage > 0
+                // A destroy effect only marks the creature: what counts is the damage it really had.
+                val damaged = (if (card.damage == Int.MAX_VALUE) card.damageWhenMarked else card.damage) > 0
                 card.damage = 0
                 card.exhausted = true
                 player.creatures.remove(card)

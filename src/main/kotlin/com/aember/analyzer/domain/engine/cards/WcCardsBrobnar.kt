@@ -284,7 +284,9 @@ internal val wcBrobnarCards: List<Pair<String, CardDefinition>> = listOf(
     },
     card("valoocanth") {
         fightReap(removal("Exhaust an enemy creature and each of its neighbors", anyCreatureSides) {
-            val target = theirs.filter { !it.exhausted }.maxByOrNull { it.worth } ?: theirs.maxByOrNull { it.worth } ?: return@removal
+            val target = pick("valoocanth", theirs) {
+                theirs.filter { !it.exhausted }.maxByOrNull { it.worth } ?: theirs.maxByOrNull { it.worth }
+            } ?: return@removal
             (listOf(target) + neighbors(target)).forEach { it.exhausted = true }
             log("${target.cardId} and its neighbors are exhausted")
         })
@@ -292,12 +294,32 @@ internal val wcBrobnarCards: List<Pair<String, CardDefinition>> = listOf(
     },
     card("timequake") {
         play(custom("Shuffle each friendly card in play into your deck. Draw a card for each card shuffled this way") {
-            val creatures = mine.toList()
-            val artifacts = p.artifacts.toList()
+            // keyteki: friendly upgrades first, wherever they are; only cards going to our own deck are drawn for.
             var n = 0
-            creatures.forEach { remove(it, LeaveDestination.SHUFFLE_INTO_DECK, "is shuffled into the deck"); n++ }
-            artifacts.forEach { a -> p.artifacts.remove(a); p.library.add(a.cardId); n++; log("${a.cardId} is shuffled into ${p.name}'s deck") }
-            if (n > 0) { p.library.shuffle(g.rng); draw(n) }
+            val shuffled = mutableSetOf<Int>()
+            (mine + theirs + p.artifacts + opp.artifacts).forEach { host ->
+                host.upgrades.filter { it.controllerIndex == p.index }.forEach { upgrade ->
+                    host.upgrades.remove(upgrade)
+                    g.player(upgrade.ownerIndex).library.add(upgrade.cardId)
+                    shuffled += upgrade.ownerIndex
+                    if (upgrade.ownerIndex == p.index) n++
+                    log("${upgrade.cardId} is shuffled into ${g.player(upgrade.ownerIndex).name}'s deck")
+                    r.upgradeLeft(g, upgrade)
+                }
+            }
+            mine.toList().forEach {
+                remove(it, LeaveDestination.SHUFFLE_INTO_DECK, "is shuffled into the deck")
+                if (it !in mine && it.ownerIndex == p.index) n++
+            }
+            p.artifacts.toList().forEach { artifact ->
+                // Cards under it are not in play: they are discarded.
+                artifact.beneathCardIds.forEach { p.discard.add(it.substringAfter(':')) }
+                artifact.beneathCardIds.clear()
+                remove(artifact, LeaveDestination.SHUFFLE_INTO_DECK, "is shuffled into the deck")
+                if (artifact !in p.artifacts && artifact.ownerIndex == p.index) n++
+            }
+            shuffled.forEach { g.player(it).library.shuffle(g.rng) }
+            if (n > 0) draw(n)
         })
         full()
     },

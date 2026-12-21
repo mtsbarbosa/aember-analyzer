@@ -103,8 +103,18 @@ class ActionGenerator(
             return cardHouse != notHouse && player.nonHousePlaysLeft > 0
         }
 
+        // United Action: any house among the cards the player controls, upgrades included, as they stand now.
+        fun houseInPlay(house: House): Boolean =
+            player.creatures.any { it.house == house } || player.artifacts.any { it.house == house } ||
+                game.players.any { side ->
+                    (side.creatures + side.artifacts).any { host ->
+                        host.upgrades.any { it.controllerIndex == player.index && it.house == house }
+                    }
+                }
+
         fun mayPlayTyped(card: com.aember.analyzer.domain.model.CatalogCard): Boolean =
-            player.typedNonHousePlays.any { it.allows(card.house, card.type) } || card.house in player.playableHousesThisTurn
+            player.typedNonHousePlays.any { it.allows(card.house, card.type) } ||
+                (player.playsHousesInPlayThisTurn && houseInPlay(card.house))
 
         val playLimitReached = playLimitReached()
 
