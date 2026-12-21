@@ -13,6 +13,8 @@ data class CardRuleSettings(
     val leaveStealDiscard: Double = 0.2,
     /** Ablation switch (card ids separated by '|'): these cards are never played, only discarded. */
     val avoidPlays: String = "",
+    /** Tag A/B (see [com.aember.analyzer.domain.model.TagChanges]): "card:+TAG=3|card:-TAG"; the variant's AI reads the changed tags. */
+    val tags: String = "",
     /**
      * Alpha/Omega ordering (keywords that only AoA cards have, so CotA games are unaffected): a worthwhile
      * Alpha card is played first, an Omega card only when nothing else useful is left, and a card with both

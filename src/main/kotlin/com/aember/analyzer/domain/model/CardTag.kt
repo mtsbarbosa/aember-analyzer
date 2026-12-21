@@ -103,6 +103,21 @@ enum class CardTag {
     PLAYS_TOP_CARD,
     SHUFFLES_OWN_HAND,
 
+    // Worlds Collide mechanics
+    /** The text exalts (puts 1 amber on a creature from the supply), by choice or not. */
+    EXALTS,
+    /**
+     * Gets stronger or cheaper with amber on friendly creatures (+power per amber, spending it as if in the pool, key
+     * discounts): every exalt is worth more while it is in play. Set by hand, the text varies.
+     */
+    EXALT_PAYOFF,
+    /** Hurts a creature that holds amber (damage to it, taking it away): exalting into it is a risk. Set by hand. */
+    EXALT_PUNISH,
+    /** Wards a creature (Ward). */
+    GRANTS_WARD,
+    /** Enrages a creature (it must fight if it can). */
+    ENRAGES,
+
     // Keywords the text names, printed on the card or granted by it
     SKIRMISH_TEXT,
     HAZARDOUS_TEXT,

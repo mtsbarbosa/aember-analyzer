@@ -34,6 +34,18 @@ class CardLibrary(
         return script
     }
 
+    /**
+     * A view of this library whose catalog cards carry changed tags (same scripts and resolver). For an AI variant
+     * that reads other tags than the file gives (`tags` setting); the engine keeps using the original library.
+     */
+    fun withTags(changes: com.aember.analyzer.domain.model.TagChanges): CardLibrary {
+        if (changes.isEmpty) return this
+        val view = CardLibrary(changes.applyTo(catalog))
+        view.scripts.putAll(scripts)
+        view.dslResolver = dslResolver
+        return view
+    }
+
     fun registeredIds(): Set<String> = scripts.keys.toSet()
 
     fun cardData(cardId: String): CatalogCard? = catalog[cardId]

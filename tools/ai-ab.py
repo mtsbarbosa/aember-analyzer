@@ -5,6 +5,14 @@ with variant B, against the same opponents, seats and seeds; the opponent always
   tools/ai-ab.py --top-burst 6 --b "tactical:burstHold=true" --games 300
   tools/ai-ab.py --decks Everlasting,Benedora --a "tactical" --b "tactical:chotaHoldAsKeyCheat=false"
   tools/ai-ab.py --decks Franca --b "tactical:vezymaSelective=false" --b "tactical:useCountTiming=false"
+  tools/ai-ab.py --pool wc --vs-card logos-plant --b "tactical:tags=logos-plant:+AMBER_ENGINE=4"
+
+Tag A/B: the `tags` setting ("card:+TAG=3|card:-TAG", entries separated by '|') changes the tags the variant's AI
+reads, for cards of the file; the engine and the other side keep the file's tags. A tag that makes a creature worth
+attacking (LOCKS_OPPONENT, AMBER_ENGINE) is read by the deck facing the card, so --vs-card CARD makes every other
+pool deck play the variant against each pool deck that holds CARD (the usual mode); a tag about the holder's own hand
+(SCALING_CONTROL, GREAT_CONTROL: which card to take, archive or discard) is read by the holder: use --decks with the
+holders, or --holders-of CARD for all of them.
 
 Repeat --b to compare several variants in one run: variant A is played once and shared by all of them.
 Matches run in parallel (--workers, default one per CPU); results do not depend on the worker count.
@@ -50,6 +58,8 @@ def paired_ci(diffs):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--decks", help="comma-separated name substrings")
+    ap.add_argument("--vs-card", help="attackers mode: every other pool deck plays the variant against each deck holding this card")
+    ap.add_argument("--holders-of", help="the decks of the pool that hold this card are the targets")
     ap.add_argument("--top-burst", type=int, help="the N pool decks with the highest burst score")
     ap.add_argument("--a", default="tactical")
     ap.add_argument("--b", action="append", required=True, help="variant to compare with A; repeatable")
@@ -62,12 +72,24 @@ def main():
     pj = get(f"/api/pools/{a.pool}")
     pool = {(m.get("deckUuid") or m.get("uuid")) if isinstance(m, dict) else m for m in pj["deckUuids"]}
     pdecks = [d for d in decks if d["uuid"] in pool]
-    if a.top_burst:
+    holds = lambda card: [d for d in pdecks if any(c["cardId"] == card for c in get(f"/api/decks/{d['uuid']}")["cards"])]
+    attackers = None
+    if a.vs_card or a.holders_of:
+        holders = holds(a.vs_card or a.holders_of)
+        if not holders: raise SystemExit("no pool deck holds that card")
+        print("holders:", [h["name"][:20] for h in holders])
+    if a.vs_card:
+        attackers = holders
+        targets = pdecks
+    elif a.holders_of:
+        targets = holders
+    elif a.top_burst:
         sc = burst_scores(pdecks)
         targets = sorted(pdecks, key=lambda d: -sc[d["uuid"]])[:a.top_burst]
         print("burst scores:", {t["name"][:18]: sc[t["uuid"]] for t in targets})
     else:
         targets = []
+        if not a.decks: raise SystemExit("give --decks, --vs-card, --holders-of or --top-burst")
         for s in a.decks.split(","):
             hit = [d for d in pdecks if s.lower() in d["name"].lower()]
             if len(hit) != 1: raise SystemExit(f"deck '{s}' matches {[d['name'] for d in hit]}")
@@ -83,7 +105,8 @@ def main():
     total_d = [[] for _ in a.b]
     with ThreadPoolExecutor(a.workers) as ex:
         for t in targets:
-            opps = [d for d in pdecks if d["uuid"] != t["uuid"]]
+            opps = [d for d in (attackers or pdecks) if d["uuid"] != t["uuid"]]
+            if not opps: continue
             jobs = [(i, opps[i % len(opps)]) for i in range(a.games)]
             ra = list(ex.map(lambda j: play(t, j[1], j[0], a.a), jobs))
             wa = [int(x[0]) for x in ra]

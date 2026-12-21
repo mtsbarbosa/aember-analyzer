@@ -91,6 +91,9 @@ object CardTagSuggester {
 
         word(CardTag.SKIRMISH_TEXT, "skirmish"),
         word(CardTag.HAZARDOUS_TEXT, "hazardous"),
+        word(CardTag.EXALTS, "exalt"),
+        matches(CardTag.GRANTS_WARD, """\bward\b"""),
+        matches(CardTag.ENRAGES, """\benrage\b"""),
         word(CardTag.ELUSIVE_TEXT, "elusive"),
         word(CardTag.TAUNT_TEXT, "taunt"),
         word(CardTag.ASSAULT_TEXT, "assault")

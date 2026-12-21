@@ -13,6 +13,7 @@ import com.aember.analyzer.domain.engine.CardLibrary
 import com.aember.analyzer.domain.engine.action.*
 import com.aember.analyzer.domain.engine.model.*
 import com.aember.analyzer.domain.model.House
+import com.aember.analyzer.domain.model.TagChanges
 
 /**
  * A heuristic AI that evaluates the board state before choosing an action.
@@ -26,9 +27,12 @@ import com.aember.analyzer.domain.model.House
  * Decision rationale is written to the game log so it can be inspected in verbose output.
  */
 class TacticalAI(
-    private val library: CardLibrary,
+    engineLibrary: CardLibrary,
     private val settings: AISettings = AISettings.DEFAULT
 ) : AIPlayer {
+
+    /** What this AI reads cards from: the engine's library, with the tag changes of the `tags` setting when it has any. */
+    private val library = engineLibrary.withTags(TagChanges.parse(settings.cards.tags))
 
     private val context = AiContext(library, settings)
     private val mulliganEvaluator = MulliganEvaluator(library, context.wipeValue, aoaKeyCheats = context.settings.keys.aoaKeyCheats, wcKeyCheats = context.settings.keys.wcKeyCheats)

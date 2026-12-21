@@ -13,6 +13,11 @@ data class CardTags(private val values: Map<CardTag, Int?> = emptyMap()) {
 
     val all: Set<CardTag> get() = values.keys
 
+    /** A copy with [tag] set, with [amount] when it has one. */
+    fun with(tag: CardTag, amount: Int? = null): CardTags = CardTags(values + (tag to amount))
+
+    fun without(tag: CardTag): CardTags = CardTags(values - tag)
+
     companion object {
         val NONE = CardTags()
 
