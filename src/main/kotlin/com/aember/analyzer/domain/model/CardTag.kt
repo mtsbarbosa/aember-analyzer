@@ -6,6 +6,8 @@ package com.aember.analyzer.domain.model
  */
 enum class CardTag {
     /** Amber control that grows with what the opponent holds: worth keeping or finding. */
+    /** An upgrade that takes control of its host (Collar of Subordination): it goes on the best enemy creature. */
+    CONTROL_UPGRADE,
     SCALING_CONTROL,
     /** Amber control that can take 3 or more in one play or use: one level below [SCALING_CONTROL]. */
     GREAT_CONTROL,

@@ -46,6 +46,13 @@ data class ChoiceSettings(
     val ariseOffHouseShare: Double = 0.5,
     /** Upgrade target choice (batch 51): static auras go to the creature that lives longest (elusive, powerful, armored), reap upgrades to a ready, surviving creature. */
     val upgradeTargeting: Boolean = true,
+    /**
+     * Collar of Subordination (batch 135): the upgrade goes on the enemy creature worth most to take, valued as
+     * [controlUpgradeBase] plus [controlUpgradeWeight] times its worth (the body leaves their board and joins ours).
+     */
+    val controlUpgrade: Boolean = true,
+    val controlUpgradeBase: Double = 1.0,
+    val controlUpgradeWeight: Double = 2.0,
     /** Discard-pick value of a card outside the active house (batch 51: Seed returned off-house Whispers 56% of the time) and of a steal that only follows a condition. */
     val pickOffHouseFactor: Double = 0.4,
     val pickConditionalStealShare: Double = 0.4,

@@ -70,6 +70,9 @@ object CollarOfSubordination : CardScript {
         notes = "You control the attached creature; control returns when the collar leaves play"
     )
 
+    /** On our own creature it does nothing (keyteki allows it); the generator offers the enemy creatures. */
+    override fun targetsEnemyCreatures() = true
+
     override fun onPlay(game: GameState, player: PlayerState, card: InPlayCard) {
         val host = card.hostId?.let { id -> game.players.asSequence().flatMap { it.creatures.asSequence() }.find { it.instanceId == id } }
             ?: return
