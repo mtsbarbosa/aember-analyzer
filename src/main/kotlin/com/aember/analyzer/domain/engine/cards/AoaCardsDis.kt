@@ -54,9 +54,11 @@ internal val aoaDisCards: List<Pair<String, CardDefinition>> = listOf(
                 data(id)?.type == CardType.CREATURE && data(id)?.keywords?.none { it.startsWith("alpha") } == true &&
                     (p.cardNamesPlayedOrUsedThisRound[id] ?: 0) < 6
             }
+            if (playable.isEmpty()) { log("exhume has no creature to play (discard: ${p.discard.distinct().joinToString().ifEmpty { "empty" }})"); return@custom }
             val chosen = g.playFromDiscardChooser?.invoke(p, playable)?.takeIf { it in playable }
                 ?: playable.maxByOrNull { (data(it)?.power ?: 0) + (if (data(it)?.tags?.contains(CardTag.MENTIONS_PLAY) == true) 4 else 0) + (data(it)?.amber ?: 0) * 2 }
                 ?: return@custom
+            log("exhume can play ${playable.distinct().joinToString()}: picks $chosen")
             val bridge = g.playBridge ?: r.playBridge ?: return@custom
             p.discard.remove(chosen)
             p.hand.add(chosen)
