@@ -119,4 +119,27 @@ class WcAITest {
         assertThat(plan.second).containsExactlyInAnyOrder("pestering-blow", "exhume")
         assertThat(infurnacePlan(5, listOf("troll"), spec = "infurnaceDangerPick=false")).isNull()
     }
+
+    private fun quintrino(own: String, enemy: List<String>, spec: String = "quintrinoJudged=true"): Boolean {
+        val g = com.aember.analyzer.engine.EngineTestHelper.makeGame(activePlayerIndex = 0)
+        g.activePlayer().activeHouse = House.STAR_ALLIANCE
+        g.activePlayer().hand.add("quintrino-flux")
+        g.activePlayer().creatures.add(com.aember.analyzer.engine.EngineTestHelper.creature(own, 0, owner = 0, power = library.cardData(own)!!.power ?: 1))
+        enemy.forEach { g.opponent().creatures.add(com.aember.analyzer.engine.EngineTestHelper.creature(it, 1, owner = 1, power = library.cardData(it)!!.power ?: 1)) }
+        val actions = com.aember.analyzer.domain.engine.action.ActionGenerator(library).generate(g)
+            .filter { (it is PlayCardAction && it.cardId == "quintrino-flux") || it is com.aember.analyzer.domain.engine.action.DiscardAction }
+        val choice = com.aember.analyzer.domain.ai.TacticalAI(library, AISettings().withOverrides(spec)).choose(g, actions)
+        return choice is PlayCardAction
+    }
+
+    @Test
+    fun `quintrino flux is not played when it costs our best creature for a small enemy one`() {
+        assertThat(quintrino("troll", listOf("dust-imp"))).isFalse()
+        assertThat(quintrino("troll", listOf("dust-imp"), "quintrinoJudged=false")).isTrue()
+    }
+
+    @Test
+    fun `quintrino flux is played when it takes more than it gives`() {
+        assertThat(quintrino("dust-imp", listOf("troll", "krump"))).isTrue()
+    }
 }

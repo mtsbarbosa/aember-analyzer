@@ -5,3 +5,4 @@ good-of-the-many WIPE_SOFT
 unnatural-selection WIPE_SOFT
 regrettable-meteor WIPE_SOFT
 tertiate WIPE_SOFT
+quintrino-flux WIPE_SOFT
