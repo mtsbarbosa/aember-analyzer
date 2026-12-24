@@ -47,6 +47,14 @@ data class ChoiceSettings(
     /** Upgrade target choice (batch 51): static auras go to the creature that lives longest (elusive, powerful, armored), reap upgrades to a ready, surviving creature. */
     val upgradeTargeting: Boolean = true,
     /**
+     * Hit and Run (batch 137): the friendly creature to return is the one whose Play: effect and bonus icon are worth
+     * most when replayed, less its body and a ready reap ([bounceReadyLoss]); other houses count [bounceOffHouseShare].
+     */
+    val bounceReplaySmart: Boolean = true,
+    val bounceBonusIconValue: Double = 1.0,
+    val bounceOffHouseShare: Double = 0.3,
+    val bounceReadyLoss: Double = 1.0,
+    /**
      * Collar of Subordination (batch 135): the upgrade goes on the enemy creature worth most to take, valued as
      * [controlUpgradeBase] plus [controlUpgradeWeight] times its worth (the body leaves their board and joins ours).
      */

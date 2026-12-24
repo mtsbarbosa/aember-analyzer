@@ -32,6 +32,13 @@ interface AIPlayer {
         candidates: List<com.aember.analyzer.domain.engine.model.InPlayCard>
     ): com.aember.analyzer.domain.engine.model.InPlayCard? = null
 
+    /** Which of our creatures a "return a friendly creature to your hand" effect takes (Hit and Run); null = the card's default. */
+    fun chooseBounce(
+        game: com.aember.analyzer.domain.engine.model.GameState,
+        player: com.aember.analyzer.domain.engine.model.PlayerState,
+        candidates: List<com.aember.analyzer.domain.engine.model.InPlayCard>
+    ): com.aember.analyzer.domain.engine.model.InPlayCard? = null
+
     /** Placement index for a creature an effect puts into play; null = the engine's default (left flank). */
     fun chooseFlank(player: com.aember.analyzer.domain.engine.model.PlayerState, cardId: String): Int? = null
 

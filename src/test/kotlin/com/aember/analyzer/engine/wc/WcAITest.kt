@@ -142,4 +142,25 @@ class WcAITest {
     fun `quintrino flux is played when it takes more than it gives`() {
         assertThat(quintrino("dust-imp", listOf("troll", "krump"))).isTrue()
     }
+
+    private fun hitAndRunReturn(oppAmber: Int, spec: String): String? {
+        val s = scenario {
+            player1 { house(House.SHADOWS); inPlay("ronnie-wristclocks"); inPlay("troll"); hand("hit-and-run") }
+            player2 { inPlay("dust-imp") }
+        }
+        s.p2.amber = oppAmber
+        s.p1.creatures.forEach { it.exhausted = true }
+        val ai = com.aember.analyzer.domain.ai.TacticalAI(library, AISettings().withOverrides(spec))
+        return ai.chooseBounce(s.game, s.p1, s.p1.creatures)?.cardId
+    }
+
+    @Test
+    fun `hit and run takes back the creature whose play effect is worth replaying`() {
+        assertThat(hitAndRunReturn(oppAmber = 5, spec = "bounceReplaySmart=true")).isEqualTo("ronnie-wristclocks")
+    }
+
+    @Test
+    fun `hit and run leaves the choice to the card with the switch off`() {
+        assertThat(hitAndRunReturn(oppAmber = 5, spec = "bounceReplaySmart=false")).isNull()
+    }
 }

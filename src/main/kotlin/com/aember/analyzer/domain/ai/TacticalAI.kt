@@ -41,7 +41,7 @@ class TacticalAI(
     private val cardValue = CardPlayValuation(context, arise)
     private val combo = DamageComboPlanner(context)
     private val cardChoices = CardChoices(context, arise, cardValue)
-    private val boardChoices = BoardChoices(context, shuffle)
+    private val boardChoices = BoardChoices(context, shuffle, cardValue)
     private val houseBan = HouseBanValuation(context)
     private val forcedHouse = ForcedHouseValuation(context)
     private val stuns = context.stunValue
@@ -88,6 +88,9 @@ class TacticalAI(
         boardChoices.shuffleTargets(friendly, enemy, friendlyCount, enemyCount)
 
     override fun declinesOptionalFight(value: Double): Boolean = settings.combat.declineBadOptionalFight && value < 0
+
+    override fun chooseBounce(game: GameState, player: PlayerState, candidates: List<InPlayCard>): InPlayCard? =
+        boardChoices.bounce(game, player, candidates)
 
     override fun chooseCreatureToReturn(game: GameState, player: PlayerState, candidates: List<InPlayCard>): InPlayCard? =
         boardChoices.creatureToReturn(player, candidates)

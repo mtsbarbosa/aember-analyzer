@@ -35,6 +35,7 @@ class GameEngine(
         game.returnHouseChooser = { p, cands -> (if (p.index == 0) aiA else aiB).chooseReturnHouse(game, p, cands) }
         game.optionalFightDecliner = { p, value -> (if (p.index == 0) aiA else aiB).declinesOptionalFight(value) }
         game.returnCreatureChooser = { p, options -> (if (p.index == 0) aiA else aiB).chooseCreatureToReturn(game, p, options) }
+        game.bounceChooser = { p, options -> (if (p.index == 0) aiA else aiB).chooseBounce(game, p, options) }
         game.flankChooser = { p, cardId -> (if (p.index == 0) aiA else aiB).chooseFlank(p, cardId) }
         game.playFromDiscardChooser = { p, ids -> (if (p.index == 0) aiA else aiB).choosePlayFromDiscard(game, p, ids) }
         game.reshuffleHouseChooser = { p, cands -> (if (p.index == 0) aiA else aiB).chooseReshuffleHouse(game, p, cands) }

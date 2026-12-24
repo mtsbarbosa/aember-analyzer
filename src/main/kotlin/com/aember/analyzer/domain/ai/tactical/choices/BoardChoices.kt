@@ -12,7 +12,11 @@ import com.aember.analyzer.domain.engine.model.InPlayCard
 import com.aember.analyzer.domain.engine.model.PlayerState
 
 /** Which creatures and artifacts in play to shuffle away or archive. */
-class BoardChoices(private val context: AiContext, private val shuffle: ShuffleValuation) {
+class BoardChoices(
+    private val context: AiContext,
+    private val shuffle: ShuffleValuation,
+    private val cardValue: com.aember.analyzer.domain.ai.tactical.valuation.CardPlayValuation
+) {
     private val library = context.library
 
     fun shuffleTargets(
@@ -44,6 +48,31 @@ class BoardChoices(private val context: AiContext, private val shuffle: ShuffleV
             else -> 0.5
         }
         return replay + 0.2 * card.damage - 0.2 * card.power - card.capturedAmber - 0.5 * card.upgrades.size
+    }
+
+    /**
+     * Hit and Run: the creature to take back is a loss of its body (and of a ready reap) against a replay of its Play:
+     * effect and bonus icon; the active house replays it this turn, another house only on a later turn. A damaged
+     * creature is also healed by the trip.
+     */
+    fun bounce(game: GameState, player: PlayerState, candidates: List<InPlayCard>): InPlayCard? {
+        val picks = context.settings.picks
+        if (!picks.bounceReplaySmart || candidates.isEmpty()) return null
+        return candidates.maxByOrNull { bounceValue(game, player, it) }
+    }
+
+    private fun bounceValue(game: GameState, player: PlayerState, c: InPlayCard): Double {
+        val picks = context.settings.picks
+        val catalog = library.cardData(c.cardId, player.deck)
+        val alpha = context.traits.hasKeyword(c.cardId, "alpha")
+        val sameHouse = c.house == player.activeHouse
+        val replay = if (alpha || catalog == null) 0.0
+        else (cardValue.playEffectValue(c.cardId, game, player) + catalog.amber * picks.bounceBonusIconValue) *
+            (if (sameHouse) 1.0 else picks.bounceOffHouseShare)
+        val ready = if (!c.exhausted && sameHouse) picks.bounceReadyLoss else 0.0
+        val loss = context.creatureValue.creatureWorth(c) + ready + 0.5 * c.upgrades.size
+        val healed = 0.3 * c.damage
+        return replay + healed - loss
     }
 
     /** Flank for a creature an effect puts into play, scored as for a play from hand; null = the left flank. */

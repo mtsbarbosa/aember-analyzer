@@ -155,6 +155,9 @@ data class GameState(
     /** Which of these creatures of theirs the player takes back to hand; null = the card's default. */
     var returnCreatureChooser: ((PlayerState, List<InPlayCard>) -> InPlayCard?)? = null
 
+    /** Which of our own creatures an effect that makes us return one takes back (Hit and Run); null = the card's default. */
+    var bounceChooser: ((PlayerState, List<InPlayCard>) -> InPlayCard?)? = null
+
     /** Creatures being destroyed at the same time: they do not react to each other's destruction. */
     @get:com.fasterxml.jackson.annotation.JsonIgnore
     val dyingTogether: MutableSet<String> = mutableSetOf()
