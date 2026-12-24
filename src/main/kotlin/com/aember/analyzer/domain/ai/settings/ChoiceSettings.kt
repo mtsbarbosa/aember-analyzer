@@ -32,6 +32,14 @@ data class ChoiceSettings(
     val ariseMinValue: Double = 1.2,
     /** Archive-from-hand effects hide a dead Arise! (after key cheats and scalable amber controllers); it is picked up once the discard is rich. */
     val archiveDeadArise: Boolean = true,
+    /**
+     * With a card that taxes keys by the size of the archive in play (Edai-Edie 4x4) the archive is left alone while the hand is
+     * still `archiveTaxHandMin` cards or more and the archive holds fewer than `archiveTaxMax` 6 (the humans took it 0.09 times a turn,
+     * 3.4 cards at a time; the AI took it 0.22 times a turn, 1.4 cards).
+     */
+    val archiveTaxHold: Boolean = true,
+    val archiveTaxHandMin: Int = 4,
+    val archiveTaxMax: Int = 6,
     val ariseWaitPenalty: Double = 0.8,
     val ariseEmptyPenalty: Double = 1.2,
     val ariseReplayValue: Double = 0.8,

@@ -54,7 +54,7 @@ def cheat_audit(r, mine, won, funnel, bursts):
         names = [slug(x) for x in hand.split("hand: ", 1)[-1].split(", ")] if hand else []
         am = None
         for m in seg:
-            mm = re.search(r"does not forge a key \(amber: (\d+)\)", m) if m.startswith(f"Player {mine}") else None
+            mm = re.search(r"does not forge a key \(amber: (\d+)", m) if m.startswith(f"Player {mine}") else None
             if mm: am = int(mm.group(1)); break
             mm = re.match(rf"Player {mine} forges a key! Keys: \d+ \(Player {mine}: (\d+) -> (\d+)\)", m)
             if mm: am = int(mm.group(2)); break

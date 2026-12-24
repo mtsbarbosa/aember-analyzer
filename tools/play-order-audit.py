@@ -69,7 +69,7 @@ def analyse(log, cards, fam_of, stats, detail):
         uses = 0; plays = []; disc = []
         for si, m in enumerate(seg):
             for mm in re.finditer(r"Player (\w): (\d+) -> (\d+)", m): amber[mm.group(1)] = int(mm.group(3))
-            mm = re.search(r"does not forge a key \(amber: (\d+)\)", m)
+            mm = re.search(r"does not forge a key \(amber: (\d+)", m)
             if mm: amber[side] = int(mm.group(1))
             if m.startswith(f"Player {side} reaps with ") or m.startswith(f"Player {side} fights with "): uses += 1
             if m.startswith(f"Player {side} discards "): disc.append(m.split("discards ")[1])

@@ -26,6 +26,27 @@ class WcAITest {
     }
 
     @Test
+    fun `the archive stays while Edai-Edie 4x4 taxes the opponent's keys`() {
+        fun pickup(edai: Boolean, hand: Int, archived: Int, spec: String = "archiveTaxHold=true"): Boolean {
+            val s = scenario {
+                player1 {
+                    house(House.LOGOS)
+                    if (edai) inPlay("edai-edie-4x4")
+                    hand(*Array(hand) { "dust-pixie" })
+                    archives(*Array(archived) { "punch" })
+                }
+                player2 { }
+            }
+            return com.aember.analyzer.domain.ai.TacticalAI(library, AISettings().withOverrides(spec)).chooseArchivePickup(s.game)
+        }
+        assertThat(pickup(edai = true, hand = 6, archived = 2)).isFalse()
+        assertThat(pickup(edai = true, hand = 6, archived = 6)).isTrue()
+        assertThat(pickup(edai = true, hand = 2, archived = 2)).isTrue()
+        assertThat(pickup(edai = false, hand = 6, archived = 2)).isTrue()
+        assertThat(pickup(edai = true, hand = 6, archived = 2, spec = "archiveTaxHold=false")).isTrue()
+    }
+
+    @Test
     fun `crassosaurus is wasted when both banks together stay below ten`() {
         val adj = crassosaurus(ours = 3, theirs = 4)!!
         assertThat(adj.delta).isLessThan(0.0)

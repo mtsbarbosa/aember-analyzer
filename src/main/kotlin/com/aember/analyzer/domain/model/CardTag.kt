@@ -115,6 +115,8 @@ enum class CardTag {
     EXALT_PAYOFF,
     /** Hurts a creature that holds amber (damage to it, taking it away): exalting into it is a risk. Set by hand. */
     EXALT_PUNISH,
+    /** Taxes the opponent's keys by the cards in the owner's archives (Edai-Edie 4x4): the archive is worth keeping while it is in play. Set by hand. */
+    ARCHIVE_TAX,
     /** Wards a creature (Ward). */
     GRANTS_WARD,
     /** Enrages a creature (it must fight if it can). */
