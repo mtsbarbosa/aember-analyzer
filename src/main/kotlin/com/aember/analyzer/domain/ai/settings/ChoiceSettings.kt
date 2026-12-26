@@ -32,12 +32,35 @@ data class ChoiceSettings(
     val ariseMinValue: Double = 1.2,
     /** Archive-from-hand effects hide a dead Arise! (after key cheats and scalable amber controllers); it is picked up once the discard is rich. */
     val archiveDeadArise: Boolean = true,
+    /**
+     * With a card that taxes keys by the size of the archive in play (Edai-Edie 4x4) the archive is left alone while the hand is
+     * still `archiveTaxHandMin` cards or more and the archive holds fewer than `archiveTaxMax` 6 (the humans took it 0.09 times a turn,
+     * 3.4 cards at a time; the AI took it 0.22 times a turn, 1.4 cards).
+     */
+    val archiveTaxHold: Boolean = true,
+    val archiveTaxHandMin: Int = 4,
+    val archiveTaxMax: Int = 6,
     val ariseWaitPenalty: Double = 0.8,
     val ariseEmptyPenalty: Double = 1.2,
     val ariseReplayValue: Double = 0.8,
     val ariseOffHouseShare: Double = 0.5,
     /** Upgrade target choice (batch 51): static auras go to the creature that lives longest (elusive, powerful, armored), reap upgrades to a ready, surviving creature. */
     val upgradeTargeting: Boolean = true,
+    /**
+     * Hit and Run (batch 137): the friendly creature to return is the one whose Play: effect and bonus icon are worth
+     * most when replayed, less its body and a ready reap ([bounceReadyLoss]); other houses count [bounceOffHouseShare].
+     */
+    val bounceReplaySmart: Boolean = true,
+    val bounceBonusIconValue: Double = 1.0,
+    val bounceOffHouseShare: Double = 0.3,
+    val bounceReadyLoss: Double = 1.0,
+    /**
+     * Collar of Subordination (batch 135): the upgrade goes on the enemy creature worth most to take, valued as
+     * [controlUpgradeBase] plus [controlUpgradeWeight] times its worth (the body leaves their board and joins ours).
+     */
+    val controlUpgrade: Boolean = true,
+    val controlUpgradeBase: Double = 1.0,
+    val controlUpgradeWeight: Double = 2.0,
     /** Discard-pick value of a card outside the active house (batch 51: Seed returned off-house Whispers 56% of the time) and of a steal that only follows a condition. */
     val pickOffHouseFactor: Double = 0.4,
     val pickConditionalStealShare: Double = 0.4,

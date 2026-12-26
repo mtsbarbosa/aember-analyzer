@@ -23,10 +23,16 @@ class CardChoices(
     fun archivePickup(game: GameState): Boolean {
         val player = game.activePlayer()
         epicQuestPickup(game, player)?.let { return it }
+        if (picks.archiveTaxHold && holdsArchiveTax(player)) return false
         val abducted = player.abductedCardIds.toMutableList()
         // Abducted creatures alone stay (taking them hands them back).
         return player.archives.filterNot { abducted.remove(it) }.any { !keptInArchives(it, game, player) }
     }
+
+    /** An archive-tax creature (Edai-Edie 4x4) is in play, the hand is full enough and the archive is not yet big: leave the cards where they tax. */
+    private fun holdsArchiveTax(player: PlayerState): Boolean =
+        player.creatures.any { context.library.cardData(it.cardId)?.tags?.contains(CardTag.ARCHIVE_TAX) == true } &&
+            player.hand.size >= picks.archiveTaxHandMin && player.archives.size < picks.archiveTaxMax
 
     /**
      * Epic Quest plan: the archive waits until it is Sanctum's turn, the artifact is ready and the archive plus the

@@ -57,10 +57,20 @@ internal object TargetRules {
 
     private fun upgradeValue(play: PlayContext): Double {
         val creatures = play.player.creatures
+        if (CardTag.CONTROL_UPGRADE in play.catalog.tags) return controlValue(play)
         val target = creatures.firstOrNull { it.instanceId == play.action.targetCreatureId } ?: return 0.0
         val reapUpgrade = CardTag.GRANTS_REAP in play.catalog.tags
         fun score(c: InPlayCard) = ScoringFormulas.upgradeHostScore(c, reapUpgrade, play.settings.picks)
         return score(target) - creatures.map(::score).average()
+    }
+
+    /** An upgrade that takes its host: worth the creature taken, nothing on our own creature. */
+    private fun controlValue(play: PlayContext): Double {
+        if (!play.settings.picks.controlUpgrade) return 0.0
+        val target = play.game.opponent().creatures.firstOrNull { it.instanceId == play.action.targetCreatureId }
+            ?: return -play.settings.picks.controlUpgradeBase
+        val picks = play.settings.picks
+        return picks.controlUpgradeBase + picks.controlUpgradeWeight * play.context.creatureValue.creatureWorth(target)
     }
 
     private fun purgeRuleApplies(play: PlayContext): Boolean {

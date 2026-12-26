@@ -29,7 +29,8 @@ class WipeValuation(
     private val epicQuest: EpicQuestPlan = EpicQuestPlan(library, settings)
 ) {
 
-    val tags: Map<String, SituationalTag> by lazy { knowledge.situationalTags(settings.wipes.aoaWipes, settings.wipes.wcWipes) }
+    val tags: Map<String, SituationalTag> by lazy { knowledge.situationalTags(settings.wipes.aoaWipes, settings.wipes.wcWipes)
+        .filterKeys { settings.wipes.quintrinoJudged || it != "quintrino-flux" } }
 
     fun tagFor(cardId: String): SituationalTag? = tags[cardId]
 

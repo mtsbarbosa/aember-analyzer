@@ -34,6 +34,13 @@ class CardPlayValuation(private val context: AiContext, private val arise: Arise
         else -> 0.2
     }
 
+    /** Hit and Run: the worth of a creature's Play: effect when it is played again (nothing without one). */
+    fun playEffectValue(id: String, game: GameState, me: PlayerState): Double {
+        val card = library.cardData(id, me.deck) ?: return 0.0
+        if (CardTag.PLAY !in card.tags) return 0.0
+        return actionValue(card, game, me)
+    }
+
     /** Terms are added in this order: the floating-point total depends on it. */
     private fun actionValue(card: CatalogCard, game: GameState, me: PlayerState): Double {
         val opp = game.opponent(me)

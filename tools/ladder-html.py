@@ -1,16 +1,19 @@
 #!/usr/bin/env python3
-"""Interactive HTML analysis page for a multi-deck ladder batch (standalone, data embedded).
+"""Interactive HTML analysis page for a multi-deck ladder batch (data embedded).
 
 Usage:
   python3 tools/ladder-html.py <batchUuid> [prevBatchUuid]
                                [--tiers docs/deck-pool/cota-tiers.json]
                                [--out docs/deck-pool/<pool>-ladder.html]
 
-Writes a single self-contained HTML file (no external assets, no JS framework): the
-data of ONE simulation batch is embedded as JSON and everything else is rendered
-client-side. Sections: overview + insights, standings (sortable, filterable by
-set/tier/search), charts (score, movement vs the previous ladder, win rate vs SOS,
-tier averages), a deck finder with per-matchup detail, and the head-to-head matrix.
+The page embeds only the data of ONE simulation batch as JSON; everything else is
+rendered client-side. The template's stylesheet and app script are the same for
+every ladder, so they are written once as ladder.css / ladder.js next to the page
+(shared by all ladders in that directory; re-running skips identical writes) and
+the page references them relatively. Sections: overview + insights, standings
+(sortable, filterable by set/tier/search), charts (score, movement vs the previous
+ladder, win rate vs SOS, tier averages), a deck finder with per-matchup detail,
+and the head-to-head matrix.
 
 The previous ladder is auto-detected like tools/ladder-publish.sh does (latest
 completed multi-deck batch with the same pool/config, no failed matches) when not
@@ -38,6 +41,30 @@ _spec.loader.exec_module(_mod)
 TIER_LABELS, load_tiers = _mod.TIER_LABELS, _mod.load_tiers
 
 TEMPLATE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ladder-html.template.html")
+CSS_BLOCK = re.compile(r"<style>(.*?)</style>", re.S)
+JS_BLOCK = re.compile(r"<script>(.*?)</script>", re.S)
+
+
+def write_if_changed(path, text):
+    """Write only when the content differs (keeps repeated runs and shared dirs quiet)."""
+    try:
+        if open(path, encoding="utf-8").read() == text:
+            return
+    except FileNotFoundError:
+        pass
+    open(path, "w", encoding="utf-8").write(text)
+
+
+def externalize(html, out):
+    """Move the template's inline <style>/<script> blocks to shared ladder.css/ladder.js
+    next to the page (identical for every ladder) and link them instead."""
+    dirn = os.path.dirname(out) or "."
+    css = CSS_BLOCK.search(html).group(1).strip("\n") + "\n"
+    js = JS_BLOCK.findall(html)[-1]   # the app script; the data script carries attributes
+    write_if_changed(os.path.join(dirn, "ladder.css"), css)
+    write_if_changed(os.path.join(dirn, "ladder.js"), js)
+    html = CSS_BLOCK.sub('<link rel="stylesheet" href="ladder.css">', html, count=1)
+    return JS_BLOCK.sub('<script src="ladder.js"></script>', html, count=1)
 
 
 def detect_prev(batch):
@@ -216,9 +243,6 @@ def main():
         "h2h": matrix,
     }
 
-    html = open(TEMPLATE, encoding="utf-8").read()
-    payload = json.dumps(data, ensure_ascii=False).replace("<", "\\u003c")
-    html = html.replace("__TITLE__", data["title"]).replace("__DATA__", payload)
     out = args.out or os.path.join(ROOT, "docs", "deck-pool", f"{pool}-ladder.html")
     if args.stamp:
         ts = (meta.get("completedAt") or "")[:19]
@@ -228,6 +252,11 @@ def main():
             if not re.match(r"\d{8}__\d{2}_\d{2}_\d{2}", base):
                 base = f"{stamp}-{base}"
             out = os.path.join(dirn, base) if dirn else base
+
+    html = open(TEMPLATE, encoding="utf-8").read()
+    payload = json.dumps(data, ensure_ascii=False).replace("<", "\\u003c")
+    html = html.replace("__TITLE__", data["title"]).replace("__DATA__", payload)
+    html = externalize(html, out)
     os.makedirs(os.path.dirname(out) or ".", exist_ok=True)
     open(out, "w", encoding="utf-8").write(html)
     print(f"wrote {out}" + (f" (vs previous {prev_uuid[:8]})" if prev_uuid else " (no previous ladder)"))

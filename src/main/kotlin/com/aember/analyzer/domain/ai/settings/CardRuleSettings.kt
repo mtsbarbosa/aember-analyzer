@@ -24,6 +24,16 @@ data class CardRuleSettings(
      */
     val alphaOmegaOrder: Boolean = true,
     val alphaFirstBonus: Double = 3.0,
+    /**
+     * Infurnace (owner, batch 132; see [com.aember.analyzer.domain.ai.tactical.valuation.PurgeValuation]): the order of the purges by
+     * case (opponent within [infurnaceDangerMargin] of a key / at least [infurnaceDrainMin] amber), each its own switch; below
+     * that the card keeps its own default (the two biggest bonus icons).
+     */
+    val infurnaceDangerPick: Boolean = true,
+    val infurnaceMidPick: Boolean = true,
+    val infurnaceDangerMargin: Int = 3,
+    val infurnaceDrainMin: Int = 3,
+    val infurnaceThreatWeight: Double = 0.5,
     /** Grommid's ban ends when it dies: its death counts as a gain while creatures are stuck in hand, Squawker shortens the ban. */
     val grommidExit: Boolean = true,
     val grommidStuckValue: Double = 0.2,

@@ -6,6 +6,8 @@ package com.aember.analyzer.domain.model
  */
 enum class CardTag {
     /** Amber control that grows with what the opponent holds: worth keeping or finding. */
+    /** An upgrade that takes control of its host (Collar of Subordination): it goes on the best enemy creature. */
+    CONTROL_UPGRADE,
     SCALING_CONTROL,
     /** Amber control that can take 3 or more in one play or use: one level below [SCALING_CONTROL]. */
     GREAT_CONTROL,
@@ -76,6 +78,8 @@ enum class CardTag {
     // Acting on creatures and artifacts
     DESTROY,
     DESTROY_A_CREATURE,
+    /** "Destroyed: Destroy each creature": killing it is a board wipe (Harbinger of Doom). */
+    WIPES_ON_DEATH,
     DESTROY_ANOTHER_CREATURE,
     DESTROY_TOP_OF_OWN_DECK,
     DAMAGE_WORD,
@@ -115,6 +119,8 @@ enum class CardTag {
     EXALT_PAYOFF,
     /** Hurts a creature that holds amber (damage to it, taking it away): exalting into it is a risk. Set by hand. */
     EXALT_PUNISH,
+    /** Taxes the opponent's keys by the cards in the owner's archives (Edai-Edie 4x4): the archive is worth keeping while it is in play. Set by hand. */
+    ARCHIVE_TAX,
     /** Wards a creature (Ward). */
     GRANTS_WARD,
     /** Enrages a creature (it must fight if it can). */

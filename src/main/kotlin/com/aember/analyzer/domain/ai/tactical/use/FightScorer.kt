@@ -106,11 +106,15 @@ class FightScorer(private val context: AiContext) {
         // Fighting for board control only pays when the fight removes a creature: a fight that
         // neither kills nor survives just loses our creature (Silvertooth into a 6-power taunt).
         val boardDelta = if (!f.kills && !gang) 0.0 else boardControlDelta(game)
-        val score = (killValue + survivalBonus - riskPenalty + boardDelta + exitGain) * core.fightWeight
+        val wipeNet = wipeOnDeathNet(game, f, gang)
+        // A kill that wipes the board is worth what the wipe is worth: the trade terms above mean nothing then.
+        val score = if (wipeNet != null) wipeNet * core.threatRemovalWeight * core.fightWeight else
+            (killValue + survivalBonus - riskPenalty + boardDelta + exitGain) * core.fightWeight
         val rationale = buildString {
             append("${fight.label}, threat=${format(targetThreat)}, willKill=${f.kills}, gang=$gang, dies=${f.dies}")
             if (pointless) append(", noPayoff")
             if (exitGain > 0) append(", banExit=${format(exitGain)}")
+            if (wipeNet != null) append(", wipeOnDeath=${format(wipeNet)}")
             if (f.receiver !== target) append(", damageGoesTo=${f.receiver.cardId}")
             append(", boardDelta=${format(boardDelta)}, survival=${format(survivalBonus)}, risk=${format(riskPenalty)}")
         }
@@ -160,6 +164,14 @@ class FightScorer(private val context: AiContext) {
         val share = if (f.dies) 1.0 else
             (f.taken.toDouble() / (attacker.power - attacker.damage).coerceAtLeast(1)).coerceAtMost(1.0)
         return cards.grommidStuckValue * stuck * share
+    }
+
+    /** Their board minus ours when this fight kills a creature whose death destroys every creature, else null. */
+    private fun wipeOnDeathNet(game: GameState, f: FightPreview, gang: Boolean): Double? {
+        if (!combat.wipeOnDeathAware || !(f.kills || gang)) return null
+        if (library.cardData(f.receiver.cardId)?.tags?.contains(CardTag.WIPES_ON_DEATH) != true) return null
+        return game.opponent().creatures.sumOf { context.creatureValue.creatureWorth(it) } -
+            game.activePlayer().creatures.sumOf { context.creatureValue.creatureWorth(it) }
     }
 
     private fun boardControlDelta(game: GameState): Double {

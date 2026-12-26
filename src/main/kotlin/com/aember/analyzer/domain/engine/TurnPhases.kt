@@ -124,7 +124,7 @@ internal object TurnPhases {
             player.canForgeSecondKey = false
         }
         if (!player.forgedKeyThisTurn && player.amber < effectiveCost) {
-            game.log("${player.name} does not forge a key (amber: ${player.amber})")
+            game.log("${player.name} does not forge a key (amber: ${player.amber}, key cost: $cost)")
         }
     }
 

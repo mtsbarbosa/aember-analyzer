@@ -75,7 +75,10 @@ internal val wcShadowsCards: List<Pair<String, CardDefinition>> = listOf(
                 enemies.filter { kills(it, 2) }.maxByOrNull { it.worth } ?: enemies.maxByOrNull { it.worth } ?: mine.minByOrNull { it.worth }
             }
             hit?.let { damage(it, 2) }
-            val back = pick("hit-and-run-return", mine) { mine.maxByOrNull { it.damage } ?.takeIf { it.damage > 0 } ?: mine.minByOrNull { it.worth } }
+            val back = pick("hit-and-run-return", mine) {
+                g.bounceChooser?.invoke(p, mine)?.takeIf { it in mine }
+                    ?: mine.maxByOrNull { it.damage } ?.takeIf { it.damage > 0 } ?: mine.minByOrNull { it.worth }
+            }
             back?.let { bounce(it) }
         })
         full()

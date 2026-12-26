@@ -10,6 +10,8 @@ import com.aember.analyzer.domain.model.House
 private fun InPlayCard.dying() = damage == Int.MAX_VALUE
 
 /** Cards from the anomaly-deck audits whose generated/placeholder effects ignored most of their text. */
+private val REBUILDING_CARDS = setOf("reassembling-automaton", "self-bolstering-automata")
+
 val dslCardOverridesAnomaly: List<Pair<String, CardDefinition>> = listOf(
     card("anger") {
         play(ReadyAndFight(FriendlyCreature()))
@@ -52,29 +54,45 @@ val dslCardOverridesAnomaly: List<Pair<String, CardDefinition>> = listOf(
         fidelity(FidelityLevel.FULL, "Omni: destroy Custom Virus; may purge a creature from hand, destroy each creature sharing a trait with it")
     },
     card("neutron-shark") {
-        val shark = CustomEffect("destroy enemy and friendly creature/artifact; discard top, repeat unless Logos") { r, g, p, _ ->
+        // keyteki NeutronShark: the enemy and the friendly victim are destroyed together; the discard
+        // always happens, but the effect repeats only while Shark is still in play.
+        val shark = CustomEffect("destroy enemy and friendly creature/artifact; discard top, repeat while Shark lives and it is not Logos") { r, g, p, s ->
             var rounds = 0
             do {
                 val enemy = g.opponent(p)
                 val enemyCreature = enemy.creatures.filter { !it.dying() }.maxByOrNull { it.power }
-                if (enemyCreature != null) markDestroyed(g, p, enemyCreature)
-                else enemy.artifacts.firstOrNull()?.let { r.destroyArtifact(g, it) }
-                val ownArtifact = p.artifacts.firstOrNull()
-                val ownCreature = p.creatures.filter { !it.dying() }.sortedBy { it.power }.firstOrNull()
-                when {
-                    ownArtifact != null && (ownCreature == null || ownCreature.power >= 3) -> r.destroyArtifact(g, ownArtifact)
-                    ownCreature != null -> markDestroyed(g, p, ownCreature)
-                    ownArtifact != null -> r.destroyArtifact(g, ownArtifact)
+                val enemyArtifact = if (enemyCreature == null) enemy.artifacts.firstOrNull() else null
+                val others = p.creatures.count { !it.dying() }
+                // cost of losing each friendly card: what survives or comes back is nearly free
+                val friendly: List<Pair<InPlayCard, Double>> =
+                    p.creatures.filter { !it.dying() }.map { c ->
+                        val survives = c.cardId in REBUILDING_CARDS && p.creatures.any { it !== c && !it.dying() }
+                        val cost = when {
+                            survives -> 0.1
+                            c.cardId == "bad-penny" -> 0.3
+                            c === s -> 2.5
+                            else -> 0.5 + 0.3 * c.power + 0.5 * c.capturedAmber
+                        }
+                        c to cost
+                    } + p.artifacts.map { it to 1.2 }
+                val victim = friendly.minByOrNull { it.second }?.first
+                val creatures = listOfNotNull(enemyCreature, victim?.takeIf { it.type == CardType.CREATURE })
+                if (creatures.isNotEmpty()) {
+                    creatures.forEach { g.log("${p.name} destroys ${it.cardId}") }
+                    (g.playBridge ?: r.playBridge)?.destroyNow(g, creatures) ?: creatures.forEach { markDestroyed(g, p, it) }
                 }
+                enemyArtifact?.let { r.destroyArtifact(g, it) }
+                victim?.takeIf { it.type == CardType.ARTIFACT }?.let { r.destroyArtifact(g, it) }
                 val before = p.discard.size
                 r.discardTopDeck(g, p)
                 val top = if (p.discard.size > before) p.discard.last() else null
                 val logos = top != null && r.library?.cardData(top, p.deck)?.house == House.LOGOS
-                val again = top != null && !logos
-            } while (again && ++rounds < 8)
+                val alive = s in p.creatures && !s.dying()
+                val again = top != null && !logos && alive
+            } while (again && ++rounds < 12)
         }
         play(shark); reap(shark); fight(shark)
-        fidelity(FidelityLevel.FULL, "Play/Fight/Reap: destroy an enemy creature or artifact and a friendly one; discard the top card; repeat while it is not a Logos card")
+        fidelity(FidelityLevel.FULL, "Play/Fight/Reap: destroy an enemy creature or artifact and a friendly one; discard the top card; repeat while Shark is in play and the card is not Logos")
     },
     card("giant-sloth") {
         action("Gain 3A", GainAmber(3))

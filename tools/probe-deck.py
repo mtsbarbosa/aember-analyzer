@@ -4,7 +4,7 @@
 Needs the app running (./gradlew bootRun). Nothing is written to disk unless --save DIR is given.
 
   tools/probe-deck.py Ingrid                       # 40 matches vs pool opponents (seat alternating)
-  tools/probe-deck.py Patricia --matches 60 --vs Galilee   # only against decks matching "Galilee"
+  tools/probe-deck.py Patricia --matches 60 --vs Galilee   # only against decks matching "Galilee" (any imported deck, any set)
   tools/probe-deck.py Gold --seed 500 --save /tmp/gold     # keep raw logs for ad-hoc greps
 
 Output: record, rounds, key timing, amber income/loss by source, and a per-card table
@@ -54,7 +54,7 @@ def cheat_audit(r, mine, won, funnel, bursts):
         names = [slug(x) for x in hand.split("hand: ", 1)[-1].split(", ")] if hand else []
         am = None
         for m in seg:
-            mm = re.search(r"does not forge a key \(amber: (\d+)\)", m) if m.startswith(f"Player {mine}") else None
+            mm = re.search(r"does not forge a key \(amber: (\d+)", m) if m.startswith(f"Player {mine}") else None
             if mm: am = int(mm.group(1)); break
             mm = re.match(rf"Player {mine} forges a key! Keys: \d+ \(Player {mine}: (\d+) -> (\d+)\)", m)
             if mm: am = int(mm.group(2)); break
@@ -108,7 +108,7 @@ def main():
     ap.add_argument("deck", help="case-insensitive substring of the deck name")
     ap.add_argument("--matches", type=int, default=40)
     ap.add_argument("--pool", default="cota", help="deck pool to play against (cota, aoa, all)")
-    ap.add_argument("--vs", help="restrict opponents to names containing this")
+    ap.add_argument("--vs", help="opponents: any imported deck whose name contains this (ignores --pool)")
     ap.add_argument("--seed", type=int, default=1000)
     ap.add_argument("--save")
     ap.add_argument("--cheat", action="store_true", help="key-cheat funnel + explosion-turn audit (Steps 1-2 of docs/fidelity/key-cheat-hold-investigation.md)")
@@ -121,12 +121,16 @@ def main():
     if len(me) != 1:
         sys.exit("deck match: " + str([d["name"] for d in me]))
     me = me[0]
-    pj = get(f"/api/pools/{a.pool}")
-    members = pj.get("deckUuids", [])
-    pool = [(m.get("deckUuid") or m.get("uuid")) if isinstance(m, dict) else m for m in members]
-    opps = [d for d in decks if d["uuid"] in pool and d["uuid"] != me["uuid"]]
     if a.vs:
-        opps = [d for d in opps if a.vs.lower() in d["name"].lower()]
+        # --vs searches every imported deck, in or out of a pool and of any set
+        opps = [d for d in decks if a.vs.lower() in d["name"].lower() and d["uuid"] != me["uuid"]]
+    else:
+        pj = get(f"/api/pools/{a.pool}")
+        members = pj.get("deckUuids", [])
+        pool = [(m.get("deckUuid") or m.get("uuid")) if isinstance(m, dict) else m for m in members]
+        opps = [d for d in decks if d["uuid"] in pool and d["uuid"] != me["uuid"]]
+    if not opps:
+        sys.exit("no opponent matches " + (repr(a.vs) if a.vs else f"in pool {a.pool}"))
     jobs = []
     for i in range(a.matches):
         o = opps[i % len(opps)]

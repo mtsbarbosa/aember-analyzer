@@ -64,6 +64,7 @@ object CardTagSuggester {
 
         word(CardTag.DESTROY, "destroy"),
         word(CardTag.DESTROY_A_CREATURE, "destroy a creature"),
+        word(CardTag.WIPES_ON_DEATH, "destroyed: destroy each creature"),
         word(CardTag.DESTROY_ANOTHER_CREATURE, "destroy another creature"),
         word(CardTag.DESTROY_TOP_OF_OWN_DECK, "destroy the top card of your deck"),
         word(CardTag.DAMAGE_WORD, "damage"),

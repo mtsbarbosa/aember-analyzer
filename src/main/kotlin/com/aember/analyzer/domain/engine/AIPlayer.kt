@@ -32,6 +32,13 @@ interface AIPlayer {
         candidates: List<com.aember.analyzer.domain.engine.model.InPlayCard>
     ): com.aember.analyzer.domain.engine.model.InPlayCard? = null
 
+    /** Which of our creatures a "return a friendly creature to your hand" effect takes (Hit and Run); null = the card's default. */
+    fun chooseBounce(
+        game: com.aember.analyzer.domain.engine.model.GameState,
+        player: com.aember.analyzer.domain.engine.model.PlayerState,
+        candidates: List<com.aember.analyzer.domain.engine.model.InPlayCard>
+    ): com.aember.analyzer.domain.engine.model.InPlayCard? = null
+
     /** Placement index for a creature an effect puts into play; null = the engine's default (left flank). */
     fun chooseFlank(player: com.aember.analyzer.domain.engine.model.PlayerState, cardId: String): Int? = null
 
@@ -114,6 +121,10 @@ interface AIPlayer {
     /** Mimicry: the action card in the opponent's discard to copy (one of [options]); null = the resolver's default (the latest). */
     fun chooseCopyTarget(game: com.aember.analyzer.domain.engine.model.GameState,
                          player: com.aember.analyzer.domain.engine.model.PlayerState, options: List<String>): String? = null
+
+    /** Infurnace: which pile (true = the opponent's) and up to 2 cards of it to purge; null = the card's default. */
+    fun chooseInfurnacePurge(game: com.aember.analyzer.domain.engine.model.GameState,
+                             player: com.aember.analyzer.domain.engine.model.PlayerState): Pair<Boolean, List<String>>? = null
 
     /** Nepenthe Seed-style return: the card of the discard pile [options] to take back; null = the resolver's default. */
     fun chooseDiscardReturn(game: com.aember.analyzer.domain.engine.model.GameState,

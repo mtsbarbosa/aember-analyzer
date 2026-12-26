@@ -87,6 +87,31 @@ class FightForecastAITest {
     }
 
     @Test
+    fun `killing Harbinger of Doom is not worth losing the bigger board`() {
+        val s = scenario {
+            player1 { house(House.BROBNAR); inPlay("troll"); inPlay("troll") }
+            player2 { house(House.DIS); inPlay("harbinger-of-doom") }
+        }
+        assertThat(isFight(best(s.game))).isFalse()
+        assertThat(isFight(best(s.game, AISettings.DEFAULT.withOverrides("wipeOnDeathAware=false")))).isTrue()
+    }
+
+    @Test
+    fun `Harbinger of Doom is killed when the wipe favours us`() {
+        // Power 6 gets through its 3 armor; the enemy trolls are too big to attack, so the fight is for the wipe.
+        val s = scenario {
+            player1 { house(House.BROBNAR); inPlay("troll", power = 6) }
+            player2 { house(House.DIS); inPlay("harbinger-of-doom"); inPlay("troll"); inPlay("troll"); inPlay("troll") }
+        }
+        assertThat(targetOf(best(s.game), s.game)).isEqualTo("harbinger-of-doom")
+    }
+
+    private fun targetOf(action: Action, game: GameState): String? {
+        val fight = (action as? UseCreatureAction)?.useType as? FightUse ?: return null
+        return game.opponent().creatures.find { it.instanceId == fight.targetInstanceId }?.cardId
+    }
+
+    @Test
     fun `a chip fight stays when another fighter can finish the target`() {
         val s = scenario {
             player1 { house(House.BROBNAR); inPlay("troll", power = 4); inPlay("troll", power = 4) }
