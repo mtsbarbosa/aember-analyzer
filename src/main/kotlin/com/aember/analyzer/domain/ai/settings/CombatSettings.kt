@@ -82,5 +82,13 @@ data class CombatSettings(
      */
     val reapDrawOrder: Boolean = true,
     val reapDrawBonus: Double = 0.5,
-    val reapDrawCap: Double = 1.0
+    val reapDrawCap: Double = 1.0,
+    /**
+     * Deploy creatures are placed by what their two sides are worth. Off, every position tied and the left flank was
+     * taken, so Weasand died on entry and Code Monkey never had two neighbors.
+     */
+    val deployPlacement: Boolean = true,
+    val deployCenterBonus: Double = 0.5,
+    val deployFlankPenalty: Double = 1.0,
+    val deployNeighborBonus: Double = 0.3
 )

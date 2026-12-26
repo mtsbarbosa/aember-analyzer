@@ -81,5 +81,10 @@ data class CardRuleSettings(
      * best, when their creature play is not legal (Quixxle Stone, Lifeward). Always on top of the creature play it lost win rate
      * (Bishop -5%), the body is worth more. Off, the AI only ever plays them as creatures.
      */
-    val playAsUpgrade: Boolean = true
+    val playAsUpgrade: Boolean = true,
+    /**
+     * Combat Pheromones / Sigil style Omnis (sacrifice, use cards of a house this turn) are fired only off that house and with a
+     * ready card to use. Off, they went as soon as they could: 40% on a turn of their own house, half followed by no use.
+     */
+    val mayUseGuard: Boolean = true
 )

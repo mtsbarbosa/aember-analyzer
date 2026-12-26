@@ -92,8 +92,9 @@ internal fun EffectResolver.registerControlEffects() {
         game.log("${player.name} may use friendly ${effect.house} creatures for the remainder of the turn")
     }
     register<AllowUseUpToTwoMarsCards> { game, player, _, _ ->
+        // keyteki lets the player pick: cards that can act now come first.
         val marsCards = (player.creatures.filter { it.house == House.MARS } + player.artifacts.filter { it.house == House.MARS })
-            .sortedByDescending { it.power }
+            .sortedWith(compareBy<InPlayCard> { it.exhausted }.thenBy { it.stun }.thenByDescending { it.power })
             .take(2)
         marsCards.forEach { player.mayUseCardIdsThisTurn.add(it.instanceId) }
         if (marsCards.isEmpty()) {
