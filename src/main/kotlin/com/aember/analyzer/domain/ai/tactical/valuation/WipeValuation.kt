@@ -30,7 +30,8 @@ class WipeValuation(
 ) {
 
     val tags: Map<String, SituationalTag> by lazy { knowledge.situationalTags(settings.wipes.aoaWipes, settings.wipes.wcWipes)
-        .filterKeys { settings.wipes.quintrinoJudged || it != "quintrino-flux" } }
+        .filterKeys { settings.wipes.quintrinoJudged || it != "quintrino-flux" }
+        .filterKeys { settings.cards.sacrificeJudged || it != "life-for-a-life" } }
 
     fun tagFor(cardId: String): SituationalTag? = tags[cardId]
 

@@ -64,6 +64,7 @@ class PlayCardScorer(
         AmberRules.halving,
         AmberRules.capBoth,
         AmberRules.jammer,
+        AmberRules.mutualCapture,
         KeyCheatRules.ownAmberCost,
         KeyCheatRules.keyImpSelfLock,
         TargetRules.onlyOwnTargets,
