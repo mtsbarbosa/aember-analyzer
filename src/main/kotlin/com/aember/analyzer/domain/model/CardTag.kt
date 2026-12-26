@@ -78,6 +78,8 @@ enum class CardTag {
     // Acting on creatures and artifacts
     DESTROY,
     DESTROY_A_CREATURE,
+    /** "Destroyed: Destroy each creature": killing it is a board wipe (Harbinger of Doom). */
+    WIPES_ON_DEATH,
     DESTROY_ANOTHER_CREATURE,
     DESTROY_TOP_OF_OWN_DECK,
     DAMAGE_WORD,
