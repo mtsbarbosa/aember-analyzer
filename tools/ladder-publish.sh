@@ -4,7 +4,9 @@
 #   2. comparison table  -> docs/fidelity/<stamp>-ladder-<pool>-vs-<prev8>.txt
 #                                                          (tools/ladder-compare.py, tiers included)
 #   3. interactive page  -> docs/deck-pool/<pool>-ladder.html (tools/ladder-html.py:
-#                          standings, movement, charts, deck finder, h2h matrix — embedded data);
+#                          standings, movement, charts, deck finder, h2h matrix — embedded data;
+#                          the shared ladder.css / ladder.js live next to the pages, so a page
+#                          needs them in its directory);
 #                          the stamped copy (yyyyMMdd__HH_mm_ss-<pool>-ladder.html) is kept as an
 #                          archive, one per run, plus a stable "latest" copy without the stamp
 #

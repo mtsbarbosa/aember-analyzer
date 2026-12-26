@@ -298,6 +298,13 @@ class LadderToolsTest(unittest.TestCase):
         page = open(out).read()
         self.assertNotIn("__DATA__", page)
         self.assertNotIn("__TITLE__", page)
+        # the stylesheet and app script are external, shared next to the page
+        self.assertIn('<link rel="stylesheet" href="ladder.css">', page)
+        self.assertIn('<script src="ladder.js"></script>', page)
+        dirn = os.path.dirname(out)
+        self.assertTrue(os.path.exists(os.path.join(dirn, "ladder.css")))
+        js_path = os.path.join(dirn, "ladder.js")
+        self.assertTrue(os.path.exists(js_path))
         payload = json.loads(re.search(
             r'<script id="data" type="application/json">(.*?)</script>', page, re.S).group(1))
         # decks ordered by score, movement computed against the previous ladder
@@ -316,18 +323,10 @@ class LadderToolsTest(unittest.TestCase):
         self.assertEqual(payload["matches"], 6)
         # previous batch detection skipped failed/smoke/two-deck decoys
         self.assertEqual(payload["prev"]["uuid"], "old")
-        # the JS is at least syntactically valid when node is available
+        # the external JS is at least syntactically valid when node is available
         node = shutil.which("node")
         if node:
-            js = re.findall(r"<script>(.*?)</script>", page, re.S)[-1]
-            with tempfile.NamedTemporaryFile("w", suffix=".js", delete=False) as f:
-                f.write("var document={getElementById:()=>null,createElement:()=>({style:{},classList:{add(){},setProperty(){}}}),addEventListener(){},};\nvar JSON={parse:()=>({})};\n")
-                f.write(js)
-                path = f.name
-            try:
-                subprocess.run([node, "--check", path], check=True, capture_output=True)
-            finally:
-                os.unlink(path)
+            subprocess.run([node, "--check", js_path], check=True, capture_output=True)
 
     def test_ladder_html_without_prev(self):
         html = load_mod("ladder_html", "ladder-html.py")
@@ -367,6 +366,57 @@ class LadderToolsTest(unittest.TestCase):
         page = open(stamped).read()
         self.assertNotIn("__DATA__", page)
         self.assertIn("Head-to-head matrix", page)
+        # the shared assets live next to the stamped page too
+        self.assertTrue(os.path.exists(os.path.join(os.path.dirname(stamped), "ladder.js")))
+
+    # ---------- ladder-html-retrofit.py ----------
+
+    def old_style_page(self, payload='{"decks":[]}'):
+        """A page in the pre-externalisation layout: the template with inline style/script."""
+        html = load_mod("ladder_html", "ladder-html.py")
+        t = open(html.TEMPLATE, encoding="utf-8").read()
+        return t.replace("__TITLE__", "T").replace("__DATA__", payload)
+
+    def run_retrofit(self, *paths):
+        rf = load_mod("ladder_html_retrofit", "ladder-html-retrofit.py")
+        argv = sys.argv
+        sys.argv = ["ladder-html-retrofit.py"] + list(paths)
+        try:
+            return rf.main()
+        finally:
+            sys.argv = argv
+
+    def test_ladder_html_retrofit(self):
+        d = os.path.join(self.fx.root, "docs", "deck-pool")
+        page_path = os.path.join(d, "cota-ladder.html")
+        open(page_path, "w").write(self.old_style_page())
+        self.assertEqual(self.run_retrofit(page_path), 0)
+        self.assertEqual(self.run_retrofit(page_path), 0)   # idempotent
+        page = open(page_path).read()
+        self.assertIn('<link rel="stylesheet" href="ladder.css">', page)
+        self.assertIn('<script src="ladder.js"></script>', page)
+        self.assertNotIn("<style>", page)
+        self.assertIn('"decks":[]', page)      # the data payload stays inline
+        css = open(os.path.join(d, "ladder.css")).read()
+        self.assertIn(":root", css)
+        js = open(os.path.join(d, "ladder.js")).read()
+        node = shutil.which("node")
+        if node:
+            with tempfile.NamedTemporaryFile("w", suffix=".js", delete=False) as f:
+                f.write(js)
+                path = f.name
+            try:
+                subprocess.run([node, "--check", path], check=True, capture_output=True)
+            finally:
+                os.unlink(path)
+
+    def test_ladder_html_retrofit_skips_differing_page(self):
+        d = os.path.join(self.fx.root, "docs", "deck-pool")
+        page_path = os.path.join(d, "cota-ladder.html")
+        open(page_path, "w").write(self.old_style_page().replace(":root {", ":root,x {"))
+        self.assertEqual(self.run_retrofit(page_path), 1)
+        self.assertIn("<style>", open(page_path).read())     # untouched on mismatch
+        self.assertFalse(os.path.exists(os.path.join(d, "ladder.css")))
 
 
 class CleanSimulationsTest(unittest.TestCase):
