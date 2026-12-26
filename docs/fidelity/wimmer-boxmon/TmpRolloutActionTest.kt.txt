@@ -1,0 +1,201 @@
+package com.aember.analyzer.engine
+
+import com.aember.analyzer.domain.ai.AISettings
+import com.aember.analyzer.domain.ai.TacticalAI
+import com.aember.analyzer.domain.engine.AIPlayer
+import com.aember.analyzer.domain.engine.GameEngine
+import com.aember.analyzer.domain.engine.action.Action
+import com.aember.analyzer.domain.engine.action.ChooseHouseAction
+import com.aember.analyzer.domain.engine.action.DiscardAction
+import com.aember.analyzer.domain.engine.action.EndTurnAction
+import com.aember.analyzer.domain.engine.action.FightUse
+import com.aember.analyzer.domain.engine.action.PlayCardAction
+import com.aember.analyzer.domain.engine.action.UseArtifactAction
+import com.aember.analyzer.domain.engine.action.UseCreatureAction
+import com.aember.analyzer.domain.engine.model.GameState
+import com.aember.analyzer.domain.engine.model.PlayerState
+import com.aember.analyzer.domain.model.Deck
+import com.aember.analyzer.domain.model.DeckCard
+import com.aember.analyzer.domain.model.House
+import com.aember.analyzer.engine.support.CoreCardLibrary
+import com.fasterxml.jackson.databind.ObjectMapper
+import org.junit.jupiter.api.Test
+import java.io.File
+import java.util.Properties
+import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicInteger
+import kotlin.math.sqrt
+
+/**
+ * Temporary diagnostic (not part of the suite): like TmpRolloutHouseTest, but every decision the engine asks for
+ * (house and main phase) is tried by rollouts. A decision is replayed by forcing the recorded answers before it.
+ */
+class TmpRolloutActionTest {
+
+    private val dir = File("/home/mateus/work/aember-analyzer/.simulations/rollout")
+    private val config = Properties().apply { File(dir, "run.properties").inputStream().use(::load) }
+    private val library = CoreCardLibrary.create()
+    private val wimmer = deck("Wimmer")
+    private val boxmon = deck("Boxmon")
+
+    private fun deck(name: String): Deck {
+        val json = ObjectMapper().readTree(File(dir, "$name.json"))
+        return Deck(
+            uuid = json["uuid"].asText(), name = json["name"].asText(), expansion = json["expansion"].asInt(),
+            identity = json["identity"].asText(), houses = json["houses"].map { House.valueOf(it.asText()) },
+            cards = json["cards"].map { card ->
+                DeckCard(card["cardId"].asText(), card["count"].asInt(), House.valueOf(card["house"].asText()),
+                    card["maverick"].asBoolean(), card["anomaly"].asBoolean(), card["enhancements"].map { it.asText() },
+                    card["isNonDeck"].asBoolean())
+            })
+    }
+
+    private fun tactical() = TacticalAI(library, AISettings.DEFAULT)
+
+    private inner class Seat(private val inner: AIPlayer, private val decide: (GameState, List<Action>, Action) -> Action) : AIPlayer by inner {
+        override fun choose(game: GameState, actions: List<Action>): Action = decide(game, actions, inner.choose(game, actions))
+    }
+
+    private fun match(seed: Long, swap: Boolean, decide: (GameState, List<Action>, Action) -> Action): GameState {
+        val (a, b) = if (swap) boxmon to wimmer else wimmer to boxmon
+        return GameEngine(library, Seat(tactical(), decide), Seat(tactical(), decide)).runMatch(a, b, seed)
+    }
+
+    private fun fingerprint(game: GameState) = game.turn to game.players.map { p ->
+        listOf(p.amber, p.keys, p.hand.toList(), p.library.toList(), p.creatures.map { it.cardId to it.damage }, game.log.size)
+    }
+
+    private fun determinize(game: GameState, player: Int, seed: Long) {
+        val random = java.util.Random(seed)
+        val me = game.player(player)
+        val them = game.player(1 - player)
+        val hidden = (them.hand + them.library).toMutableList()
+        hidden.shuffle(random)
+        val size = them.hand.size
+        them.hand.clear()
+        them.hand.addAll(hidden.take(size))
+        them.library.clear()
+        them.library.addAll(hidden.drop(size))
+        me.library.shuffle(random)
+        game.rng = random
+    }
+
+    private class Result(val won: Boolean, val forges: Int, val opponentForges: Int, val searched: Int, val changed: Int,
+                         val decisions: List<String>)
+
+    private fun describe(action: Action, state: GameState): String {
+        fun card(id: String) = state.players.flatMap { it.creatures + it.artifacts }.find { it.instanceId == id }?.cardId ?: "?"
+        return when (action) {
+            is ChooseHouseAction -> "house ${action.house}"
+            is PlayCardAction -> "play ${action.cardId}@${action.placementIndex}" + (action.targetCreatureId?.let { " on ${card(it)}" } ?: "")
+            is DiscardAction -> "discard ${action.cardId}"
+            is UseArtifactAction -> "artifact ${card(action.instanceId)}"
+            is UseCreatureAction -> {
+                val use = action.useType
+                if (use is FightUse) "fight ${card(action.instanceId)} > ${card(use.targetInstanceId)}"
+                else "${use.javaClass.simpleName} ${card(action.instanceId)}"
+            }
+            EndTurnAction -> "end"
+        }
+    }
+
+    private fun play(i: Int, searching: Set<Int>): Result {
+        val seed = config.getProperty("seed").toLong() + i
+        val swap = i % 2 == 1
+        val wimmerSeat = if (swap) 1 else 0
+        val seats = searching.map { if (it == 0) wimmerSeat else 1 - wimmerSeat }.toSet()
+        val first = config.getProperty("rollouts").toInt()
+        val more = config.getProperty("more").toInt()
+        val keep = config.getProperty("keep").toInt()
+        val margin = config.getProperty("margin").toDouble()
+        val picked = ArrayList<Action>()
+        val decisions = ArrayList<String>()
+        var searched = 0
+        var changed = 0
+        val game = match(seed, swap) { state, actions, own ->
+            val player = state.activePlayerIndex
+            var choice = own
+            val candidates = actions.distinct()
+            if (player in seats && candidates.size > 1) {
+                searched++
+                val at = picked.size
+                val seen = fingerprint(state)
+                fun playout(candidate: Action, r: Int): Int {
+                    var k = 0
+                    val end = match(seed, swap) { s, _, tact ->
+                        val index = k++
+                        when {
+                            index < at -> picked[index]
+                            index == at -> {
+                                check(fingerprint(s) == seen) { "replay diverged: seed $seed decision $at" }
+                                determinize(s, player, seed * 1_000_003 + at * 1009L + r)
+                                candidate
+                            }
+                            else -> tact
+                        }
+                    }
+                    return if (end.winnerIndex == player) 1 else 0
+                }
+                val scores = candidates.associateWith { c -> MutableList(first) { r -> playout(c, r) } }
+                // The better half gets more rollouts; the tactical choice always stays in the comparison.
+                val finalists = (candidates.sortedByDescending { scores.getValue(it).sum() }.take(keep) + own).distinct()
+                finalists.forEach { c -> (first until first + more).forEach { r -> scores.getValue(c).add(playout(c, r)) } }
+                val best = finalists.maxByOrNull { scores.getValue(it).sum() }!!
+                if (best != own) {
+                    val n = first + more
+                    val diffs = DoubleArray(n) { (scores.getValue(best)[it] - scores.getValue(own)[it]).toDouble() }
+                    val mean = diffs.average()
+                    val se = sqrt(diffs.sumOf { (it - mean) * (it - mean) } / (n - 1) / n)
+                    if (mean > 0 && mean > margin * se) {
+                        choice = best
+                        changed++
+                        val me: PlayerState = state.player(player)
+                        val them: PlayerState = state.player(1 - player)
+                        fun board(p: PlayerState) = p.creatures.joinToString(",") { "${it.cardId}:${it.capturedAmber}" } +
+                            "/" + p.artifacts.joinToString(",") { it.cardId }
+                        decisions.add(listOf(if (player == wimmerSeat) "W" else "B", seed, at, state.turn,
+                            "${me.amber}-${them.amber}", "${me.keys}-${them.keys}", me.activeHouse, me.hand.joinToString(","),
+                            board(me), board(them), describe(own, state), describe(best, state),
+                            "%.2f".format(mean)).joinToString("|"))
+                    }
+                }
+            }
+            picked.add(choice)
+            choice
+        }
+        return Result(game.winnerIndex == wimmerSeat, game.players[wimmerSeat].keys, game.players[1 - wimmerSeat].keys,
+            searched, changed, decisions)
+    }
+
+    @Test
+    fun run() {
+        val games = config.getProperty("games").toInt()
+        val out = File(dir, config.getProperty("out"))
+        val pool = Executors.newFixedThreadPool(Runtime.getRuntime().availableProcessors())
+        // 0 = Wimmer's seat searches, 1 = Boxmon's.
+        val arms = linkedMapOf("base" to emptySet<Int>(), "wimmer" to setOf(0), "boxmon" to setOf(1), "both" to setOf(0, 1))
+        var base: List<Result> = emptyList()
+        out.writeText("games=$games ${config.getProperty("rollouts")}+${config.getProperty("more")} rollouts, keep ${config.getProperty("keep")}, " +
+            "margin=${config.getProperty("margin")} seed=${config.getProperty("seed")}\n")
+        for ((name, searching) in arms) {
+            val start = System.currentTimeMillis()
+            val done = AtomicInteger()
+            val progress = File(dir, out.nameWithoutExtension + "-progress.txt")
+            val results = (0 until games).map { i ->
+                pool.submit<Result> { play(i, searching).also { progress.writeText("$name ${done.incrementAndGet()}/$games\n") } }
+            }.map { it.get() }
+            if (name == "base") base = results
+            File(dir, out.nameWithoutExtension + "-" + name + "-decisions.txt")
+                .writeText(results.flatMap { it.decisions }.joinToString("\n"))
+            val d = results.indices.map { (if (results[it].won) 1 else 0) - (if (base[it].won) 1 else 0) }
+            val mean = d.average()
+            val h = 1.96 * sqrt(d.sumOf { (it - mean) * (it - mean) } / games / games)
+            out.appendText("%-7s Wimmer %.1f%%  diff %+.1f ±%.1f  keys %.2f/%.2f  searched/game %.1f changed/game %.1f  (%ds)\n".format(
+                name, 100.0 * results.count { it.won } / games, 100 * mean, 100 * h,
+                results.sumOf { it.forges } / games.toDouble(), results.sumOf { it.opponentForges } / games.toDouble(),
+                results.sumOf { it.searched } / games.toDouble(), results.sumOf { it.changed } / games.toDouble(),
+                (System.currentTimeMillis() - start) / 1000))
+        }
+        pool.shutdown()
+    }
+}
