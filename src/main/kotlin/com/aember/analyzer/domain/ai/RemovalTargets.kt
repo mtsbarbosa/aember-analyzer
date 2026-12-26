@@ -13,8 +13,14 @@ import com.aember.analyzer.domain.engine.model.GameState
 import com.aember.analyzer.domain.engine.model.PlayerState
 
 /** Which sides a targeted removal could hit if it resolved now. */
-data class RemovalSides(val enemy: Boolean = false, val own: Boolean = false) {
-    operator fun plus(other: RemovalSides) = RemovalSides(enemy || other.enemy, own || other.own)
+data class RemovalSides(
+    val enemy: Boolean = false,
+    val own: Boolean = false,
+    /** The card sacrifices a friendly creature and there is one to give up. */
+    val ownCost: Boolean = false
+) {
+    operator fun plus(other: RemovalSides) =
+        RemovalSides(enemy || other.enemy, own || other.own, ownCost || other.ownCost)
 }
 
 object RemovalTargets {
@@ -22,9 +28,11 @@ object RemovalTargets {
     /**
      * True when resolving [effect] now would destroy or purge only our own creatures: it holds a removal meant
      * for the enemy (a single "destroy a creature" style target) and no enemy creature is a legal target.
+     * Without [sacrificeJudged], any card that would cost us a sacrifice counts as hitting only our own.
      */
-    fun onlyOwn(effect: Effect, game: GameState, player: PlayerState): Boolean {
+    fun onlyOwn(effect: Effect, game: GameState, player: PlayerState, sacrificeJudged: Boolean = true): Boolean {
         val sides = sides(effect, game, player) ?: return false
+        if (!sacrificeJudged && sides.ownCost) return true
         return sides.own && !sides.enemy
     }
 

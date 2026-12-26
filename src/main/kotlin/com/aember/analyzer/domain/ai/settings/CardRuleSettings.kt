@@ -61,6 +61,13 @@ data class CardRuleSettings(
     /** A removal whose only legal targets are our own creatures is not played or used. */
     val ownRemovalGuard: Boolean = true,
     val ownRemovalPenalty: Double = 2.0,
+    /**
+     * A sacrifice is weighed on what it gets: Life for a Life is judged as a soft wipe (the creature given up
+     * against the one 6D kills) and Skullion is only refused when it would destroy itself.
+     */
+    val sacrificeJudged: Boolean = true,
+    /** Pandemonium is not played when it would cost us this much more amber than it takes (0 = off). */
+    val mutualCaptureLimit: Int = 2,
     /** Cards counting ready creatures (play-timing BEFORE_USE) are played before those creatures are used. */
     val useCountTiming: Boolean = true,
     val readyCountBonus: Double = 2.0,
@@ -81,5 +88,10 @@ data class CardRuleSettings(
      * best, when their creature play is not legal (Quixxle Stone, Lifeward). Always on top of the creature play it lost win rate
      * (Bishop -5%), the body is worth more. Off, the AI only ever plays them as creatures.
      */
-    val playAsUpgrade: Boolean = true
+    val playAsUpgrade: Boolean = true,
+    /**
+     * Combat Pheromones / Sigil style Omnis (sacrifice, use cards of a house this turn) are fired only off that house and with a
+     * ready card to use. Off, they went as soon as they could: 40% on a turn of their own house, half followed by no use.
+     */
+    val mayUseGuard: Boolean = true
 )

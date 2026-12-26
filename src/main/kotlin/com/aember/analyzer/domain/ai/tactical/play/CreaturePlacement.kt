@@ -23,9 +23,42 @@ internal object CreaturePlacement {
     /** What [action]'s flank is worth, on top of playing the card at all. */
     fun score(context: AiContext, action: PlayCardAction, catalog: CatalogCard, player: PlayerState): Double {
         if (catalog.type != CardType.CREATURE) return 0.0
-        if (player.creatures.isEmpty()) return 0.0
+        val deploying = context.settings.combat.deployPlacement && catalog.keywords.any { it.startsWith("deploy") }
+        val deploy = if (deploying) deploy(context, action, catalog, player) else 0.0
+        if (player.creatures.isEmpty()) return deploy
+        // The flank rules below do not apply to a position inside the line.
+        if (deploying && action.placementIndex > 0 && action.placementIndex < player.creatures.size) return deploy
         val combo = if (context.settings.combat.neighborPlacement) NeighborCombo.score(context, action, catalog, player) else 0.0
-        return combo + protection(context, action, catalog, player) + offFlank(context, action, catalog, player)
+        return deploy + combo + protection(context, action, catalog, player) + offFlank(context, action, catalog, player)
+    }
+
+    /** What the creatures on either side of a Deploy position are worth to the card. */
+    private fun deploy(context: AiContext, action: PlayCardAction, catalog: CatalogCard, player: PlayerState): Double {
+        val combat = context.settings.combat
+        val creatures = player.creatures
+        val at = action.placementIndex
+        val neighbors = listOfNotNull(creatures.getOrNull(at - 1), creatures.getOrNull(at))
+        if (CardTag.DIES_ON_FLANK in catalog.tags) return when {
+            neighbors.size == 2 -> combat.deployCenterBonus
+            // Creatures of the house still in hand go down first, to give it two sides.
+            creatures.size >= 2 || player.hand.any { isOtherCreature(context, it, catalog, player) } ->
+                -combat.deployFlankPenalty
+            else -> 0.0
+        }
+        if (CardTag.ARCHIVES_NEIGHBORS in catalog.tags) {
+            val replayed = neighbors.sumOf { n ->
+                val tags = context.library.cardData(n.cardId)?.tags
+                if (tags != null && (CardTag.PLAY in tags || CardTag.PLAY_COMBINED in tags)) combat.deployNeighborBonus else 0.0
+            }
+            val pair = neighbors.size == 2 && neighbors[0].house == neighbors[1].house
+            return replayed + if (pair) combat.deployCenterBonus * 2 else 0.0
+        }
+        return if (CardTag.WANTS_NEIGHBORS in catalog.tags) combat.deployNeighborBonus * neighbors.size else 0.0
+    }
+
+    private fun isOtherCreature(context: AiContext, id: String, catalog: CatalogCard, player: PlayerState): Boolean {
+        val card = context.library.cardData(id, player.deck) ?: return false
+        return id != catalog.id && card.type == CardType.CREATURE && card.house == player.activeHouse
     }
 
     /** Titan Librarian style engines: covered by the next creature played onto their side, and played before it. */

@@ -2,11 +2,15 @@ package com.aember.analyzer.domain.engine.cards
 
 import com.aember.analyzer.domain.ai.RemovalSides
 import com.aember.analyzer.domain.engine.dsl.*
+import com.aember.analyzer.domain.engine.dsl.cheapestFirst
 import com.aember.analyzer.domain.engine.effects.NeighborsOfSelfScope
 import com.aember.analyzer.domain.engine.events.CreatureUsed
 import com.aember.analyzer.domain.engine.events.FightDeclared
 import com.aember.analyzer.domain.engine.events.TurnEnded
+import com.aember.analyzer.domain.engine.model.GameState
+import com.aember.analyzer.domain.engine.model.InPlayCard
 import com.aember.analyzer.domain.engine.model.Keyword
+import com.aember.analyzer.domain.engine.model.PlayerState
 import com.aember.analyzer.domain.model.House
 
 private fun Ctx.discardTop(who: com.aember.analyzer.domain.engine.model.PlayerState, amount: Int): Int {
@@ -48,7 +52,7 @@ internal val aoaShadowsCards: List<Pair<String, CardDefinition>> = listOf(
         full()
     },
     card("life-for-a-life") {
-        play(removal("Sacrifice a creature to deal 6D", { _, p -> RemovalSides(false, p.creatures.isNotEmpty()) }) {
+        play(removal("Sacrifice a creature to deal 6D", ::lifeForALifeSides, ::lifeForALifeVictims) {
             val victim = mine.cheapestFirst().firstOrNull() ?: return@removal
             destroy(victim)
             damageTarget(6)?.let { damage(it, 6) }
@@ -207,3 +211,15 @@ internal val aoaShadowsCards: List<Pair<String, CardDefinition>> = listOf(
         full()
     }
 )
+
+private fun lifeForALifeSides(g: GameState, p: PlayerState): RemovalSides {
+    val has = p.creatures.isNotEmpty()
+    return RemovalSides(enemy = has && g.opponent(p).creatures.isNotEmpty(), own = has, ownCost = has)
+}
+
+/** What playing it now would cost and kill: the sacrificed creature and the best enemy creature 6D destroys. */
+private fun lifeForALifeVictims(g: GameState, p: PlayerState): List<InPlayCard> {
+    val cost = p.creatures.cheapestFirst().firstOrNull() ?: return emptyList()
+    val target = g.opponent(p).creatures.filter { it.power - it.damage + it.armorLeft <= 6 }.maxByOrNull { it.worth }
+    return listOfNotNull(cost, target)
+}

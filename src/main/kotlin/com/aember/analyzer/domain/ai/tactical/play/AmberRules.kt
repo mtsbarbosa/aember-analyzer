@@ -4,6 +4,11 @@ import com.aember.analyzer.domain.ai.PlayTiming
 import com.aember.analyzer.domain.ai.tactical.ScoringFormulas
 import com.aember.analyzer.domain.ai.tactical.format
 import com.aember.analyzer.domain.engine.ForgeRules
+import com.aember.analyzer.domain.engine.dsl.CaptureEach
+import com.aember.analyzer.domain.engine.dsl.DslCardScript
+import com.aember.analyzer.domain.engine.dsl.EachEnemyUndamagedCreature
+import com.aember.analyzer.domain.engine.dsl.EachFriendlyUndamagedCreature
+import com.aember.analyzer.domain.engine.dsl.Sequence
 import com.aember.analyzer.domain.model.CardTag
 
 /** What a play does to the two amber pools and the next forge. */
@@ -42,6 +47,20 @@ internal object AmberRules {
         if (swing <= 0) return@PlayRule null
         val bonus = keys.doorstepBonusPerPoint * minOf(swing, keys.doorstepSwingCap)
         Adjustment(bonus, "doorstep +${format(bonus)}(swing $swing)")
+    }
+
+    /** "Each undamaged creature captures 1A from its opponent" (Pandemonium) can cost us more than it takes. */
+    val mutualCapture = PlayRule { play ->
+        val limit = play.settings.cards.mutualCaptureLimit
+        val effect = (play.context.library.scriptFor(play.cardId) as? DslCardScript)?.definition?.playEffect
+        if (limit <= 0 || effect !is Sequence) return@PlayRule null
+        val both = effect.effects.filterIsInstance<CaptureEach>().map { it.target }
+        if (EachFriendlyUndamagedCreature !in both || EachEnemyUndamagedCreature !in both) return@PlayRule null
+        val gain = minOf(play.player.creatures.count { it.damage == 0 }, play.opponent.amber)
+        val loss = minOf(play.opponent.creatures.count { it.damage == 0 }, play.player.amber)
+        if (loss - gain < limit) return@PlayRule null
+        val penalty = play.settings.cards.ownRemovalPenalty
+        Adjustment(-penalty, "mutualCapture(lose $loss take $gain) -${format(penalty)}", wastesCard = true)
     }
 
     /** Jammer Pack: +2 key cost. Worth most when the opponent could forge now and not after it. */
