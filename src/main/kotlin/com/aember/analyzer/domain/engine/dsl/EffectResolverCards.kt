@@ -325,7 +325,14 @@ internal fun EffectResolver.registerCardEffects() {
     }
     register<AbductEnemyCreatures> { game, player, _, effect ->
         val n = effect.count(game, player)
-        abduct(game, player, game.opponent(player).creatures.sortedByDescending { it.power }.take(n))
+        val left = game.opponent(player).creatures.sortedByDescending { it.power }.toMutableList()
+        val chosen = mutableListOf<InPlayCard>()
+        while (chosen.size < n && left.isNotEmpty()) {
+            val pick = game.enemyTargetChooser?.invoke(player, left, "abduct")?.takeIf { it in left } ?: left.first()
+            left.remove(pick)
+            chosen.add(pick)
+        }
+        abduct(game, player, chosen)
     }
     register<PurgeFriendlyHouseCreaturesAndSteal> { game, player, _, effect ->
         val victims = player.creatures.filter { it.house == effect.house }

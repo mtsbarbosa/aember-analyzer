@@ -177,6 +177,18 @@ data class GameState(
     @get:com.fasterxml.jackson.annotation.JsonIgnore
     var discardReturnChooser: ((PlayerState, List<String>) -> String?)? = null
 
+    /** Damage "to a creature": which of [List] takes the [Int] damage; null = the default (the biggest enemy). */
+    @get:com.fasterxml.jackson.annotation.JsonIgnore
+    var damageTargetChooser: ((PlayerState, List<InPlayCard>, Int) -> InPlayCard?)? = null
+
+    /** The enemy card to destroy (Neutron Shark) or abduct (Uxlyx) - the [String] says which; null = the card's default. */
+    @get:com.fasterxml.jackson.annotation.JsonIgnore
+    var enemyTargetChooser: ((PlayerState, List<InPlayCard>, String) -> InPlayCard?)? = null
+
+    /** "Archive a card from your discard pile" (Glyxl Proliferator); null = the card's own default. */
+    @get:com.fasterxml.jackson.annotation.JsonIgnore
+    var discardArchiveChooser: ((PlayerState, List<String>) -> String?)? = null
+
     /** "Return a card from your discard pile" (Glimmer, Gravid Cycle); null = the card's own default. */
     @get:com.fasterxml.jackson.annotation.JsonIgnore
     var recoverChooser: ((PlayerState, List<String>) -> String?)? = null

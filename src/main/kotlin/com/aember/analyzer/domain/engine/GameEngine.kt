@@ -48,6 +48,9 @@ class GameEngine(
         game.shuffleChooser = { p, f, e, fc, ec -> (if (p.index == 0) aiA else aiB).chooseShuffleTargets(game, p, f, e, fc, ec) }
         game.copyChooser = { p, opts -> (if (p.index == 0) aiA else aiB).chooseCopyTarget(game, p, opts) }
         game.infurnaceChooser = { p -> (if (p.index == 0) aiA else aiB).chooseInfurnacePurge(game, p) }
+        game.damageTargetChooser = { p, options, amount -> (if (p.index == 0) aiA else aiB).chooseDamageTarget(game, p, options, amount) }
+        game.enemyTargetChooser = { p, options, purpose -> (if (p.index == 0) aiA else aiB).chooseEnemyTarget(game, p, options, purpose) }
+        game.discardArchiveChooser = { p, opts -> (if (p.index == 0) aiA else aiB).chooseDiscardArchive(game, p, opts) }
         game.recoverChooser = { p, opts -> (if (p.index == 0) aiA else aiB).chooseRecover(game, p, opts) }
         game.discardReturnChooser = { p, opts -> (if (p.index == 0) aiA else aiB).chooseDiscardReturn(game, p, opts) }
         game.amberRedirector = { player, amount ->

@@ -88,6 +88,15 @@ class CardChoices(
     /** A combo piece we lack comes first (human logs: Glimmer brings Martian Generosity back on an Untamed turn). */
     fun recover(game: GameState, player: PlayerState, options: List<String>): String? {
         if (!picks.recoverComboPiece || !context.abduction.active(player)) return null
+        return missingComboPiece(player, options)
+    }
+
+    fun discardArchive(player: PlayerState, options: List<String>): String? {
+        if (!picks.discardArchiveComboPiece || !context.abduction.active(player)) return null
+        return missingComboPiece(player, options)
+    }
+
+    private fun missingComboPiece(player: PlayerState, options: List<String>): String? {
         val held = player.hand + player.archives
         return listOf(AbductionCombo.GENEROSITY, AbductionCombo.ABDUCTION).firstOrNull { it in options && it !in held }
     }

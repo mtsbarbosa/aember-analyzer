@@ -59,8 +59,8 @@ class HouseScorer(private val context: AiContext) {
             !it.exhausted && it.house == house && !(houses.houseSupportArtifacts && it.cardId in context.knowledge.supportArtifacts)
         }
         val base = playable * core.playCardWeight +
-            activeCreatures * (core.reapWeight + core.fightWeight) * 0.5 +
-            creaturesInHand * core.playCardWeight * 0.7 +
+            activeCreatures * (core.reapWeight + core.fightWeight) * houses.houseReadyCreatureFactor +
+            creaturesInHand * core.playCardWeight * houses.houseHandCreatureFactor +
             activeArtifacts * core.actionAbilityWeight * houses.houseArtifactFactor
         // Small flat penalty for houses that offer plays but no creatures, unless the hand has chain synergy
         // (e.g. Library Access) that makes the turn productive anyway.

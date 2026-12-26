@@ -260,7 +260,7 @@ internal fun EffectResolver.registerCombatEffects() {
 }
 
 internal fun EffectResolver.dealDamage(game: GameState, sourceCard: InPlayCard, effect: DealDamage) {
-    val targets = targetChooser.chooseCreature(game, effect.target, sourceCard)
+    val targets = chooseDamaged(game, sourceCard, effect)
     targets.forEach { target ->
         // Splash lands on the neighbors before the primary target so that
         // lastDamagedTargetId / lastDamageDestroyed refer to the primary target
@@ -271,6 +271,23 @@ internal fun EffectResolver.dealDamage(game: GameState, sourceCard: InPlayCard, 
         applyDamage(game, target, effect.amount)
         game.log("${sourceCard.cardId} deals ${effect.amount} damage to ${target.cardId}")
     }
+}
+
+/**
+ * The creatures a damage effect hits. "Deal damage to a creature" is the player's choice (keyteki prompts for it), so
+ * the card's controller may pick another one than the default, which is always the biggest enemy.
+ */
+private fun EffectResolver.chooseDamaged(game: GameState, sourceCard: InPlayCard, effect: DealDamage): List<InPlayCard> {
+    val default = targetChooser.chooseCreature(game, effect.target, sourceCard)
+    val chooser = game.damageTargetChooser ?: return default
+    val everyOption = when (val target = effect.target) {
+        is AnyCreature -> if (target.scope == Scope.ONE) AnyCreature(Scope.ALL) else return default
+        is EnemyCreature -> if (target.scope == Scope.ONE) EnemyCreature(Scope.ALL) else return default
+        else -> return default
+    }
+    if (default.isEmpty()) return default
+    val options = targetChooser.chooseCreature(game, everyOption, sourceCard)
+    return chooser(game.player(sourceCard.controllerIndex), options, effect.amount)?.let(::listOf) ?: default
 }
 
 internal fun EffectResolver.splashToNeighbors(game: GameState, target: InPlayCard, amount: Int) {

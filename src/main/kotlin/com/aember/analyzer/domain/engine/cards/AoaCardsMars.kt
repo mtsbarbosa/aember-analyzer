@@ -179,7 +179,9 @@ internal val aoaMarsCards: List<Pair<String, CardDefinition>> = listOf(
     card("glyxl-proliferator") {
         reap(custom("On a flank, archive a Mars card from your discard pile") {
             if (!isFlank(c)) return@custom
-            val chosen = p.discard.filter { house(it) == House.MARS }.maxByOrNull { playValue(it) } ?: return@custom
+            val options = p.discard.filter { house(it) == House.MARS }
+            val chosen = g.discardArchiveChooser?.invoke(p, options.distinct())?.takeIf { it in options }
+                ?: options.maxByOrNull { playValue(it) } ?: return@custom
             p.discard.remove(chosen)
             p.archives.add(chosen)
             log("${p.name} archives $chosen from the discard pile")

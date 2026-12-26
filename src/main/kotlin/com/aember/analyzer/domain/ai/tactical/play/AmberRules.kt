@@ -1,8 +1,6 @@
 package com.aember.analyzer.domain.ai.tactical.play
 
-import com.aember.analyzer.domain.model.House
-import com.aember.analyzer.domain.model.CardType
-import com.aember.analyzer.domain.engine.model.PlayerState
+import com.aember.analyzer.domain.ai.tactical.valuation.FlowersValuation
 import com.aember.analyzer.domain.ai.tactical.effectiveHouseOf
 import com.aember.analyzer.domain.ai.PlayTiming
 import com.aember.analyzer.domain.ai.tactical.ScoringFormulas
@@ -118,11 +116,7 @@ internal object AmberRules {
     val flowersByGain = PlayRule { play ->
         val weight = play.settings.keys.flowersGainWeight
         if (play.cardId != "soldiers-to-flowers" || weight <= 0.0) return@PlayRule null
-        fun flowers(player: PlayerState) = player.discard.count { id ->
-            player.effectiveHouseOf(id) == House.UNTAMED &&
-                play.context.library.cardData(id, player.deck)?.type == CardType.CREATURE
-        }
-        val gain = flowers(play.player) - flowers(play.opponent)
+        val gain = FlowersValuation.gain(play.context.library, play.player, play.opponent)
         Adjustment(weight * (gain - 1), "flowersGain=$gain")
     }
 }

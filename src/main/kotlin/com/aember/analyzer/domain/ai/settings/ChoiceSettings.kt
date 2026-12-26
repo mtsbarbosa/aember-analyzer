@@ -10,6 +10,19 @@ data class ChoiceSettings(
     val discardPickSmart: Boolean = true,
     /** Glimmer / Gravid Cycle, decks with Martian Generosity and Key Abduction: take back the half of the pair we lack. */
     val recoverComboPiece: Boolean = true,
+    /**
+     * "Deal damage to a creature" (Orbital Bombardment, Mothergun, Yxilo Bolter, ...): kill the best creature the damage
+     * can kill, else wound the one closest to dying for its worth; never one already dealt lethal damage.
+     */
+    val damageTargetSmart: Boolean = true,
+    /** Neutron Shark: the enemy artifact or the creature worth most, not the biggest creature. */
+    val destroyTargetSmart: Boolean = true,
+    /** An artifact's worth against a creature's, for [destroyTargetSmart]. */
+    val destroyArtifactWorth: Double = 0.6,
+    /** Uxlyx / Sample Collection: abduct the creature worth most, not the biggest. */
+    val abductByWorth: Boolean = true,
+    /** Glyxl Proliferator, decks with Martian Generosity and Key Abduction: archive the half of the pair we lack. */
+    val discardArchiveComboPiece: Boolean = true,
     val mimicryHold: Boolean = true,
     val mimicryMinValue: Double = 0.8,
     val mimicryKeep: Double = 0.2,

@@ -126,6 +126,22 @@ interface AIPlayer {
     fun chooseInfurnacePurge(game: com.aember.analyzer.domain.engine.model.GameState,
                              player: com.aember.analyzer.domain.engine.model.PlayerState): Pair<Boolean, List<String>>? = null
 
+    /** Damage "to a creature": which of [options] takes [amount] damage; null = the default. */
+    fun chooseDamageTarget(game: com.aember.analyzer.domain.engine.model.GameState,
+                           player: com.aember.analyzer.domain.engine.model.PlayerState,
+                           options: List<com.aember.analyzer.domain.engine.model.InPlayCard>,
+                           amount: Int): com.aember.analyzer.domain.engine.model.InPlayCard? = null
+
+    /** Which enemy card of [options] to destroy or abduct ([purpose]); null = the card's default. */
+    fun chooseEnemyTarget(game: com.aember.analyzer.domain.engine.model.GameState,
+                          player: com.aember.analyzer.domain.engine.model.PlayerState,
+                          options: List<com.aember.analyzer.domain.engine.model.InPlayCard>,
+                          purpose: String): com.aember.analyzer.domain.engine.model.InPlayCard? = null
+
+    /** Glyxl Proliferator: the card of the discard pile [options] to archive; null = the card's default. */
+    fun chooseDiscardArchive(game: com.aember.analyzer.domain.engine.model.GameState,
+                             player: com.aember.analyzer.domain.engine.model.PlayerState, options: List<String>): String? = null
+
     /** Glimmer / Gravid Cycle: the card of the discard pile [options] to take back; null = the card's default. */
     fun chooseRecover(game: com.aember.analyzer.domain.engine.model.GameState,
                       player: com.aember.analyzer.domain.engine.model.PlayerState, options: List<String>): String? = null

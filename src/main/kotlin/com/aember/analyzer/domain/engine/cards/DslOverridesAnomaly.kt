@@ -60,8 +60,13 @@ val dslCardOverridesAnomaly: List<Pair<String, CardDefinition>> = listOf(
             var rounds = 0
             do {
                 val enemy = g.opponent(p)
-                val enemyCreature = enemy.creatures.filter { !it.dying() }.maxByOrNull { it.power }
-                val enemyArtifact = if (enemyCreature == null) enemy.artifacts.firstOrNull() else null
+                // "An enemy creature or artifact": the player chooses; by default the biggest creature.
+                val standing = enemy.creatures.filter { !it.dying() }
+                val choices = standing + enemy.artifacts
+                val picked = g.enemyTargetChooser?.invoke(p, choices, "destroy")?.takeIf { it in choices }
+                    ?: standing.maxByOrNull { it.power } ?: enemy.artifacts.firstOrNull()
+                val enemyCreature = picked?.takeIf { it.type == CardType.CREATURE }
+                val enemyArtifact = picked?.takeIf { it.type == CardType.ARTIFACT }
                 val others = p.creatures.count { !it.dying() }
                 // cost of losing each friendly card: what survives or comes back is nearly free
                 val friendly: List<Pair<InPlayCard, Double>> =

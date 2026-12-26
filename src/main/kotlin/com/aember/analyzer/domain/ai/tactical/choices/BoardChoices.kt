@@ -19,6 +19,35 @@ class BoardChoices(
 ) {
     private val library = context.library
 
+    /**
+     * A creature for [amount] damage: the best enemy it kills; else the enemy it wounds that is worth most per hit
+     * still needed (so repeated hits finish one off); with no enemy, our own creature that loses least. Creatures
+     * already dealt lethal damage are left alone.
+     */
+    fun damageTarget(player: PlayerState, options: List<InPlayCard>, amount: Int): InPlayCard? {
+        if (!context.settings.picks.damageTargetSmart) return null
+        val standing = options.filter { it.damage < it.power }
+        val enemies = standing.filter { it.controllerIndex != player.index }
+        fun needed(card: InPlayCard) = card.power - card.damage + card.armorLeft
+        fun worth(card: InPlayCard) = context.creatureValue.creatureWorth(card)
+        val open = enemies.filter { !it.ward && !it.immuneToDamageThisTurn }
+        open.filter { amount >= needed(it) }.maxByOrNull(::worth)?.let { return it }
+        open.filter { amount > it.armorLeft }
+            .maxByOrNull { worth(it) / ((needed(it) + amount - 1) / amount) }?.let { return it }
+        enemies.maxByOrNull(::worth)?.let { return it }
+        return standing.minByOrNull { (if (amount >= needed(it)) 100.0 else 0.0) + worth(it) }
+    }
+
+    /** The enemy card to destroy or abduct: the creature worth most, or for a destroy an artifact worth more. */
+    fun enemyTarget(options: List<InPlayCard>, purpose: String): InPlayCard? {
+        val picks = context.settings.picks
+        val on = if (purpose == "abduct") picks.abductByWorth else picks.destroyTargetSmart
+        if (!on) return null
+        return options.maxByOrNull {
+            if (it.type == CardType.ARTIFACT) picks.destroyArtifactWorth else context.creatureValue.creatureWorth(it)
+        }
+    }
+
     fun shuffleTargets(
         friendly: List<InPlayCard>,
         enemy: List<InPlayCard>,
