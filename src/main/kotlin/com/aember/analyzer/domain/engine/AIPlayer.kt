@@ -126,6 +126,10 @@ interface AIPlayer {
     fun chooseInfurnacePurge(game: com.aember.analyzer.domain.engine.model.GameState,
                              player: com.aember.analyzer.domain.engine.model.PlayerState): Pair<Boolean, List<String>>? = null
 
+    /** Glimmer / Gravid Cycle: the card of the discard pile [options] to take back; null = the card's default. */
+    fun chooseRecover(game: com.aember.analyzer.domain.engine.model.GameState,
+                      player: com.aember.analyzer.domain.engine.model.PlayerState, options: List<String>): String? = null
+
     /** Nepenthe Seed-style return: the card of the discard pile [options] to take back; null = the resolver's default. */
     fun chooseDiscardReturn(game: com.aember.analyzer.domain.engine.model.GameState,
                             player: com.aember.analyzer.domain.engine.model.PlayerState, options: List<String>): String? = null

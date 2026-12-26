@@ -80,6 +80,9 @@ class TacticalAI(
     override fun chooseInfurnacePurge(game: GameState, player: PlayerState): Pair<Boolean, List<String>>? =
         context.purge.infurnace(game, player)
 
+    override fun chooseRecover(game: GameState, player: PlayerState, options: List<String>): String? =
+        cardChoices.recover(game, player, options)
+
     override fun chooseDiscardReturn(game: GameState, player: PlayerState, options: List<String>): String? =
         cardChoices.discardReturn(game, player, options)
 

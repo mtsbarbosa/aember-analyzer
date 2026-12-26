@@ -177,6 +177,10 @@ data class GameState(
     @get:com.fasterxml.jackson.annotation.JsonIgnore
     var discardReturnChooser: ((PlayerState, List<String>) -> String?)? = null
 
+    /** "Return a card from your discard pile" (Glimmer, Gravid Cycle); null = the card's own default. */
+    @get:com.fasterxml.jackson.annotation.JsonIgnore
+    var recoverChooser: ((PlayerState, List<String>) -> String?)? = null
+
     @get:com.fasterxml.jackson.annotation.JsonIgnore
     var returnHouseChooser: ((PlayerState, Map<com.aember.analyzer.domain.model.House, List<String>>) -> com.aember.analyzer.domain.model.House?)? = null
 

@@ -16,7 +16,9 @@ import com.aember.analyzer.domain.model.CardType
 import com.aember.analyzer.domain.model.House
 
 private fun Ctx.returnBestFromDiscard() {
-    val chosen = p.discard.filter { it != c.cardId }.maxByOrNull { (if (house(it) == p.activeHouse) 100 else 0) + playValue(it) } ?: return
+    val options = p.discard.filter { it != c.cardId }
+    val chosen = g.recoverChooser?.invoke(p, options.distinct())?.takeIf { it in options }
+        ?: options.maxByOrNull { (if (house(it) == p.activeHouse) 100 else 0) + playValue(it) } ?: return
     p.discard.remove(chosen)
     p.hand.add(chosen)
     log("${p.name} returns $chosen from the discard pile to hand")

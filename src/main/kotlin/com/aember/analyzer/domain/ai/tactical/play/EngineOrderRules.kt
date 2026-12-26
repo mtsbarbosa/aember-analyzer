@@ -1,6 +1,8 @@
 package com.aember.analyzer.domain.ai.tactical.play
 
 import com.aember.analyzer.domain.ai.tactical.effectiveHouseOf
+import com.aember.analyzer.domain.engine.dsl.Conditional
+import com.aember.analyzer.domain.engine.dsl.OpponentHasFewerCreatures
 import com.aember.analyzer.domain.model.CardTag
 import com.aember.analyzer.domain.model.CardType
 
@@ -37,4 +39,26 @@ internal object EngineOrderRules {
         }
         if (bonus == 0.0) null else Adjustment(bonus, notes.joinToString(", "))
     }
+
+    /**
+     * "If your opponent has fewer creatures" (Flaxia): the card waits while the other creatures of the house in hand
+     * would turn the condition on.
+     */
+    val countGatedLast = PlayRule { play ->
+        val effect = play.playEffect
+        if (!play.settings.cards.countGatedLast || effect !is Conditional || effect.condition != OpponentHasFewerCreatures) {
+            return@PlayRule null
+        }
+        val player = play.player
+        val self = if (play.catalog.type == CardType.CREATURE) 1 else 0
+        val now = player.creatures.size + self
+        val enemy = play.opponent.creatures.size
+        val others = player.hand.count { id ->
+            player.effectiveHouseOf(id) == player.activeHouse && play.context.library.cardData(id)?.type == CardType.CREATURE
+        } - self
+        if (now > enemy || now + others <= enemy) null else Adjustment(WAIT - play.base, "waitsForCreatureCount")
+    }
+
+    /** Above discarding and ending the turn, below anything else. */
+    private const val WAIT = 0.15
 }

@@ -18,6 +18,16 @@ data class KeyRaceSettings(
     val abductionCountsReturned: Boolean = true,
     /** Battle Fleet (BEFORE_KEY_CHEAT) is played before a Key Abduction that cannot forge yet; Abduction waits for it. */
     val drawBeforeCheat: Boolean = true,
+    /**
+     * Martian Generosity into Key Abduction (owner, Wimmer), in decks holding both: Generosity goes first when it makes
+     * the Abduction forge, the Abduction and the non-creature cards wait, and an Abduction that needs no amber on hand
+     * is seen to forge.
+     */
+    val generosityCombo: Boolean = true,
+    /** In those decks the archives are left to grow until taking them makes a Key Abduction forge. */
+    val comboArchiveHold: Boolean = true,
+    /** Soldiers to Flowers is worth this much per amber it nets above 1, so it waits for a fuller discard pile. */
+    val flowersGainWeight: Double = 0.3,
     /** Effervescent Principle only pays when the opponent loses clearly more amber than we do (human logs: 7/7 plays at +3 or more). */
     val halvingGate: Boolean = true,
     /** Jammer Pack (+2 key cost) is a timing card: best when the opponent is at the door of a forge (human logs: 6-7 amber vs cost 8). */

@@ -25,6 +25,7 @@ class AiContext(
     val wipeValue = WipeValuation(library, settings, knowledge, creatureValue, epicQuest = epicQuest)
     val stunValue = StunValuation(settings)
     val keyCheats = KeyCheatValuation(library, settings, knowledge)
+    val abduction = com.aember.analyzer.domain.ai.tactical.valuation.AbductionCombo(keyCheats, settings)
     val controlCards = ControlCardValuation(library, settings)
     val traits = CardTraits(library, settings)
     val purge = com.aember.analyzer.domain.ai.tactical.valuation.PurgeValuation(library, settings, traits)

@@ -29,8 +29,24 @@ class HouseScorer(private val context: AiContext) {
             quest.archivedWipe(game, player, context.wipeValue)?.takeIf { it.first == house } else null
         val bonus = (if (finish) context.settings.keys.epicQuestHouseBonus else 0.0) +
             (if (release != null) context.settings.keys.epicQuestReleaseBonus else 0.0)
-        val total = (handScore(player, house) + adjust + bonus).coerceAtLeast(0.0)
-        return HouseScore(house, total, if (finish) "$notes epicQuestForge" else if (release != null) "$notes epicQuestRelease" else notes)
+        val cheat = keyCheatBonus(game, player, house)
+        val total = (handScore(player, house) + adjust + bonus + cheat).coerceAtLeast(0.0)
+        val noted = if (cheat > 0) "$notes keyCheatForge" else notes
+        return HouseScore(house, total, if (finish) "$noted epicQuestForge" else if (release != null) "$noted epicQuestRelease" else noted)
+    }
+
+    /** A card of [house] can forge this turn. Archived cards of ours count: they are picked up after the choice. */
+    private fun keyCheatBonus(game: GameState, player: PlayerState, house: House): Double {
+        if (houses.houseKeyCheatBonus <= 0.0) return 0.0
+        val abducted = player.abductedCardIds.toMutableList()
+        val hand = player.hand + player.archives.filterNot { abducted.remove(it) }
+        val forges = hand.any { id ->
+            if (player.effectiveHouseOf(id) != house) return@any false
+            if (id == "key-abduction") return@any context.abduction.ready(game, player, hand)
+            val need = context.keyCheats.keyCheatNeed(id, game, player)
+            need != null && player.amber >= need
+        }
+        return if (forges) houses.houseKeyCheatBonus else 0.0
     }
 
     private fun handScore(player: PlayerState, house: House): Double {

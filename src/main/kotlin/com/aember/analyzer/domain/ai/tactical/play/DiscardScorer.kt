@@ -18,6 +18,10 @@ import com.aember.analyzer.domain.engine.model.PlayerState
  * (and a reason to be rid of it raises it).
  */
 class DiscardScorer(private val context: AiContext, private val combo: DamageComboPlanner) {
+    private companion object {
+        const val ABDUCTION_KEEP = 10.0
+    }
+
     private val library = context.library
     private val settings = context.settings
 
@@ -37,9 +41,16 @@ class DiscardScorer(private val context: AiContext, private val combo: DamageCom
         keep -= deadWipeFodder(game, me, id)
         if (conditional != null && !conditional.useful && conditional.worthHolding) keep += settings.keys.conditionalHoldKeep
         keep += epicQuestKeep(me, id)
+        keep += abductionKeep(game, me)
 
         val reason = reason(id, me, keep, cheatHold, cheatNeed, conditional)
         return ScoredAction(action, settings.core.discardWeight - keep, reason + wipeNote(game, id))
+    }
+
+    /** With a Key Abduction forge there to be had, every card in hand counts toward it: nothing is thrown away. */
+    private fun abductionKeep(game: GameState, me: PlayerState): Double {
+        val combo = context.abduction
+        return if (combo.active(me) && combo.ready(game, me)) ABDUCTION_KEEP else 0.0
     }
 
     /** Epic Quest plan: goal-house cards are the count the Omni needs, not fodder. */

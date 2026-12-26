@@ -19,6 +19,8 @@ data class HouseSettings(
     // The opponent can forge and this house's amber control in hand (Drumble, Shatter Storm, Hypnotic Command) stops it.
     val houseForgeAnswers: Boolean = true,
     val houseForgeAnswerBonus: Double = 3.0,
+    // A key cheat of this house would forge this turn (with Martian Generosity for Key Abduction). 0 = off.
+    val houseKeyCheatBonus: Double = 3.0,
     // Per removal card, scaled by how much enemy board worth exceeds ours (capped).
     val houseThreatWeight: Double = 0.2,
     val houseThreatCap: Double = 0.6,

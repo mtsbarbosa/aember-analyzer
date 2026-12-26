@@ -22,6 +22,8 @@ data class CardRuleSettings(
      * Alpha card is played first, an Omega card only when nothing else useful is left, and a card with both
      * (Swindle) replaces the turn only when its steal is worth more than the actions given up.
      */
+    /** "If your opponent has fewer creatures" (Flaxia) waits for the creatures that would turn it on. */
+    val countGatedLast: Boolean = true,
     val alphaOmegaOrder: Boolean = true,
     val alphaFirstBonus: Double = 3.0,
     /**

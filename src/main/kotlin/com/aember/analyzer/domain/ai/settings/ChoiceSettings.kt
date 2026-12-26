@@ -8,6 +8,8 @@ data class ChoiceSettings(
      * discard is worth copying, and use the Seed after the good card of the turn is played so it can come back.
      */
     val discardPickSmart: Boolean = true,
+    /** Glimmer / Gravid Cycle, decks with Martian Generosity and Key Abduction: take back the half of the pair we lack. */
+    val recoverComboPiece: Boolean = true,
     val mimicryHold: Boolean = true,
     val mimicryMinValue: Double = 0.8,
     val mimicryKeep: Double = 0.2,
