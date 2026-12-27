@@ -35,15 +35,15 @@ data class CardRuleSettings(
     val infurnaceMidPick: Boolean = true,
     val infurnaceDangerMargin: Int = 3,
     val infurnaceDrainMin: Int = 3,
-    val infurnaceThreatWeight: Double = 0.5,
+    val infurnaceThreatWeight: Double = 0.25,
     /** Grommid's ban ends when it dies: its death counts as a gain while creatures are stuck in hand, Squawker shortens the ban. */
     val grommidExit: Boolean = true,
     val grommidStuckValue: Double = 0.2,
     /** Grommid is played after our other creatures and discarded on a weak or losing board (owner rule). */
     val grommidTiming: Boolean = true,
     val grommidPlayLastPenalty: Double = 0.3,
-    val grommidDiscardPenalty: Double = 1.0,
-    val grommidMinMars: Int = 2,
+    val grommidDiscardPenalty: Double = 2.0,
+    val grommidMinMars: Int = 3,
     val grommidBehindMargin: Double = 1.0,
     val grommidSquawkerShare: Double = 0.5,
     /** Cards that purge our own creatures for amber (One Last Job): every creature given up costs [purgeOwnCreatureValue] plus its worth, against 1A per steal (batch 51). */
@@ -58,7 +58,7 @@ data class CardRuleSettings(
     // "Each time you play a creature, gain 1A" cards (Full Moon, Hunting Witch) are played before the
     // creatures they pay for: bonus per other creature of the active house in hand (capped).
     val creatureTriggerSequencing: Boolean = true,
-    val creatureTriggerBonus: Double = 0.3,
+    val creatureTriggerBonus: Double = 0.6,
     val creatureTriggerBonusCap: Double = 1.2,
     /** A removal whose only legal targets are our own creatures is not played or used. */
     val ownRemovalGuard: Boolean = true,
@@ -73,7 +73,7 @@ data class CardRuleSettings(
     /** Cards counting ready creatures (play-timing BEFORE_USE) are played before those creatures are used. */
     val useCountTiming: Boolean = true,
     val readyCountBonus: Double = 2.0,
-    val readyCountWastePenalty: Double = 1.0,
+    val readyCountWastePenalty: Double = 2.0,
     val readyCountKeep: Double = 0.2,
     /** "Play: Deal 4<D>" counts as a Play effect worth replaying (the text never says "damage"). */
     val playDamageSeen: Boolean = true,

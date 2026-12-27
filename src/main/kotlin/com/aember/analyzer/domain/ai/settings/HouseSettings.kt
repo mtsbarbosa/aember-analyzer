@@ -14,7 +14,7 @@ data class HouseSettings(
     // The denial count of a house also includes steal/capture/opponent-loses cards written with <A>.
     val houseDenialSymbol: Boolean = true,
     val houseStealAware: Boolean = true,
-    val houseStealWeight: Double = 0.3,
+    val houseStealWeight: Double = 0.6,
     val houseStealCap: Double = 3.0,
     // The opponent can forge and this house's amber control in hand (Drumble, Shatter Storm, Hypnotic Command) stops it.
     val houseForgeAnswers: Boolean = true,

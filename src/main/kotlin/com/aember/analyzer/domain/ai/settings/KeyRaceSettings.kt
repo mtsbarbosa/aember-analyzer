@@ -44,14 +44,14 @@ data class KeyRaceSettings(
     val doorstepSwingCap: Int = 4,
     val halvingMinSwing: Int = 2,
     val halvingPenaltyPerPoint: Double = 0.5,
-    val halvingBonusPerPoint: Double = 0.3,
+    val halvingBonusPerPoint: Double = 0.6,
     val halvingBonusCap: Double = 1.0,
     val drawBeforeCheatBonus: Double = 0.8,
     /** Masterplan tucks a key cheat and its Omni waits until the cheat forges (human Torsen games). */
     val masterplanKeyCheat: Boolean = true,
     /** Cards whose play costs our own amber (Truebaru) are charged for it. */
     val selfAmberCost: Boolean = true,
-    val selfAmberCostPerAmber: Double = 0.3,
+    val selfAmberCostPerAmber: Double = 0.15,
     val selfAmberCostForgePenalty: Double = 1.0,
     // Play-score penalty for a steal/capture/"opponent loses" card played into an opponent with 0 amber:
     // actions are wasted (but for their pip), bodies and artifacts keep their board value.

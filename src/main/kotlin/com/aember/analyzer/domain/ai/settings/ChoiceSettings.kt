@@ -28,7 +28,7 @@ data class ChoiceSettings(
     val mimicryKeep: Double = 0.2,
     val seedTiming: Boolean = true,
     val seedMinValue: Double = 0.8,
-    val seedWaitMargin: Double = 0.3,
+    val seedWaitMargin: Double = 0.6,
     val pickValueWeight: Double = 0.4,
     /**
      * Lost in the Woods (owner): the mandatory friendly picks are the least valuable creatures (a great Play: effect

@@ -52,7 +52,7 @@ data class CombatSettings(
     /** A creature "Action:" that moves amber is weighed against reaping by its effect, not a flat score. */
     val creatureActionByEffect: Boolean = true,
     /** Value of each amber the action takes from the opponent, on top of what we gain. */
-    val actionDenyShare: Double = 0.5,
+    val actionDenyShare: Double = 1.0,
     /** Extra value when taking that amber stops the opponent's next forge. */
     val actionForgeDenyBonus: Double = 1.0,
     /** Reap/Fight creatures whose amber is written <A> count as high value (worth placing behind a protector). */
