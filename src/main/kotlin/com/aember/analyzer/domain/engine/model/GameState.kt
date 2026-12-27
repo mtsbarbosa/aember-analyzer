@@ -96,6 +96,11 @@ data class GameState(
      */
     var rng: java.util.Random = java.util.Random()
 ) {
+    private var madeIds = 0
+
+    /** An id for a card an effect puts into play itself; counted, so a match replays with the same ids. */
+    fun newInstanceId(): String = "made-${++madeIds}"
+
     /**
      * Per-match hook through which the seat's AI picks the card Masterplan tucks away
      * (null answer = the resolver's default pick). Wired by GameEngine; not part of the state.

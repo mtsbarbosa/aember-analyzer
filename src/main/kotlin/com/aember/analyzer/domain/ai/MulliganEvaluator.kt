@@ -6,6 +6,7 @@ import com.aember.analyzer.domain.ai.tactical.valuation.WipeValuation
 import com.aember.analyzer.domain.engine.CardLibrary
 import com.aember.analyzer.domain.model.Deck
 import com.aember.analyzer.domain.model.CardType
+import com.aember.analyzer.domain.model.House
 
 /**
  * Opening-hand evaluation for the mulligan decision (keyteki MulliganPrompt: once per player,
@@ -38,25 +39,49 @@ class MulliganEvaluator(
         val score = handScore(hand, owner)
         if (hand.size <= 1) return Verdict(false, score, score)
         val random = java.util.Random(seed)
-        val pool = (hand + deck).toMutableList()
+        // Cards are looked up once, then shuffled: a shuffle depends only on the list's size and the random source,
+        // so these are the hands that shuffling the card ids would give.
+        val pool = (hand + deck).mapTo(ArrayList()) { scored(it, owner) }
+        val houses = DoubleArray(House.entries.size)
         var total = 0.0
         repeat(samples) {
             pool.shuffle(random)
-            total += handScore(pool.subList(0, hand.size - 1), owner)
+            total += weigh(pool, hand.size - 1, houses)
         }
         val expected = total / samples
         return Verdict(score < expected - margin, score, expected)
     }
 
     /** [owner]: the hand's deck, so maverick cards count for the house it lists them under. */
-    fun handScore(hand: List<String>, owner: Deck? = null): Double {
-        val byHouse = hand.mapNotNull { if (owner == null) library.cardData(it) else library.cardData(it, owner) }
-            .groupBy { it.house }
-            // A card of the house we play is never worthless: played or discarded, the refill
-            // replaces it with a fresh draw, so a stacked house keeps its dead cards' cycling value.
-            .mapValues { (_, cards) -> cards.sumOf { maxOf(cardValue(it.id), CYCLE_VALUE) } }
-            .values.sortedDescending()
-        return byHouse.withIndex().sumOf { (i, v) -> v * HOUSE_WEIGHTS.getOrElse(i) { 0.0 } }
+    fun handScore(hand: List<String>, owner: Deck? = null): Double =
+        weigh(hand.map { scored(it, owner) }, hand.size, DoubleArray(House.entries.size))
+
+    /** A card as the hand score counts it; [house] is -1 for a card the catalog does not know. */
+    private class Scored(val house: Int, val value: Double)
+
+    private fun scored(cardId: String, owner: Deck?): Scored {
+        val card = (if (owner == null) library.cardData(cardId) else library.cardData(cardId, owner)) ?: return Scored(-1, 0.0)
+        // A card of the house we play is never worthless: played or discarded, the refill
+        // replaces it with a fresh draw, so a stacked house keeps its dead cards' cycling value.
+        return Scored(card.house.ordinal, maxOf(cardValue(card.id), CYCLE_VALUE))
+    }
+
+    /** The first [count] of [cards]: the three best houses, weighted. [houses] is scratch space, one slot per house. */
+    private fun weigh(cards: List<Scored>, count: Int, houses: DoubleArray): Double {
+        houses.fill(0.0)
+        for (i in 0 until count) {
+            val card = cards[i]
+            if (card.house >= 0) houses[card.house] += card.value
+        }
+        var first = 0.0
+        var second = 0.0
+        var third = 0.0
+        for (sum in houses) {
+            if (sum > first) { third = second; second = first; first = sum }
+            else if (sum > second) { third = second; second = sum }
+            else if (sum > third) third = sum
+        }
+        return first * HOUSE_WEIGHTS[0] + second * HOUSE_WEIGHTS[1] + third * HOUSE_WEIGHTS[2]
     }
 
     /** Asked for every card of every sampled hand, so remembered; the settings behind it do not change. */

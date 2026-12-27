@@ -846,7 +846,7 @@ private fun approximatedPlayTopCard(game: GameState, player: PlayerState) {
     val cardId = player.library.removeFirstOrNull() ?: return
     player.creatures.add(
         InPlayCard(
-            instanceId = java.util.UUID.randomUUID().toString(),
+            instanceId = game.newInstanceId(),
             cardId = cardId,
             ownerIndex = player.index,
             controllerIndex = player.index,

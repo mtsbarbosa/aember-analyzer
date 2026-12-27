@@ -18,20 +18,26 @@ object EffectRegistry {
 
     /** All cards that can project static effects: creatures, artifacts and upgrades. */
     private fun sources(game: GameState): List<InPlayCard> {
-        val cards = mutableListOf<InPlayCard>()
-        game.players.forEach { player ->
-            cards += player.cardsInPlay()
-            player.creatures.forEach { cards += it.upgrades }
+        // Built directly: this is asked for after every action and by every key-cost check.
+        val cards = ArrayList<InPlayCard>(16)
+        for (player in game.players) {
+            cards.addAll(player.creatures)
+            cards.addAll(player.artifacts)
+            for (creature in player.creatures) if (creature.upgrades.isNotEmpty()) cards.addAll(creature.upgrades)
         }
         return cards
     }
 
     fun recalculate(library: CardLibrary, game: GameState) {
         game.players.forEach { p -> p.creatures.forEach { it.blanked = p.creaturesBlanked } }
-        val projected = sources(game)
-            .flatMap { source -> library.scriptOf(source).staticEffects().map { source to it } }
-            .filter { (source, effect) -> !effect.requireFlank || isFlank(game, source) }
-            .filter { (source, effect) -> effect.onlyIf?.invoke(game, source) != false }
+        val projected = ArrayList<Pair<InPlayCard, StaticEffect>>(0)
+        for (source in sources(game)) {
+            for (effect in library.scriptOf(source).staticEffects()) {
+                if (effect.requireFlank && !isFlank(game, source)) continue
+                if (effect.onlyIf?.invoke(game, source) == false) continue
+                projected.add(source to effect)
+            }
+        }
 
         game.players.forEach { it.amberCannotBeStolen = cannotBeStolenFrom(library, it) }
         // Upgrades that change the host's house while its owner controls the upgrade's host.
@@ -71,6 +77,15 @@ object EffectRegistry {
     ) {
         var power = target.basePower
         var armor = target.baseArmor + target.armorBonusThisTurn
+        // Nothing projects onto anything and nothing changed this turn: the printed values, without copying them.
+        if (projected.isEmpty() && !target.blanked && target.grantedKeywordsThisTurn.isEmpty() &&
+            target.removedKeywordsThisTurn.isEmpty() && !game.player(target.controllerIndex).creaturesElusiveUntilNextTurn
+        ) {
+            target.power = power
+            target.armor = armor
+            target.keywords = target.baseKeywords
+            return
+        }
         val keywords = if (target.blanked) mutableMapOf<String, Int>() else target.baseKeywords.toMutableMap()
         // Turn-scoped keyword grants/removals (Scout's skirmish, Sniffer's elusive loss).
         target.grantedKeywordsThisTurn.forEach { (kw, amount) ->
@@ -89,7 +104,8 @@ object EffectRegistry {
                 StaticEffectKind.MODIFY_ARMOR -> armor += amount
                 StaticEffectKind.ADD_KEYWORD -> {
                     val kw = effect.keyword!!
-                    keywords[kw.name.lowercase()] = maxOf(keywords[kw.name.lowercase()] ?: 0, amount)
+                    val name = kw.name.lowercase()
+                    keywords[name] = maxOf(keywords[name] ?: 0, amount)
                 }
                 StaticEffectKind.KEY_COST_MODIFIER -> Unit
             }
@@ -115,8 +131,9 @@ object EffectRegistry {
 
     /** True when `owner` (the prospective victim) has a no-steal restriction in play. */
     fun cannotBeStolenFrom(library: CardLibrary, owner: PlayerState): Boolean {
-        val cards = owner.cardsInPlay() + owner.creatures.flatMap { it.upgrades }
-        return cards.any { library.scriptOf(it).useRestrictions().contains(UseRestriction.NoSteal) } ||
+        fun forbids(card: InPlayCard) = UseRestriction.NoSteal in library.scriptOf(card).useRestrictions()
+        return owner.creatures.any(::forbids) || owner.artifacts.any(::forbids) ||
+            owner.creatures.any { creature -> creature.upgrades.any(::forbids) } ||
             owner.creatures.any { it.capturedAmber > 0 && NoStealWhileHoldingAmber in library.scriptOf(it).staticBehaviors() }
     }
 
@@ -176,22 +193,21 @@ object EffectRegistry {
      */
     fun keyCostModifier(library: CardLibrary, game: GameState, payer: PlayerState): Int {
         var modifier = -game.keyDiscount
-        sources(game).forEach { source ->
-            library.scriptOf(source).staticEffects()
-                .filter { it.kind == StaticEffectKind.KEY_COST_MODIFIER && it.onlyIf?.invoke(game, source) != false }
-                .forEach { effect ->
-                    if (effect.requireFlank && !isFlank(game, source)) return@forEach
-                    // "Your opponent" on an upgrade refers to the host creature's
-                    // controller (the card text is granted to the host).
-                    val effectiveController = (selfOf(game, source) ?: source).controllerIndex
-                    val applies = when (effect.payer) {
-                        PayerScope.CONTROLLER -> effectiveController == payer.index
-                        PayerScope.OPPONENT_OF_CONTROLLER -> effectiveController != payer.index
-                        PayerScope.OPPONENT_OF_OWNER -> source.controllerIndex != payer.index
-                        PayerScope.ANY -> true
-                    }
-                    if (applies) modifier += effect.dynamicAmount?.invoke(game, source) ?: effect.amount
+        for (source in sources(game)) {
+            for (effect in library.scriptOf(source).staticEffects()) {
+                if (effect.kind != StaticEffectKind.KEY_COST_MODIFIER || effect.onlyIf?.invoke(game, source) == false) continue
+                if (effect.requireFlank && !isFlank(game, source)) continue
+                // "Your opponent" on an upgrade refers to the host creature's
+                // controller (the card text is granted to the host).
+                val effectiveController = (selfOf(game, source) ?: source).controllerIndex
+                val applies = when (effect.payer) {
+                    PayerScope.CONTROLLER -> effectiveController == payer.index
+                    PayerScope.OPPONENT_OF_CONTROLLER -> effectiveController != payer.index
+                    PayerScope.OPPONENT_OF_OWNER -> source.controllerIndex != payer.index
+                    PayerScope.ANY -> true
                 }
+                if (applies) modifier += effect.dynamicAmount?.invoke(game, source) ?: effect.amount
+            }
         }
         return modifier
     }

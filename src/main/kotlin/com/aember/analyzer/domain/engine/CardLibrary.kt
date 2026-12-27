@@ -4,6 +4,9 @@ import com.aember.analyzer.domain.engine.fidelity.FidelityLevel
 import com.aember.analyzer.domain.model.CatalogCard
 import com.aember.analyzer.domain.model.Deck
 
+/** The script [library] found for [cardId]. */
+class FoundScript(val library: CardLibrary, val cardId: String, val script: CardScript)
+
 /**
  * Registry of hand-ported card behaviors. Unknown cards fall back to a vanilla script that
  * does nothing, so the engine can still run games while card coverage is incomplete.
@@ -26,7 +29,10 @@ class CardLibrary(
     /** The script of a card in play; a creature whose text box is blank (Shadow of Dis) behaves as vanilla. */
     fun scriptOf(card: com.aember.analyzer.domain.engine.model.InPlayCard): CardScript {
         if (card.blanked) return VanillaCardScript
-        val script = scriptFor(card.copyOf ?: card.cardId)
+        val id = card.copyOf ?: card.cardId
+        val found = card.foundScript?.takeIf { it.library === this && it.cardId == id }
+            ?: FoundScript(this, id, scriptFor(id)).also { card.foundScript = it }
+        val script = found.script
         // A creature card played as an upgrade runs the upgrade text, not its creature text.
         if (card.type == com.aember.analyzer.domain.model.CardType.UPGRADE && catalog[card.cardId]?.type == com.aember.analyzer.domain.model.CardType.CREATURE)
             return script.upgradeMode() ?: script
@@ -56,6 +62,7 @@ class CardLibrary(
      */
     fun cardData(cardId: String, deck: Deck): CatalogCard? {
         val data = catalog[cardId] ?: return null
+        if (!deck.hasMovedCards) return data
         val moved = deck.cards.firstOrNull { it.cardId == cardId && (it.maverick || it.anomaly) } ?: return data
         return data.copy(house = moved.effectiveHouse)
     }

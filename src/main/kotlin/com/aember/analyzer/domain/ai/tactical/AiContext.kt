@@ -31,13 +31,28 @@ class AiContext(
     val purge = com.aember.analyzer.domain.ai.tactical.valuation.PurgeValuation(library, settings, traits)
 }
 
-internal fun format(value: Double): String = String.format("%.2f", value)
+private val decimalSeparator = java.text.DecimalFormatSymbols.getInstance(java.util.Locale.getDefault(java.util.Locale.Category.FORMAT)).decimalSeparator
+
+/**
+ * The same text as `String.format("%.2f", value)`, without parsing a format string: scoring writes a rationale for
+ * every candidate action, which made this a tenth of a match. Java still rounds anything close to a tie.
+ */
+internal fun format(value: Double): String {
+    val scaled = kotlin.math.abs(value) * 100.0
+    val whole = kotlin.math.floor(scaled)
+    if (!(scaled < 1e12) || kotlin.math.abs(scaled - whole - 0.5) < 1e-3) return String.format("%.2f", value)
+    val cents = if (scaled - whole < 0.5) whole.toLong() else whole.toLong() + 1
+    val text = StringBuilder(12)
+    if (value.toRawBits() < 0) text.append('-')
+    val rest = (cents % 100).toInt()
+    text.append(cents / 100).append(decimalSeparator).append('0' + rest / 10).append('0' + rest % 10)
+    return text.toString()
+}
 
 /** Cards in hand that belong to [house] for this deck (mavericks included). */
 internal fun PlayerState.handCountOfHouse(house: House): Int = hand.count { effectiveHouseOf(it) == house }
 
-internal fun PlayerState.effectiveHouseOf(cardId: String): House? =
-    deck.cards.find { it.cardId == cardId }?.effectiveHouse
+internal fun PlayerState.effectiveHouseOf(cardId: String): House? = deck.houseOf(cardId)
 
 internal fun removalPenalty(catalog: CatalogCard, game: GameState): Double =
     ScoringFormulas.removalTargetPenalty(catalog, game.players.sumOf { it.creatures.size }, game.opponent().creatures.size)

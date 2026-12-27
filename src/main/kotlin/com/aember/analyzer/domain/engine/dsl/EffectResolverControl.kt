@@ -186,7 +186,7 @@ internal fun EffectResolver.registerControlEffects() {
         owner.discard.removeAt(at)
         // Permanent control (until it leaves play); not registered in temporaryControllers.
         val claimed = InPlayCard(
-            instanceId = java.util.UUID.randomUUID().toString(),
+            instanceId = game.newInstanceId(),
             cardId = cardId,
             ownerIndex = owner.index,
             controllerIndex = player.index,
@@ -306,7 +306,7 @@ internal fun EffectResolver.playTopCardOfHouse(game: GameState, player: PlayerSt
     if (played != null) {
         val catalog = library?.cardData(played, player.deck) ?: return
         val inPlay = InPlayCard(
-            instanceId = java.util.UUID.randomUUID().toString(),
+            instanceId = game.newInstanceId(),
             cardId = played,
             ownerIndex = player.index,
             controllerIndex = player.index,
