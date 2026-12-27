@@ -18,7 +18,9 @@ holders, or --holders-of CARD for all of them.
 slightly wider interval than without it, so leave it out for the confirmation run on fresh seeds.
 
 Repeat --b to compare several variants in one run: variant A is played once and shared by all of them.
-Matches run in parallel (--workers, default one per CPU); results do not depend on the worker count.
+Matches run in parallel (--workers, default one per CPU); results do not depend on the worker count. Chunks of 500
+matches go through `POST /api/simulate/batch` (one HTTP call per chunk, ~2.8x faster than one request per match);
+an app without that endpoint falls back to one request per match.
 
 Variants use the `aiA`/`aiB` simulate parameter; `tactical:key=value,...` overrides AISettings fields
 (AISettings.withOverrides). Output per deck: win% A vs B, paired difference with a 95% CI (paired
@@ -26,7 +28,7 @@ proportions, discordant pairs), and the same split by game length (short = round
 Notes: games diverge once the AI choices differ, so pairing mostly shares opponent/seat/seed, not the
 whole game; use enough games (300+) and judge the CI, not the point estimate.
 """
-import argparse, json, math, os, re, statistics, urllib.parse, urllib.request
+import argparse, json, math, os, re, statistics, urllib.error, urllib.parse, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
 BASE = os.environ.get("BASE_URL", "http://localhost:8080")
@@ -36,6 +38,31 @@ WEIGHTS = os.path.join(os.path.dirname(__file__), "..", "src/main/resources/ai/b
 
 def get(path):
     return json.load(urllib.request.urlopen(BASE + path, timeout=300))
+
+
+def post(path, body):
+    req = urllib.request.Request(BASE + path, data=json.dumps(body).encode(),
+                                 headers={"Content-Type": "application/json"})
+    return json.load(urllib.request.urlopen(req, timeout=900))
+
+
+# Matches per POST /api/simulate/batch call (the server accepts up to 2000 per request, so a
+# bigger chunk is safe but the response grows). The batch endpoint runs the whole chunk inside
+# the app, which is several times faster than one HTTP request per match.
+CHUNK = 500
+BATCH = True  # False when the app predates the batch endpoint; play_run falls back per match
+
+
+def batch_post(specs):
+    """One chunk through POST /api/simulate/batch; the raw result dicts in order."""
+    global BATCH
+    try:
+        r = post("/api/simulate/batch", {"matches": specs})
+    except urllib.error.HTTPError as e:
+        if e.code == 404:  # older app: per-match GETs still work, just slower
+            BATCH = False
+        raise
+    return r["results"]
 
 
 def burst_scores(decks):
@@ -72,7 +99,7 @@ def verdict(mean, half, margin):
     return None
 
 
-def run_stopping(a, targets, opponents, play, ex):
+def run_stopping(a, targets, opponents, run):
     step = -(-a.games // LOOKS)
     active = list(range(len(a.b)))
     diffs = [{t["uuid"]: [] for t in targets} for _ in a.b]
@@ -84,9 +111,9 @@ def run_stopping(a, targets, opponents, play, ex):
             opps = opponents(t)
             if not opps: continue
             jobs = [(i, opps[i % len(opps)]) for i in range(start, end)]
-            wa = [int(x[0]) for x in ex.map(lambda j: play(t, j[1], j[0], a.a), jobs)]
+            wa = [int(x[0]) for x in run(t, jobs, a.a)]
             for v in active:
-                wb = [int(x[0]) for x in ex.map(lambda j: play(t, j[1], j[0], a.b[v]), jobs)]
+                wb = [int(x[0]) for x in run(t, jobs, a.b[v])]
                 diffs[v][t["uuid"]] += [y - x for x, y in zip(wa, wb)]
         for v in list(active):
             pooled = [d for per_deck in diffs[v].values() for d in per_deck]
@@ -110,7 +137,7 @@ def run_stopping(a, targets, opponents, play, ex):
               f"B - A = {100*mean:+.2f}% ±{100*half:.2f} ({settled}; interval adjusted for {LOOKS} looks)")
 
 
-def touched(a, targets, opponents, play, ex):
+def touched(a, targets, opponents, run, ex):
     """The decks in which a variant changed anything during a short pilot: the others cannot move the result."""
     keep = []
     for t in targets:
@@ -118,8 +145,8 @@ def touched(a, targets, opponents, play, ex):
         if not opps: continue
         # Seeds of its own: the games that picked the decks are not counted again in their result.
         jobs = [(1_000_000 + i, opps[i % len(opps)]) for i in range(min(a.touched, a.games))]
-        base = [x[2] for x in ex.map(lambda j: play(t, j[1], j[0], a.a), jobs)]
-        if any([x[2] for x in ex.map(lambda j: play(t, j[1], j[0], variant), jobs)] != base for variant in a.b):
+        base = [x[2] for x in run(t, jobs, a.a)]
+        if any([x[2] for x in run(t, jobs, variant)] != base for variant in a.b):
             keep.append(t)
     share = len(keep) / max(1, len(targets))
     print(f"touched: {len(keep)} of {len(targets)} decks ({a.touched}-game pilot); over all of them an effect below is "
@@ -185,27 +212,53 @@ def main():
         r = get(f"/api/simulate/{x['uuid']}/{y['uuid']}?{q}")
         return (r["winnerIndex"] == (0 if meA else 1)), r["rounds"], (r["winnerIndex"], r["rounds"], r["statistics"])
 
+    def play_run(t, jobs, ai):
+        """Runs [(i, opp), ...] and returns play()-shaped tuples in order.
+
+        One POST per CHUNK matches through the batch endpoint, chunks in parallel on the same
+        executor the per-match path used. Same seeds and specs give the same results through
+        either transport; an app without the endpoint falls back to per-match GETs.
+        """
+        def spec(i, opp):
+            meA = i % 2 == 0
+            x, y = (t, opp) if meA else (opp, t)
+            return (meA, {"deckA": x["uuid"], "deckB": y["uuid"], "seed": a.seed + i,
+                          "aiA": ai if meA else "tactical", "aiB": "tactical" if meA else ai})
+        if BATCH:
+            try:
+                pairs = [spec(i, opp) for i, opp in jobs]
+                chunks = [pairs[i:i + CHUNK] for i in range(0, len(pairs), CHUNK)] or [[]]
+                raw = [x for chunk in ex.map(lambda c: batch_post([s for _, s in c]), chunks) for x in chunk]
+                return [(x["winnerIndex"] == (0 if meA else 1), x["rounds"],
+                         (x["winnerIndex"], x["rounds"], x["statistics"]))
+                        for (meA, _), x in zip(pairs, raw)]
+            except urllib.error.HTTPError:
+                if BATCH:  # batch_post flips BATCH only for the old-app 404; anything else is real
+                    raise
+                pass
+        return list(ex.map(lambda j: play(t, j[1], j[0], ai), jobs))
+
     total_d = [[] for _ in a.b]
     with ThreadPoolExecutor(a.workers) as ex:
         if a.touched:
             everyone = len(targets)
-            targets = touched(a, targets, lambda t: [d for d in (attackers or pdecks) if d["uuid"] != t["uuid"]], play, ex)
+            targets = touched(a, targets, lambda t: [d for d in (attackers or pdecks) if d["uuid"] != t["uuid"]], play_run, ex)
             if not targets: return
             # The games saved on the other decks go to the ones left, where they sharpen the result.
             a.games = min(a.games * everyone // len(targets), a.games * 20)
             print(f"  {a.games} games per deck left", flush=True)
         if a.stop is not None:
-            run_stopping(a, targets, lambda t: [d for d in (attackers or pdecks) if d["uuid"] != t["uuid"]], play, ex)
+            run_stopping(a, targets, lambda t: [d for d in (attackers or pdecks) if d["uuid"] != t["uuid"]], play_run)
             return
         for t in targets:
             opps = [d for d in (attackers or pdecks) if d["uuid"] != t["uuid"]]
             if not opps: continue
             jobs = [(i, opps[i % len(opps)]) for i in range(a.games)]
-            ra = list(ex.map(lambda j: play(t, j[1], j[0], a.a), jobs))
+            ra = play_run(t, jobs, a.a)
             wa = [int(x[0]) for x in ra]
             med = statistics.median(x[1] for x in ra)
             for v, variant in enumerate(a.b):
-                rb = list(ex.map(lambda j: play(t, j[1], j[0], variant), jobs))
+                rb = play_run(t, jobs, variant)
                 wb = [int(x[0]) for x in rb]
                 d = [y - x for x, y in zip(wa, wb)]
                 m, h = paired_ci(d)

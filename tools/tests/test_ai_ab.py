@@ -1,3 +1,4 @@
+import io
 import unittest
 from unittest import mock
 
@@ -37,6 +38,11 @@ class AiAbRunTest(unittest.TestCase):
         patcher = mock.patch.object(self.ab, "get", self.api.get)
         patcher.start()
         self.addCleanup(patcher.stop)
+        post_patcher = mock.patch.object(self.ab, "post", self.api.post)
+        post_patcher.start()
+        self.addCleanup(post_patcher.stop)
+        # load_tool caches the module, so the fallback test's BATCH=False would otherwise leak.
+        self.addCleanup(setattr, self.ab, "BATCH", True)
 
     def run_ab(self, *args):
         return output_of(run_tool, self.ab, *args, "--workers", "1")
@@ -49,10 +55,51 @@ class AiAbRunTest(unittest.TestCase):
 
     def test_both_variants_play_the_same_seats_and_seeds(self):
         self.run_ab("--decks", "Alpha", "--b", "tactical:better=true", "--games", "4", "--seed", "70")
-        sims = [p for p in self.api.requests if "/simulate/" in p]
-        base = [p.replace("tactical%3Abetter%3Dtrue", "tactical") for p in sims[4:]]
-        self.assertEqual(sims[:4], base)
-        self.assertEqual([p.split("seed=")[1].split("&")[0] for p in sims[:4]], ["70", "71", "72", "73"])
+        posted = [m for body in self.api.post_bodies for m in body["matches"]]
+        self.assertEqual(len(posted), 8)
+
+        def normalize(spec):
+            """The variant name swapped back to tactical: both runs must look the same."""
+            s = dict(spec)
+            for side in ("aiA", "aiB"):
+                if s[side] == "tactical:better=true": s[side] = "tactical"
+            return (s["deckA"], s["deckB"], s["seed"], s["aiA"], s["aiB"])
+
+        self.assertEqual([normalize(m) for m in posted[:4]], [normalize(m) for m in posted[4:]])
+        self.assertEqual([m["seed"] for m in posted[:4]], [70, 71, 72, 73])
+
+    def test_matches_go_through_the_batch_endpoint_not_per_match(self):
+        self.run_ab("--decks", "Alpha", "--b", "tactical:better=true", "--games", "6")
+        self.assertIn("/api/simulate/batch", self.api.requests)
+        self.assertNotIn("/api/simulate/a/b", " ".join(self.api.requests))
+        posted = [m for body in self.api.post_bodies for m in body["matches"]]
+        self.assertEqual(len(posted), 12)  # 6 games, A and B each
+
+    def test_large_runs_are_split_into_chunks_in_order(self):
+        self.ab.CHUNK = 3
+        out = self.run_ab("--decks", "Alpha", "--b", "tactical:better=true", "--games", "10")
+        sizes = [len(body["matches"]) for body in self.api.post_bodies]
+        self.assertEqual(sizes, [3, 3, 3, 1] * 2)  # A run and B run, each 10 games in chunks of 3
+        posted = [m for body in self.api.post_bodies for m in body["matches"]]
+        self.assertEqual([m["seed"] for m in posted], [5000 + i % 10 for i in range(20)])
+        self.assertIn("A 50.0%  B 100.0%", out)
+
+    def test_an_app_without_the_batch_endpoint_falls_back_per_match(self):
+        import urllib.error
+        def no_batch(path, body):
+            raise urllib.error.HTTPError(path, 404, "no", {}, io.StringIO("{}"))
+        with mock.patch.object(self.ab, "post", no_batch):
+            out = self.run_ab("--decks", "Alpha", "--b", "tactical:better=true", "--games", "4")
+        self.assertFalse(self.ab.BATCH)
+        self.assertIn("all 1 decks, 4 paired games: B - A = +50.00%", out)
+        self.assertEqual(len([p for p in self.api.requests if "/api/simulate/" in p]), 8)
+
+    def test_batch_and_fallback_agree(self):
+        """The winner rule is deterministic, so both transports must print the same result."""
+        batch_out = self.run_ab("--decks", "Alpha", "--b", "tactical:better=true", "--games", "8", "--seed", "90")
+        self.ab.BATCH = False
+        fallback_out = self.run_ab("--decks", "Alpha", "--b", "tactical:better=true", "--games", "8", "--seed", "90")
+        self.assertEqual(batch_out, fallback_out)
 
     def test_stop_ends_on_a_clear_gain(self):
         out = self.run_ab("--decks", "Alpha", "--b", "tactical:better=true", "--games", "800", "--stop", "0.5")

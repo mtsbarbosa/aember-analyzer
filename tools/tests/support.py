@@ -66,6 +66,7 @@ class FakeApi:
         self.winner = winner
         self.result = result or (lambda deck_a, deck_b, query: {})
         self.requests = []
+        self.post_bodies = []
 
     def get(self, path, debug=False):
         self.requests.append(path)
@@ -85,6 +86,21 @@ class FakeApi:
             match = {"winnerIndex": self.winner(a, b, query), "rounds": 10, "statistics": [{}, {}]}
             match.update(self.result(a, b, query))
             return match
+        raise AssertionError("unexpected request " + path)
+
+    def post(self, path, body):
+        """POST /api/simulate/batch: every match through the same winner rule as the GET path."""
+        self.requests.append(path)
+        self.post_bodies.append(body)
+        parts = path.strip("/").split("/")[1:]
+        if parts == ["simulate", "batch"]:
+            results = []
+            for spec in body["matches"]:
+                match = {"winnerIndex": self.winner(spec["deckA"], spec["deckB"], spec),
+                         "rounds": 10, "statistics": [{}, {}]}
+                match.update(self.result(spec["deckA"], spec["deckB"], spec))
+                results.append(match)
+            return {"results": results}
         raise AssertionError("unexpected request " + path)
 
 

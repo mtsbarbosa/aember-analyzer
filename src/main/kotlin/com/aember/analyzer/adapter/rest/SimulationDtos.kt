@@ -11,6 +11,35 @@ import com.aember.analyzer.domain.engine.model.PlayerState
 
 sealed class SimulationResponse
 
+/**
+ * One match of a batch (`POST /api/simulate/batch`). Only what the measuring tools read:
+ * the winner, the length and the statistics fingerprint (ai-ab's touched pilot compares it).
+ */
+data class BatchSimulateRequest(
+    val matches: List<BatchMatchRequestEntry>,
+    /** Cap on concurrent matches; default is one per CPU. */
+    val concurrency: Int? = null
+)
+
+data class BatchMatchRequestEntry(
+    val deckA: String,
+    val deckB: String,
+    val seed: Long,
+    val aiA: String = "tactical",
+    val aiB: String = "tactical"
+)
+
+data class BatchMatchResultDto(
+    val winnerIndex: Int?,
+    val rounds: Int,
+    val endCause: EndCause?,
+    val statistics: List<MatchStatisticsDto>
+)
+
+data class BatchSimulateResponseDto(
+    val results: List<BatchMatchResultDto>
+)
+
 data class SimulationResultDto(
     val gameState: GameState,
     val fidelity: FidelityReport,

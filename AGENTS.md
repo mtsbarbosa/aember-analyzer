@@ -6,7 +6,7 @@ Last updated: 2026-12-27
 
 Read this section first. The rest of the file is reference and history; where they disagree, this section wins.
 
-### State (2026-12-27, after batch 149)
+### State (2026-12-27, after batch 150)
 
 - Branch `feature/fidelity-deck-audits`. Check `git status` for uncommitted work.
 - Sets: CotA, Age of Ascension and Worlds Collide (with its anomalies). All cards of those sets have a script; 507
@@ -15,15 +15,15 @@ Read this section first. The rest of the file is reference and history; where th
 - Pools: `cota` (52 decks), `aoa` (35), `wc` (28) and `all`, their union (115). Seed lists `<pool>-pool.txt`, hand
   tiers `docs/deck-pool/<pool>-tiers.json`, trackers `docs/deck-pool/<pool>.md`; the live pools are in
   `.simulations/pools/` (gitignored).
-- Current ladders (batch 149, seed 12345, 30 matches per pairing), published as `docs/deck-pool/<pool>-ladder.md` and
-  `.html`:
+- Current ladders (batch 150 — tooling only, identical to the batch 149 ones; seed 12345, 30 matches per pairing),
+  published as `docs/deck-pool/<pool>-ladder.md` and `.html`:
 
   | Pool | Batch | Tier Spearman |
   |---|---|---|
-  | `cota` | `69b49455-9acb-4d6c-ab33-f55d3c58aef5` | 0.780 |
-  | `aoa` | `993b62a9-635f-4b29-ab6f-eb3d8de4fe3f` | 0.779 |
-  | `wc` | `1f192d95-d193-41d0-963e-caf806e14275` | 0.867 |
-  | `all` | `4cb6d5a2-656a-49a3-9c02-4cbdbb9ffd2e` | 0.792 |
+  | `cota` | `145f8228-5685-4d67-8e1b-73539bdbe8e5` | 0.780 |
+  | `aoa` | `678d3b01-37db-45b3-bf1a-bafe125824f6` | 0.779 |
+  | `wc` | `fb7cba17-0874-4402-8862-e4d529e206d5` | 0.867 |
+  | `all` | `312f5248-91af-4297-b002-dcb980e4aa2a` | 0.792 |
 
   Ladders over different pool compositions are not comparable.
 - A spec that needs a later-set card: comment that case out, keep the card working and note it in
@@ -243,7 +243,7 @@ Small, reusable probes — run these instead of writing one-off scripts (app + P
 - `tools/board-presence.py "<deck>"... [--matches 60]` / `--all [--by ratio|win|life|diff|removed]` — board presence from the parseable `board:` trace lines the engine writes into every match log (`EventBus.traceBoard`: creature enter / leave / destroyed / fight results, plus an end-of-turn snapshot of creature count and power per side). Every match is credited to both decks. Per deck: creatures played per game; lifetime in own turns after the turn played (mean, p50, p70, p90, p95), `dead0` = share that died before acting, share alive at the end; enemy creatures removed on its own turns (fight / effect / other) and its own creatures lost (to the opponent's turns / on its own turns = self-inflicted); removal ratio; board and power difference at the end of its own turns and the share of turns with more creatures; with `--all` also the Spearman correlation of each measure with win rate and hand tier. First full-pool run (50 matches per deck, 2026-12-12): none of the board measures tracks win rate (|Spearman| <= 0.13; removal ratio -0.10, board difference +0.09) and the hand tier correlates negatively with board / power difference (-0.29 / -0.42): the top decks (Seraphina 86%, Fignor, Porthos, Giulia) win with a small board, so the sim is an amber race, not a board race.
 - Per-card ablation with `avoidPlays`: a card with a hold rule in `DiscardScorer` (e.g. `BEFORE_USE`: `readyCountKeep`) is kept instead of discarded and clogs the hand, which inflates its value (Yxili Marauder measured 16 points, really 2.7). Switch the hold off in the same variant.
 - **Tag A/B (batch 128):** `--b "tactical:tags=card:+TAG=3|card:-TAG"` changes the tags the variant's AI reads; `--vs-card CARD` has every other pool deck play the variant against each deck holding CARD (tags about attacking the card), `--holders-of CARD` has the holders play it (tags about the holder's hand).
-- `tools/ai-ab.py --decks <name,name> --b "tactical:<setting>=<value>" [--b ...] [--games N] [--workers N]` — paired A/B of `AISettings` variants (A defaults to plain `tactical`). Repeat `--b` to compare several variants against one shared A run. About 1,100 matches/s on 16 threads (one worker per CPU; `SimulationService` memoizes decks by uuid, so any future deck update or delete must clear that map), so 12,000 matches take ~11 s; results do not depend on the worker count. It only toggles AI settings, not engine changes.
+- `tools/ai-ab.py --decks <name,name> --b "tactical:<setting>=<value>" [--b ...] [--games N] [--workers N]` — paired A/B of `AISettings` variants (A defaults to plain `tactical`). Repeat `--b` to compare several variants against one shared A run. About 2,800 matches/s (chunks of 500 go through `POST /api/simulate/batch`; without that endpoint the tool falls back to one request per match; `SimulationService` memoizes decks by uuid, so any future deck update or delete must clear that map), so 16,000 matches take ~6 s; results do not depend on the worker count or the transport. It only toggles AI settings, not engine changes.
 - Speed: `build.gradle.kts` turns off `bootRun`'s optimized launch (it adds `-XX:TieredStopAtLevel=1`, which disables the C2 compiler and halved simulation throughput).
 - `ai-ab.py --stop 0.5` judges after every eighth of the games and ends a variant on a clear gain or loss, or once no effect of that size is possible (wider interval, adjusted for the repeated looks); `--touched 60` first finds the decks where the variant changes anything and spends the games there. Confirm on fresh seeds without them.
 - `tools/ai-sweep.py` — tries every numeric AI setting lower and higher, then confirms the gains; `tools/ai-style.py` — reaps, fights, discards, card use and wipes per setting, to check a winner does not play less like a person. **How to run and judge a sweep: `docs/ai-sweep.md`.**
@@ -352,6 +352,7 @@ The app runs on `http://localhost:8080`.
   - Optional `aiA` / `aiB` values: `tactical` (default), `greedy`, `random`, `aggressive`, `economic`.
   - Summary includes `statistics` with counts for reaps, fights, abilities, cards played/discarded, keys forged, and houses chosen.
 - `GET /api/simulate/{deckA}/{deckB}?seed={seed}` with header `X-Debug: true` — return the full verbose game state, fidelity log, and match statistics.
+- `POST /api/simulate/batch` — run a list of matches in one call (the measuring tools' bulk path; blocks until all are done). Body: `{ "matches": [{ "deckA": "...", "deckB": "...", "seed": 1, "aiA": "tactical", "aiB": "tactical:setting=value" }, ...], "concurrency": null }` — up to 2000 matches per request (`SimulationService.MAX_BATCH_MATCHES`), default concurrency is one per CPU. Returns `{ "results": [{ "winnerIndex", "rounds", "endCause", "statistics": [per player] }, ...] }` in request order; a failed match fails the whole batch (400), because the tools index results by position. Same seed and AI specs give the same result as the GET path (`SimulationBatchWebTest`).
 
 ### Mass Simulation
 

@@ -21,7 +21,7 @@ class AiSweepTest(unittest.TestCase):
     def ai_ab(self, api):
         """subprocess.run for the sweep that runs the real ai-ab in this process, so its output format is the real one."""
         def run(cmd, **_):
-            with mock.patch.object(self.ab, "get", api.get):
+            with mock.patch.object(self.ab, "get", api.get), mock.patch.object(self.ab, "post", api.post):
                 out = output_of(run_tool, self.ab, *cmd[2:], "--workers", "1")
             return types.SimpleNamespace(returncode=0, stdout=out, stderr="")
 

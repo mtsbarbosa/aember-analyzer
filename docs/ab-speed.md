@@ -132,3 +132,23 @@ Matches, measured in-process over the same 30 decks; the hash of every log line 
   The error of short rollouts is a bias: 600 of 2 rounds are no better than 200. Worth building only if a search is
   used in play, and the estimator would need retraining when the AI changes. The experiment is
   `.simulations/rollout/TmpHorizonTest.kt` (not in the repository).
+
+## Batch endpoint (2026-12-27)
+
+The tooling profile of 2026-12-27 (`/tmp/opencode/profile`, JFR over the benchmark above) found the server only
+2–4 of 16 cores busy at 1,060 matches/s while the in-process rate was 3,120: the per-match HTTP round trip
+(~1 ms of client Python under the GIL, ~1–2 ms of Tomcat/Spring) was the ceiling, not the simulation. More client
+threads or processes did not fix it (measured: 16 threads 2,019/s raw, two processes 2,246/s, 24 threads flat).
+
+`POST /api/simulate/batch` (batch 150) runs a list of matches inside the app on virtual threads and returns their
+summaries in order; `ai-ab.py` sends chunks of 500. Same seeds and AI specs give the same results through either
+transport (`SimulationBatchWebTest` asserts it; checked live too).
+
+| Path | 16,000-match benchmark | Rate |
+|---|---|---|
+| one GET per match, before | 15.1 s | 1,060/s |
+| `POST /api/simulate/batch`, after | 5.8 s | **2,760/s** |
+| in-process benchmark (no HTTP) | — | 3,120/s |
+
+`probe-deck.py` and `play-order-audit.py` still drive per-match requests (open: route them through the batch too;
+`play-order-audit` needs verbose logs, which the batch summary does not carry).
