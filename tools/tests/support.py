@@ -2,20 +2,23 @@
 
 Run all of them from the repository root (standard library only; no app, no database):
 
-    python3 -m unittest discover -s tools/tests
+    python3 -m unittest discover -s tools/tests        # or: ./gradlew toolTests; `./gradlew test` runs them too
 
 Conventions: one test file per tool, `tools/ladder-report.py` -> `tools/tests/test_ladder_report.py` (underscores,
 because a test file has to be importable). This file holds no tests, so its name does not start with `test_`.
-Fixtures live in a temp directory and the tools' ROOT is pointed there: the real `.simulations/` is never touched.
+A tool keeps its main() behind `if __name__ == "__main__":`, so that a test can import it. Fixtures live in a temp directory and the tools' ROOT is pointed there: the real `.simulations/` is never touched.
 """
+import contextlib
 import gzip
 import importlib.util
+import io
 import json
 import os
 import shutil
 import sys
 import tempfile
 import unittest
+import urllib.parse
 from unittest import mock
 
 TOOLS = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -45,6 +48,44 @@ def run_tool(module, *args):
     """The tool's main() as if started from the command line with [args]."""
     with mock.patch.object(sys, "argv", [os.path.basename(module.__file__), *args]):
         return module.main()
+
+
+def output_of(function, *args):
+    """What [function] printed."""
+    with contextlib.redirect_stdout(io.StringIO()) as out:
+        function(*args)
+    return out.getvalue()
+
+
+class FakeApi:
+    """Stands in for the running app: the decks, their cards, the pools and a rule that decides each match."""
+
+    def __init__(self, decks, pools=None, winner=lambda deck_a, deck_b, query: 0, result=None):
+        self.decks = decks  # {uuid: (name, [card ids])}
+        self.pools = pools or {"cota": list(decks), "all": list(decks)}
+        self.winner = winner
+        self.result = result or (lambda deck_a, deck_b, query: {})
+        self.requests = []
+
+    def get(self, path, debug=False):
+        self.requests.append(path)
+        url = urllib.parse.urlsplit(path)
+        parts = url.path.strip("/").split("/")[1:]  # without "api"
+        query = {k: v[0] for k, v in urllib.parse.parse_qs(url.query).items()}
+        if parts == ["decks"]:
+            return [{"uuid": u, "name": n, "houses": ["DIS"]} for u, (n, _) in self.decks.items()]
+        if parts[0] == "decks":
+            name, cards = self.decks[parts[1]]
+            return {"uuid": parts[1], "name": name, "houses": ["DIS"],
+                    "cards": [{"cardId": c, "house": "DIS", "count": 1} for c in cards]}
+        if parts[0] == "pools":
+            return {"deckUuids": self.pools[parts[1]]}
+        if parts[0] == "simulate":
+            a, b = parts[1], parts[2]
+            match = {"winnerIndex": self.winner(a, b, query), "rounds": 10, "statistics": [{}, {}]}
+            match.update(self.result(a, b, query))
+            return match
+        raise AssertionError("unexpected request " + path)
 
 
 def write_json(path, data):

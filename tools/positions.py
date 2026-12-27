@@ -61,4 +61,5 @@ def main():
                 print(f"    {c['id']}: {c['base']} ({c['valueBase']:.0f}%) -> {c['variant']} ({c['valueVariant']:.0f}%)")
 
 
-main()
+if __name__ == "__main__":
+    main()

@@ -30,7 +30,7 @@ import argparse, json, math, os, re, statistics, urllib.parse, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
 BASE = os.environ.get("BASE_URL", "http://localhost:8080")
-import sim_stats; sim_stats.track("ab")  # counted in docs/statistics.md
+import sim_stats
 WEIGHTS = os.path.join(os.path.dirname(__file__), "..", "src/main/resources/ai/burst-cards.txt")
 
 
@@ -223,4 +223,6 @@ def main():
         tag = f"[B{v + 1}] {variant}: " if len(a.b) > 1 else ""
         print(f"{tag}all {len(targets)} decks, {len(total_d[v])} paired games: B - A = {100*m:+.2f}% ±{100*h:.2f} (95% CI)")
 
-main()
+if __name__ == "__main__":
+    sim_stats.track("ab")  # counted in docs/statistics.md
+    main()

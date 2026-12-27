@@ -13,7 +13,7 @@ import argparse, json, os, random, re, urllib.parse, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
 BASE = os.environ.get("BASE_URL", "http://localhost:8080")
-import sim_stats; sim_stats.track("probe")  # counted in docs/statistics.md
+import sim_stats
 STATS = {"reaps": "reaps", "fights": "fights", "actionAbilitiesUsed": "actions", "cardsPlayed": "plays",
          "cardsDiscarded": "discards"}
 
@@ -99,4 +99,6 @@ def main():
         if not a.card and not a.wipes: style(a.specs, pool, a.games or 20_000, a.seed, ex)
 
 
-main()
+if __name__ == "__main__":
+    sim_stats.track("probe")  # counted in docs/statistics.md
+    main()

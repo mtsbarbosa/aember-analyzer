@@ -144,4 +144,5 @@ def main():
             f"{v}: {mean}±{half} {verdict} [{decks} decks]" for v, decks, _, mean, half, verdict in rows), flush=True)
 
 
-main()
+if __name__ == "__main__":
+    main()

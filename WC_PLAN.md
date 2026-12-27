@@ -49,7 +49,7 @@ the engine work below: `cota` `56eb43f9`, `aoa` `7f7008b9`, `all` `284e5d23` are
 - Card files, one per house batch (`cards/WcCards*.kt`, all in `wcCards`): Ward/Enrage 18, Saurian 40, Star Alliance 35,
   blasters 9, Brobnar 42, Dis 30, Logos 25, Shadows 31, Untamed 26, leftovers (`WcCardsMore.kt`) 20. Tests in
   `engine/wc/` (`WcDisTest`, `WcLogosTest`, `WcShadowsTest`, `WcUntamedTest`, `WcMoreTest` and the earlier ones). Tag
-  lines for all of them are in `card-tags.txt` (`tools/wc-add-tags.py`); damage-combo and play-timing audits carry
+  lines for all of them are in `card-tags.txt` (as `CardTagFileTest` suggests them); damage-combo and play-timing audits carry
   reviewed exemptions for the WC cards that tripped them.
 - New engine pieces since the Ward/Enrage/Exalt block: typed off-house plays (`PlayerState.typedNonHousePlays`: Com.
   Officer Kirby, Quant, Captain Val Jericho, CXO Taber); `CannotPlayCreaturesWhenAhead`, `NeighborsCannotReap`,
@@ -88,8 +88,8 @@ rerun after the engine changes: bit-identical to the ladders before them (rank c
   `StaticEffect.perTarget` for "+2 power for each A on it".
 - New event `ActionCardPlaying` (before an action's play effect resolves; Encounter Suit).
 - Files: `cards/WcSupport.kt` (helpers, `wcCards`), `WcCardsWard.kt` (18 ward and enrage cards),
-  `WcCardsSaurian.kt` (39). Tests `engine/wc/WcWardEnrageTest`, `WcSaurianTest`. `tools/wc-add-tags.py` appends the tag
-  lines `CardTagFileTest` suggests (check them against the text).
+  `WcCardsSaurian.kt` (39). Tests `engine/wc/WcWardEnrageTest`, `WcSaurianTest`. Tag lines start from the ones
+  `CardTagFileTest` suggests (check them against the text).
 - Verified (`verified-cards.txt`): the 16 ward and enrage cards whose specs are all ported. The Saurian cards stay
   declared FULL but unverified: the tests are written from the spec, not ported case by case.
 - **Not done from the Saurian house** (still in `wc-pending.txt`): `auto-legionary` (artifact that becomes a creature),

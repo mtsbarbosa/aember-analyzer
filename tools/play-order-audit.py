@@ -21,7 +21,7 @@ import argparse, collections, json, os, random, re, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
 BASE = os.environ.get("BASE_URL", "http://localhost:8080")
-import sim_stats; sim_stats.track("audit")  # counted in docs/statistics.md
+import sim_stats
 PACKS = os.environ.get("PACK") or ",".join(
     os.path.expanduser(f"~/work/keyteki/master-vault-data/packs/{s}.json") for s in ("CotA", "AoA", "WC"))
 
@@ -178,4 +178,6 @@ def main():
         json.dump({f: dict(stats[f]) for f in FAMILIES}, open(a.json, "w"), indent=1)
 
 
-main()
+if __name__ == "__main__":
+    sim_stats.track("audit")  # counted in docs/statistics.md
+    main()

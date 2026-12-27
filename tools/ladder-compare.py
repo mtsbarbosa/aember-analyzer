@@ -84,7 +84,7 @@ def pairwise_agreement(a, b):
 
 def batch_timestamps(uuid):
     """(createdAt, completedAt) from the batch.json of a stored batch, or None."""
-    path = os.path.join(".simulations", uuid, "batch.json")
+    path = os.path.join(ROOT, ".simulations", uuid, "batch.json")
     try:
         meta = json.load(open(path))
     except Exception:
