@@ -636,7 +636,7 @@ allowlist; every catalog card registered), `CardScriptRegistrationTest`, `Verifi
 spring.datasource.url: jdbc:postgresql://localhost:54320/aember
 spring.datasource.username: aember
 spring.datasource.password: aember
-keyteki.data.path: /home/mateus/work/keyteki/master-vault-data
+keyteki.data.path: ${user.home}/work/keyteki/master-vault-data
 aember.simulation.fidelity-threshold: 70.0
 ```
 

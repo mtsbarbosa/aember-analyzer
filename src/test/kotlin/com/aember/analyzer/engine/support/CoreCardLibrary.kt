@@ -18,7 +18,7 @@ import com.fasterxml.jackson.databind.ObjectMapper
 object CoreCardLibrary {
 
     val keytekiDataPath: String =
-        System.getenv("KEYTEKI_DATA_PATH") ?: "/home/mateus/work/keyteki/master-vault-data"
+        System.getenv("KEYTEKI_DATA_PATH") ?: "${System.getProperty("user.home")}/work/keyteki/master-vault-data"
 
     /** Catalog of every supported set, shared by the library and by tests that audit card coverage. */
     val cards: List<CatalogCard> by lazy {

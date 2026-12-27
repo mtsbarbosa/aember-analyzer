@@ -21,7 +21,7 @@ server:
 
 keyteki:
   data:
-    path: /home/mateus/work/keyteki/master-vault-data
+    path: ${user.home}/work/keyteki/master-vault-data
 
 aember:
   simulation:

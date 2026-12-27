@@ -23,7 +23,7 @@ class PositionCodecTest {
     private val library = CoreCardLibrary.create()
 
     private val deck = run {
-        val cards = JsonCardCatalogLoader(ObjectMapper(), "/home/mateus/work/keyteki/master-vault-data")
+        val cards = JsonCardCatalogLoader(ObjectMapper(), CoreCardLibrary.keytekiDataPath)
             .loadCoreSet().associateBy { it.id }
         val catalog = object : CardCatalogPort {
             override fun loadAll() = cards.values.toList()
