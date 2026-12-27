@@ -66,7 +66,15 @@ Free disk space used by old batches in `.simulations/`:
 ./gradlew cleanSimulations                    # keeps the newest 5 (-PsimKeep=N to change)
 ```
 
-Deleted batches can no longer be used as ladder comparison baselines.
+Deleted batches can no longer be used as ladder comparison baselines. Pools, AI traces and stored positions are kept.
+
+Compare two AI settings on the same games (app running), stopping once the answer is clear:
+
+```bash
+python3 tools/ai-ab.py --pool all --top-burst 200 --games 800 --stop 0.5 --b "tactical:gangKill=false"
+```
+
+Stored positions for repeatable scenarios are recorded and screened with `tools/positions.py` (`--help`).
 
 ## Where things are
 

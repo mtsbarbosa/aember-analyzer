@@ -52,6 +52,11 @@ torn lines. Consumers: `ladder-h2h.py`, `ladder-html.py`, `sim_stats.py`
   ratings compare bit-identical to the previous batch of the same pool/config
   (LadderService already computes the comparison; the batch is only confirmation).
 
+## Stored positions
+
+`.simulations/positions/<name>.jsonl.gz` (`tools/positions.py`): one decision a line with its state and labels, about
+2 KB compressed each (4,000 positions are 7.5 MB). `clean-simulations.py` leaves the folder alone.
+
 ## Growth estimate with new sets
 
 Ladder matches are quadratic in pool size (n·(n−1)/2 × pairings): 115 decks ≈ 197k

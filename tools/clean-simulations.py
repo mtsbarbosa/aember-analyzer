@@ -107,7 +107,7 @@ def main():
 
     entries = sorted(
         e for e in os.listdir(args.root)
-        if os.path.isdir(os.path.join(args.root, e)) and e not in ("pools", "ai-trace")
+        if os.path.isdir(os.path.join(args.root, e)) and e not in ("pools", "ai-trace", "positions")
     )
 
     with_report = [e for e in entries if os.path.exists(os.path.join(args.root, e, "fidelity-cards.json"))]

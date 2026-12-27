@@ -26,6 +26,65 @@ class GameEngine(
             activePlayerIndex = random.nextInt(2),
             firstPlayerIndex = random.nextInt(2)
         )
+        wire(game, executor)
+        // All in-game randomness derives from the match seed.
+        game.rng = random
+
+        setup(game, random)
+
+        playTurns(game, actionGenerator, executor)
+        return game
+    }
+
+    /**
+     * Finishes a match from [game], a state taken at a decision and carrying no per-match hooks: the house choice of a
+     * turn ([atHouseChoice]) or a decision of its main phase. `game.rng` is used as it is; [seed] only names new cards
+     * and must not be the seed the state comes from.
+     */
+    fun resume(game: GameState, atHouseChoice: Boolean, seed: Long): GameState {
+        val executor = ActionExecutor(library, SeededIdGenerator(seed))
+        val actionGenerator = ActionGenerator(library)
+        wire(game, executor)
+        if (atHouseChoice) {
+            housePhase(game, actionGenerator, executor)
+            if (!checkGameOver(game)) mainPhase(game, actionGenerator, executor)
+        } else {
+            playMainPhase(game, actionGenerator, executor)
+        }
+        if (!checkGameOver(game) && !TurnPhases.finishTurn(game, library)) playTurns(game, actionGenerator, executor)
+        else endMatch(game)
+        return game
+    }
+
+    private fun playTurns(game: GameState, actionGenerator: ActionGenerator, executor: ActionExecutor) {
+        while (!game.done && game.round <= game.maxRounds) {
+            val player = game.activePlayer()
+            game.log("--- Turn ${game.turn} / Round ${game.round} - ${player.name} ---")
+            logHand(game, player)
+
+            TurnPhases.startTurn(game, library)
+            if (checkGameOver(game)) break
+
+            housePhase(game, actionGenerator, executor)
+            if (checkGameOver(game)) break
+
+            mainPhase(game, actionGenerator, executor)
+            if (checkGameOver(game)) break
+
+            if (TurnPhases.finishTurn(game, library)) break
+        }
+        endMatch(game)
+    }
+
+    private fun endMatch(game: GameState) {
+        if (!game.done) {
+            game.endCause = EndCause.TIMEOUT
+            resolveTimeoutWinner(game)
+        }
+    }
+
+    /** The hooks through which a match asks its seats and its executor; none of them is part of the state. */
+    private fun wire(game: GameState, executor: ActionExecutor) {
         // Effect-driven plays and uses (Masterplan, Wild Wormhole, Anger, Dominator Bauble, ...) go through
         // this match's executor; kept on the GameState because the card library is shared across matches.
         game.playBridge = executor
@@ -56,34 +115,6 @@ class GameEngine(
         game.amberRedirector = { player, amount ->
             findAmberRedirector(game, player, amount)
         }
-        // All in-game randomness derives from the match seed.
-        game.rng = random
-
-        setup(game, random)
-
-        while (!game.done && game.round <= game.maxRounds) {
-            val player = game.activePlayer()
-            game.log("--- Turn ${game.turn} / Round ${game.round} - ${player.name} ---")
-            logHand(game, player)
-
-            TurnPhases.startTurn(game, library)
-            if (checkGameOver(game)) break
-
-            housePhase(game, actionGenerator, executor)
-            if (checkGameOver(game)) break
-
-            mainPhase(game, actionGenerator, executor)
-            if (checkGameOver(game)) break
-
-            if (TurnPhases.finishTurn(game, library)) break
-        }
-
-        if (!game.done) {
-            game.endCause = EndCause.TIMEOUT
-            resolveTimeoutWinner(game)
-        }
-
-        return game
     }
 
     private fun findAmberRedirector(game: GameState, player: PlayerState, amount: Int): InPlayCard? {
@@ -183,6 +214,14 @@ class GameEngine(
     ) {
         game.actionsThisPhase = 0
         game.endPhaseRightNow = false
+        playMainPhase(game, actionGenerator, executor)
+    }
+
+    private fun playMainPhase(
+        game: GameState,
+        actionGenerator: ActionGenerator,
+        executor: ActionExecutor
+    ) {
         var ended = false
         var safety = 0
         while (!ended && safety < 200) {

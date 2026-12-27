@@ -14,6 +14,9 @@ pool deck play the variant against each pool deck that holds CARD (the usual mod
 (SCALING_CONTROL, GREAT_CONTROL: which card to take, archive or discard) is read by the holder: use --decks with the
 holders, or --holders-of CARD for all of them.
 
+--stop MARGIN ends a variant as soon as its result is clear (see LOOKS below); a variant that runs to the end has a
+slightly wider interval than without it, so leave it out for the confirmation run on fresh seeds.
+
 Repeat --b to compare several variants in one run: variant A is played once and shared by all of them.
 Matches run in parallel (--workers, default one per CPU); results do not depend on the worker count.
 
@@ -55,6 +58,76 @@ def paired_ci(diffs):
     return m, 1.96 * se
 
 
+# Early stopping: the games are played in LOOKS equal slices and each variant is judged after every slice. Looking
+# repeatedly makes a chance "significant" result likelier, so every look uses the wider Pocock limit (5% two-sided,
+# 8 looks) instead of 1.96.
+LOOKS, LOOK_Z = 8, 2.512
+
+
+def verdict(mean, half, margin):
+    """What a look settles: a clear gain or loss, no effect as large as the margin, or nothing yet."""
+    if mean - half > 0: return "gain"
+    if mean + half < 0: return "loss"
+    if abs(mean) + half < margin: return "no effect beyond margin"
+    return None
+
+
+def run_stopping(a, targets, opponents, play, ex):
+    step = -(-a.games // LOOKS)
+    active = list(range(len(a.b)))
+    diffs = [{t["uuid"]: [] for t in targets} for _ in a.b]
+    results = {}
+    for look in range(LOOKS):
+        start, end = look * step, min(a.games, (look + 1) * step)
+        if not active or start >= end: break
+        for t in targets:
+            opps = opponents(t)
+            if not opps: continue
+            jobs = [(i, opps[i % len(opps)]) for i in range(start, end)]
+            wa = [int(x[0]) for x in ex.map(lambda j: play(t, j[1], j[0], a.a), jobs)]
+            for v in active:
+                wb = [int(x[0]) for x in ex.map(lambda j: play(t, j[1], j[0], a.b[v]), jobs)]
+                diffs[v][t["uuid"]] += [y - x for x, y in zip(wa, wb)]
+        for v in list(active):
+            pooled = [d for per_deck in diffs[v].values() for d in per_deck]
+            mean, half = paired_ci(pooled)
+            half *= LOOK_Z / 1.96
+            settled = verdict(mean, half, a.stop / 100)
+            print(f"look {look + 1}/{LOOKS} [B{v + 1}] {a.b[v]}: {len(pooled)} paired games, B - A = {100*mean:+.2f}% "
+                  f"±{100*half:.2f}" + (f"  -> {settled}" if settled else ""), flush=True)
+            if settled or end >= a.games:
+                results[v] = (mean, half, len(pooled), settled or "undecided at full length")
+                active.remove(v)
+    print()
+    names = {t["uuid"]: t["name"] for t in targets}
+    for v, variant in enumerate(a.b):
+        mean, half, n, settled = results[v]
+        rows = sorted((paired_ci(d) + (names[u],) for u, d in diffs[v].items() if len(d) > 1), key=lambda r: r[0])
+        clear = [r for r in rows if abs(r[0]) > r[1]]
+        for m, h, name in clear[:5] + clear[-5:] if len(clear) > 10 else clear:
+            print(f"  [B{v + 1}] {name[:30]:30} {100*m:+5.1f}% ±{100*h:.1f}")
+        print(f"[B{v + 1}] {variant}: all {len(rows)} decks, {n} of {a.games * len(rows)} paired games: "
+              f"B - A = {100*mean:+.2f}% ±{100*half:.2f} ({settled}; interval adjusted for {LOOKS} looks)")
+
+
+def touched(a, targets, opponents, play, ex):
+    """The decks in which a variant changed anything during a short pilot: the others cannot move the result."""
+    keep = []
+    for t in targets:
+        opps = opponents(t)
+        if not opps: continue
+        # Seeds of its own: the games that picked the decks are not counted again in their result.
+        jobs = [(1_000_000 + i, opps[i % len(opps)]) for i in range(min(a.touched, a.games))]
+        base = [x[2] for x in ex.map(lambda j: play(t, j[1], j[0], a.a), jobs)]
+        if any([x[2] for x in ex.map(lambda j: play(t, j[1], j[0], variant), jobs)] != base for variant in a.b):
+            keep.append(t)
+    share = len(keep) / max(1, len(targets))
+    print(f"touched: {len(keep)} of {len(targets)} decks ({a.touched}-game pilot); over all of them an effect below is "
+          f"{share:.2f} times as large", flush=True)
+    if len(keep) <= 12: print("  " + ", ".join(t["name"][:24] for t in keep))
+    return keep
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--decks", help="comma-separated name substrings")
@@ -68,6 +141,10 @@ def main():
     ap.add_argument("--seed", type=int, default=5000)
     ap.add_argument("--pool", default="cota")
     ap.add_argument("--workers", type=int, default=os.cpu_count() or 4)
+    ap.add_argument("--touched", type=int, metavar="N", help="first play N games per deck with each variant and go on only "
+                    "with the decks where one of them changed a game; a setting used less than once in N games is missed")
+    ap.add_argument("--stop", type=float, metavar="MARGIN", help="judge each variant after every eighth of the games and "
+                    "stop it on a clear gain or loss, or once no effect as large as MARGIN win-rate points is possible")
     a = ap.parse_args()
     decks = get("/api/decks")
     pj = get(f"/api/pools/{a.pool}")
@@ -106,10 +183,20 @@ def main():
         x, y = (t, opp) if meA else (opp, t)
         q = urllib.parse.urlencode({"seed": a.seed + i, "aiA": ai if meA else "tactical", "aiB": "tactical" if meA else ai})
         r = get(f"/api/simulate/{x['uuid']}/{y['uuid']}?{q}")
-        return (r["winnerIndex"] == (0 if meA else 1)), r["rounds"]
+        return (r["winnerIndex"] == (0 if meA else 1)), r["rounds"], (r["winnerIndex"], r["rounds"], r["statistics"])
 
     total_d = [[] for _ in a.b]
     with ThreadPoolExecutor(a.workers) as ex:
+        if a.touched:
+            everyone = len(targets)
+            targets = touched(a, targets, lambda t: [d for d in (attackers or pdecks) if d["uuid"] != t["uuid"]], play, ex)
+            if not targets: return
+            # The games saved on the other decks go to the ones left, where they sharpen the result.
+            a.games = min(a.games * everyone // len(targets), a.games * 20)
+            print(f"  {a.games} games per deck left", flush=True)
+        if a.stop is not None:
+            run_stopping(a, targets, lambda t: [d for d in (attackers or pdecks) if d["uuid"] != t["uuid"]], play, ex)
+            return
         for t in targets:
             opps = [d for d in (attackers or pdecks) if d["uuid"] != t["uuid"]]
             if not opps: continue
