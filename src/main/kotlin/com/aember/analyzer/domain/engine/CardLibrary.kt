@@ -1,8 +1,11 @@
 package com.aember.analyzer.domain.engine
 
 import com.aember.analyzer.domain.engine.fidelity.FidelityLevel
+import com.aember.analyzer.domain.engine.model.InPlayCard
+import com.aember.analyzer.domain.model.CardType
 import com.aember.analyzer.domain.model.CatalogCard
 import com.aember.analyzer.domain.model.Deck
+import com.aember.analyzer.domain.model.TagChanges
 
 /** The script [library] found for [cardId]. */
 class FoundScript(val library: CardLibrary, val cardId: String, val script: CardScript)
@@ -27,14 +30,14 @@ class CardLibrary(
     fun scriptFor(cardId: String): CardScript = scripts[cardId] ?: VanillaCardScript
 
     /** The script of a card in play; a creature whose text box is blank (Shadow of Dis) behaves as vanilla. */
-    fun scriptOf(card: com.aember.analyzer.domain.engine.model.InPlayCard): CardScript {
+    fun scriptOf(card: InPlayCard): CardScript {
         if (card.blanked) return VanillaCardScript
         val id = card.copyOf ?: card.cardId
         val found = card.foundScript?.takeIf { it.library === this && it.cardId == id }
             ?: FoundScript(this, id, scriptFor(id)).also { card.foundScript = it }
         val script = found.script
         // A creature card played as an upgrade runs the upgrade text, not its creature text.
-        if (card.type == com.aember.analyzer.domain.model.CardType.UPGRADE && catalog[card.cardId]?.type == com.aember.analyzer.domain.model.CardType.CREATURE)
+        if (card.type == CardType.UPGRADE && catalog[card.cardId]?.type == CardType.CREATURE)
             return script.upgradeMode() ?: script
         if (card.gainedText.isNotEmpty()) return GainedTextScript(script, card.gainedText.map { scriptFor(it) })
         return script
@@ -44,7 +47,7 @@ class CardLibrary(
      * A view of this library whose catalog cards carry changed tags (same scripts and resolver). For an AI variant
      * that reads other tags than the file gives (`tags` setting); the engine keeps using the original library.
      */
-    fun withTags(changes: com.aember.analyzer.domain.model.TagChanges): CardLibrary {
+    fun withTags(changes: TagChanges): CardLibrary {
         if (changes.isEmpty) return this
         val view = CardLibrary(changes.applyTo(catalog))
         view.scripts.putAll(scripts)

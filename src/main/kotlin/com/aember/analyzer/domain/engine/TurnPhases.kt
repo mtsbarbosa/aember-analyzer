@@ -250,7 +250,12 @@ internal object TurnPhases {
     fun finishTurn(game: GameState, library: CardLibrary): Boolean {
         if (!game.skipReadyAndDraw) {
             readyPhase(game)
-            game.activePlayer().creatures.toList().forEach { library.scriptOf(it).onReadyStepEnd(game, game.activePlayer(), it) }
+            game.activePlayer()
+                .creatures.toList()
+                .forEach {
+                    library
+                        .scriptOf(it)
+                        .onReadyStepEnd(game, game.activePlayer(), it) }
             drawPhase(game, library)
         }
         game.skipReadyAndDraw = false
@@ -263,7 +268,8 @@ internal object TurnPhases {
         val iterator = game.temporaryControllers.iterator()
         while (iterator.hasNext()) {
             val (instanceId, originalControllerIndex) = iterator.next()
-            val currentOwner = game.players.find { p -> p.creatures.any { it.instanceId == instanceId } }
+            val currentOwner =
+                game.players.find { p -> p.creatures.any { it.instanceId == instanceId } }
             val creature = currentOwner?.creatures?.find { it.instanceId == instanceId }
             if (creature != null) {
                 if (currentOwner.index != originalControllerIndex) {

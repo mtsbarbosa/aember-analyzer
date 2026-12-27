@@ -1,5 +1,7 @@
 package com.aember.analyzer.domain.model
 
+import com.fasterxml.jackson.annotation.JsonIgnore
+
 data class Deck(
     val id: Long? = null,
     val uuid: String,
@@ -11,7 +13,7 @@ data class Deck(
     val isAlliance: Boolean = false
 ) {
     /** Only mavericks and anomalies can sit in another house than the printed one; most decks have none. */
-    @get:com.fasterxml.jackson.annotation.JsonIgnore
+    @get:JsonIgnore
     val hasMovedCards: Boolean by lazy { cards.any { it.maverick || it.anomaly } }
 
     private val houseById: Map<String, House> by lazy {

@@ -1,12 +1,18 @@
 package com.aember.analyzer.domain.engine
 
+import com.aember.analyzer.domain.engine.dsl.Reaction
+import com.aember.analyzer.domain.engine.effects.SelfRestriction
+import com.aember.analyzer.domain.engine.effects.StaticBehavior
 import com.aember.analyzer.domain.engine.fidelity.CardFidelity
 import com.aember.analyzer.domain.engine.fidelity.FidelityLevel
 import com.aember.analyzer.domain.engine.effects.StaticEffect
+import com.aember.analyzer.domain.engine.effects.UseRestriction
 import com.aember.analyzer.domain.engine.events.GameEvent
 import com.aember.analyzer.domain.engine.model.GameState
 import com.aember.analyzer.domain.engine.model.InPlayCard
 import com.aember.analyzer.domain.engine.model.PlayerState
+import com.aember.analyzer.domain.model.CardType
+import com.aember.analyzer.domain.model.House
 
 /**
  * Implemented by every hand-ported card. Default implementations are no-ops so cards only
@@ -28,13 +34,13 @@ interface CardScript {
      * Static behaviors this card projects while in play (forge-step control,
      * forge-amber redirection, spendable captured amber).
      */
-    fun staticBehaviors(): List<com.aember.analyzer.domain.engine.effects.StaticBehavior> = emptyList()
+    fun staticBehaviors(): List<StaticBehavior> = emptyList()
 
     /**
      * The house this card bans from the opponent's house choice while in play,
      * reading the house chosen when it was played (Restringuntus), or null.
      */
-    fun bansHouseChoice(card: InPlayCard): com.aember.analyzer.domain.model.House? = null
+    fun bansHouseChoice(card: InPlayCard): House? = null
 
     /**
      * Armageddon Cloak / Phoenix Heart: called when the host of this upgrade would be
@@ -58,8 +64,8 @@ interface CardScript {
     fun modifyFightDamage(
         isAttacker: Boolean,
         baseDamage: Int,
-        game: com.aember.analyzer.domain.engine.model.GameState? = null,
-        fightTarget: com.aember.analyzer.domain.engine.model.InPlayCard? = null
+        game: GameState? = null,
+        fightTarget: InPlayCard? = null
     ): Int = baseDamage
 
     /**
@@ -68,7 +74,7 @@ interface CardScript {
     fun cardEntersReady(): Boolean = false
 
     /** [cardEntersReady] for conditions that depend on the game (Alaka: a creature fought this turn; The Grim Reaper: haunted). */
-    fun entersReadyNow(game: com.aember.analyzer.domain.engine.model.GameState, player: com.aember.analyzer.domain.engine.model.PlayerState): Boolean =
+    fun entersReadyNow(game: GameState, player: PlayerState): Boolean =
         cardEntersReady()
 
     /**
@@ -115,17 +121,17 @@ interface CardScript {
     fun drawRefillBonus(): Int = 0
 
     /** "At the end of your 'ready cards' step, ..." (Greater Oxtet). */
-    fun onReadyStepEnd(game: com.aember.analyzer.domain.engine.model.GameState, player: com.aember.analyzer.domain.engine.model.PlayerState, card: com.aember.analyzer.domain.engine.model.InPlayCard) = Unit
+    fun onReadyStepEnd(game: GameState, player: PlayerState, card: InPlayCard) = Unit
 
     /** Action abilities this card gives [target] (a creature of its controller), by id. */
-    fun grantedActions(game: com.aember.analyzer.domain.engine.model.GameState, source: com.aember.analyzer.domain.engine.model.InPlayCard, target: com.aember.analyzer.domain.engine.model.InPlayCard): List<String> = emptyList()
+    fun grantedActions(game: GameState, source: InPlayCard, target: InPlayCard): List<String> = emptyList()
 
     fun resolveGrantedAction(
         abilityId: String,
-        game: com.aember.analyzer.domain.engine.model.GameState,
-        player: com.aember.analyzer.domain.engine.model.PlayerState,
-        source: com.aember.analyzer.domain.engine.model.InPlayCard,
-        target: com.aember.analyzer.domain.engine.model.InPlayCard
+        game: GameState,
+        player: PlayerState,
+        source: InPlayCard,
+        target: InPlayCard
     ) = Unit
 
     /**
@@ -133,13 +139,13 @@ interface CardScript {
      * (it names a house, reveals a card and destroys itself).
      */
     fun interceptsForge(
-        game: com.aember.analyzer.domain.engine.model.GameState,
-        source: com.aember.analyzer.domain.engine.model.InPlayCard,
-        payer: com.aember.analyzer.domain.engine.model.PlayerState
+        game: GameState,
+        source: InPlayCard,
+        payer: PlayerState
     ): Boolean = false
 
     /** [drawRefillBonus] when it depends on the board (Zenzizenzizenzic: while in the center). */
-    fun drawRefillBonusFor(game: com.aember.analyzer.domain.engine.model.GameState, card: com.aember.analyzer.domain.engine.model.InPlayCard): Int =
+    fun drawRefillBonusFor(game: GameState, card: InPlayCard): Int =
         drawRefillBonus()
 
     /**
@@ -147,9 +153,9 @@ interface CardScript {
      * stays in play). Only called for creatures that would be destroyed, after ward.
      */
     fun selfWouldBeDestroyed(
-        game: com.aember.analyzer.domain.engine.model.GameState,
-        player: com.aember.analyzer.domain.engine.model.PlayerState,
-        card: com.aember.analyzer.domain.engine.model.InPlayCard
+        game: GameState,
+        player: PlayerState,
+        card: InPlayCard
     ): Boolean = false
 
     /**
@@ -203,19 +209,19 @@ interface CardScript {
      * Turn-scoped subscription reactions granted by this card (used by the
      * `ActivateTurnReaction` effect, e.g. Looter Goblin, Loot the Bodies).
      */
-    fun subscriptionReactions(card: InPlayCard): List<com.aember.analyzer.domain.engine.dsl.Reaction> = emptyList()
+    fun subscriptionReactions(card: InPlayCard): List<Reaction> = emptyList()
 
     /**
      * Use restrictions this card projects onto players while in play
      * (Phase 2.3: cannot-play, play limits, forced house, no-steal, may-play-house).
      */
-    fun useRestrictions(): List<com.aember.analyzer.domain.engine.effects.UseRestriction> = emptyList()
+    fun useRestrictions(): List<UseRestriction> = emptyList()
 
     /**
      * Restrictions that apply to this card itself (cannot reap, usable as
      * active house, self-destruct conditions).
      */
-    fun selfRestrictions(): List<com.aember.analyzer.domain.engine.effects.SelfRestriction> = emptyList()
+    fun selfRestrictions(): List<SelfRestriction> = emptyList()
 
     /**
      * Static replacement: when true, creatures destroyed while this card is in
@@ -260,7 +266,7 @@ interface CardScript {
     fun poisonWhenAttacking(game: GameState, target: InPlayCard): Boolean = false
 
     /** Static: a card of [type] played by [controller] enters play ready because of this card. */
-    fun grantsEntersReady(card: InPlayCard, controller: PlayerState, type: com.aember.analyzer.domain.model.CardType): Boolean = false
+    fun grantsEntersReady(card: InPlayCard, controller: PlayerState, type: CardType): Boolean = false
 
     /** This creature's armor prevented [amount] damage. */
     fun onArmorPrevented(game: GameState, card: InPlayCard, amount: Int) {}
