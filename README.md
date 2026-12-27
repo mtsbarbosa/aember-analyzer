@@ -74,6 +74,8 @@ Compare two AI settings on the same games (app running), stopping once the answe
 python3 tools/ai-ab.py --pool all --top-burst 200 --games 800 --stop 0.5 --b "tactical:gangKill=false"
 ```
 
+To look for better values of all numeric AI settings, see [`docs/ai-sweep.md`](docs/ai-sweep.md).
+
 Stored positions for repeatable scenarios are recorded and screened with `tools/positions.py` (`--help`).
 
 ## Where things are
