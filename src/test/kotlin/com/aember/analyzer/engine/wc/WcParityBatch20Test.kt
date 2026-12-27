@@ -92,7 +92,6 @@ class WcParityBatch20Test {
         val b = sic()
         b.p2.creature("redlock").capturedAmber = 10
         b.p2.creature("krump").capturedAmber = 4
-        val offered = b.picks("krump")
         b.play("sic-semper-tyrannosaurus")
         assertThat(b.p2.discard).contains("krump")
         assertThat(b.p1.amber).isEqualTo(4)

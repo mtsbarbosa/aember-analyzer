@@ -169,7 +169,7 @@ internal val wcAnomalyCards: List<Pair<String, CardDefinition>> = listOf(
     }
 )
 
-/** The Red Baron, Kompsos Haruspex and Livia the Elder: key colours and abilities that take on extra triggers. */
+/** The Red Baron, Kompsos Haruspex and Livia the Elder: key colors and abilities that take on extra triggers. */
 internal val wcAbilityCards: List<Pair<String, CardDefinition>> = listOf(
     card("the-red-baron") {
         persistent {

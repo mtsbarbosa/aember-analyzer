@@ -3,7 +3,7 @@ package com.aember.analyzer.domain.engine.fidelity
 /**
  * Per-card fidelity aggregate over a set of matches (usually a mass-simulation batch).
  *
- * Every [FidelityEntry] logged during a match is one play/use/destroy event for a card;
+ * Every [com.aember.analyzer.domain.engine.model.FidelityEntry] logged during a match is one play/use/destroy event for a card;
  * [plays] counts those events, [levelCounts] breaks them down by declared level and the
  * averages are event-weighted. `verifiedAvgScore` applies the honest verified view
  * (declared FULL without a parity test counts as UNVERIFIED).

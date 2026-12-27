@@ -6,6 +6,7 @@ import com.aember.analyzer.domain.engine.dsl.*
 import com.aember.analyzer.domain.engine.events.ActionCardPlaying
 import com.aember.analyzer.domain.engine.events.CreatureReaped
 import com.aember.analyzer.domain.engine.events.FightResolved
+import com.aember.analyzer.domain.engine.model.PlayerState
 
 /** Worlds Collide cards that ward or enrage a creature (batch B1). */
 internal val wcWardEnrageCards: List<Pair<String, CardDefinition>> = listOf(
@@ -141,12 +142,12 @@ internal val wcWardEnrageCards: List<Pair<String, CardDefinition>> = listOf(
 )
 
 /** The creature Axiom of Grisk wards: our best one that would otherwise die, else our best unwarded one. */
-private fun axiomWarded(p: com.aember.analyzer.domain.engine.model.PlayerState): InPlayCard? =
+private fun axiomWarded(p: PlayerState): InPlayCard? =
     p.creatures.filter { it.capturedAmber == 0 && !it.ward }.maxByOrNull { it.worth }
         ?: p.creatures.filter { !it.ward }.maxByOrNull { it.worth }
 
 /** The creatures Axiom of Grisk would destroy if it resolved now (the AI reads this). */
-private fun axiomVictims(g: com.aember.analyzer.domain.engine.model.GameState, p: com.aember.analyzer.domain.engine.model.PlayerState): List<InPlayCard> {
+private fun axiomVictims(g: com.aember.analyzer.domain.engine.model.GameState, p: PlayerState): List<InPlayCard> {
     val saved = axiomWarded(p)
     return g.players.flatMap { it.creatures }.filter { it.capturedAmber == 0 && it !== saved && !it.ward }
 }

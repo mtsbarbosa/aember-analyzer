@@ -51,7 +51,7 @@ data class CardRuleSettings(
     val purgeOwnCreatureValue: Double = 2.0,
     /** Decks (name substrings separated by '|', '*' = every deck) that follow the rule: it is the owner's opinion for the Procione deck; in Urchin decks One Last Job is worth playing (paired A/B: Curtius -3.1, Public Butcher -4.5, Porthos -2.0). */
     val purgeOwnDecks: String = "Procione",
-    /** Mulligan a starting hand that scores below the deck's average one-card-smaller hand ([MulliganEvaluator]). */
+    /** Mulligan a starting hand that scores below the deck's average one-card-smaller hand ([com.aember.analyzer.domain.ai.MulliganEvaluator]). */
     val mulligan: Boolean = true,
     /** How far below that average the hand must be before it is thrown back. */
     val mulliganMargin: Double = 0.25,

@@ -35,11 +35,12 @@ internal object AbductionRules {
 
     /**
      * Generosity makes a forge possible that the Abductions in hand would not get without it: none forges now, or
-     * there are two and it pays for the second.
+     * there are two, and it pays for the second.
      */
     private fun setsUp(play: PlayContext): Boolean {
         val combo = play.context.abduction
-        if (!combo.active(play.player) || !combo.generosityForges(play.game, play.player)) return false
-        return !combo.forgesNow(play.game, play.player) || play.player.hand.count { it == ABDUCTION } > 1
+        return !(!combo.active(play.player)
+                || !combo.generosityForges(play.game, play.player))
+                && (!combo.forgesNow(play.game, play.player) || play.player.hand.count { it == ABDUCTION } > 1)
     }
 }

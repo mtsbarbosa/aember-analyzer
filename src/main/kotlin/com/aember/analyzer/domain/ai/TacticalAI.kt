@@ -81,7 +81,7 @@ class TacticalAI(
         context.purge.infurnace(game, player)
 
     override fun chooseRecover(game: GameState, player: PlayerState, options: List<String>): String? =
-        cardChoices.recover(game, player, options)
+        cardChoices.recover(player, options)
 
     override fun chooseDamageTarget(game: GameState, player: PlayerState, options: List<InPlayCard>, amount: Int): InPlayCard? =
         boardChoices.damageTarget(player, options, amount)

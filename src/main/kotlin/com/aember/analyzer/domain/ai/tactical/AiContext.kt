@@ -13,6 +13,8 @@ import com.aember.analyzer.domain.engine.model.GameState
 import com.aember.analyzer.domain.engine.model.PlayerState
 import com.aember.analyzer.domain.model.CatalogCard
 import com.aember.analyzer.domain.model.House
+import java.text.DecimalFormatSymbols
+import java.util.Locale
 
 /** What every part of the tactical AI reads: cards, settings and tags. None of it changes during a match. */
 class AiContext(
@@ -31,7 +33,7 @@ class AiContext(
     val purge = com.aember.analyzer.domain.ai.tactical.valuation.PurgeValuation(library, settings, traits)
 }
 
-private val decimalSeparator = java.text.DecimalFormatSymbols.getInstance(java.util.Locale.getDefault(java.util.Locale.Category.FORMAT)).decimalSeparator
+private val decimalSeparator = DecimalFormatSymbols.getInstance(Locale.getDefault(Locale.Category.FORMAT)).decimalSeparator
 
 /**
  * The same text as `String.format("%.2f", value)`, without parsing a format string: scoring writes a rationale for

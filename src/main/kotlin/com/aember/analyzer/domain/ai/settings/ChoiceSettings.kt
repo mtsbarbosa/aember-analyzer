@@ -99,7 +99,7 @@ data class ChoiceSettings(
      */
     val houseBanSmart: Boolean = true,
     /**
-     * Control the Weak names the house the opponent gets least out of: what it has in play plus a rough guess at what
+     * Control the Weak names the house the opponent gets the least out of: what it has in play plus a rough guess at what
      * they hold, little of it right after they called it. Off, the card's own rule (board, then fewest discarded).
      */
     val forcedHouseSmart: Boolean = true,

@@ -57,7 +57,7 @@ val dslCardOverridesAmber: List<Pair<String, CardDefinition>> = listOf(
         fidelity(FidelityLevel.FULL, "Action: gain 1 amber per enemy creature destroyed in a fight this turn (tracked per player per turn)")
     },
     card("treasure-map") {
-        // keyteki: the play lock applies whether or not the 3A were gained.
+        // keyteki: the play lock applies whether the 3A were gained.
         play(Sequence(listOf(Conditional(NoCardsPlayedYetThisTurn, GainAmber(3)), ForbidFurtherPlaysThisTurn)))
         fidelity(FidelityLevel.FULL, "Play: if no other card was played this turn, gain 3A; no more plays this turn")
     },

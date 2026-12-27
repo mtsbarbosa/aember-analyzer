@@ -1,7 +1,6 @@
 package com.aember.analyzer.domain.engine.cards
 
 import com.aember.analyzer.domain.model.CardTag
-import com.aember.analyzer.domain.ai.RemovalSides
 import com.aember.analyzer.domain.engine.dsl.*
 import com.aember.analyzer.domain.engine.effects.EffectRegistry
 import com.aember.analyzer.domain.engine.effects.PayerScope

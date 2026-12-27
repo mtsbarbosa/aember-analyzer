@@ -141,9 +141,8 @@ class FightScorer(private val context: AiContext) {
         val (game, attacker, target) = fight
         if (library.cardData(attacker.cardId)?.tags?.contains(CardTag.FIGHT) == true) return true
         val others = otherFighters(game, attacker)
-        if (target.ward && f.receiver === target && others.isNotEmpty()) return true
-        return f.receiver === target &&
-            f.dealt + others.sumOf { rules.preview(game, it, target).dealt } >= target.power - target.damage
+        return target.ward && f.receiver === target && others.isNotEmpty() || f.receiver === target &&
+                f.dealt + others.sumOf { rules.preview(game, it, target).dealt } >= target.power - target.damage
     }
 
     private fun otherFighters(game: GameState, attacker: InPlayCard): List<InPlayCard> {

@@ -67,7 +67,6 @@ val dslCardOverridesAnomaly: List<Pair<String, CardDefinition>> = listOf(
                     ?: standing.maxByOrNull { it.power } ?: enemy.artifacts.firstOrNull()
                 val enemyCreature = picked?.takeIf { it.type == CardType.CREATURE }
                 val enemyArtifact = picked?.takeIf { it.type == CardType.ARTIFACT }
-                val others = p.creatures.count { !it.dying() }
                 // cost of losing each friendly card: what survives or comes back is nearly free
                 val friendly: List<Pair<InPlayCard, Double>> =
                     p.creatures.filter { !it.dying() }.map { c ->
@@ -165,7 +164,7 @@ val dslCardOverridesAnomaly: List<Pair<String, CardDefinition>> = listOf(
     },
     card("master-of-1") {
         reap(CustomEffect("destroy a creature with 1 power") { _, g, p, _ ->
-            val victim = g.opponent(p).creatures.filter { !it.dying() && it.power == 1 }.firstOrNull() ?: return@CustomEffect
+            val victim = g.opponent(p).creatures.firstOrNull { !it.dying() && it.power == 1 } ?: return@CustomEffect
             markDestroyed(g, p, victim)
         })
         fidelity(FidelityLevel.FULL, "Reap: may destroy a creature with 1 power (enemy only for the AI)")
@@ -281,7 +280,7 @@ val dslCardOverridesAnomaly: List<Pair<String, CardDefinition>> = listOf(
         fidelity(FidelityLevel.FULL, "Play: unstun each friendly creature")
     },
     card("one-stood-against-many") {
-        play(CustomEffect("ready and fight three different enemy creatures") { r, g, p, s ->
+        play(CustomEffect("ready and fight three different enemy creatures") { r, g, p, _ ->
             val bridge = g.playBridge ?: r.playBridge ?: return@CustomEffect
             val attacker = p.creatures.filter { !it.dying() }.maxByOrNull { it.power + it.armorLeft } ?: return@CustomEffect
             val fought = mutableSetOf<String>()

@@ -1,6 +1,5 @@
 package com.aember.analyzer.domain.engine.cards
 
-import com.aember.analyzer.domain.ai.RemovalSides
 import com.aember.analyzer.domain.engine.TurnPhases
 import com.aember.analyzer.domain.engine.dsl.*
 import com.aember.analyzer.domain.engine.effects.HostCreatureScope
@@ -10,7 +9,6 @@ import com.aember.analyzer.domain.engine.effects.SelfScope
 import com.aember.analyzer.domain.engine.events.CreatureReaped
 import com.aember.analyzer.domain.engine.events.FightResolved
 import com.aember.analyzer.domain.engine.events.TurnEnded
-import com.aember.analyzer.domain.engine.model.InPlayCard
 import com.aember.analyzer.domain.engine.model.Keyword
 import com.aember.analyzer.domain.model.CardType
 import com.aember.analyzer.domain.model.House

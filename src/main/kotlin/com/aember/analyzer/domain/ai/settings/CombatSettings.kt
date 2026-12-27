@@ -78,7 +78,7 @@ data class CombatSettings(
     val offFlankFirstBonus: Double = 0.3,
     /**
      * Professor Sutterkin draws per friendly Logos creature at the time of the reap: creatures of the house are played
-     * first (509 of 600 sim turns with a reap played a Logos creature afterwards).
+     * first (509 of 600 sim turns with a reap played a Logos creature afterward).
      */
     val reapDrawOrder: Boolean = true,
     val reapDrawBonus: Double = 0.5,

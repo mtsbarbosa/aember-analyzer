@@ -114,7 +114,7 @@ object CardText {
     private val whitespace = Regex("[\\s\\u000b\\u00a0\\u202f]+")
     private val counted = Regex("""(?<![\w<])(\d+|X) ?([AD])(?![\w>])""")
 
-    /** A capital A in mid-sentence is amber; the article "a" is only capitalised after punctuation. */
+    /** A capital A in mid-sentence is amber; the article "a" is only capitalized after punctuation. */
     private val bareAmber = Regex("""(?<=[a-z’,] )A(?![\w’'>-])""")
 
     fun normalize(text: String): String =

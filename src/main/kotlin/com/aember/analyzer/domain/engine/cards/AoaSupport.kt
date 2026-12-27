@@ -4,7 +4,6 @@ import com.aember.analyzer.domain.model.CardTag
 import com.aember.analyzer.domain.ai.RemovalSides
 import com.aember.analyzer.domain.engine.dsl.*
 import com.aember.analyzer.domain.engine.effects.EffectRegistry
-import com.aember.analyzer.domain.engine.events.EventBus
 import com.aember.analyzer.domain.engine.fidelity.FidelityLevel
 import com.aember.analyzer.domain.engine.model.GameState
 import com.aember.analyzer.domain.engine.model.InPlayCard
@@ -13,7 +12,7 @@ import com.aember.analyzer.domain.model.CardType
 import com.aember.analyzer.domain.model.CatalogCard
 
 /*
- * Shared helpers for the hand-written Age of Ascension cards. Effects resolve for the card's controller, who is
+ * Shared helpers for the handwritten Age of Ascension cards. Effects resolve for the card's controller, who is
  * not always the active player ("Destroyed:" abilities), so everything here derives the opponent from [PlayerState].
  */
 
@@ -137,14 +136,14 @@ internal class Ctx(val r: EffectResolver, val g: GameState, val p: PlayerState, 
     /** The house of a card in [who]'s deck (mavericks included). */
     fun house(cardId: String, who: PlayerState = p) = r.library?.cardData(cardId, who.deck)?.house
 
-    /** Cards in hand, least wanted first: off the active house, then non-creatures. */
+    /** Cards in hand, the least wanted first: off the active house, then non-creatures. */
     fun handByLeastWanted(who: PlayerState = p): List<String> =
         who.hand.sortedWith(compareBy<String> { house(it, who) == who.activeHouse }.thenBy { data(it)?.type == CardType.CREATURE })
 
     fun discardFromHand(cardId: String, who: PlayerState = p) {
         if (cardId !in who.hand) return
         log("${who.name} discards $cardId")
-        com.aember.analyzer.domain.engine.dsl.discardFromHand(r.library, g, who, cardId)
+        discardFromHand(r.library, g, who, cardId)
     }
 
     fun archiveFromHand(cardId: String) {
@@ -281,5 +280,3 @@ internal fun CardDefinition.on(
     matches: (GameState, PlayerState, InPlayCard, com.aember.analyzer.domain.engine.events.GameEvent) -> Boolean,
     run: Ctx.() -> Unit
 ) = reaction(notes, custom(notes, run), matches = matches)
-
-internal fun CardType.isCreature() = this == CardType.CREATURE

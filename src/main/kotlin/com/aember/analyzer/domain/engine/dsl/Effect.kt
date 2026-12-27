@@ -18,7 +18,6 @@ enum class TurnTrigger {
     FRIENDLY_CREATURE_PLAYED,
     /** Crystal Hive: each time any creature reaps this turn. */
     CREATURE_REAPS,
-    CREATURE_DESTROYED
 }
 
 data class GainAmberOnTriggerThisTurn(val amount: Int, val trigger: TurnTrigger) : Effect
@@ -456,7 +455,7 @@ data class PowerAtLeast(val power: Int) : CreatureFilter
 data class PowerAtMost(val power: Int) : CreatureFilter
 data object ElusiveCreatures : CreatureFilter
 data object CreaturesWithAmber : CreatureFilter
-data class CreaturesOfHouse(val house: com.aember.analyzer.domain.model.House) : CreatureFilter
+data class CreaturesOfHouse(val house: House) : CreatureFilter
 data class CreaturesWithTrait(val trait: String) : CreatureFilter
 
 /**

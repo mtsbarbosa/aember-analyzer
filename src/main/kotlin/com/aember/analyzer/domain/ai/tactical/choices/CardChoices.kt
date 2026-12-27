@@ -86,7 +86,7 @@ class CardChoices(
         if (!picks.discardPickSmart) null else options.maxByOrNull { cardValue.value(it, game, player, true) }
 
     /** A combo piece we lack comes first (human logs: Glimmer brings Martian Generosity back on an Untamed turn). */
-    fun recover(game: GameState, player: PlayerState, options: List<String>): String? {
+    fun recover(player: PlayerState, options: List<String>): String? {
         if (!picks.recoverComboPiece || !context.abduction.active(player)) return null
         return missingComboPiece(player, options)
     }

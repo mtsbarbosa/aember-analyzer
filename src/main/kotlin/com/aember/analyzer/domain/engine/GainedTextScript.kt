@@ -10,7 +10,7 @@ import com.aember.analyzer.domain.model.CardType
  * A creature that has gained other creatures' text boxes (Creed of Nurture): its own abilities and the gained ones.
  * An action ability whose id the creature already has is not offered twice (its own one wins).
  */
-class GainedTextScript(private val own: CardScript, private val gained: List<CardScript>) : CardScript by own {
+class GainedTextScript(private val own: CardScript, gained: List<CardScript>) : CardScript by own {
     private val all = listOf(own) + gained
 
     override fun onPlay(game: GameState, player: PlayerState, card: InPlayCard) = all.forEach { it.onPlay(game, player, card) }

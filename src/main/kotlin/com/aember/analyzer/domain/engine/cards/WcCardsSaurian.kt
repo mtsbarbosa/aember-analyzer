@@ -11,9 +11,7 @@ import com.aember.analyzer.domain.engine.effects.SpendFriendlyCreatureAmberOnKey
 import com.aember.analyzer.domain.engine.effects.SpendHostAmberOnKeys
 import com.aember.analyzer.domain.engine.effects.SpendOwnAmberOnKeys
 import com.aember.analyzer.domain.engine.events.CreatureDestroyed
-import com.aember.analyzer.domain.engine.events.TurnEnded
 import com.aember.analyzer.domain.engine.model.InPlayCard
-import com.aember.analyzer.domain.model.CardType
 import com.aember.analyzer.domain.model.House
 
 /** Worlds Collide Saurian cards (batch B2): exalt, amber on creatures, and the rest of the house. */
@@ -239,9 +237,9 @@ internal val wcSaurianCards: List<Pair<String, CardDefinition>> = listOf(
     card("tertiate") {
         play(removal("Destroy one third of all enemy creatures and of all friendly creatures", anyCreatureSides) {
             // the player chooses both sets (keyteki), a third rounded up of each side
-            fun chosen(side: List<com.aember.analyzer.domain.engine.model.InPlayCard>, purpose: String): List<com.aember.analyzer.domain.engine.model.InPlayCard> {
+            fun chosen(side: List<InPlayCard>, purpose: String): List<InPlayCard> {
                 val n = (side.size + 2) / 3
-                val picked = mutableListOf<com.aember.analyzer.domain.engine.model.InPlayCard>()
+                val picked = mutableListOf<InPlayCard>()
                 val left = side.toMutableList()
                 repeat(n) {
                     val next = pick(purpose, left.toList()) { left.firstOrNull() } ?: return@repeat
@@ -348,7 +346,8 @@ internal val wcSaurianCards: List<Pair<String, CardDefinition>> = listOf(
             if (!inCenter() || !confirm("saurus-rex", true)) return@custom
             exalt(c)
             val saurians = p.library.filter { house(it) == House.SAURIAN }
-            val found = choose(saurians) { listOfNotNull(saurians.maxByOrNull { playValue(it) }?.let { saurians.indexOf(it) }) }.firstOrNull()?.let { saurians.getOrNull(it) }
+            val found = choose(saurians) {
+                listOfNotNull(saurians.maxByOrNull { playValue(it) }?.let { saurians.indexOf(it) }) }.firstOrNull()?.let { saurians.getOrNull(it) }
             if (found != null) {
                 p.library.remove(found)
                 p.hand.add(found)

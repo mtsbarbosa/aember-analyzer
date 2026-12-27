@@ -89,7 +89,7 @@ object EffectRegistry {
             target.keywords = target.baseKeywords
             return
         }
-        val keywords = if (target.blanked) mutableMapOf<String, Int>() else target.baseKeywords.toMutableMap()
+        val keywords = if (target.blanked) mutableMapOf() else target.baseKeywords.toMutableMap()
         // Turn-scoped keyword grants/removals (Scout's skirmish, Sniffer's elusive loss).
         target.grantedKeywordsThisTurn.forEach { (kw, amount) ->
             keywords[kw] = maxOf(keywords[kw] ?: 0, amount)
@@ -99,7 +99,7 @@ object EffectRegistry {
         }
         projected.forEach { (source, effect) ->
             if (effect.scope == null) return@forEach
-            if (!matchesTarget(game, source, effect.scope!!, target)) return@forEach
+            if (!matchesTarget(game, source, effect.scope, target)) return@forEach
             val amount = effect.perTarget?.invoke(game, source, target)
                 ?: effect.dynamicAmount?.invoke(game, source) ?: effect.amount
             when (effect.kind) {
@@ -281,8 +281,7 @@ object EffectRegistry {
         val effective = selfOf(game, card) ?: return false
         val controller = game.player(effective.controllerIndex)
         val battleline = controller.creatures
-        if (battleline.size <= 1) return true
-        return battleline.first().instanceId == effective.instanceId ||
-            battleline.last().instanceId == effective.instanceId
+        return battleline.size <= 1 || battleline.first().instanceId == effective.instanceId ||
+                battleline.last().instanceId == effective.instanceId
     }
 }

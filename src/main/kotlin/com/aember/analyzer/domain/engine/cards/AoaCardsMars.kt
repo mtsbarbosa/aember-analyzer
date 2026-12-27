@@ -50,7 +50,11 @@ internal val aoaMarsCards: List<Pair<String, CardDefinition>> = listOf(
                 host.upgrades.remove(upgrade)
                 g.player(upgrade.ownerIndex).discard.add(upgrade.cardId)
                 log("${upgrade.cardId} is destroyed")
-                r.library?.let { EventBus.emit(it, g, CardLeftPlay(upgrade.instanceId, upgrade.cardId, upgrade.ownerIndex, upgrade.controllerIndex)) }
+                r.library?.let {
+                    EventBus.emit(
+                        it,
+                        g,
+                        CardLeftPlay(upgrade.instanceId, upgrade.cardId, upgrade.ownerIndex, upgrade.controllerIndex)) }
             }
         })
         full()

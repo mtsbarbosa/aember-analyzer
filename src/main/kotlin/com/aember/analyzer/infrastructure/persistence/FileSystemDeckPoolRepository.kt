@@ -9,6 +9,7 @@ import org.springframework.beans.factory.annotation.Value
 import org.springframework.stereotype.Component
 import java.nio.file.Files
 import java.nio.file.Path
+import java.nio.file.StandardCopyOption
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import kotlin.io.path.createDirectories
@@ -100,9 +101,9 @@ class FileSystemDeckPoolRepository(
         val temp = path.resolveSibling("${path.fileName}.tmp-${java.util.UUID.randomUUID()}")
         Files.writeString(temp, content)
         try {
-            Files.move(temp, path, java.nio.file.StandardCopyOption.REPLACE_EXISTING, java.nio.file.StandardCopyOption.ATOMIC_MOVE)
+            Files.move(temp, path, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
         } catch (e: java.nio.file.AtomicMoveNotSupportedException) {
-            Files.move(temp, path, java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+            Files.move(temp, path, StandardCopyOption.REPLACE_EXISTING)
         }
     }
 }

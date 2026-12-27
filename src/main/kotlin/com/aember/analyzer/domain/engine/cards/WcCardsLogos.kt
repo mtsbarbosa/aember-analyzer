@@ -7,7 +7,6 @@ import com.aember.analyzer.domain.engine.events.CreatureReaped
 import com.aember.analyzer.domain.engine.events.KeyForged
 import com.aember.analyzer.domain.engine.model.GameState
 import com.aember.analyzer.domain.engine.model.InPlayCard
-import com.aember.analyzer.domain.engine.model.PlayerState
 import com.aember.analyzer.domain.engine.model.TypedNonHousePlay
 import com.aember.analyzer.domain.model.CardType
 import com.aember.analyzer.domain.model.House

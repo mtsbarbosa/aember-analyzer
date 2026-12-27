@@ -27,8 +27,6 @@ private fun Ctx.bane(trait: String) {
     pick("bane", pool) { pool.filter { it.controllerIndex != p.index }.maxByOrNull { it.worth } ?: pool.minByOrNull { it.worth } }?.let { destroy(it) }
 }
 
-private fun Ctx.hostOfThis(): InPlayCard? = host
-
 /** Makes Mimic Gel the copy it enters play as; returns the copied card's id, or null when there is nothing to copy. */
 private fun Ctx.copyAsEnters(asPlayed: Boolean): String? {
     val others = (mine + theirs).filter { it !== c }
@@ -214,7 +212,7 @@ internal val wcMoreCards: List<Pair<String, CardDefinition>> = listOf(
             if (who.creatures.isEmpty()) { r.destroyArtifact(g, c); return@on }
             val other = g.opponent(who)
             fun worthOf(list: List<InPlayCard>) = list.sumOf { it.worth }
-            // the player whose turn it is chooses
+            // the player whose turn it is choosing
             val pick = pick("general-order-24", who.creatures.toList()) {
                 who.creatures.maxByOrNull { choice ->
                     worthOf(other.creatures.filter { it.house == choice.house }) - worthOf(who.creatures.filter { it.house == choice.house })
@@ -316,14 +314,14 @@ internal val wcMoreCards: List<Pair<String, CardDefinition>> = listOf(
             // a copy with deploy may go anywhere in the battleline
             if ("deploy" in c.baseKeywords && c in p.creatures && p.creatures.size > 2) {
                 val current = p.creatures.indexOf(c)
-                val position = choose((0 until p.creatures.size).map { "position $it" }) { listOf(current) }.firstOrNull() ?: current
+                val position = choose(p.creatures.indices.map { "position $it" }) { listOf(current) }.firstOrNull() ?: current
                 p.creatures.remove(c)
                 p.creatures.add(position.coerceIn(0, p.creatures.size), c)
             }
             // a copied Omega keyword ends the main phase as the copy enters
             if ("omega" in c.baseKeywords) { g.endPhaseRightNow = true; log("Omega ends the main phase") }
             // keyteki's copy has the copied card's bonus icons when it is played
-            printed.amber?.takeIf { it > 0 }?.let { gain(it) }
+            printed.amber.takeIf { it > 0 }?.let { gain(it) }
             r.library?.scriptFor(copyId)?.onPlay(g, p, c)
         })
         full("Not modelled: the \"Mimic Gel as X\" name, and copies of later-set creatures (gigantic, token)")

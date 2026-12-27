@@ -1,7 +1,6 @@
 package com.aember.analyzer.domain.ai.tactical.play
 
 import com.aember.analyzer.domain.ai.tactical.valuation.FlowersValuation
-import com.aember.analyzer.domain.ai.tactical.effectiveHouseOf
 import com.aember.analyzer.domain.ai.PlayTiming
 import com.aember.analyzer.domain.ai.tactical.ScoringFormulas
 import com.aember.analyzer.domain.ai.tactical.format
@@ -41,7 +40,7 @@ internal object AmberRules {
         else Adjustment(-ScoringFormulas.halvingAdjust(play.opponent.amber, play.player.amber, play.settings.keys))
     }
 
-    /** Doorstep to Heaven cuts both banks to 5: while that favours us it goes ahead of the reaps that would spoil it. */
+    /** Doorstep to Heaven cuts both banks to 5: while that favors us it goes ahead of the reaps that would spoil it. */
     val capBoth = PlayRule { play ->
         val keys = play.settings.keys
         if (!keys.doorstepEager || CardTag.REDUCES_AMBER !in play.catalog.tags) return@PlayRule null

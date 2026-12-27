@@ -13,9 +13,9 @@ class AsyncConfig {
     @Bean("massSimulationTaskExecutor")
     fun massSimulationTaskExecutor(): TaskExecutor {
         val executor = ThreadPoolTaskExecutor()
-        executor.setCorePoolSize(2)
-        executor.setMaxPoolSize(4)
-        executor.setQueueCapacity(100)
+        executor.corePoolSize = 2
+        executor.maxPoolSize = 4
+        executor.queueCapacity = 100
         executor.setThreadNamePrefix("mass-sim-")
         executor.initialize()
         return executor

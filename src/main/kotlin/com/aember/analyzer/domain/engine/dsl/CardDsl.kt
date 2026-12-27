@@ -38,7 +38,7 @@ class CardDefinition(
 ) {
     val hooks = ScriptHooks()
 
-    /** The text this creature has while it is played as an upgrade (see [CardScript.upgradeMode]). */
+    /** The text this creature has while it is played as an upgrade (see [com.aember.analyzer.domain.engine.CardScript.upgradeMode]). */
     var upgradeMode: CardDefinition? = null
 }
 

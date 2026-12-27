@@ -46,7 +46,7 @@ object EventBus {
 
     /**
      * Parseable board-presence trace in the match log (`tools/board-presence.py`): creatures entering and leaving play,
-     * destructions and fight outcomes. Lines start with "board:" so the readable log parsers ignore them.
+     * destruction and fight outcomes. Lines start with "board:" so the readable log parsers ignore them.
      */
     private fun traceBoard(library: CardLibrary, game: GameState, event: GameEvent) {
         fun tag(id: String) = id.take(8)

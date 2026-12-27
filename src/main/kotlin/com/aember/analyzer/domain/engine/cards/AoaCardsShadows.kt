@@ -13,7 +13,7 @@ import com.aember.analyzer.domain.engine.model.Keyword
 import com.aember.analyzer.domain.engine.model.PlayerState
 import com.aember.analyzer.domain.model.House
 
-private fun Ctx.discardTop(who: com.aember.analyzer.domain.engine.model.PlayerState, amount: Int): Int {
+private fun Ctx.discardTop(who: PlayerState, amount: Int): Int {
     var shadows = 0
     repeat(amount) {
         val top = who.library.removeFirstOrNull() ?: return@repeat
@@ -103,7 +103,7 @@ internal val aoaShadowsCards: List<Pair<String, CardDefinition>> = listOf(
     },
     card("throwing-stars") {
         play(custom("Deal 1D to up to 3 creatures; 1A per creature destroyed") {
-            val chosen = theirs.sortedWith(compareByDescending<com.aember.analyzer.domain.engine.model.InPlayCard> { kills(it, 1) }.thenByDescending { it.worth }).take(3)
+            val chosen = theirs.sortedWith(compareByDescending<InPlayCard> { kills(it, 1) }.thenByDescending { it.worth }).take(3)
             gain(chosen.count { damageDestroys(it, 1) })
         })
         full()
@@ -155,7 +155,7 @@ internal val aoaShadowsCards: List<Pair<String, CardDefinition>> = listOf(
     },
     card("murkens") {
         play(custom("Play a card from the opponent's archives or deck") {
-            val zone = if (opp.archives.isNotEmpty()) opp.archives else opp.library
+            val zone = opp.archives.ifEmpty { opp.library }
             if (zone.isEmpty()) return@custom
             val index = if (zone === opp.archives) g.rng.nextInt(zone.size) else 0
             val cardId = zone.removeAt(index)

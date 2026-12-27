@@ -25,7 +25,7 @@ internal fun EffectResolver.registerCombatEffects() {
     register<ReadyAndFight> { game, player, sourceCard, effect -> readyAndFight(game, player, sourceCard, effect) }
     register<ReadyAndUse> { game, player, sourceCard, effect -> readyAndUse(game, player, sourceCard, effect) }
     register<UseCreature> { game, player, sourceCard, effect -> useCreature(game, player, sourceCard, effect) }
-    register<Stun> { game, player, sourceCard, effect -> stun(game, player, sourceCard, effect) }
+    register<Stun> { game, _, sourceCard, effect -> stun(game, sourceCard, effect) }
     register<StunAndExhaust> { game, _, sourceCard, effect ->
         targetChooser.chooseCreature(game, effect.target, sourceCard).firstOrNull()?.let {
             it.stun = true
@@ -33,11 +33,11 @@ internal fun EffectResolver.registerCombatEffects() {
             game.log("${it.cardId} is stunned and exhausted")
         }
     }
-    register<Unstun> { game, player, sourceCard, effect -> unstun(game, player, sourceCard, effect) }
+    register<Unstun> { game, _, sourceCard, effect -> unstun(game, sourceCard, effect) }
     register<Heal> { game, _, sourceCard, effect -> heal(game, sourceCard, effect) }
     register<HealEach> { game, player, _, effect -> healEach(game, player, effect) }
-    register<Ready> { game, player, sourceCard, effect -> ready(game, player, sourceCard, effect) }
-    register<Exhaust> { game, player, sourceCard, effect -> exhaust(game, player, sourceCard, effect) }
+    register<Ready> { game, _, sourceCard, effect -> ready(game, sourceCard, effect) }
+    register<Exhaust> { game, _, sourceCard, effect -> exhaust(game, sourceCard, effect) }
     register<AddPowerCounters> { game, _, sourceCard, effect ->
         addPowerCounters(game, sourceCard, effect.target, effect.amount)
     }
@@ -107,7 +107,7 @@ internal fun EffectResolver.registerCombatEffects() {
         applyDamage(game, damageTarget, healed)
         game.log("${sourceCard.cardId} deals $healed damage to ${damageTarget.cardId}")
     }
-    register<DealDamageToFightsNeighbors> { game, player, sourceCard, effect ->
+    register<DealDamageToFightsNeighbors> { game, _, sourceCard, effect ->
         val fightTarget = fightTargetOf(game) ?: return@register
         val controller = game.player(fightTarget.controllerIndex)
         val idx = controller.creatures.indexOf(fightTarget)
@@ -148,7 +148,7 @@ internal fun EffectResolver.registerCombatEffects() {
             }
         }
     }
-    register<StripEnemyArmorAndDamagePerLost> { game, player, sourceCard, _ ->
+    register<StripEnemyArmorAndDamagePerLost> { game, player, _, _ ->
         game.opponent(player).creatures.forEach { enemy ->
             val armor = enemy.armorLeft
             if (armor <= 0) return@forEach
@@ -178,8 +178,7 @@ internal fun EffectResolver.registerCombatEffects() {
         }
     }
     register<DealDamageToEventCreature> { game, _, sourceCard, effect ->
-        val event = game.currentEvent
-        val creature = when (event) {
+        val creature = when (val event = game.currentEvent) {
             is CreatureEnteredPlay -> findCreatureInPlay(game, event.instanceId)
             else -> null
         }
@@ -197,7 +196,7 @@ internal fun EffectResolver.registerCombatEffects() {
         game.fightDamageRedirectId = target.instanceId
         game.log("${sourceCard.cardId} will deal its fight damage to ${target.cardId} instead")
     }
-    register<EvasionSigilDiscardAndCancel> { game, _, sourceCard, _ ->
+    register<EvasionSigilDiscardAndCancel> { game, _, _, _ ->
         val event = game.currentEvent
         if (event !is FightDeclared) return@register
         val attackerController = game.player(event.attackerController)
@@ -220,17 +219,17 @@ internal fun EffectResolver.registerCombatEffects() {
             p.creatures.forEach { creature ->
                 if (creature.keywords.containsKey("elusive")) {
                     creature.removedKeywordsThisTurn.add("elusive")
-                    creature.keywords = creature.keywords - "elusive"
+                    creature.keywords -= "elusive"
                 }
             }
         }
         game.log("Each creature loses elusive for the remainder of the turn")
     }
-    register<GrantSkirmishAndFight> { game, player, sourceCard, effect ->
+    register<GrantSkirmishAndFight> { game, player, _, effect ->
         val granted = player.creatures.sortedByDescending { it.power }.take(effect.count)
         granted.forEach { creature ->
             creature.grantedKeywordsThisTurn["skirmish"] = 1
-            creature.keywords = creature.keywords + ("skirmish" to 1)
+            creature.keywords += ("skirmish" to 1)
         }
         if (granted.isNotEmpty()) {
             game.log("${granted.joinToString(", ") { it.cardId }} gain skirmish for the remainder of the turn")
@@ -253,7 +252,7 @@ internal fun EffectResolver.registerCombatEffects() {
         sourceCard.damage = 0
         game.log("${sourceCard.cardId} is fully healed")
     }
-    register<DestroyCreatureNow> { game, player, sourceCard, _ ->
+    register<DestroyCreatureNow> { game, _, sourceCard, _ ->
         val target = targetChooser.chooseCreature(game, EnemyCreature(), sourceCard).firstOrNull() ?: return@register
         destroyCreaturesNow(game, listOf(target))
     }
@@ -321,7 +320,7 @@ internal fun EffectResolver.applyDamage(game: GameState, card: InPlayCard, amoun
     }
 }
 
-internal fun EffectResolver.fightTargetOf(game: GameState): InPlayCard? {
+internal fun fightTargetOf(game: GameState): InPlayCard? {
     val id = game.currentFightTargetId ?: return null
     return game.players.asSequence().flatMap { it.creatures.asSequence() }.find { it.instanceId == id }
 }
@@ -464,12 +463,12 @@ internal fun EffectResolver.useCreature(game: GameState, sourcePlayer: PlayerSta
     bridge.useByEffect(game, sourcePlayer, best.first.instanceId, fightOnly = false)
 }
 
-internal fun EffectResolver.stun(game: GameState, sourcePlayer: PlayerState, sourceCard: InPlayCard, effect: Stun) {
+internal fun EffectResolver.stun(game: GameState, sourceCard: InPlayCard, effect: Stun) {
     val targets = targetChooser.chooseCreature(game, effect.target, sourceCard)
     targets.forEach { it.stun = true; game.log("${it.cardId} is stunned") }
 }
 
-internal fun EffectResolver.unstun(game: GameState, sourcePlayer: PlayerState, sourceCard: InPlayCard, effect: Unstun) {
+internal fun EffectResolver.unstun(game: GameState, sourceCard: InPlayCard, effect: Unstun) {
     val targets = targetChooser.chooseCreature(game, effect.target, sourceCard)
     targets.forEach { it.stun = false; game.log("${it.cardId} is unstunned") }
 }
@@ -513,9 +512,9 @@ internal fun healEach(game: GameState, player: PlayerState, effect: HealEach) {
     }
 }
 
-internal fun EffectResolver.ready(game: GameState, sourcePlayer: PlayerState, sourceCard: InPlayCard, effect: Ready) {
+internal fun EffectResolver.ready(game: GameState, sourceCard: InPlayCard, effect: Ready) {
     // Readying is only worth something on an exhausted creature (batch 51, found auditing John Smyth: the greedy
-    // single pick was the strongest Mars creature whether or not it was exhausted, so most readies did nothing).
+    // single pick was the strongest Mars creature whether it was exhausted, so most readies did nothing).
     val widened = when (val t = effect.target) {
         is FriendlyCreatureWithHouse -> t.copy(scope = Scope.ALL)
         is OtherFriendlyCreatureWithHouse -> t.copy(scope = Scope.ALL)
@@ -537,7 +536,7 @@ internal fun EffectResolver.ready(game: GameState, sourcePlayer: PlayerState, so
     if (targets.isEmpty()) game.log("${sourceCard.cardId}: no exhausted creature to ready")
 }
 
-internal fun EffectResolver.exhaust(game: GameState, sourcePlayer: PlayerState, sourceCard: InPlayCard, effect: Exhaust) {
+internal fun EffectResolver.exhaust(game: GameState, sourceCard: InPlayCard, effect: Exhaust) {
     val targets = targetChooser.chooseCreature(game, effect.target, sourceCard)
     val selected = effect.count?.let { n ->
         // Exhausting is only worth anything on ready creatures; enemies first, our own cheapest last.
@@ -567,14 +566,14 @@ internal fun EffectResolver.addPowerCounters(game: GameState, sourceCard: InPlay
  */
 private fun chooseHealAndDamage(
     game: GameState,
-    source: com.aember.analyzer.domain.engine.model.InPlayCard,
+    source: InPlayCard,
     upTo: Int
-): Pair<com.aember.analyzer.domain.engine.model.InPlayCard, com.aember.analyzer.domain.engine.model.InPlayCard?>? {
+): Pair<InPlayCard, InPlayCard?>? {
     val own = game.player(source.controllerIndex).creatures
     val enemy = game.players[1 - source.controllerIndex].creatures
-    fun amount(c: com.aember.analyzer.domain.engine.model.InPlayCard) = min(upTo, c.damage)
-    fun kills(c: com.aember.analyzer.domain.engine.model.InPlayCard, dmg: Int) = c.damage + (dmg - c.armorLeft) >= c.power
-    fun best(targets: List<com.aember.analyzer.domain.engine.model.InPlayCard>, dmg: Int) =
+    fun amount(c: InPlayCard) = min(upTo, c.damage)
+    fun kills(c: InPlayCard, dmg: Int) = c.damage + (dmg - c.armorLeft) >= c.power
+    fun best(targets: List<InPlayCard>, dmg: Int) =
         targets.maxByOrNull { (if (kills(it, dmg)) 1000 else 0) + it.power }
 
     val mine = own.filter { it.damage > 0 }.maxByOrNull { amount(it) * 100 + it.power }

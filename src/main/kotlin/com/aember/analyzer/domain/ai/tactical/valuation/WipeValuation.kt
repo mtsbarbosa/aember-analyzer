@@ -62,7 +62,7 @@ class WipeValuation(
 
     /**
      * (enemy worth lost, own worth lost) for the card's play effect, or null when the
-     * effect is not a recognised board effect.
+     * effect is not a recognized board effect.
      */
     fun wipeImpact(cardId: String, game: GameState): Pair<Double, Double>? {
         val effect = (library.scriptFor(cardId) as? DslCardScript)?.definition?.playEffect ?: return null

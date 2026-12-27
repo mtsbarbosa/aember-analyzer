@@ -50,7 +50,7 @@ val dslCardOverridesCombat: List<Pair<String, CardDefinition>> = listOf(
     },
     card("hecatomb") {
 
-        play(DestroyEach(CreaturesOfHouse(com.aember.analyzer.domain.model.House.DIS), amberPerDestroyed = true))
+        play(DestroyEach(CreaturesOfHouse(House.DIS), amberPerDestroyed = true))
         fidelity(FidelityLevel.FULL, "Destroys each Dis creature; each player gains 1 amber per own creature destroyed")
 
     },
@@ -68,13 +68,13 @@ val dslCardOverridesCombat: List<Pair<String, CardDefinition>> = listOf(
     },
     card("begone") {
 
-        play(DestroyEach(CreaturesOfHouse(com.aember.analyzer.domain.model.House.DIS), elseGainAmber = 1))
+        play(DestroyEach(CreaturesOfHouse(House.DIS), elseGainAmber = 1))
         fidelity(FidelityLevel.FULL, "Destroy each Dis creature when favorable, else gain 1 amber")
 
     },
     card("the-common-cold") {
 
-        play(Sequence(listOf(DealDamage(1, AnyCreature(Scope.ALL)), DestroyEach(CreaturesOfHouse(com.aember.analyzer.domain.model.House.MARS), onlyIfFavorable = true))))
+        play(Sequence(listOf(DealDamage(1, AnyCreature(Scope.ALL)), DestroyEach(CreaturesOfHouse(House.MARS), onlyIfFavorable = true))))
         fidelity(FidelityLevel.FULL, "1 damage to all; may destroy all Mars creatures when favorable")
 
     },

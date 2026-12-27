@@ -26,7 +26,7 @@ class StunValuation(private val settings: AISettings) {
         }
         // A house with no creature at all hurts nobody: better than any house that costs us more than them.
         val empty = House.entries.firstOrNull { it !in present }?.let { Pick(it, 0.0, 0.0) }
-        return (options + listOfNotNull(empty)).maxWithOrNull(compareBy<Pick>({ it.net }, { -it.own }))
+        return (options + listOfNotNull(empty)).maxWithOrNull(compareBy({ it.net }, { -it.own }))
             ?: Pick(House.entries.first(), 0.0, 0.0)
     }
 

@@ -29,7 +29,7 @@ internal object CreaturePlacement {
         // The flank rules below do not apply to a position inside the line.
         if (deploying && action.placementIndex > 0 && action.placementIndex < player.creatures.size) return deploy
         val combo = if (context.settings.combat.neighborPlacement) NeighborCombo.score(context, action, catalog, player) else 0.0
-        return deploy + combo + protection(context, action, catalog, player) + offFlank(context, action, catalog, player)
+        return deploy + combo + protection(context, action, catalog, player) + offFlank(context, action, player)
     }
 
     /** What the creatures on either side of a Deploy position are worth to the card. */
@@ -62,14 +62,15 @@ internal object CreaturePlacement {
     }
 
     /** Titan Librarian style engines: covered by the next creature played onto their side, and played before it. */
-    private fun offFlank(context: AiContext, action: PlayCardAction, catalog: CatalogCard, player: PlayerState): Double {
+    private fun offFlank(context: AiContext, action: PlayCardAction, player: PlayerState): Double {
         val combat = context.settings.combat
         if (!combat.offFlankEngine) return 0.0
         val left = action.placementIndex <= 0
         val covered = if (left) player.creatures.first() else player.creatures.last()
         var bonus = 0.0
         if (context.library.cardData(covered.cardId)?.tags?.contains(CardTag.OFF_FLANK_ENGINE) == true &&
-            player.creatures.size >= 1) bonus += combat.offFlankCoverBonus
+            player.creatures.isNotEmpty()
+        ) bonus += combat.offFlankCoverBonus
         return bonus
     }
 
@@ -125,9 +126,8 @@ internal object CreaturePlacement {
     /** High value by printed stats, holding captured amber, or itself a capture engine (Ether Spider). */
     private fun worthProtecting(context: AiContext, creature: InPlayCard): Boolean {
         val card = context.library.cardData(creature.cardId) ?: return false
-        if (context.traits.isProtector(creature.cardId, card)) return false
-        return creature.capturedAmber > 0 ||
-            context.library.scriptFor(creature.cardId).capturesOpponentAmberGains() ||
-            context.traits.isHighValueCreature(card)
+        return !context.traits.isProtector(creature.cardId, card) && (creature.capturedAmber > 0 ||
+                context.library.scriptFor(creature.cardId).capturesOpponentAmberGains() ||
+                context.traits.isHighValueCreature(card))
     }
 }

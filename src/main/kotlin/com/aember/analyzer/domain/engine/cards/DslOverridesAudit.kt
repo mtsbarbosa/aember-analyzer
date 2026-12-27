@@ -131,7 +131,8 @@ val dslCardOverridesAudit: List<Pair<String, CardDefinition>> = listOf(
         play(CustomEffect("deal 3D to a creature and 3D to a neighbor of it") { r, g, p, _ ->
             val enemies = g.opponent(p).creatures.filter { !it.gone() }
             val best = enemies.indices.maxByOrNull { i ->
-                killValue(enemies[i], 3) + listOfNotNull(enemies.getOrNull(i - 1), enemies.getOrNull(i + 1)).maxOfOrNull { killValue(it, 3) }.let { it ?: 0.0 }
+                killValue(enemies[i], 3) + (listOfNotNull(enemies.getOrNull(i - 1), enemies.getOrNull(i + 1)).maxOfOrNull { killValue(it, 3) }
+                    ?: 0.0)
             } ?: return@CustomEffect
             val target = enemies[best]
             val neighbor = listOfNotNull(enemies.getOrNull(best - 1), enemies.getOrNull(best + 1)).maxByOrNull { killValue(it, 3) }

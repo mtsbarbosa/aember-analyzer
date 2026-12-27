@@ -1,6 +1,9 @@
 package com.aember.analyzer.infrastructure.persistence
 
 import com.aember.analyzer.domain.engine.fidelity.CardFidelityStats
+import com.aember.analyzer.domain.engine.model.EndCause
+import com.aember.analyzer.domain.engine.model.LogEntry
+import com.aember.analyzer.domain.engine.model.MatchStatistics
 import com.aember.analyzer.domain.model.MassSimulationBatch
 import com.aember.analyzer.domain.model.MassSimulationMatchLog
 import com.aember.analyzer.domain.model.MassSimulationMatchResult
@@ -40,7 +43,7 @@ import kotlin.io.path.readText
  * batch completes the journals are recompressed to `.gz` by
  * [finalizeBatchArtifacts]. Batches written before this layout keep their
  * `matches/<id>.../result.json` files and are still read (legacy path); the
- * jsonl formats win whenever they exist.
+ * JSONL formats win whenever they exist.
  */
 @Component
 class FileSystemMassSimulationRepository(
@@ -300,11 +303,11 @@ class FileSystemMassSimulationRepository(
         val id: Int,
         val seed: Long,
         val winnerIndex: Int?,
-        val endCause: com.aember.analyzer.domain.engine.model.EndCause?,
+        val endCause: EndCause?,
         val turns: Int,
         val rounds: Int,
         val fidelityScore: Double,
-        val statistics: List<com.aember.analyzer.domain.engine.model.MatchStatistics>,
+        val statistics: List<MatchStatistics>,
         val deckUuidA: String? = null,
         val deckUuidB: String? = null
     )
@@ -313,7 +316,7 @@ class FileSystemMassSimulationRepository(
     private data class LogLine(
         val matchResultId: Int,
         val seed: Long,
-        val logEntries: List<com.aember.analyzer.domain.engine.model.LogEntry>
+        val logEntries: List<LogEntry>
     )
 
     companion object {

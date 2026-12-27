@@ -63,7 +63,7 @@ internal fun EffectResolver.registerReactionEffects() {
         game.players.forEach { p -> p.artifacts.toList().forEach { destroyArtifact(game, it) } }
         game.log("${player.name} destroys each creature and artifact")
     }
-    register<EmpBlastBurst> { game, player, _, _ ->
+    register<EmpBlastBurst> { game, _, _, _ ->
         game.players.forEach { p ->
             p.creatures.filter { it.house == House.MARS || it.traits.contains("robot") }
                 .forEach { it.stun = true }
@@ -132,7 +132,7 @@ private fun EffectResolver.isUsableArtifact(artifact: InPlayCard): Boolean =
 
 /**
  * Resolves [artifact]'s ability for [user]. It is under their control meanwhile, so "friendly", "enemy"
- * and "your opponent" in its text are theirs; it goes back afterwards unless the ability removed it.
+ * and "your opponent" in its text are theirs; it goes back afterward unless the ability removed it.
  */
 private fun EffectResolver.useArtifactAsOwn(game: GameState, user: PlayerState, artifact: InPlayCard) {
     val controller = game.player(artifact.controllerIndex)
@@ -247,7 +247,7 @@ internal fun EffectResolver.returnArtifactOrFlankCreatureToHand(game: GameState,
 }
 
 internal fun EffectResolver.returnChosenHouseCreaturesFromDiscard(game: GameState, player: PlayerState, effect: ReturnChosenHouseCreaturesFromDiscard) {
-    val candidates = com.aember.analyzer.domain.model.House.entries.associateWith { house ->
+    val candidates = House.entries.associateWith { house ->
         player.discard.filter { cardId ->
             val data = library?.cardData(cardId, player.deck)
             data?.type == CardType.CREATURE && data.house == house
@@ -256,7 +256,7 @@ internal fun EffectResolver.returnChosenHouseCreaturesFromDiscard(game: GameStat
     val chosen = game.returnHouseChooser?.invoke(player, candidates)?.takeIf { it in candidates }
         ?: candidates.entries.maxByOrNull { it.value.size }?.key
         ?: run {
-        // keyteki Arise: the chain is gained whether or not any creature is returned.
+        // keyteki Arise: the chain is gained whether any creature is returned.
         game.log("${player.name} has no creatures in discard; nothing returns")
         if (effect.gainChains > 0) {
             player.chains += effect.gainChains

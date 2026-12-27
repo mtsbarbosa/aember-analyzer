@@ -32,8 +32,7 @@ object RemovalTargets {
      */
     fun onlyOwn(effect: Effect, game: GameState, player: PlayerState, sacrificeJudged: Boolean = true): Boolean {
         val sides = sides(effect, game, player) ?: return false
-        if (!sacrificeJudged && sides.ownCost) return true
-        return sides.own && !sides.enemy
+        return !sacrificeJudged && sides.ownCost || sides.own && !sides.enemy
     }
 
     /** Null when [effect] holds no removal aimed at the enemy (a lone friendly destroy is a deliberate cost). */

@@ -8,7 +8,7 @@ import com.aember.analyzer.domain.model.CardType
 
 /**
  * The [com.aember.analyzer.domain.engine.CardScript] hooks that are not triggered abilities, so a DSL card can
- * use them without a hand-written script. Unset hooks keep the script's default.
+ * use them without a handwritten script. Unset hooks keep the script's default.
  */
 class ScriptHooks {
     var forbidsForge: ((GameState, InPlayCard, PlayerState) -> Boolean)? = null

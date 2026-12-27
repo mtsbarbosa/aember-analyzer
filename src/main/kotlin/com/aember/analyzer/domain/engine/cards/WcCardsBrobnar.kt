@@ -125,7 +125,7 @@ internal val wcBrobnarCards: List<Pair<String, CardDefinition>> = listOf(
         play(custom("Sacrifice a friendly creature. If you do, each player loses A equal to half its power. Gain 1 chain") {
             val victim = pick("power-of-fire", mine.toList()) { mine.minByOrNull { it.worth } } ?: run { p.chains += 1; return@custom }
             val half = victim.power / 2
-            // "if you do": the destroy event must not be cancelled (a ward spent on it cancels it)
+            // "if you do": the destroy event must not be canceled (a ward spent on it cancels it)
             // (a replacement such as Self-Bolstering Automata's rebuild also cancels it, so the destroy is carried out right now)
             (g.playBridge ?: r.playBridge)?.destroyNow(g, listOf(victim)) ?: destroy(victim)
             val destroyed = victim !in p.creatures || victim.damage == Int.MAX_VALUE
@@ -242,7 +242,7 @@ internal val wcBrobnarCards: List<Pair<String, CardDefinition>> = listOf(
         full()
     },
     card("ragwarg") {
-        on("After a creature reaps, if it is the first time a creature has reaped this turn, deal 2D to it", { g, _, card, e ->
+        on("After a creature reaps, if it is the first time a creature has reaped this turn, deal 2D to it", { _, _, card, e ->
             e is CreatureReaped && card.counters["reaps"].let { (it ?: 0) == 0 }
         }) {
             val reaped = g.currentEvent as? CreatureReaped ?: return@on

@@ -82,7 +82,7 @@ internal object KeyCheatRules {
 
     /**
      * A Key Imp stops every player forging one particular key. While only we are at that key it locks
-     * ourselves, so it waits until the opponent is there too or we are past it. Gold Key Imp is left out: the
+     * ourselves, so it waits until the opponent is there too, or we are past it. Gold Key Imp is left out: the
      * same rule did not help its decks.
      */
     val keyImpSelfLock = PlayRule { play ->

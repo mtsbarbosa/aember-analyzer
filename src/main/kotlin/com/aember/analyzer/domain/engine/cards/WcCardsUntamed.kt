@@ -16,13 +16,6 @@ import com.aember.analyzer.domain.engine.model.Keyword
 import com.aember.analyzer.domain.model.CardType
 import com.aember.analyzer.domain.model.House
 
-/** Worlds Collide Untamed cards, batch B8. */
-
-private fun neighborsInUntamedLine(line: List<InPlayCard>, card: InPlayCard): List<InPlayCard> {
-    val i = line.indexOf(card)
-    return listOfNotNull(line.getOrNull(i - 1), line.getOrNull(i + 1))
-}
-
 internal val wcUntamedCards: List<Pair<String, CardDefinition>> = listOf(
     card("bramble-lynx") {
         hooks { entersReadyIf = { _, player -> player.reapedThisTurn } }
@@ -61,7 +54,7 @@ internal val wcUntamedCards: List<Pair<String, CardDefinition>> = listOf(
             val least = pool.minOfOrNull { it.power } ?: return@on
             val ties = pool.filter { it.power == least }
             // keyteki `mostStat`: the player chooses among the tied creatures of either side.
-            pick("fangtooth-cavern", ties) { ties.filter { it.controllerIndex != p.index }.firstOrNull() ?: ties.first() }?.let { destroy(it) }
+            pick("fangtooth-cavern", ties) { ties.firstOrNull { it.controllerIndex != p.index } ?: ties.first() }?.let { destroy(it) }
         }
         full()
     },
@@ -179,8 +172,8 @@ internal val wcUntamedCards: List<Pair<String, CardDefinition>> = listOf(
     },
     card("song-of-the-wild") {
         play(custom("For the remainder of the turn, each friendly creature gains Reap: Gain 1A") {
-            p.turnTriggerAmber[com.aember.analyzer.domain.engine.dsl.TurnTrigger.FRIENDLY_CREATURE_REAPS] =
-                (p.turnTriggerAmber[com.aember.analyzer.domain.engine.dsl.TurnTrigger.FRIENDLY_CREATURE_REAPS] ?: 0) + 1
+            p.turnTriggerAmber[TurnTrigger.FRIENDLY_CREATURE_REAPS] =
+                (p.turnTriggerAmber[TurnTrigger.FRIENDLY_CREATURE_REAPS] ?: 0) + 1
         })
         full()
     },
@@ -222,7 +215,7 @@ internal val wcUntamedCards: List<Pair<String, CardDefinition>> = listOf(
         full()
     },
     card("nepeta-gigantica") {
-        fun stunnable(t: com.aember.analyzer.domain.engine.model.InPlayCard) = !t.stun && (t.power >= 5 || t.has("giant"))
+        fun stunnable(t: InPlayCard) = !t.stun && (t.power >= 5 || t.has("giant"))
         action("Stun a creature with power 5 or higher, or stun a Giant creature", removal("Stun a creature with power 5 or higher or a Giant", { g, p ->
             RemovalSides(g.opponent(p).creatures.any { stunnable(it) }, p.creatures.any { stunnable(it) })
         }) {

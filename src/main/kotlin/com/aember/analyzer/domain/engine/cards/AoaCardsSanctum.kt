@@ -10,7 +10,6 @@ import com.aember.analyzer.domain.engine.effects.NeighborsOfSelfScope
 import com.aember.analyzer.domain.engine.effects.OtherFriendlyCreaturesScope
 import com.aember.analyzer.domain.engine.effects.PayerScope
 import com.aember.analyzer.domain.engine.events.CardDiscarded
-import com.aember.analyzer.domain.engine.events.CreatureReaped
 import com.aember.analyzer.domain.model.CardType
 import com.aember.analyzer.domain.model.House
 

@@ -54,7 +54,7 @@ internal fun EffectResolver.registerControlEffects() {
         target.chains = (target.chains - effect.amount).coerceAtLeast(0)
     }
     register<DrawOnCardPlayThisTurn> { _, player, _, effect ->
-        player.drawOnCardPlayHouses = player.drawOnCardPlayHouses + effect.house
+        player.drawOnCardPlayHouses += effect.house
     }
     register<PlayTopCardIfChosenHouse> { game, player, _, _ ->
         ensureLibraryNotEmpty(game, player)
@@ -139,7 +139,7 @@ internal fun EffectResolver.registerControlEffects() {
     }
     register<TriggerOtherCreatureReap> { game, player, sourceCard, _ ->
         val lib = library ?: return@register
-        fun grants(c: com.aember.analyzer.domain.engine.model.InPlayCard) = c.upgrades.filter { lib.scriptOf(it).grantsReapAbility() }
+        fun grants(c: InPlayCard) = c.upgrades.filter { lib.scriptOf(it).grantsReapAbility() }
         // Only a creature with a reap ability (its own or an upgrade's) is a legal choice; ours first, then the biggest.
         val others = game.players.flatMap { it.creatures }.filter {
             it.instanceId != sourceCard.instanceId && (lib.scriptOf(it).hasReapAbility() || grants(it).isNotEmpty())

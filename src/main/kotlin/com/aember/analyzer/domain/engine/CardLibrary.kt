@@ -1,5 +1,6 @@
 package com.aember.analyzer.domain.engine
 
+import com.aember.analyzer.domain.engine.dsl.EffectResolver
 import com.aember.analyzer.domain.engine.fidelity.FidelityLevel
 import com.aember.analyzer.domain.engine.model.InPlayCard
 import com.aember.analyzer.domain.model.CardType
@@ -21,7 +22,7 @@ class CardLibrary(
     private val scripts: MutableMap<String, CardScript> = mutableMapOf()
 
     /** The DSL resolver created by [com.aember.analyzer.infrastructure.config.buildCoreCardLibrary], if any. */
-    var dslResolver: com.aember.analyzer.domain.engine.dsl.EffectResolver? = null
+    var dslResolver: EffectResolver? = null
 
     fun register(cardId: String, script: CardScript) {
         scripts[cardId] = script
