@@ -152,3 +152,35 @@ transport (`SimulationBatchWebTest` asserts it; checked live too).
 
 `probe-deck.py` and `play-order-audit.py` still drive per-match requests (open: route them through the batch too;
 `play-order-audit` needs verbose logs, which the batch summary does not carry).
+
+## Key-cost cache (2026-12-27, batch 151)
+
+The tooling profile above still had `ForgeRules.keyCost` at ~8% of compute: the AI re-derived the modifier
+(a walk over every card in play, plus a script lookup each) for every candidate action, and `sources()`
+allocated a fresh list each time. The modifier is now cached on the player and invalidated where the engine
+settles state: `EffectRegistry.recalculate` (the fixpoint after every action), `TurnPhases.endMainPhase`
+(per-turn resets), the two leave-play funnels (`emitLeavePlay` in ActionExecutor, `announceLeftPlay` in the
+resolver), every `EventBus.emit` (reactions can change anything a predicate or dynamic amount reads) and the
+start of every `TacticalAI.choose` (the decision boundary). `ForgeRules.keyCost` computes on demand once per
+settlement and reads the cache afterwards.
+
+Two lessons from the verification, both caught by `ai-trace` against a recorded baseline of 2,645 matches:
+
+- A first version also ran the state-check settlement after turn-phase events (`TurnStarted`, `KeyForged`,
+  `TurnEnded`). That is a real behaviour change — creatures that used to linger until the next action now
+  die at the phase boundary — 37 of 2,645 traced matches chose differently. It was reverted; the lethal-at-
+  phase-boundary question is its own fidelity topic, not part of a speed batch.
+- The cache without the `EventBus.emit` and decision-boundary clears drifted in 24 matches (a `KeyForged`
+  reaction — Vineapple Tree removing its growth counters — changed a dynamic modifier between the forge
+  read and the house decision). With all invalidation points: **0 of 2,645 differ**.
+
+| Metric | Before | After |
+|---|---|---|
+| 16,000-match benchmark | 5.8 s (2,760/s) | **5.09 s (3,142/s)** — above the 3,120/s in-process ceiling measured before |
+| `keyCostModifier` share of compute samples | ~8% (with its `scriptOf` lookups) | ~2.9% (the once-per-decision recompute) |
+| Ladders | — | identical to batch 150 (all movers ±0.0, ranks equal) |
+
+Tests: `KeyCostCacheTest` (4: per-player cache, recalculate clear, `endMainPhase` clear, per-player
+independence). Three tests that mutate state directly and then read the cost carry the suite's existing
+"direct removal + re-evaluation" idiom now (Titan Mechanic flank, Angwish damage, Grump Buggy counts).
+Next hotspot by the same profile: `CardLibrary.scriptOf` (~14% self) — the instance-level lookup item.

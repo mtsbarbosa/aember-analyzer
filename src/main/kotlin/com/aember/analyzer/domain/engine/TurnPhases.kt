@@ -231,6 +231,8 @@ internal object TurnPhases {
             game.keyDiscount = 0
             game.keyDiscountOwnerTurnStarted = false
         }
+        // The key-cost modifier cache died with the reset above and any other per-turn change.
+        game.players.forEach { it.keyCostModifierCache = null }
         player.cannotFightNextTurn = false
         player.cannotUseCardsNextTurn = false
         player.playsHousesInPlayThisTurn = false

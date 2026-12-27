@@ -930,6 +930,8 @@ class ActionExecutor(
 
     /** Upgrade left play with (or instead of) its host: let the upgrade react (Collar of Subordination). */
     private fun emitLeavePlayForUpgrade(game: GameState, player: PlayerState, upgrade: InPlayCard) {
+        // An upgrade fell off: its projected key-cost modifiers are gone.
+        game.players.forEach { it.keyCostModifierCache = null }
         val event = CardLeftPlay(upgrade.instanceId, upgrade.cardId, upgrade.ownerIndex, upgrade.controllerIndex)
         EventBus.deliver(library, game, player, upgrade, event)
         EventBus.emit(library, game, event)
@@ -937,6 +939,8 @@ class ActionExecutor(
 
     /** Destroyed/removal reactions fire after the card left play, so it cannot react to itself. */
     private fun emitLeavePlay(game: GameState, creature: InPlayCard, destroyed: Boolean = true) {
+        // A card left play: auras and key-cost modifiers it projected are gone.
+        game.players.forEach { it.keyCostModifierCache = null }
         // "Leaves Play:" reactions owned by the leaving card itself (e.g. Magda the Rat)
         // fire even though the card is already gone from play.
         EventBus.deliver(

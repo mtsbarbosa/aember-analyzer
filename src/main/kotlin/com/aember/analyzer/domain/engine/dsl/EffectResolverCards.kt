@@ -883,6 +883,8 @@ internal enum class LeaveDestination { DISCARD, SHUFFLE_INTO_DECK, TOP_OF_DECK, 
 /** Tells a card that has left play (its own "Leaves Play:" abilities), and everything listening. */
 internal fun EffectResolver.announceLeftPlay(game: GameState, card: InPlayCard) {
     val cards = library ?: return
+    // A card left play: auras and key-cost modifiers it projected are gone.
+    game.players.forEach { it.keyCostModifierCache = null }
     val event = CardLeftPlay(card.instanceId, card.cardId, card.ownerIndex, card.controllerIndex)
     EventBus.deliver(cards, game, game.player(card.controllerIndex), card, event)
     EventBus.emit(cards, game, event)

@@ -502,6 +502,9 @@ class AoaParityBatch2Test {
         val s = scenario { player1 { house(House.DIS); inPlay("shooler", damage = 3); inPlay("angwish"); inPlay("yurk", damage = 1) } }
         assertThat(s.keyCost(s.p2)).isEqualTo(6)
         s.p1.creature("angwish").damage = 3
+        // The key-cost modifier is re-derived when the engine settles the state; the direct damage
+        // write (what keyteki's spec does through its own recompute) needs the explicit re-evaluation.
+        EffectRegistry.recalculate(CoreCardLibrary.create(), s.game)
         assertThat(s.keyCost(s.p2)).isEqualTo(9)
     }
 

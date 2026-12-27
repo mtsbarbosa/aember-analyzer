@@ -149,6 +149,11 @@ class TacticalAI(
     override fun choose(game: GameState, actions: List<Action>): Action {
         require(actions.isNotEmpty()) { "No legal actions" }
 
+        // One decision sees a settled board (nothing mutates while scoring), so the key-cost
+        // cache is valid across every read within it: start it fresh in case a mutation happened
+        // since the last decision without a settlement (chooser hooks, effect plays).
+        game.players.forEach { it.keyCostModifierCache = null }
+
         val chooseHouseActions = actions.filterIsInstance<ChooseHouseAction>()
         if (chooseHouseActions.isNotEmpty()) {
             return chooseHouse(game, chooseHouseActions)

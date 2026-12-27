@@ -29,6 +29,9 @@ object EffectRegistry {
     }
 
     fun recalculate(library: CardLibrary, game: GameState) {
+        // Invalidate the key-cost cache before recomputing: a throw or an early return below must
+        // not leave a stale value behind, and the fixpoint loop runs this repeatedly.
+        game.players.forEach { it.keyCostModifierCache = null }
         game.players.forEach { p -> p.creatures.forEach { it.blanked = p.creaturesBlanked } }
         val projected = ArrayList<Pair<InPlayCard, StaticEffect>>(0)
         for (source in sources(game)) {

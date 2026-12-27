@@ -13,6 +13,10 @@ object ForgeRules {
     const val BASE_KEY_COST = 6
 
     fun keyCost(library: CardLibrary, game: GameState, player: PlayerState): Int {
-        return BASE_KEY_COST + EffectRegistry.keyCostModifier(library, game, player)
+        // The modifier only changes when the engine settles the state (recalculate / endMainPhase clear
+        // the cache), so within one decision it is constant: read it once and reuse it.
+        val modifier = player.keyCostModifierCache
+            ?: EffectRegistry.keyCostModifier(library, game, player).also { player.keyCostModifierCache = it }
+        return BASE_KEY_COST + modifier
     }
 }

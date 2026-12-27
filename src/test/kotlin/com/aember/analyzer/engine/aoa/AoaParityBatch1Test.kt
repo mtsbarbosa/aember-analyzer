@@ -5,6 +5,7 @@ import com.aember.analyzer.domain.engine.action.ActionGenerator
 import com.aember.analyzer.domain.engine.action.PlayCardAction
 import com.aember.analyzer.domain.engine.model.PlayerState
 import com.aember.analyzer.domain.model.House
+import com.aember.analyzer.domain.engine.effects.EffectRegistry
 import com.aember.analyzer.engine.support.CoreCardLibrary
 import com.aember.analyzer.engine.support.Scenario
 import com.aember.analyzer.engine.support.scenario
@@ -571,8 +572,14 @@ class AoaParityBatch1Test {
         }
         assertThat(s.keyCost(s.p1) to s.keyCost(s.p2)).isEqualTo(7 to 9)
         s.p1.creatures.removeIf { it.cardId == "troll" }
+        // The key-cost modifier is re-derived when the engine settles the state; a direct mutation
+        // (which keyteki does through its own recompute) needs the explicit re-evaluation here.
+        EffectRegistry.recalculate(CoreCardLibrary.create(), s.game)
         assertThat(s.keyCost(s.p1) to s.keyCost(s.p2)).isEqualTo(7 to 8)
-        s.p1.creature("brammo").power += 1
+        s.p1.creature("brammo").basePower += 1
+        // Effective power is re-derived from the base by the re-evaluation above; the count of
+        // power-5+ creatures follows, which is what the buggy's dynamic modifier reads.
+        EffectRegistry.recalculate(CoreCardLibrary.create(), s.game)
         assertThat(s.keyCost(s.p2)).isEqualTo(9)
     }
 

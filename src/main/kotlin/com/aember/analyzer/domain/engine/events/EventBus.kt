@@ -39,6 +39,9 @@ object EventBus {
                 }
             }
         }
+        // Reactions may have changed anything a static-effect predicate or dynamic amount reads
+        // (counters, damage, the board): the next key-cost read must not reuse a cached walk.
+        game.players.forEach { it.keyCostModifierCache = null }
     }
 
     /**

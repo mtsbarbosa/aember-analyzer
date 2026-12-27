@@ -50,6 +50,12 @@ data class PlayerState(
     var forgedKeyLastTurn: Boolean = false,
     var skipsForgeNextTurn: Boolean = false,
     var keyCostNextTurnBonus: Int = 0,
+    /**
+     * Derived by [com.aember.analyzer.domain.engine.ForgeRules.keyCost] on the first read after the engine
+     * settled the state (EffectRegistry.recalculate, endMainPhase), so the AI's many per-decision reads and
+     * the forge check do not each walk every card in play. Cleared by those points; never set anywhere else.
+     */
+    var keyCostModifierCache: Int? = null,
     var cannotFightNextTurn: Boolean = false,
     var cannotUseCardsNextTurn: Boolean = false,
     /** United Action: houses this player may play cards of for the rest of the turn. */

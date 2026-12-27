@@ -328,6 +328,9 @@ class PersistentEffectsTest {
         // Push the mechanic to the middle.
         player.creatures.remove(mechanic)
         player.creatures.add(1, mechanic)
+        // The key-cost modifier is re-derived when the engine settles the state; the direct battleline
+        // move (which keyteki recomputes itself) needs the explicit re-evaluation here.
+        EffectRegistry.recalculate(library, game)
         assertThat(ForgeRules.keyCost(library, game, player)).isEqualTo(6)
     }
 
