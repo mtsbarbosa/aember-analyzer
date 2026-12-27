@@ -6,7 +6,7 @@ Last updated: 2026-12-27
 
 Read this section first. The rest of the file is reference and history; where they disagree, this section wins.
 
-### State (2026-12-27, after batch 152)
+### State (2026-12-27, after batch 153)
 
 - Branch `feature/fidelity-deck-audits`. Check `git status` for uncommitted work.
 - Sets: CotA, Age of Ascension and Worlds Collide (with its anomalies). All cards of those sets have a script; 507
