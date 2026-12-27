@@ -481,7 +481,7 @@ tools/ladder-publish.sh [batch-uuid] [prev-batch-uuid] [pool=cota]
   # skipped as baselines); one arg = previous ladder auto-detected by same pool/config
 
 # test the report tools (standings, h2h, html page; fixture batches, no app needed)
-python3 tools/test-ladder-tools.py
+python3 -m unittest discover -s tools/tests   # one test_<tool>.py per tool; shared setup in tools/tests/support.py
 
 # Clean up .simulations/: delete old batches, keep the newest 5 per current pool (plus `all`) that produced a
 # fidelity report (fidelity-cards.json); runs of a retired pool composition are deleted; pools/ and the kept

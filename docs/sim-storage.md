@@ -34,7 +34,7 @@ Written down before MM/DT so the growth stays bounded as pools multiply.
 `tools/sim_results_io.py` — `iter_results(batch, root)` / `count_results`. Use it
 instead of globbing `matches/*/result.json`; it already handles all three layouts and
 torn lines. Consumers: `ladder-h2h.py`, `ladder-html.py`, `sim_stats.py`
-(`test-ladder-tools.py` covers the reader against all layouts).
+(`tools/tests/test_sim_results_io.py` and `test_ladder_h2h.py` cover the reader against all layouts).
 
 ## Maintenance
 
