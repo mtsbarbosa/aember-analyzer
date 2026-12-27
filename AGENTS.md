@@ -62,7 +62,7 @@ Read this section first. The rest of the file is reference and history; where th
 
 Ladders: run all three pools when a change can touch both sets (`POOL=cota|aoa|all tools/rerun-ladder.sh`), only `aoa` and `all` for an AoA-only card. Publish with `tools/ladder-publish.sh <new batch> <previous batch> <pool>`, using full ids; the previous one is the last listed under "State". Those batches live in `.simulations/` (gitignored): keep them. In `ai-ab.py` output B is the `--b` variant, so with a new default tested as `--b switch=false` a negative B - A favours the change.
 
-Publishing: `tools/ladder-publish.sh` needs a previous ladder over the same pool and settings. Without one (first run after the pool changes) it fails; use `python3 tools/ladder-report.py <batch> --tiers docs/deck-pool/cota-tiers.json --out docs/deck-pool/cota-ladder.md` and check the batch id in the file header. `rerun-ladder.sh` prints a status line before the JSON if stderr is merged into the output.
+Publishing: without a previous ladder over the same pool and settings (first run after the pool changes, or a machine without the batches) `tools/ladder-publish.sh` publishes a baseline: standings and page, no comparison. With no batch id and no ladder of the pool on disk it runs one first (`tools/ladder-publish.sh "" "" wc`). `rerun-ladder.sh` prints a status line before the JSON if stderr is merged into the output.
 
 ### Open items
 
@@ -306,8 +306,9 @@ python3 tools/ladder-html.py <batch-uuid> [prev-batch-uuid] --tiers docs/deck-po
 # yyyyMMdd__HH_mm_ss-<pool>-ladder.html is kept as an archive, one per run) + comparison vs the
 # previous ladder over the same pool/config (auto-detected from .simulations/), tiers included
 tools/ladder-publish.sh [batch-uuid] [prev-batch-uuid] [pool=cota]
-  # no args = the latest two completed multi-deck batches on disk (failed-match runs are
-  # skipped as baselines); one arg = previous ladder auto-detected by same pool/config
+  # no batch id = the latest completed ladder of the pool on disk, run first if there is none;
+  # previous ladder auto-detected by same pool/config (failed-match runs are skipped), and
+  # without one the batch is published as the baseline (no comparison)
 
 # test the tools/ scripts (no app needed; also run by `./gradlew test`, as the `toolTests` task)
 python3 -m unittest discover -s tools/tests   # one test_<tool>.py per tool; shared setup in tools/tests/support.py

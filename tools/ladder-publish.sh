@@ -13,13 +13,15 @@
 # Usage:
 #   tools/ladder-publish.sh [batchUuid] [prevBatchUuid] [pool]
 #
-# With no arguments it publishes the latest COMPLETED multi-deck batch on disk against the
-# second-latest one. With one argument it auto-detects the previous ladder: the latest
-# COMPLETED multi-deck batch other than the given one with the same deck pool and
-# configuration (deckPool set, matchesPerPairing, ai, seatAlternation). Batches with failed
-# matches are skipped as baselines. pool defaults to "cota". The comparison/stamp naming
-# follows the docs/fidelity convention (yyyyMMdd__HH_mm_ss-*.txt from the new batch's
-# completion time, added by ladder-compare.py).
+# With no arguments it publishes the latest COMPLETED multi-deck batch on disk whose decks are the
+# pool's (.simulations/pools/<pool>.json, else <pool>-pool.txt; any batch when neither lists it), and
+# runs one first (tools/rerun-ladder.sh, app running) when there is none. A previous ladder not given
+# is auto-detected: the latest other COMPLETED multi-deck batch with the same deck pool and
+# configuration (deckPool set, matchesPerPairing, ai, seatAlternation). When there is none, the batch
+# is published as the baseline: standings and page, no comparison. Batches with failed matches are
+# never picked. pool defaults to "cota"; to name it without batch ids: ladder-publish.sh "" "" aoa.
+# The comparison/stamp naming follows the docs/fidelity convention (yyyyMMdd__HH_mm_ss-*.txt from the
+# new batch's completion time, added by ladder-compare.py).
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -30,10 +32,19 @@ PREV="${2:-}"
 POOL="${3:-cota}"
 
 if [ -z "$BATCH" ]; then
-  read -r BATCH PREV < <(python3 <<'EOF'
-import glob, json, os
-batch = None
-prev = None
+  BATCH="$(python3 - "$POOL" <<'EOF'
+import glob, json, os, sys
+def members(pool):
+    stored = os.path.join('.simulations', 'pools', pool + '.json')
+    if os.path.exists(stored):
+        return set(json.load(open(stored))['deckUuids'])
+    seed = pool + '-pool.txt'
+    if os.path.exists(seed):
+        return set(line.strip() for line in open(seed) if line.strip() and not line.startswith('#'))
+    return set()
+pool = sys.argv[1]
+# `all` is not stored: it is the union of the set pools.
+wanted = set().union(*(members(p) for p in (['cota', 'aoa', 'wc'] if pool == 'all' else [pool])))
 cands = []
 for path in glob.glob(os.path.join('.simulations', '*', 'batch.json')):
     try:
@@ -44,31 +55,38 @@ for path in glob.glob(os.path.join('.simulations', '*', 'batch.json')):
         continue
     if m.get('failedCount'):
         continue
-    cands.append((m.get('completedAt') or '', m['uuid'], m))
-cands.sort(reverse=True)
-if len(cands) < 2:
-    raise SystemExit('need at least 2 completed multi-deck batches on disk to publish')
-newest = cands[0]
-meta = newest[2]
-
-def pool_ids(m):
-    return sorted(d['uuid'] for d in (m.get('deckPool') or []))
-
-config = (meta.get('matchesPerPairing'), meta.get('ai'), meta.get('seatAlternation'))
-pool_set = pool_ids(meta)
-older = [c for c in cands[1:]
-         if pool_ids(c[2]) == pool_set
-         and (c[2].get('matchesPerPairing'), c[2].get('ai'), c[2].get('seatAlternation')) == config]
-if not older:
-    raise SystemExit('no previous completed ladder with the same pool/config found on disk')
-print(newest[1], older[0][1])
+    if wanted and set(d['uuid'] for d in (m.get('deckPool') or [])) != wanted:
+        continue
+    cands.append((m.get('completedAt') or '', m['uuid']))
+if cands:
+    print(max(cands)[1])
 EOF
-)
-  echo "publishing latest ladder: $BATCH (previous: $PREV)"
+)"
+  if [ -z "$BATCH" ]; then
+    echo "no $POOL ladder on disk: running one first" >&2
+    BATCH="$(POOL="$POOL" bash tools/rerun-ladder.sh | python3 -c '
+import json, sys
+text = sys.stdin.read()
+try:
+    r = json.loads(text)
+    ok = r["status"] == "COMPLETED" and not r.get("timedOut") and not r.get("failedCount")
+except (ValueError, KeyError):
+    ok = False
+if not ok:
+    sys.exit("the ladder run did not complete: " + (text[:500] or "no response (is the app running?)"))
+print(r["batchUuid"])
+')"
+  fi
+  echo "publishing latest ladder: $BATCH"
 fi
 
 if [ ! -f ".simulations/$BATCH/batch.json" ]; then
   echo "no batch.json for $BATCH (has it completed?)" >&2
+  exit 1
+fi
+
+if [ -n "$PREV" ] && [ ! -f ".simulations/$PREV/batch.json" ]; then
+  echo "no batch.json for previous ladder $PREV (leave it empty to auto-detect one)" >&2
   exit 1
 fi
 
@@ -100,12 +118,15 @@ for path in glob.glob(os.path.join('.simulations', '*', 'batch.json')):
     ts = m.get('completedAt') or ''
     if best is None or ts > best[0]:
         best = (ts, m['uuid'])
-if not best:
-    sys.exit('no previous completed ladder with the same pool/config found on disk')
-print(best[1])
+if best:
+    print(best[1])
 EOF
 )"
-  echo "previous ladder auto-detected: $PREV"
+  if [ -n "$PREV" ]; then
+    echo "previous ladder auto-detected: $PREV"
+  else
+    echo "no earlier ladder with the same pool/config: publishing the baseline (no comparison)"
+  fi
 fi
 
 TIERS="docs/deck-pool/$POOL-tiers.json"
@@ -114,20 +135,24 @@ TIERS="docs/deck-pool/$POOL-tiers.json"
 
 python3 tools/ladder-report.py "$BATCH" ${TIERS:+--tiers "$TIERS"} --out "docs/deck-pool/$POOL-ladder.md"
 
-PREV8="${PREV%%-*}"
-python3 tools/ladder-compare.py "$PREV" "$BATCH" ${TIERS:+--tiers "$TIERS"} \
-  --out "docs/fidelity/ladder-$POOL-vs-$PREV8.txt"
+COMPARISON=""
+if [ -n "$PREV" ]; then
+  PREV8="${PREV%%-*}"
+  python3 tools/ladder-compare.py "$PREV" "$BATCH" ${TIERS:+--tiers "$TIERS"} \
+    --out "docs/fidelity/ladder-$POOL-vs-$PREV8.txt"
+  COMPARISON="$(ls docs/fidelity/*ladder-"$POOL"-vs-"$PREV8".txt | tail -1)"
+fi
 
-python3 tools/ladder-html.py "$BATCH" "$PREV" ${TIERS:+--tiers "$TIERS"} \
+python3 tools/ladder-html.py "$BATCH" ${PREV:+"$PREV"} ${TIERS:+--tiers "$TIERS"} \
   --out "docs/deck-pool/$POOL-ladder.html" --stamp
 # the stamped file is the archive (one per run); keep a stable "latest" copy for the docs
 LATEST_HTML="$(ls docs/deck-pool/*-"$POOL"-ladder.html | tail -1)"
 cp "$LATEST_HTML" "docs/deck-pool/$POOL-ladder.html"
 
-COMPARISON="$(ls docs/fidelity/*ladder-"$POOL"-vs-"$PREV8".txt | tail -1)"
-
 echo "published:"
 echo "  docs/deck-pool/$POOL-ladder.md"
 echo "  $LATEST_HTML"
 echo "  docs/deck-pool/$POOL-ladder.html (latest copy of the same page)"
-echo "  $COMPARISON"
+if [ -n "$COMPARISON" ]; then
+  echo "  $COMPARISON"
+fi
