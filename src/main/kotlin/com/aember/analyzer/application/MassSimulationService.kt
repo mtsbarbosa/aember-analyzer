@@ -252,8 +252,9 @@ class MassSimulationService(
                 avgFidelity = safeAverage(results.map { it.fidelityScore }),
                 completedAt = Instant.now()
             )
-            repository.save(completedBatch)
+            // Report files first: a batch that reads as COMPLETED without them is deleted by cleanSimulations.
             repository.saveCardFidelity(batchUuid, fidelityCounts.toStats())
+            repository.save(completedBatch)
             logger.info("Completed mass simulation batch {}", batchUuid)
         } catch (e: Exception) {
             logger.error("Mass simulation batch {} failed", batchUuid, e)
@@ -333,6 +334,9 @@ class MassSimulationService(
             }
 
             repository.finalizeBatchArtifacts(batchUuid)
+            // Report files first, as above: COMPLETED is the last thing written.
+            repository.saveRatings(batchUuid, RatingAggregator.ratings(completedBatch.deckPool, results, bootstrapIterations = BOOTSTRAP_ITERATIONS))
+            repository.saveCardFidelity(batchUuid, fidelityCounts.toStats())
             repository.save(
                 completedBatch.copy(
                     status = MassSimulationStatus.COMPLETED,
@@ -346,8 +350,6 @@ class MassSimulationService(
                     completedAt = Instant.now()
                 )
             )
-            repository.saveRatings(batchUuid, RatingAggregator.ratings(completedBatch.deckPool, results, bootstrapIterations = BOOTSTRAP_ITERATIONS))
-            repository.saveCardFidelity(batchUuid, fidelityCounts.toStats())
             logger.info("Completed multi-deck simulation batch {}", batchUuid)
         } catch (e: Exception) {
             logger.error("Multi-deck mass simulation batch {} failed", batchUuid, e)

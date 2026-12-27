@@ -453,6 +453,22 @@ class CleanSimulationsTest(unittest.TestCase):
         self.run_cleaner()
         self.assertEqual(sorted(os.listdir(self.fx.sim)), ["a", "b", "old-pending", "old-running", "pools"])
 
+    def test_batch_finishing_during_the_scan_is_kept(self):
+        # The app writes the report and then marks the batch completed; both can happen while the cleaner looks.
+        self.fx.batch("finishing", completed="2026-01-09T00:00:00Z", status="RUNNING")
+        load_mod("clean_simulations", "clean-simulations.py")
+        cleaner = sys.modules["clean_simulations"]
+        pools = cleaner.current_pools
+
+        def finish_then_list_pools(root):
+            self.fx.batch("finishing", completed="2026-01-09T00:00:00Z", report=True)
+            return pools(root)
+
+        cleaner.current_pools = finish_then_list_pools
+        sys.argv = ["clean-simulations.py", "--root", self.fx.sim, "--keep", "2"]
+        cleaner.main()
+        self.assertIn("finishing", os.listdir(self.fx.sim))
+
     def test_retired_pool_composition_is_deleted(self):
         # The batch's deck set matches no stored pool: the pool has changed since it ran.
         self.fx.batch("retired", pool=["zz1", "zz2"], completed="2026-01-05T00:00:00Z", report=True)
