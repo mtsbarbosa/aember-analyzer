@@ -83,35 +83,39 @@ class GameEngine(
         }
     }
 
+    /** The AI of the seat [player] belongs to; every chooser hook below routes through it. */
+    private fun seat(player: PlayerState): AIPlayer = if (player.index == 0) aiA else aiB
+
     /** The hooks through which a match asks its seats and its executor; none of them is part of the state. */
     private fun wire(game: GameState, executor: ActionExecutor) {
         // Effect-driven plays and uses (Masterplan, Wild Wormhole, Anger, Dominator Bauble, ...) go through
         // this match's executor; kept on the GameState because the card library is shared across matches.
         game.playBridge = executor
-        game.beneathChooser = { p, hand -> (if (p.index == 0) aiA else aiB).chooseBeneathCard(game, hand) }
-        game.archiveFromPlayChooser = { p, options -> (if (p.index == 0) aiA else aiB).chooseArchiveFromPlay(game, p, options) }
-        game.archiveCardChooser = { p, hand -> (if (p.index == 0) aiA else aiB).chooseArchiveCard(game, p, hand) }
-        game.returnHouseChooser = { p, cands -> (if (p.index == 0) aiA else aiB).chooseReturnHouse(game, p, cands) }
-        game.optionalFightDecliner = { p, value -> (if (p.index == 0) aiA else aiB).declinesOptionalFight(value) }
-        game.returnCreatureChooser = { p, options -> (if (p.index == 0) aiA else aiB).chooseCreatureToReturn(game, p, options) }
-        game.bounceChooser = { p, options -> (if (p.index == 0) aiA else aiB).chooseBounce(game, p, options) }
-        game.flankChooser = { p, cardId -> (if (p.index == 0) aiA else aiB).chooseFlank(p, cardId) }
-        game.playFromDiscardChooser = { p, ids -> (if (p.index == 0) aiA else aiB).choosePlayFromDiscard(game, p, ids) }
-        game.reshuffleHouseChooser = { p, cands -> (if (p.index == 0) aiA else aiB).chooseReshuffleHouse(game, p, cands) }
-        game.handDiscardChooser = { p, hand -> (if (p.index == 0) aiA else aiB).chooseHandDiscard(game, p, hand) }
-        game.topCardChooser = { p, top -> (if (p.index == 0) aiA else aiB).chooseTopCard(game, p, top) }
-        game.forcedHouseChooser = { p -> (if (p.index == 0) aiA else aiB).chooseForcedHouse(game, p) }
-        game.keyforgeryChooser = { namer, owner -> (if (namer.index == 0) aiA else aiB).chooseKeyforgeryHouse(game, namer, owner) }
-        game.stunHouseChooser = { p -> (if (p.index == 0) aiA else aiB).chooseStunHouse(game, p) }
-        game.houseBanChooser = { p -> (if (p.index == 0) aiA else aiB).chooseHouseBan(game, p) }
-        game.shuffleChooser = { p, f, e, fc, ec -> (if (p.index == 0) aiA else aiB).chooseShuffleTargets(game, p, f, e, fc, ec) }
-        game.copyChooser = { p, opts -> (if (p.index == 0) aiA else aiB).chooseCopyTarget(game, p, opts) }
-        game.infurnaceChooser = { p -> (if (p.index == 0) aiA else aiB).chooseInfurnacePurge(game, p) }
-        game.damageTargetChooser = { p, options, amount -> (if (p.index == 0) aiA else aiB).chooseDamageTarget(game, p, options, amount) }
-        game.enemyTargetChooser = { p, options, purpose -> (if (p.index == 0) aiA else aiB).chooseEnemyTarget(game, p, options, purpose) }
-        game.discardArchiveChooser = { p, opts -> (if (p.index == 0) aiA else aiB).chooseDiscardArchive(game, p, opts) }
-        game.recoverChooser = { p, opts -> (if (p.index == 0) aiA else aiB).chooseRecover(game, p, opts) }
-        game.discardReturnChooser = { p, opts -> (if (p.index == 0) aiA else aiB).chooseDiscardReturn(game, p, opts) }
+        game.beneathChooser = { p, hand -> seat(p).chooseBeneathCard(game, hand) }
+        game.archiveFromPlayChooser = { p, options -> seat(p).chooseArchiveFromPlay(game, p, options) }
+        game.archiveCardChooser = { p, hand -> seat(p).chooseArchiveCard(game, p, hand) }
+        game.returnHouseChooser = { p, cands -> seat(p).chooseReturnHouse(game, p, cands) }
+        game.optionalFightDecliner = { p, value -> seat(p).declinesOptionalFight(value) }
+        game.returnCreatureChooser = { p, options -> seat(p).chooseCreatureToReturn(game, p, options) }
+        game.bounceChooser = { p, options -> seat(p).chooseBounce(game, p, options) }
+        game.flankChooser = { p, cardId -> seat(p).chooseFlank(p, cardId) }
+        game.playFromDiscardChooser = { p, ids -> seat(p).choosePlayFromDiscard(game, p, ids) }
+        game.reshuffleHouseChooser = { p, cands -> seat(p).chooseReshuffleHouse(game, p, cands) }
+        game.handDiscardChooser = { p, hand -> seat(p).chooseHandDiscard(game, p, hand) }
+        game.topCardChooser = { p, top -> seat(p).chooseTopCard(game, p, top) }
+        game.forcedHouseChooser = { p -> seat(p).chooseForcedHouse(game, p) }
+        game.keyforgeryChooser = { namer, owner -> seat(namer).chooseKeyforgeryHouse(game, namer, owner) }
+        game.stunHouseChooser = { p -> seat(p).chooseStunHouse(game, p) }
+        game.houseBanChooser = { p -> seat(p).chooseHouseBan(game, p) }
+        game.shuffleChooser = { p, f, e, fc, ec ->
+            seat(p).chooseShuffleTargets(game, p, f, e, fc, ec) }
+        game.copyChooser = { p, opts -> seat(p).chooseCopyTarget(game, p, opts) }
+        game.infurnaceChooser = { p -> seat(p).chooseInfurnacePurge(game, p) }
+        game.damageTargetChooser = { p, options, amount -> seat(p).chooseDamageTarget(game, p, options, amount) }
+        game.enemyTargetChooser = { p, options, purpose -> seat(p).chooseEnemyTarget(game, p, options, purpose) }
+        game.discardArchiveChooser = { p, opts -> seat(p).chooseDiscardArchive(game, p, opts) }
+        game.recoverChooser = { p, opts -> seat(p).chooseRecover(game, p, opts) }
+        game.discardReturnChooser = { p, opts -> seat(p).chooseDiscardReturn(game, p, opts) }
         game.amberRedirector = { player, amount ->
             findAmberRedirector(game, player, amount)
         }
@@ -145,8 +149,7 @@ class GameEngine(
         // shuffled back into the deck and one card fewer is drawn.
         listOf(game.firstPlayerIndex, 1 - game.firstPlayerIndex).forEach { index ->
             val player = game.player(index)
-            val ai = if (index == 0) aiA else aiB
-            if (ai.chooseMulligan(game, player)) {
+            if (seat(player).chooseMulligan(game, player)) {
                 val size = player.hand.size
                 player.library.addAll(player.hand)
                 player.hand.clear()
@@ -172,7 +175,7 @@ class GameEngine(
         executor: ActionExecutor
     ) {
         val player = game.activePlayer()
-        val ai = if (player.index == 0) aiA else aiB
+        val ai = seat(player)
         val choices = actionGenerator.generate(game)
         if (choices.isEmpty()) {
             executor.playWithoutActiveHouse(game)
@@ -227,7 +230,7 @@ class GameEngine(
         while (!ended && safety < 200) {
             safety++
             val player = game.activePlayer()
-            val ai = if (player.index == 0) aiA else aiB
+            val ai = seat(player)
             val choices = actionGenerator.generate(game)
             if (choices.isEmpty()) break
             val choice = ai.choose(game, choices)

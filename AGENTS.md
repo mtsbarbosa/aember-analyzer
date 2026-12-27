@@ -6,7 +6,7 @@ Last updated: 2026-12-27
 
 Read this section first. The rest of the file is reference and history; where they disagree, this section wins.
 
-### State (2026-12-27, after batch 151)
+### State (2026-12-27, after batch 152)
 
 - Branch `feature/fidelity-deck-audits`. Check `git status` for uncommitted work.
 - Sets: CotA, Age of Ascension and Worlds Collide (with its anomalies). All cards of those sets have a script; 507
@@ -15,15 +15,15 @@ Read this section first. The rest of the file is reference and history; where th
 - Pools: `cota` (52 decks), `aoa` (35), `wc` (28) and `all`, their union (115). Seed lists `<pool>-pool.txt`, hand
   tiers `docs/deck-pool/<pool>-tiers.json`, trackers `docs/deck-pool/<pool>.md`; the live pools are in
   `.simulations/pools/` (gitignored).
-- Current ladders (batch 151 — speed only, identical to the batch 150 ones; seed 12345, 30 matches per pairing),
+- Current ladders (batch 152 — refactor only, identical to the batch 151 ones; seed 12345, 30 matches per pairing),
   published as `docs/deck-pool/<pool>-ladder.md` and `.html`:
 
   | Pool | Batch | Tier Spearman |
   |---|---|---|
-  | `cota` | `cae4f11b-2467-415a-86ab-210ed1410793` | 0.780 |
-  | `aoa` | `02c4c367-2b59-4288-bb64-d74af6677a0b` | 0.779 |
-  | `wc` | `490fcebd-c9ca-4e55-a224-02ccb01798c2` | 0.867 |
-  | `all` | `e53c79e5-3495-4764-9d31-8c453c9bbed0` | 0.792 |
+  | `cota` | `a664d51f-f27e-4a18-849a-70df9d99b21a` | 0.780 |
+  | `aoa` | `92dc0cf7-e09a-49ef-b95d-0a5e70b4a257` | 0.779 |
+  | `wc` | `0e6190e7-86e0-482f-a6e5-4dc844d0ab34` | 0.867 |
+  | `all` | `649f4bd4-b158-457d-8cf6-e1c0da865a2e` | 0.792 |
 
   Ladders over different pool compositions are not comparable.
 - A spec that needs a later-set card: comment that case out, keep the card working and note it in
