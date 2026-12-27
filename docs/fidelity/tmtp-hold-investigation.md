@@ -3,7 +3,7 @@
 Why does holding Too Much to Protect (TMTP, "Steal all but 6 of your opponent's A") until it steals
 lose win rate in the sim, when the human Kadence played it only into 7+ amber?
 
-## Facts (batch 33, `AGENTS.md`)
+## Facts (batch 33, `anomaly-fix-log.md`)
 
 - Human Kadence vs Smitheson (10 games, `~/Downloads/keyteki-companion`, recorded from Smitheson's
   seat): 12 plays, all into 7+ amber; steals 9, 9, 9, 7, 4, 3, 2 and 1 x5. Owner note: at 7 it was

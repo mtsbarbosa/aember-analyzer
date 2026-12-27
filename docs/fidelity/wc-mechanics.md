@@ -1,4 +1,7 @@
-# Worlds Collide mechanics (Phase B of `WC_PLAN.md`)
+# Worlds Collide mechanics
+
+All 294 new cards are implemented; this keeps the keyteki rules as they were read while building ward, enrage
+and exalt, and the feature scan of the other clusters. Later changes are in `anomaly-fix-log.md` (batches 89 to 126).
 
 Written 2026-12-19 against keyteki `695400f37`. Sources: `server/game/cards/03-WC` (291 files for the 294 new cards;
 `brutodon-auxiliary`, `lieutenant-khrkhar` and `xenos-bloodshadow` have none, they only carry keywords),
@@ -7,15 +10,6 @@ Written 2026-12-19 against keyteki `695400f37`. Sources: `server/game/cards/03-W
 "Read" means the keyteki code of every card in the cluster was read. Clusters marked "scan only" are listed from a
 feature scan of the card files (which `ability.actions` / `effects` they use); their exact rules are written here when the
 cluster is built, so that the doc never claims more than was read.
-
-## Status
-
-| Mechanic | Cards (pool decks) | Read | Engine |
-|---|---|---|---|
-| Ward | 13 | yes | done in B1 (see below) |
-| Enrage | 8 | yes | done in B1 |
-| Exalt | 22 | yes | B2 |
-| the rest | see the table at the end | scan only | not started |
 
 ## Ward (read)
 
@@ -103,15 +97,3 @@ Counts are `new cards using it / of them in the pool`. Examples are the most use
 | Deck rearrangement and search | 4 | `lay-of-the-land`, `navigator-ali`, `orb-of-wonder`, `saurus-rex` |
 | Fight damage limits | 2 | `terrordactyl`, `gargantodon` |
 | Anomaly only (graft, invulnerable, key colour, tide) | 10 | `memolith`, `infomancer`, `ghostform`, `the-red-baron` |
-
-Known Gaps that WC reaches: #3 (effects playing cards skip use restrictions: `quixxle-stone`, `stealth-mode`, and the
-play-by-effect cards above), #4 (precise targeting), #10 (the plain `Fight` effect).
-
-## Order of work
-
-1. B1 ward and enrage with their 20 cards, B2 exalt with its 22 (the Saurian cluster; 18 of its cards are in the pool),
-   the "may" hook with them.
-2. Key cost modifiers and next-turn key cost (`edai-edie-4x4` is in 15 of the 28 decks), off-house plays.
-3. `forgeKey`, forge-amber sources, named counters, blasters, then the rest by pool use.
-
-Each cluster section is extended here, from the keyteki files, before its first card is written.

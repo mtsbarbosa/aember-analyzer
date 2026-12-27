@@ -574,7 +574,7 @@ zorg FIGHT STUN
 zysysyx-shockworm STUN
 zyx-researcher PLAY MENTIONS_PLAY ARCHIVE HARMFUL_PLAY DISCARD
 zyzzix-the-many REAP FIGHT ARCHIVE
-# Worlds Collide (hand-written, WC_PLAN.md): lines are added as each card is implemented.
+# Worlds Collide (hand-written): lines are added as each card is implemented.
 irestaff ACTION ENRAGES
 shorty REAP DEALS_DAMAGE ASSAULT_TEXT ENRAGES
 slimy-jark FIGHT SKIRMISH_TEXT ELUSIVE_TEXT ENRAGES

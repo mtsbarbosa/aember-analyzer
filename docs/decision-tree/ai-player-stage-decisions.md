@@ -1,5 +1,8 @@
 # AI Player Decision Analysis - Stage by Stage
 
+> Design notes from before the simulator existed. The AI that was built is different: see "The tactical AI" in
+> `AGENTS.md`. Ideas here (search, opponent modelling) may still be useful.
+
 How to build an AI that plays KeyForge instead of a human. This assumes the rule knowledge in
 `docs/01-core-rules/` and `docs/02-card-mechanics/`; each section cross-references the stage it
 covers in `docs/decision-tree/player-decisions-cheatsheet.md`. Focus is WHAT to evaluate, HOW

@@ -173,7 +173,7 @@ class TacticalAI(
 
     private fun chooseMainPhaseAction(game: GameState, allActions: List<Action>): Action {
         // A creature that may be played as an upgrade is one only when its creature play is not legal (Quixxle Stone, Lifeward,
-        // Grommid ...): the body is worth more than the upgrade text (paired A/B, see AGENTS.md batch 109).
+        // Grommid ...): the body is worth more than the upgrade text (paired A/B, see batch 109 in docs/fidelity/anomaly-fix-log.md).
         val creatureCards = allActions.filterIsInstance<PlayCardAction>().filter { !it.asUpgrade }.map { it.cardId }.toSet()
         val actions = allActions.filterNot {
             it is PlayCardAction && it.asUpgrade && (!settings.cards.playAsUpgrade || it.cardId in creatureCards)

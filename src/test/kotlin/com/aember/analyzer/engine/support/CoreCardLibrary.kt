@@ -39,7 +39,7 @@ object CoreCardLibrary {
 
 /**
  * New Worlds Collide cards still waiting for a script, a tag line and a review (`fidelity/wc-pending.txt`,
- * WC_PLAN.md C3). The list starts full and only shrinks; the coverage ratchet fails on an entry whose card is
+ * WC). The list starts full and only shrinks; the coverage ratchet fails on an entry whose card is
  * already registered, so an implemented card cannot stay on it.
  */
 object WcPending {

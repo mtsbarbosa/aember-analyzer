@@ -1,6 +1,7 @@
 # Plan — Add Mass Mutation (MM)
 
-Written 2026-12-24 against AGENTS.md, WC_PLAN.md, AOA_PLAN.md, the code and the keyteki checkout (`695400f37`).
+Written 2026-12-24 against AGENTS.md, the plans of the earlier sets (now only in git history), the code and the keyteki
+checkout (`695400f37`).
 
 ## Progress
 
@@ -36,7 +37,6 @@ published after every batch.
 | keyteki resolves icons after the card has entered play, before its Play ability. We gain the amber before the creature is inserted | Order must change (B2) |
 | **Gigantic creatures:** `deusillus`, `niffle-kong`, `ultra-gravitron`. Master Vault sends two cards with one title (`Gigantic Creature Base` and `Gigantic Creature Art`); keyteki gives the art half the id suffix `2` | The parser maps both to the base id (A2); new engine work (B4) |
 | 89 card rows have the Mutant trait; 26 new cards exalt, 8 ward, 4 enrage | Ward, exalt and enrage exist since WC |
-| `deploy` in-line placement exists (`ActionGenerator`), although AGENTS.md Known Gap #6 says otherwise | Fix the doc in Phase E |
 | keyteki has a real MM deck as a fixture: `test/fixtures/master-vault/decks/49af558c-…json` (enhanced, gigantic, It's Coming, a legacy card, reprints, non-ASCII name), with the expected parse | Import test without waiting for the pool |
 
 ## Owner input
@@ -61,11 +61,10 @@ published after every batch.
 
 ## Phase 0 — Baseline
 
-- Baseline: the last batch in the AGENTS.md anomaly-fix table when MM work starts. At the time of writing that is batch
-  135: `cota` `cbad690c`, `aoa` `19aa1c3c`, `wc` `f3008cda`, `all` `c2d97fba` (seed 12345, 30 per pairing).
+- Baseline: the current ladders under "State" in AGENTS.md when MM work starts (seed 12345, 30 per pairing).
 - `./gradlew test` and `./gradlew specDriftCheck` pass on a clean tree; note the keyteki commit.
 - **Regression gate for every phase:** work meant only for MM leaves the `cota`, `aoa` and `wc` ladders bit-identical.
-  A change is either a found bug (an anomaly-fix row in AGENTS.md) or a mistake. `all` changes only when `mm` joins it.
+  A change is either a found bug (a row in `docs/fidelity/anomaly-fix-log.md`) or a mistake. `all` changes only when `mm` joins it.
 
 ## Phase A — Catalog and import
 
@@ -80,7 +79,7 @@ published after every batch.
   - A `Gigantic Creature Art` card (also `Creature2`) gets the id suffix `2`, as keyteki's `isGiganticArtHalf`.
 - **A3. Fixtures** in `src/test/resources/decks/`: keyteki's `49af558c` deck and, from the owner, a maverick and a deck
   with two differently enhanced copies of one card. All titles of the pack resolve (non-ASCII ones resolve by name).
-- **A4. Tooling** (WC's C1, done first): `mm` in `fidelity-inventory.py` (→ `docs/fidelity/mm-inventory.csv`, own
+- **A4. Tooling** (done first, as for WC): `mm` in `fidelity-inventory.py` (→ `docs/fidelity/mm-inventory.csv`, own
   sources digest), `port-keyteki-specs.mjs`, `specDriftCheck`, `deck-cards.py`, `ratings_io.py`, `ladder-report.py`,
   `ladder-compare.py`, `play-order-audit.py`. `src/test/resources/fidelity/mm-pending.txt` as `wc-pending.txt` was: the
   ratchet accepts those ids as unregistered and the text audits skip them. A `MmRandomMatchTest` from the first batch.
@@ -149,8 +148,8 @@ leQ, Infurnace).
   each is a card there.
 - Cards: `deusillus`, `niffle-kong`, `ultra-gravitron`, `it-s-coming`. keyteki has a spec for each.
 
-Also check which Known Gaps MM reaches: #3 (effect-played cards and restrictions), #10 (plain `Fight`), taken
-creatures always on the right flank (batch 76), and the trigger-order prompts behind many `BLOCKED` cases.
+Also check which gaps in AGENTS.md MM reaches: effect-played cards and restrictions, taken creatures on the right
+flank (batch 76), and the trigger-order prompts behind many `BLOCKED` cases.
 
 ## Phase C — The 261 new ids
 

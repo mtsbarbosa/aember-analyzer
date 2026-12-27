@@ -1,7 +1,7 @@
-# Key-cheat hold investigation (plan, nothing implemented yet)
+# Key-cheat hold investigation (closed: every hold lost, see the results)
 
 Status: **Steps 0-3 done** (2026-11-28); see "Results so far". Created 2026-11-28.
-Linked from `AGENTS.md` (anomaly-fix log, batches 11-14).
+Linked from `anomaly-fix-log.md` (batches 11-14).
 
 ## Why this exists
 

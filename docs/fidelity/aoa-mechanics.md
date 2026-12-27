@@ -39,7 +39,7 @@ Smaller deviations seen and left:
 
 ## Core bugs found while adding AoA
 
-Owner and opponent direction (destroyed, bounced and archived cards going to the wrong player; "your opponent" resolved against the active player) is fixed: AGENTS.md anomaly-fix batch 55.
+Owner and opponent direction (destroyed, bounced and archived cards going to the wrong player; "your opponent" resolved against the active player) is fixed: batch 55 in `anomaly-fix-log.md`.
 
 ## Verification
 

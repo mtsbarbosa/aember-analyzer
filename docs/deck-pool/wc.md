@@ -1,8 +1,8 @@
 # WC Reference Deck Pool — Import Tracker
 
-Worlds Collide (expansion 452) pool for round-robin batches and ratings. Seed list: `wc-pool.txt`; hand tiers: `wc-tiers.json` (from the owner, 2026-12-19; S+=6, S=5, A=4, B=3, C=2, Z=0). Standings will be in the generated `wc-ladder.md`; nothing is rated yet.
+Worlds Collide (expansion 452) pool for round-robin batches and ratings. Seed list: `wc-pool.txt`; hand tiers: `wc-tiers.json` (from the owner, 2026-12-19; S+=6, S=5, A=4, B=3, C=2, Z=0). Standings are only in the generated `wc-ladder.md`.
 
-WC is not implemented yet (`WC_PLAN.md`): all 28 decks are imported (2026-12-19), and they use 201 of the 294 new WC cards, none of them scripted. The pool holds no maverick, anomaly or legacy card, so those import fixtures are still missing. Owner annotations kept from the list: Teeth Zaos Gigantotonitrus "key cheat, 2"; Luminous Alaire of the Residence "speed, Spd 15".
+All 28 decks are imported (2026-12-19) and use 201 of the 294 new WC cards. The pool holds no maverick, anomaly or legacy card, so those import fixtures are still missing. Owner annotations kept from the list: Teeth Zaos Gigantotonitrus "key cheat, 2"; Luminous Alaire of the Residence "speed, Spd 15".
 
 | Tier | Deck | Houses | Uuid | Status |
 |:----:|------|--------|------|--------|

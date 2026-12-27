@@ -2,7 +2,7 @@
 
 Age of Ascension (expansion 435) pool for round-robin batches and ratings. Seed list: `aoa-pool.txt`; hand tiers: `aoa-tiers.json` (from the owner, 2026-12-13 and 2026-12-20). Standings are only in the generated `aoa-ladder.md`.
 
-AI coverage for AoA (`AOA_PLAN.md` Phase D) is not done so ladder ratings are provisional. The 140 new AoA cards these decks use were checked against keyteki on 2026-12-13 (`docs/fidelity/aoa-mechanics.md`).
+The 140 new AoA cards of the first 23 decks were checked against keyteki on 2026-12-13 (`docs/fidelity/aoa-mechanics.md`).
 
 | Tier | Deck | Houses | Uuid | Status |
 |:----:|------|--------|------|--------|

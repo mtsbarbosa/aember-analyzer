@@ -1,13 +1,13 @@
 # aember-analyzer
 
 A Kotlin + Spring Boot + PostgreSQL service that imports **KeyForge** decks, simulates AI-vs-AI
-matches and rates deck performance. It covers the Core set (*Call of the Archons*).
+matches and rates deck performance. It covers *Call of the Archons*, *Age of Ascension* and *Worlds Collide*.
 
 Card data and reference behaviour come from the neighbouring **keyteki** repository
 (`~/work/keyteki`); the rules knowledge base is in `docs/`.
 
 This file covers setup and everyday use. [`AGENTS.md`](AGENTS.md) holds the full reference:
-current state, REST API, architecture, card DSL, fidelity system, tests and change history.
+current state, REST API, architecture, card DSL, fidelity system and tests.
 
 ## Prerequisites
 
@@ -24,7 +24,7 @@ podman-compose up -d      # or: docker compose up -d
 ```
 
 PostgreSQL listens on `localhost:54320` (user, password and database: `aember`). Flyway runs the
-migrations and the Core catalog is seeded when it is empty.
+migrations, and catalog cards that are missing are seeded at start.
 
 ```bash
 ./gradlew test            # uses an embedded PostgreSQL, no container needed
@@ -86,7 +86,7 @@ Stored positions for repeatable scenarios are recorded and screened with `tools/
 | `tools/` | Ladder, probe, A/B, card generator and smoke-test scripts |
 | `docs/deck-pool/` | Pool tracker, tier labels, ladder standings |
 | `docs/fidelity/` | Card inventory, ladder comparisons, investigations |
-| `docs/01-…` to `docs/07-…`, `docs/decision-tree/` | KeyForge rules, sets, card database, AI design notes |
+| `docs/01-…` to `docs/07-…`, `docs/decision-tree/` | KeyForge rules, sets, card database, early AI design notes |
 
 ## Troubleshooting
 
@@ -94,7 +94,7 @@ Stored positions for repeatable scenarios are recorded and screened with `tools/
   configuration. `podman-compose down -v && podman-compose up -d` recreates it and **deletes the
   imported decks**.
 - **`Expansion 341 is not supported`**: the catalog is empty. Check `keyteki.data.path` and restart
-  the app.
+  the app. For other expansion numbers the set is not supported (341, 435, 452 and 453 are).
 
 ## License
 
