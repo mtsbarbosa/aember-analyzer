@@ -18,6 +18,9 @@ TIMEOUT="${TIMEOUT:-1800}"
 BODY=$(printf '{"pool":"%s","matchesPerPairing":%s,"baseSeed":%s,"ai":"%s","timeoutSeconds":%s}' \
   "$POOL" "$PAIRINGS" "$SEED" "$AI" "$TIMEOUT")
 
+# so that the comparison in the answer can use a tracked baseline that is not on this disk
+python3 "$(dirname "$0")/ladder-baseline.py" restore >&2 || true
+
 echo "Rerunning ladder: pool=$POOL pairings=$PAIRINGS seed=$SEED ai=$AI (blocking)..." >&2
 RESPONSE=$(curl -s -X POST "$BASE_URL/api/ladder/rerun" \
   -H "Content-Type: application/json" \

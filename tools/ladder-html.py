@@ -15,9 +15,9 @@ the page references them relatively. Sections: overview + insights, standings
 ladder, win rate vs SOS, tier averages), a deck finder with per-matchup detail,
 and the head-to-head matrix.
 
-The previous ladder is auto-detected like tools/ladder-publish.sh does (latest
-completed multi-deck batch with the same pool/config, no failed matches) when not
-given. Head-to-heads read `.simulations/<uuid>/matches.jsonl.gz` (or the legacy
+When not given, the previous ladder is the latest completed multi-deck batch on
+disk with the same pool/config and no failed matches (tools/ladder-publish.sh
+prefers the tracked baseline and passes it in). Head-to-heads read `.simulations/<uuid>/matches.jsonl.gz` (or the legacy
 per-match result.json files) directly
 (NOT pairAggregates, which counts wins by seat on seat-alternated batches).
 """

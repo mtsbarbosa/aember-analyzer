@@ -25,7 +25,9 @@ Read this section first. The rest of the file is reference and history; where th
   | `wc` | `047ce91f-1460-4a3b-9bcf-76f86bf5c714` | 0.864 |
   | `all` | `206f525e-afd7-4cfc-ad28-470754d0aa75` | 0.791 |
 
-  The `aoa`, `wc` and `all` batches are on the Mac's `.simulations/`, the `cota` one on the other machine's.
+  The last published ladder of each pool is tracked in `baselines/<pool>/`, so any machine has a previous one to
+  compare with (`.simulations/` is per machine). The ids above are the published pages'; the baselines of 2026-12-30
+  are reruns on the Linux machine with identical standings, under other ids.
   Ladders over different pool compositions are not comparable.
 - A spec that needs a later-set card: comment that case out, keep the card working and note it in
   `docs/fidelity/wc-later-set-notes.md` (or the file of the set being added).
@@ -61,9 +63,9 @@ Read this section first. The rest of the file is reference and history; where th
 6. Add one row to the table in `docs/fidelity/anomaly-fix-log.md`, including results that were neutral or negative.
    Update "State" above with the batch number and the ladder ids.
 
-Ladders: run all three pools when a change can touch both sets (`POOL=cota|aoa|all tools/rerun-ladder.sh`), only `aoa` and `all` for an AoA-only card. Publish with `tools/ladder-publish.sh <new batch> <previous batch> <pool>`, using full ids; the previous one is the last listed under "State". Those batches live in `.simulations/` (gitignored): keep them. In `ai-ab.py` output B is the `--b` variant, so with a new default tested as `--b switch=false` a negative B - A favours the change.
+Ladders: run all three pools when a change can touch both sets (`POOL=cota|aoa|all tools/rerun-ladder.sh`), only `aoa` and `all` for an AoA-only card. Publish with `tools/ladder-publish.sh <new batch> "" <pool>`, using the full id: the previous ladder is then the tracked one in `baselines/<pool>/`, which publishing replaces with the new batch (commit it with the pages). In `ai-ab.py` output B is the `--b` variant, so with a new default tested as `--b switch=false` a negative B - A favours the change.
 
-Publishing: without a previous ladder over the same pool and settings (first run after the pool changes, or a machine without the batches) `tools/ladder-publish.sh` publishes a baseline: standings and page, no comparison. With no batch id and no ladder of the pool on disk it runs one first (`tools/ladder-publish.sh "" "" wc`). `rerun-ladder.sh` prints a status line before the JSON if stderr is merged into the output.
+Publishing: without a previous ladder over the same pool and settings (the first run after the pool changes) `tools/ladder-publish.sh` publishes standings and page with no comparison. With no batch id it publishes the pool's latest ladder on disk, and runs one first (`tools/ladder-publish.sh "" "" wc`, app running) when there is none or all are older than the tracked baseline. `rerun-ladder.sh` prints a status line before the JSON if stderr is merged into the output.
 
 ### Open items
 
@@ -293,7 +295,7 @@ podman-compose up -d      # or docker compose up -d
 # Smoke-test the running app (~5 s, ~30 checks, tears down its own data; see "Smoke test" below)
 python3 tools/smoke-test.py
 
-# Rerun the cota ladder in one call (blocking ~40 s; writes nothing itself)
+# Rerun the cota ladder in one call (blocking ~40 s; publishes nothing, leaves the tracked baselines alone)
 tools/rerun-ladder.sh | jq
 
 # generate the reports from new ladder
@@ -311,11 +313,16 @@ python3 tools/ladder-html.py <batch-uuid> [prev-batch-uuid] --tiers docs/deck-po
 # publish all three in one step: standings md (docs/deck-pool/<pool>-ladder.md), the interactive
 # page (docs/deck-pool/<pool>-ladder.html: a stable "latest" copy; the stamped
 # yyyyMMdd__HH_mm_ss-<pool>-ladder.html is kept as an archive, one per run) + comparison vs the
-# previous ladder over the same pool/config (auto-detected from .simulations/), tiers included
+# previous ladder over the same pool/config, tiers included
 tools/ladder-publish.sh [batch-uuid] [prev-batch-uuid] [pool=cota]
-  # no batch id = the latest completed ladder of the pool on disk, run first if there is none;
-  # previous ladder auto-detected by same pool/config (failed-match runs are skipped), and
-  # without one the batch is published as the baseline (no comparison)
+  # no batch id = the latest completed ladder of the pool on disk that is no older than its tracked
+  # baseline, run first if there is none;
+  # previous ladder = the tracked baseline (unless newer than the batch), else the latest on disk, in both
+  # cases with the same pool/config (failed-match runs are skipped); without one there is no comparison
+
+# publishing also replaces baselines/<pool>/, the tracked and trimmed copy of the pool's latest published
+# ladder (batch.json without the deck/pair totals, plus ratings.json; no match results). Both scripts above
+# copy baselines missing from .simulations/ into it first (tools/ladder-baseline.py restore)
 
 # test the tools/ scripts (no app needed; also run by `./gradlew test`, as the `toolTests` task)
 python3 -m unittest discover -s tools/tests   # one test_<tool>.py per tool; shared setup in tools/tests/support.py
@@ -324,7 +331,7 @@ python3 -m unittest discover -s tools/tests   # one test_<tool>.py per tool; sha
 # fidelity report (fidelity-cards.json); runs of a retired pool composition are deleted; pools/ and the kept
 # batches' files are untouched.
 # -PsimKeep=N to keep more, -PsimDryRun=true to preview; the list is grouped by pool, -PsimIds adds batch ids. Old batches are ranked by
-# batch.json completedAt; ladder-compare baselines need them, so keep those you still compare.
+# batch.json completedAt. The published ladders survive in baselines/; keep other batches you still compare.
 ./gradlew cleanSimulations
 
 # The cleaner never deletes a RUNNING/PENDING batch (it would corrupt a live run).
@@ -427,7 +434,7 @@ Decisions saved as data, for repeatable scenarios (`tools/positions.py` wraps bo
 Named pools (`cota`, `aoa`, `wc`) back single-deck rating. `all` is not stored: it is the union of the pools in
 `aember.pools.all-members` (default `cota,aoa,wc`), its tier labels are merged from theirs (set-relative, so indicative
 only), and add, remove and delete on it are rejected. `POOL=aoa|wc|all` works with `tools/rerun-ladder.sh`, and
-`tools/ladder-publish.sh <batch> <prev> <pool>` publishes them. Pools persist as `.simulations/pools/{key}.json`
+`tools/ladder-publish.sh <batch> "" <pool>` publishes them. Pools persist as `.simulations/pools/{key}.json`
 and seed lazily from `{aember.pools.seed-dir}/{key}-pool.txt` (default dir = working dir; `cota-pool.txt`).
 
 - `GET /api/pools/{key}` — pool members.

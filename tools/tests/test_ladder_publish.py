@@ -8,7 +8,7 @@ import unittest
 from support import TOOLS, UUIDS, Fixture, read
 
 SCRIPTS = ["ladder-publish.sh", "ladder-report.py", "ladder-compare.py", "ladder-html.py",
-           "ladder-html.template.html", "ratings_io.py", "sim_results_io.py"]
+           "ladder-html.template.html", "ladder-baseline.py", "ratings_io.py", "sim_results_io.py"]
 
 
 class LadderPublishTest(unittest.TestCase):
@@ -119,6 +119,64 @@ class LadderPublishTest(unittest.TestCase):
         self.assertEqual(done.returncode, 1)
         self.assertIn("no batch.json for previous ladder gone", done.stderr)
         self.assertEqual(self.pages(), [])
+
+    def stored(self, pool="cota"):
+        return json.loads(read(os.path.join(self.fx.root, "baselines", pool, "batch.json")))["uuid"]
+
+    def test_publishing_replaces_the_tracked_baseline(self):
+        self.ladder("older", 1)
+        self.publish("older")
+        self.assertEqual(self.stored(), "older")
+        self.ladder("newer", 2)
+        done = self.publish("newer")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(self.stored(), "newer")
+
+    def test_compares_to_a_baseline_that_is_only_in_the_repository(self):
+        self.ladder("published", 1)
+        self.publish("published")
+        shutil.rmtree(os.path.join(self.fx.sim, "published"))  # as on another machine
+        self.ladder("new", 3)
+        done = self.publish()
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIn("publishing latest ladder: new", done.stdout)
+        self.assertIn("previous ladder auto-detected: published", done.stdout)
+
+    def test_the_baseline_wins_over_a_later_unpublished_ladder(self):
+        self.ladder("published", 1)
+        self.publish("published")
+        self.ladder("experiment", 2)
+        self.ladder("new", 3)
+        done = self.publish("new")
+        self.assertIn("previous ladder auto-detected: published", done.stdout)
+
+    def test_with_only_older_runs_than_the_baseline_it_runs_a_ladder(self):
+        self.ladder("published", 4)
+        self.publish("published")
+        shutil.rmtree(os.path.join(self.fx.sim, "published"))  # pulled from another machine
+        self.ladder("stale", 1)
+        self.rerun_answers({"batchUuid": "fresh", "status": "COMPLETED"}, batch="fresh")
+        done = self.publish()
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIn("publishing latest ladder: fresh", done.stdout)  # neither "stale" nor the restored copy
+        self.assertIn("previous ladder auto-detected: published", done.stdout)
+        self.assertEqual(self.stored(), "fresh")
+
+    def test_publishing_an_older_batch_by_id_keeps_the_baseline(self):
+        self.ladder("older", 1)
+        self.ladder("newer", 2)
+        self.publish("newer")
+        done = self.publish("older")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(self.stored(), "newer")
+
+    def test_a_baseline_with_other_settings_is_not_compared_with(self):
+        self.ladder("same", 1)
+        self.ladder("published", 2, config=(10, "tactical", True))
+        self.publish("published")
+        self.ladder("new", 3)
+        done = self.publish("new")
+        self.assertIn("previous ladder auto-detected: same", done.stdout)
 
     def test_an_unknown_batch_is_refused(self):
         done = self.publish("nope", "also-nope")

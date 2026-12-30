@@ -52,6 +52,12 @@ torn lines. Consumers: `ladder-h2h.py`, `ladder-html.py`, `sim_stats.py`
   ratings compare bit-identical to the previous batch of the same pool/config
   (LadderService already computes the comparison; the batch is only confirmation).
 
+## Tracked baselines
+
+`baselines/<pool>/` (tracked) holds a trimmed copy of each pool's latest published ladder, about 120 KB for
+all four (`tools/ladder-baseline.py`). A batch restored from it has no match results or fidelity report: it can
+be compared against, not published, and `cleanSimulations` removes it (the next publish restores it).
+
 ## Stored positions
 
 `.simulations/positions/<name>.jsonl.gz` (`tools/positions.py`): one decision a line with its state and labels, about

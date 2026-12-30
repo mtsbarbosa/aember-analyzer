@@ -60,5 +60,5 @@ removing decks moves it.
 
 Add it to the pool (`addToPool=true`, or `POST /api/pools/<pool>/decks`), add its UUID to `<pool>-pool.txt` and its tier
 to `deck-pool/<pool>-tiers.json`, then rerun that ladder and `all` (`tools/rerun-ladder.sh`, `tools/ladder-publish.sh`;
-AGENTS.md, "Workflow for one change"). For a new pool composition there is no earlier ladder to compare with, so write
-the standings with `tools/ladder-report.py`.
+AGENTS.md, "Workflow for one change"). For a new pool composition there is no earlier ladder to compare with:
+`tools/ladder-publish.sh` then publishes without a comparison and replaces the tracked baseline in `baselines/<pool>/`.

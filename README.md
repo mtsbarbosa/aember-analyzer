@@ -57,6 +57,10 @@ python3 tools/ladder-html.py <batch-uuid> --tiers docs/deck-pool/cota-tiers.json
                                           # shared ladder.css / ladder.js written next to it)
 ```
 
+Or publish all of it, plus a comparison with the previous ladder, in one step: `tools/ladder-publish.sh "" "" cota`.
+Publishing keeps a small tracked copy of the pool's ladder in `baselines/`, so another machine can compare against it
+after a pull.
+
 Rating a single new deck is described in [`docs/testing-a-new-deck.md`](docs/testing-a-new-deck.md).
 
 Free disk space used by old batches in `.simulations/`:
@@ -66,7 +70,8 @@ Free disk space used by old batches in `.simulations/`:
 ./gradlew cleanSimulations                    # keeps the newest 5 (-PsimKeep=N to change)
 ```
 
-Deleted batches can no longer be used as ladder comparison baselines. Pools, AI traces and stored positions are kept.
+Deleted batches can no longer be compared against, except each pool's last published ladder (tracked in `baselines/`).
+Pools, AI traces and stored positions are kept.
 
 Compare two AI settings on the same games (app running), stopping once the answer is clear:
 

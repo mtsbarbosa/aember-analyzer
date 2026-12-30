@@ -17,6 +17,12 @@ with open(os.path.join(os.environ["CALLS"], "stats"), "w") as f:
 """
 
 
+FAKE_BASELINE = """import os, sys
+with open(os.path.join(os.environ["CALLS"], "baseline"), "w") as f:
+    f.write(" ".join(sys.argv[1:]))
+"""
+
+
 class RerunLadderTest(unittest.TestCase):
     """curl and sim_stats.py are stand-ins: no app is called and no statistics are written."""
 
@@ -25,7 +31,8 @@ class RerunLadderTest(unittest.TestCase):
         self.addCleanup(scratch.cleanup)
         self.dir = scratch.name
         shutil.copy(os.path.join(TOOLS, "rerun-ladder.sh"), self.dir)
-        for name, text in (("curl", FAKE_CURL), ("sim_stats.py", FAKE_STATS)):
+        for name, text in (("curl", FAKE_CURL), ("sim_stats.py", FAKE_STATS),
+                           ("ladder-baseline.py", FAKE_BASELINE)):
             path = os.path.join(self.dir, name)
             with open(path, "w") as f:
                 f.write(text)
@@ -48,6 +55,7 @@ class RerunLadderTest(unittest.TestCase):
         self.assertEqual(body, {"pool": "aoa", "matchesPerPairing": 5, "baseSeed": 7, "ai": "tactical",
                                 "timeoutSeconds": 1800})
         self.assertEqual(stats, "add ladder 42")
+        self.assertEqual(read(os.path.join(self.dir, "baseline")), "restore")
 
     def test_an_error_answer_counts_nothing_and_does_not_fail(self):
         _, _, stats = self.rerun('{"error": "busy"}')
