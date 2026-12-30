@@ -83,8 +83,9 @@ class TacticalAI(
     override fun chooseRecover(game: GameState, player: PlayerState, options: List<String>): String? =
         cardChoices.recover(player, options)
 
-    override fun chooseDamageTarget(game: GameState, player: PlayerState, options: List<InPlayCard>, amount: Int): InPlayCard? =
-        boardChoices.damageTarget(player, options, amount)
+    override fun chooseDamageTarget(game: GameState, player: PlayerState, options: List<InPlayCard>, amount: Int,
+                                    optional: Boolean): InPlayCard? =
+        boardChoices.damageTarget(player, options, amount, optional)
 
     override fun chooseEnemyTarget(game: GameState, player: PlayerState, options: List<InPlayCard>, purpose: String): InPlayCard? =
         boardChoices.enemyTarget(options, purpose)

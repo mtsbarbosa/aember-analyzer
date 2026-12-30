@@ -184,7 +184,7 @@ data class GameState(
 
     /** Damage "to a creature": which of [List] takes the [Int] damage; null = the default (the biggest enemy). */
     @get:com.fasterxml.jackson.annotation.JsonIgnore
-    var damageTargetChooser: ((PlayerState, List<InPlayCard>, Int) -> InPlayCard?)? = null
+    var damageTargetChooser: ((PlayerState, List<InPlayCard>, Int, Boolean) -> InPlayCard?)? = null
 
     /** The enemy card to destroy (Neutron Shark) or abduct (Uxlyx) - the [String] says which; null = the card's default. */
     @get:com.fasterxml.jackson.annotation.JsonIgnore

@@ -100,7 +100,7 @@ function renderOverview() {
   const devsUp = allDeviations(0).filter(x => x.dev > 0 && x.r.rank > x.c.rank).sort((a, b) => b.dev - a.dev);
   if (devsUp.length) {
     const w = devsUp[0];
-    items.push(`Largest upset vs the model: <b>${esc(w.r.name)}</b> (rank ${w.r.rank}${w.r.tier != null ? ", " + TIER_NAMES[w.r.tier] : ""}) beats ${esc(w.c.name)} (rank ${w.c.rank}${w.c.tier != null ? ", " + TIER_NAMES[w.c.tier] : ""}) ${w.cell[0]}-${w.cell[1]} (${fmtPct(w.p)}) where the model expected ${fmtPct(w.exp)}.`);
+    items.push(`${w.disc ? "◆ " : ""}Largest upset vs the model: <b>${esc(w.r.name)}</b> (rank ${w.r.rank}${w.r.tier != null ? ", " + TIER_NAMES[w.r.tier] : ""}) beats ${esc(w.c.name)} (rank ${w.c.rank}${w.c.tier != null ? ", " + TIER_NAMES[w.c.tier] : ""}) ${w.cell[0]}-${w.cell[1]} (${fmtPct(w.p)}) where the model expected ${fmtPct(w.exp)}.`);
   }
   ins.innerHTML = "<ul>" + items.map(i => `<li>${i}</li>`).join("") + "</ul>";
 }
@@ -342,7 +342,10 @@ function renderDeckDetail() {
     tr.onclick = () => selectDeck(o.uuid, true);
     const td = (t, c) => { const x = document.createElement("td"); x.textContent = t; if (c) x.className = c; tr.appendChild(x); return x; };
     td(String(o.rank), "num");
-    td(o.name);
+    const name = td(o.name);
+    const played = cell[0] + cell[1];
+    const disc = discountOf(d, o, (played ? cell[0] / played : 0) - btExpected(d, o));
+    if (disc) name.appendChild(discountBadge(disc, "◆"));
     td(o.set || "");
     td(o.tier != null ? TIER_NAMES[o.tier] : "");
     td(`${cell[0]}-${cell[1]}`, "num");
@@ -384,6 +387,37 @@ function renderDeckDetail() {
 
 /* ---------- deviations ---------- */
 const DEV_THRESHOLD = 0.25, DEV_MIN_GAMES = 12;
+/* Hand discounts (docs/deck-pool/matchup-discounts.json), same rule as tools/matchup_discounts.py; pages built
+   before them carry none. */
+const DISCOUNTS = new Map((RAW.discounts || []).map(e => [e.over + "|" + e.against, e]));
+let devDiscounts = true;
+/* The discount on r against c, whose raw deviation is raw: null without one. It only shrinks the over-performer's gap. */
+function discountOf(r, c, raw) {
+  let e = DISCOUNTS.get(r.uuid + "|" + c.uuid), sign = 1;
+  if (!e) { e = DISCOUNTS.get(c.uuid + "|" + r.uuid); sign = -1; }
+  if (!e) return null;
+  const gap = raw * sign;
+  return { e, raw, adj: sign * (gap > 0 ? Math.max(0, gap - e.points / 100) : gap), stale: gap < DEV_THRESHOLD };
+}
+function countedDev(r, c, raw) {
+  const d = discountOf(r, c, raw);
+  return devDiscounts && d ? d.adj : raw;
+}
+const pp = x => `${x > 0 ? "+" : ""}${fmt1(x * 100)}pp`;
+function discountLines(d) {
+  return [["t", `◆ Discount of ${fmt1(d.e.points)}pp`],
+          ["d", esc(d.e.reason || "") + (d.e.date ? ` (${esc(d.e.date)})` : "")],
+          ["d", `raw Δ <span class="v">${pp(d.raw)}</span> · counted <span class="v">${pp(d.adj)}</span>`]]
+    .concat(d.stale ? [["d", "No longer needed: the raw gap is under the flag limit."]] : []);
+}
+function discountBadge(d, text) {
+  const b = document.createElement("span");
+  b.className = "disc-badge" + (d.stale ? " stale" : "");
+  b.textContent = text || `◆ −${fmt1(d.e.points)}`;
+  b.onmouseenter = e => showTip(discountLines(d), e.clientX, e.clientY);
+  b.onmouseleave = hideTip;
+  return b;
+}
 function btExpected(d, o) {
   const a = d.bradleyTerry, b = o.bradleyTerry;
   return (a == null || b == null) ? 0.5 : a / (a + b);
@@ -393,6 +427,7 @@ let devDir = -1;  // -1 = row deck underperforms (default: one side of each pair
 function allDeviations(direction) {
   const dir = direction == null ? devDir : direction;
   const rows = applyFilters(), out = [];
+  out.hidden = 0;   // flagged without discounts, not with them
   for (const r of rows) {
     const ri = DECKS.indexOf(r);
     for (const c of DECKS) {
@@ -401,8 +436,10 @@ function allDeviations(direction) {
       if (!cell) continue;
       const n = cell[0] + cell[1];
       if (n < DEV_MIN_GAMES) continue;
-      const p = cell[0] / n, exp = btExpected(r, c), dev = p - exp;
-      if (Math.abs(dev) >= DEV_THRESHOLD && (dir === 0 || Math.sign(dev) === dir)) out.push({ r, c, cell, n, p, exp, dev });
+      const p = cell[0] / n, exp = btExpected(r, c), raw = p - exp, dev = countedDev(r, c, raw);
+      const flagged = x => Math.abs(x) >= DEV_THRESHOLD && (dir === 0 || Math.sign(x) === dir);
+      if (flagged(dev)) out.push({ r, c, cell, n, p, exp, dev, disc: discountOf(r, c, raw) });
+      else if (flagged(raw)) out.hidden++;
     }
   }
   return out;
@@ -413,6 +450,12 @@ function renderDevChips() {
   for (const [v, label] of opts) {
     const c = chip(label, devDir === v, v === 1 ? "tierchip t4" : v === -1 ? "tierchip t0" : "");
     c.onclick = () => { devDir = v; renderDevChips(); renderDeviations(); };
+    box.appendChild(c);
+  }
+  const gap = document.createElement("span"); gap.style.width = "14px"; box.appendChild(gap);
+  for (const [v, label] of [[true, "◆ with discounts"], [false, "without discounts"]]) {
+    const c = chip(label, devDiscounts === v);
+    c.onclick = () => { devDiscounts = v; renderDevChips(); renderDeviations(); renderMatrix(); renderOverview(); };
     box.appendChild(c);
   }
 }
@@ -463,7 +506,8 @@ function renderDeviations() {
     const f = document.createElement("i"); f.style.width = (x.p * 100).toFixed(0) + "%"; bar.appendChild(f);
     pc.appendChild(bar); pc.appendChild(document.createTextNode(" " + fmtPct(x.p)));
     td(fmtPct(x.exp), "num");
-    td(`${x.dev > 0 ? "+" : ""}${fmt1(x.dev * 100)}pp`, "num delta-" + (x.dev > 0 ? "up" : "down"));
+    const delta = td(pp(x.dev), "num delta-" + (x.dev > 0 ? "up" : "down"));
+    if (x.disc) delta.appendChild(discountBadge(x.disc));
     tbody.appendChild(tr);
   }
   if (!pairs.length) {
@@ -478,7 +522,23 @@ function renderDeviations() {
     `ratings — the same model behind the Aember Score — so a flag means the ranking did not predict this matchup. ` +
     `Default shows the under-performing side only, so every matchup appears once (switch to "all" to see both directions). ` +
     `Threshold: |Δ| ≥ ${Math.round(DEV_THRESHOLD * 100)}pp with ≥ ${DEV_MIN_GAMES} games; at ${RAW.config.matchesPerPairing} games per pairing ` +
-    `noise is roughly ±9pp, so treat flags as strong signals to probe with more games, not proofs.`;
+    `noise is roughly ±9pp, so treat flags as strong signals to probe with more games, not proofs.` +
+    discountNote(pairs.hidden);
+}
+function discountNote(hidden) {
+  if (!DISCOUNTS.size) return " No hand discounts in this ladder.";
+  let text = ` ◆ marks a hand discount (${DISCOUNTS.size} in this ladder); ` + (devDiscounts
+    ? `Δ is counted after it, and ${hidden} matchup${hidden === 1 ? "" : "s"} dropped off the list because of one.`
+    : "Δ is shown in full here.");
+  const stale = [];
+  for (const e of DISCOUNTS.values()) {
+    const r = BYID[e.over], c = BYID[e.against];
+    const cell = RAW.h2h[DECKS.indexOf(r)][DECKS.indexOf(c)];
+    const n = cell ? cell[0] + cell[1] : 0;
+    if (n >= DEV_MIN_GAMES && discountOf(r, c, cell[0] / n - btExpected(r, c)).stale) stale.push(`${r.name} vs ${c.name}`);
+  }
+  if (stale.length) text += ` No longer needed: ${stale.join("; ")}.`;
+  return text;
 }
 
 /* ---------- floating tooltip (native <title> is slow and often suppressed) ---------- */
@@ -547,10 +607,15 @@ function renderMatrix() {
           const n = cell[0] + cell[1], p = cell[0] / n;
           const exp = btExpected(r, c), dev = p - exp;
           td.textContent = `${cell[0]}-${cell[1]}`;
-          if (n >= DEV_MIN_GAMES && Math.abs(dev) >= DEV_THRESHOLD) {
+          const shown = countedDev(r, c, dev);
+          if (n >= DEV_MIN_GAMES && Math.abs(shown) >= DEV_THRESHOLD) {
             const m = document.createElement("span");
-            m.className = "devm " + (dev > 0 ? "up" : "down");
-            m.textContent = dev > 0 ? "▲" : "▼";
+            m.className = "devm " + (shown > 0 ? "up" : "down");
+            m.textContent = shown > 0 ? "▲" : "▼";
+            td.appendChild(m);
+          }
+          if (discountOf(r, c, dev)) {
+            const m = document.createElement("span"); m.className = "devm disc"; m.textContent = "◆";
             td.appendChild(m);
           }
           td.style.cssText = heat(p, n);
@@ -588,7 +653,9 @@ function renderMatrix() {
         ["d", `this run: <span class="v">${cell[0]}-${cell[1]}</span> (${fmtPct(p)}, ${n} games)`],
       ];
       if (n >= DEV_MIN_GAMES)
-        lines.push(["d", `model expected <span class="v">${fmtPct(exp)}</span> — Δ <span class="v">${dev > 0 ? "+" : ""}${(dev * 100).toFixed(0)}pp</span>${Math.abs(dev) >= DEV_THRESHOLD ? " (flagged)" : ""}`]);
+        lines.push(["d", `model expected <span class="v">${fmtPct(exp)}</span> — Δ <span class="v">${dev > 0 ? "+" : ""}${(dev * 100).toFixed(0)}pp</span>${Math.abs(countedDev(r, c, dev)) >= DEV_THRESHOLD ? " (flagged)" : ""}`]);
+      const disc = discountOf(r, c, dev);
+      if (disc) lines.push(...discountLines(disc));
       showTip(lines, e.clientX, e.clientY);
     } else {
       const d = BYID[col || row];
@@ -620,6 +687,7 @@ function renderMatrix() {
   lg.appendChild(document.createElement("span")).innerHTML =
     '<span class="devm up">▲</span>/<span class="devm down">▼</span> = matchup deviates ≥ '
     + Math.round(DEV_THRESHOLD * 100) + "pp from the rating model (▲ row deck overperforms, ▼ underperforms; see <a href='#deviations'>Matchup deviations</a>)";
+  lg.appendChild(document.createElement("span")).innerHTML = '<span class="devm disc">◆</span> = discounted by hand';
   lg.appendChild(document.createTextNode(" Cells are W-L from the row deck's perspective; columns are opponents by rank. Hover a column to highlight it; click a name/cell to analyse that deck."));
 }
 

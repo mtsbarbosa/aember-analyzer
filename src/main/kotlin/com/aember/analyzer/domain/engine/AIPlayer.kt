@@ -126,11 +126,15 @@ interface AIPlayer {
     fun chooseInfurnacePurge(game: GameState,
                              player: com.aember.analyzer.domain.engine.model.PlayerState): Pair<Boolean, List<String>>? = null
 
-    /** Damage "to a creature": which of [options] takes [amount] damage; null = the default. */
+    /**
+     * Damage "to a creature": which of [options] takes [amount] damage; null = the default. With [optional] the card
+     * says "you may", and the default is the biggest enemy or, with none, nothing.
+     */
     fun chooseDamageTarget(game: GameState,
                            player: com.aember.analyzer.domain.engine.model.PlayerState,
                            options: List<com.aember.analyzer.domain.engine.model.InPlayCard>,
-                           amount: Int): com.aember.analyzer.domain.engine.model.InPlayCard? = null
+                           amount: Int,
+                           optional: Boolean): com.aember.analyzer.domain.engine.model.InPlayCard? = null
 
     /** Which enemy card of [options] to destroy or abduct ([purpose]); null = the card's default. */
     fun chooseEnemyTarget(game: GameState,

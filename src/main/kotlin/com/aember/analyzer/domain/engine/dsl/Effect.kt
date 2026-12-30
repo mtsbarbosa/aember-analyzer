@@ -78,7 +78,8 @@ data class EventSubjectCaptures(val amount: Int, val subject: EventSubject = Eve
 
 data class LoseAmber(val amount: Int, val player: TargetPlayer) : Effect
 
-data class DealDamage(val amount: Int, val target: CreatureSelector, val splash: Int = 0) : Effect
+/** [optional] is the card's "you may": the player can decline. */
+data class DealDamage(val amount: Int, val target: CreatureSelector, val splash: Int = 0, val optional: Boolean = false) : Effect
 
 data class Destroy(val target: CreatureSelector) : Effect
 

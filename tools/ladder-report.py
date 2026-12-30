@@ -16,7 +16,9 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import json  # noqa: E402
+import matchup_discounts  # noqa: E402
 from ratings_io import ROOT, load_batch, load_names, load_ratings, load_sets  # noqa: E402
+from sim_results_io import iter_results  # noqa: E402
 
 TIER_LABELS = {6: "S+", 5: "S", 4: "A", 3: "B", 2: "C", 1: "D", 0: "Z"}
 
@@ -64,6 +66,23 @@ def agreement(scores, tiers):
             p = (scores[i] - scores[j]) * (tiers[i] - tiers[j])
             agree += 1.0 if p > 0 else (0.5 if p == 0 else 0.0)
     return agree / total if total else float("nan")
+
+
+def discount_section(rows, names):
+    """The hand-discounted matchups of this ladder, so that a pairing the page no longer flags stays visible."""
+    if not rows:
+        return []
+    out = ["## Discounted matchups", "",
+           "Gaps judged reasonable by hand (`docs/deck-pool/matchup-discounts.json`). Ratings are not affected.", "",
+           "| Over-performer | Against | W-L | Expected | Gap | Discount | Counted | Now | Reason |",
+           "|----------------|---------|:----|---------:|----:|---------:|--------:|:----|--------|"]
+    for r in rows:
+        out.append(
+            f"| ◆ {names.get(r['over'], r['over'])} | {names.get(r['against'], r['against'])} | "
+            f"{r['wins']}-{r['games'] - r['wins']} | {r['expected'] * 100:.0f}% | {r['gap'] * 100:+.0f} | "
+            f"−{r['points']:g} | {r['countedGap'] * 100:+.0f} | {r['status']} | {r['reason']} |"
+        )
+    return out + [""]
 
 
 def main():
@@ -121,6 +140,10 @@ def main():
             f"Compare two ladders with `python3 tools/ladder-compare.py <old> <new> --tiers docs/deck-pool/{pool}-tiers.json`.",
             "",
         ]
+    entries = matchup_discounts.load(ROOT)
+    if entries:
+        out += discount_section(matchup_discounts.rows(entries, ratings, list(iter_results(args.batch, ROOT))), names)
+
     os.makedirs(os.path.dirname(args.out), exist_ok=True)
     open(args.out, "w").write("\n".join(out))
     print(f"wrote {args.out}")

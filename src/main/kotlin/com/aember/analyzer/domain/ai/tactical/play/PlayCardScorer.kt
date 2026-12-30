@@ -70,6 +70,7 @@ class PlayCardScorer(
         AmberRules.capBoth,
         AmberRules.jammer,
         AmberRules.mutualCapture,
+        AmberRules.soulSnatcher,
         KeyCheatRules.ownAmberCost,
         KeyCheatRules.keyImpSelfLock,
         TargetRules.onlyOwnTargets,

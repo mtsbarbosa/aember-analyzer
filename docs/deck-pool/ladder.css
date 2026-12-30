@@ -125,6 +125,9 @@ table.matrix { font-size: 11px; border-collapse: separate; border-spacing: 0; }
 .matrix .mh .st { color: var(--faint); font-size: 10px; }
 .devm { font-size: 9px; margin-left: 2px; font-weight: 700; }
 .devm.up { color: #9ff0c4; } .devm.down { color: #ffb3ae; }
+.devm.disc { color: var(--amber); }
+.disc-badge { color: var(--amber); border: 1px solid var(--amber-dim); border-radius: 5px; padding: 0 5px; margin-left: 6px; font-size: 10px; cursor: help; }
+.disc-badge.stale { color: var(--faint); border-color: var(--border2); }
 .matrix td { border-bottom: 1px solid #141a24; }
 .matrix tr:hover td { filter: brightness(1.35); }
 .matrix td.rowhead { cursor: pointer; }

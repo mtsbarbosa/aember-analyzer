@@ -16,7 +16,7 @@ class TargetPickAITest {
 
     private fun Scenario.withAI(overrides: String = ""): Scenario {
         val ai = TacticalAI(library, AISettings().let { if (overrides.isEmpty()) it else it.withOverrides(overrides) })
-        game.damageTargetChooser = { p, options, amount -> ai.chooseDamageTarget(game, p, options, amount) }
+        game.damageTargetChooser = { p, options, amount, optional -> ai.chooseDamageTarget(game, p, options, amount, optional) }
         game.enemyTargetChooser = { p, options, purpose -> ai.chooseEnemyTarget(game, p, options, purpose) }
         game.discardArchiveChooser = { p, options -> ai.chooseDiscardArchive(game, p, options) }
         return this

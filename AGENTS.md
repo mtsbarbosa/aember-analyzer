@@ -6,7 +6,7 @@ Last updated: 2026-12-30
 
 Read this section first. The rest of the file is reference and history; where they disagree, this section wins.
 
-### State (2026-12-30, after batch 154)
+### State (2026-12-30, after batch 155)
 
 - Branch `feature/fidelity-deck-audits`. Check `git status` for uncommitted work.
 - Sets: CotA, Age of Ascension and Worlds Collide (with its anomalies). All cards of those sets have a script; 508
@@ -15,19 +15,18 @@ Read this section first. The rest of the file is reference and history; where th
 - Pools: `cota` (52 decks), `aoa` (35), `wc` (28) and `all`, their union (115). Seed lists `<pool>-pool.txt`, hand
   tiers `docs/deck-pool/<pool>-tiers.json`, trackers `docs/deck-pool/<pool>.md`; the live pools are in
   `.simulations/pools/` (gitignored).
-- Current ladders (batch 154; `cota` is still batch 152, which it cannot change; seed 12345, 30 matches per pairing),
+- Current ladders (batch 155; `aoa` and `wc` are unchanged since batch 154; seed 12345, 30 matches per pairing),
   published as `docs/deck-pool/<pool>-ladder.md` and `.html`:
 
   | Pool | Batch | Tier Spearman |
   |---|---|---|
-  | `cota` | `a664d51f-f27e-4a18-849a-70df9d99b21a` | 0.780 |
-  | `aoa` | `5a397ccc-82f1-4fae-b24d-6600a17605df` | 0.781 |
-  | `wc` | `047ce91f-1460-4a3b-9bcf-76f86bf5c714` | 0.864 |
-  | `all` | `206f525e-afd7-4cfc-ad28-470754d0aa75` | 0.791 |
+  | `cota` | `48f6a783-2ff2-4a5e-9069-d4434811ac89` | 0.780 |
+  | `aoa` | `ba42391d-8db3-4f9e-acf5-01947a682a42` | 0.781 |
+  | `wc` | `36b85004-6d82-4a71-a2f6-596c0b4877ec` | 0.864 |
+  | `all` | `b7b89486-6b57-4c48-be8e-bd06d7f535bd` | 0.790 |
 
   The last published ladder of each pool is tracked in `baselines/<pool>/`, so any machine has a previous one to
-  compare with (`.simulations/` is per machine). The ids above are the published pages'; the baselines of 2026-12-30
-  are reruns on the Linux machine with identical standings, under other ids.
+  compare with (`.simulations/` is per machine).
   Ladders over different pool compositions are not comparable.
 - A spec that needs a later-set card: comment that case out, keep the card working and note it in
   `docs/fidelity/wc-later-set-notes.md` (or the file of the set being added).
@@ -44,7 +43,13 @@ Read this section first. The rest of the file is reference and history; where th
    149 (`docs/ai-sweep.md`). Left open by it: the AI is too strict when it guesses whether a fight is coming (Follow
    the Leader and the like are thrown away although a fight follows), and every value that wins much more does so by
    fighting less than people do.
-3. **Mass Mutation** is planned, not started (`MM_PLAN.md`).
+3. **Matchup deviations (owner-driven, batch 155).** The top 20 of the `all` ladder were audited and tagged
+   (`docs/fidelity/deviation-audit-2026-12-30.md`); the owner plays the tagged ones by hand. A gap the owner judges
+   real goes into `docs/deck-pool/matchup-discounts.json` (deck uuids, points forgiven, reason): the page counts it
+   less, with a switch and a ◆ mark, and `<pool>-ladder.md` lists it. Ratings never change. Add entries only when the
+   owner says so, and not for a known AI fault. The pages pick up a new entry on the next publish, or by running
+   `tools/ladder-html.py` again on the published batch.
+4. **Mass Mutation** is planned, not started (`MM_PLAN.md`).
 
 ### How the owner wants the work done
 
@@ -70,6 +75,9 @@ Publishing: without a previous ladder over the same pool and settings (the first
 ### Open items
 
 AI and matchups:
+
+- Grump Buggy against Banner of Battle (Theodora vs Boxmon; batches 141 and 155): the AI's Buggy raises its own key
+  cost there. Board-count and Banner-conditional rules were measured and rejected; needs a new idea.
 
 - Trading (batch 138): the sim trades most when it has more creatures (24% of those fights), people least (16%); even
   or behind it trades far less than people (12% / 9% against 25% / 18%) and it hits without killing a third as often.
@@ -676,6 +684,7 @@ Test-specific overrides are in `src/test/resources/application-test.yml`.
 | CLI/REST           | `adapter/cli/AemberCliRunner.kt`, `adapter/rest/SimulationController.kt`, `MassSimulationController.kt`, `LadderController.kt`, `DeckController.kt`, `DeckPoolController.kt`                  |
 | Stored positions   | `infrastructure/persistence/PositionCodec.kt`, `application/PositionService.kt`, `adapter/rest/PositionController.kt`, `tools/positions.py`, `GameEngine.resume`                               |
 | Measuring          | `tools/ai-ab.py` (A/B, `--stop`, `--touched`), `tools/ai-trace.py` (no-behaviour-change check), `docs/ab-speed.md`                                                                             |
+| Matchup discounts  | `tools/matchup_discounts.py`, `docs/deck-pool/matchup-discounts.json` (the same rule is repeated in `tools/ladder-html.template.html`)                                                        |
 | Smoke test         | `tools/smoke-test.py`                                                                                                                                                                         |
 | Tests              | `src/test/kotlin/com/aember/analyzer/engine/*` (set-generic), `engine/{cota,aoa,wc}/*` (card tests per set), `src/test/kotlin/com/aember/analyzer/simulation/*`                                       |
 

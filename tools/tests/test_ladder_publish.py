@@ -8,7 +8,7 @@ import unittest
 from support import TOOLS, UUIDS, Fixture, read
 
 SCRIPTS = ["ladder-publish.sh", "ladder-report.py", "ladder-compare.py", "ladder-html.py",
-           "ladder-html.template.html", "ladder-baseline.py", "ratings_io.py", "sim_results_io.py"]
+           "ladder-html.template.html", "ladder-baseline.py", "ratings_io.py", "sim_results_io.py", "matchup_discounts.py"]
 
 
 class LadderPublishTest(unittest.TestCase):

@@ -111,7 +111,7 @@ class GameEngine(
             seat(p).chooseShuffleTargets(game, p, f, e, fc, ec) }
         game.copyChooser = { p, opts -> seat(p).chooseCopyTarget(game, p, opts) }
         game.infurnaceChooser = { p -> seat(p).chooseInfurnacePurge(game, p) }
-        game.damageTargetChooser = { p, options, amount -> seat(p).chooseDamageTarget(game, p, options, amount) }
+        game.damageTargetChooser = { p, options, amount, optional -> seat(p).chooseDamageTarget(game, p, options, amount, optional) }
         game.enemyTargetChooser = { p, options, purpose -> seat(p).chooseEnemyTarget(game, p, options, purpose) }
         game.discardArchiveChooser = { p, opts -> seat(p).chooseDiscardArchive(game, p, opts) }
         game.recoverChooser = { p, opts -> seat(p).chooseRecover(game, p, opts) }

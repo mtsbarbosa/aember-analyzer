@@ -13,7 +13,8 @@ every ladder, so they are written once as ladder.css / ladder.js next to the pag
 the page references them relatively. Sections: overview + insights, standings
 (sortable, filterable by set/tier/search), charts (score, movement vs the previous
 ladder, win rate vs SOS, tier averages), a deck finder with per-matchup detail,
-and the head-to-head matrix.
+and the head-to-head matrix. Deviations listed in docs/deck-pool/matchup-discounts.json are counted less (with a
+switch to see them in full) and marked.
 
 When not given, the previous ladder is the latest completed multi-deck batch on
 disk with the same pool/config and no failed matches (tools/ladder-publish.sh
@@ -31,6 +32,7 @@ import sys
 from collections import defaultdict
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import matchup_discounts  # noqa: E402
 from ratings_io import ROOT, load_batch, load_names, load_ratings, load_sets  # noqa: E402
 from sim_results_io import iter_results  # noqa: E402
 
@@ -241,6 +243,8 @@ def main():
         "tierValidation": tier_validation,
         "decks": decks,
         "h2h": matrix,
+        "discounts": [{k: e.get(k) for k in ("over", "against", "points", "reason", "date", "gapWhenEntered")}
+                      for e in matchup_discounts.load(ROOT) if e["over"] in rank and e["against"] in rank],
     }
 
     out = args.out or os.path.join(ROOT, "docs", "deck-pool", f"{pool}-ladder.html")

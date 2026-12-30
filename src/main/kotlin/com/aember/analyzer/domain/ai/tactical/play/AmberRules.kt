@@ -10,6 +10,8 @@ import com.aember.analyzer.domain.engine.dsl.DslCardScript
 import com.aember.analyzer.domain.engine.dsl.EachEnemyUndamagedCreature
 import com.aember.analyzer.domain.engine.dsl.EachFriendlyUndamagedCreature
 import com.aember.analyzer.domain.engine.dsl.Sequence
+import com.aember.analyzer.domain.engine.model.PlayerState
+import com.aember.analyzer.domain.model.CardType
 import com.aember.analyzer.domain.model.CardTag
 
 /** What a play does to the two amber pools and the next forge. */
@@ -62,6 +64,19 @@ internal object AmberRules {
         if (loss - gain < limit) return@PlayRule null
         val penalty = play.settings.cards.ownRemovalPenalty
         Adjustment(-penalty, "mutualCapture(lose $loss take $gain) -${format(penalty)}", wastesCard = true)
+    }
+
+    /** "Each time a creature is destroyed, its owner gains 1A": the deck with more creatures is paid more. */
+    val soulSnatcher = PlayRule { play ->
+        if (!play.settings.cards.soulSnatcherGate || play.cardId != "soul-snatcher") return@PlayRule null
+        fun creatures(player: PlayerState) = player.deck.cards
+            .filter { play.context.library.cardData(it.cardId, player.deck)?.type == CardType.CREATURE }
+            .sumOf { it.count }
+        val ours = creatures(play.player)
+        val theirs = creatures(play.opponent)
+        if (theirs <= ours) return@PlayRule null
+        val penalty = play.settings.cards.ownRemovalPenalty
+        Adjustment(-penalty, "soulSnatcher(creatures $ours against $theirs) -${format(penalty)}", wastesCard = true)
     }
 
     /** Jammer Pack: +2 key cost. Worth most when the opponent could forge now and not after it. */

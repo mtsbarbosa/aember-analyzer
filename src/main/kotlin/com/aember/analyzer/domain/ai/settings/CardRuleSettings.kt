@@ -70,6 +70,8 @@ data class CardRuleSettings(
     val sacrificeJudged: Boolean = true,
     /** Pandemonium is not played when it would cost us this much more amber than it takes (0 = off). */
     val mutualCaptureLimit: Int = 2,
+    /** Soul Snatcher is not played when the opponent's deck holds more creatures than ours: each death pays its owner. */
+    val soulSnatcherGate: Boolean = true,
     /** Cards counting ready creatures (play-timing BEFORE_USE) are played before those creatures are used. */
     val useCountTiming: Boolean = true,
     val readyCountBonus: Double = 2.0,

@@ -1,0 +1,4 @@
+{
+  "about": "Gaps against the rating model that the owner judges reasonable; they change only how the reports count a deviation (tools/matchup_discounts.py). Each entry: over (uuid of the over-performing deck), against (uuid), points (percentage points forgiven), reason, date, gapWhenEntered (points); overName and againstName are optional, for reading.",
+  "discounts": []
+}

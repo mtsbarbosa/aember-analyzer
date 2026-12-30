@@ -22,9 +22,9 @@ class BoardChoices(
     /**
      * A creature for [amount] damage: the best enemy it kills; else the enemy it wounds that is worth most per hit
      * still needed (so repeated hits finish one off); with no enemy, our own creature that loses least. Creatures
-     * already dealt lethal damage are left alone.
+     * already dealt lethal damage are left alone. With [optional] our own creatures are never picked.
      */
-    fun damageTarget(player: PlayerState, options: List<InPlayCard>, amount: Int): InPlayCard? {
+    fun damageTarget(player: PlayerState, options: List<InPlayCard>, amount: Int, optional: Boolean): InPlayCard? {
         if (!context.settings.picks.damageTargetSmart) return null
         val standing = options.filter { it.damage < it.power }
         val enemies = standing.filter { it.controllerIndex != player.index }
@@ -35,6 +35,7 @@ class BoardChoices(
         open.filter { amount > it.armorLeft }
             .maxByOrNull { worth(it) / ((needed(it) + amount - 1) / amount) }?.let { return it }
         enemies.maxByOrNull(::worth)?.let { return it }
+        if (optional) return null
         return standing.minByOrNull { (if (amount >= needed(it)) 100.0 else 0.0) + worth(it) }
     }
 

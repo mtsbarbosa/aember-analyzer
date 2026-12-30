@@ -277,6 +277,7 @@ internal fun EffectResolver.dealDamage(game: GameState, sourceCard: InPlayCard, 
  * the card's controller may pick another one than the default, which is always the biggest enemy.
  */
 private fun EffectResolver.chooseDamaged(game: GameState, sourceCard: InPlayCard, effect: DealDamage): List<InPlayCard> {
+    if (effect.optional) return chooseOptionallyDamaged(game, sourceCard, effect)
     val default = targetChooser.chooseCreature(game, effect.target, sourceCard)
     val chooser = game.damageTargetChooser ?: return default
     val everyOption = when (val target = effect.target) {
@@ -286,7 +287,19 @@ private fun EffectResolver.chooseDamaged(game: GameState, sourceCard: InPlayCard
     }
     if (default.isEmpty()) return default
     val options = targetChooser.chooseCreature(game, everyOption, sourceCard)
-    return chooser(game.player(sourceCard.controllerIndex), options, effect.amount)?.let(::listOf) ?: default
+    return chooser(game.player(sourceCard.controllerIndex), options, effect.amount, false)?.let(::listOf) ?: default
+}
+
+/**
+ * "You may deal damage to a creature" (Rock-Hurling Giant): any creature can be picked, or none. Without a pick from
+ * the player it is the biggest enemy, and nothing when there is none: the default never turns it on our own.
+ */
+private fun EffectResolver.chooseOptionallyDamaged(game: GameState, sourceCard: InPlayCard, effect: DealDamage): List<InPlayCard> {
+    val default = targetChooser.chooseCreature(game, EnemyCreature(), sourceCard).take(1)
+    val chooser = game.damageTargetChooser ?: return default
+    val options = targetChooser.chooseCreature(game, AnyCreature(Scope.ALL), sourceCard)
+    if (options.isEmpty()) return default
+    return chooser(game.player(sourceCard.controllerIndex), options, effect.amount, true)?.let(::listOf) ?: default
 }
 
 internal fun EffectResolver.splashToNeighbors(game: GameState, target: InPlayCard, amount: Int) {
