@@ -450,10 +450,12 @@ val dslCardOverridesReactions: List<Pair<String, CardDefinition>> = listOf(
     card("rock-hurling-giant") {
 
         reaction(
-            "each time you discard a Brobnar card from your hand, deal 4 damage to a creature",
-            DealDamage(4, AnyCreature()),
-            matches = { _, player, _, event ->
-                event is CardDiscarded && event.playerIndex == player.index && event.house == House.BROBNAR
+            "during your turn, each time you discard a Brobnar card from your hand, you may deal 4 damage to a creature",
+            // A "may": with no enemy creature it is declined rather than turned on our own.
+            DealDamage(4, EnemyCreature()),
+            matches = { game, player, _, event ->
+                event is CardDiscarded && event.playerIndex == player.index && event.house == House.BROBNAR &&
+                    game.activePlayerIndex == player.index
             }
         )
         fidelity(FidelityLevel.FULL, "During your turn, each time you discard a Brobnar card from your hand, deal 4 damage to a creature")

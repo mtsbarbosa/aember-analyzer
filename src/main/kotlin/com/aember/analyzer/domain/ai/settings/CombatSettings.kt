@@ -4,6 +4,8 @@ package com.aember.analyzer.domain.ai.settings
 data class CombatSettings(
     /** Killing a creature tagged WIPES_ON_DEATH (Harbinger of Doom) is valued as the board wipe it sets off. */
     val wipeOnDeathAware: Boolean = true,
+    /** A creature tagged REBUILDS does not die in a fight while its side has another creature. */
+    val rebuildAware: Boolean = true,
     /** A fight that cannot kill alone counts when the other ready fighters finish the target (Ether Spider deals no damage). */
     /** A creature tagged LOCKS_OPPONENT=N (Ember Imp) is worth N x [lockWorthPerLevel] more than its body, so we attack it. */
     val lockTargets: Boolean = true,

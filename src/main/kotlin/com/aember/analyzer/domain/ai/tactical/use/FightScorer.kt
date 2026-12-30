@@ -72,11 +72,24 @@ class FightScorer(private val context: AiContext) {
     }
 
     private fun forecastScore(fight: Fight): Pair<Double, String> {
-        val forecast = rules.preview(fight.game, fight.attacker, fight.target)
+        val forecast = withRebuilds(fight, rules.preview(fight.game, fight.attacker, fight.target))
         // Assault and hazardous still land on an elusive creature, and can decide the fight on their own.
         val onlyPopsElusive = forecast.elusive && !forecast.kills && !forecast.dies
         return if (onlyPopsElusive) elusiveScore(fight) else landedScore(fight, forecast)
     }
+
+    /** Takes back the deaths a rebuilding creature does not die (tag REBUILDS, another creature beside it). */
+    private fun withRebuilds(fight: Fight, f: FightPreview): FightPreview {
+        if (!combat.rebuildAware) return f
+        val (game, attacker) = fight
+        return f.copy(
+            kills = f.kills && !rebuilds(game.opponent(), f.receiver),
+            dies = f.dies && !rebuilds(game.activePlayer(), attacker)
+        )
+    }
+
+    private fun rebuilds(owner: PlayerState, card: InPlayCard): Boolean =
+        owner.creatures.size > 1 && library.cardData(card.cardId)?.tags?.contains(CardTag.REBUILDS) == true
 
     /** Nothing is dealt either way; it only opens the target for a second attacker. */
     private fun elusiveScore(fight: Fight): Pair<Double, String> {
@@ -128,6 +141,7 @@ class FightScorer(private val context: AiContext) {
     private fun isGangKill(fight: Fight, f: FightPreview): Boolean {
         val (game, attacker, target) = fight
         if (!combat.gangKill || f.kills || f.receiver !== target) return false
+        if (combat.rebuildAware && rebuilds(game.opponent(), target)) return false
         val worthIt = library.scriptFor(target.cardId).capturesOpponentAmberGains() ||
             target.capturedAmber >= combat.gangKillMinCaptured
         if (!worthIt) return false

@@ -705,3 +705,5 @@ creed-of-nurture
 # WC parity batch 37 (2026-12-21, WcParityBatch19Test and WcParityBatch37Test). Not modelled: the "Mimic Gel as X" name; later-set cases
 # are listed in docs/fidelity/wc-later-set-notes.md. The Spectral Tunneler case checks the reap ability only (its flank half is not modelled).
 mimic-gel
+# RockHurlingGiantTest (batch 154): own turn only, and the "may" declines when only our own creatures are there.
+rock-hurling-giant

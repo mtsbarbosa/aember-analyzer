@@ -1,30 +1,31 @@
 # Agent Handoff — aember-analyzer
 
-Last updated: 2026-12-27
+Last updated: 2026-12-30
 
 ## Start here
 
 Read this section first. The rest of the file is reference and history; where they disagree, this section wins.
 
-### State (2026-12-27, after batch 153)
+### State (2026-12-30, after batch 154)
 
 - Branch `feature/fidelity-deck-audits`. Check `git status` for uncommitted work.
-- Sets: CotA, Age of Ascension and Worlds Collide (with its anomalies). All cards of those sets have a script; 507
+- Sets: CotA, Age of Ascension and Worlds Collide (with its anomalies). All cards of those sets have a script; 508
   catalog cards are verified against keyteki specs (`fidelity/verified-cards.txt`). No later set is seeded
   (`MM_PLAN.md`).
 - Pools: `cota` (52 decks), `aoa` (35), `wc` (28) and `all`, their union (115). Seed lists `<pool>-pool.txt`, hand
   tiers `docs/deck-pool/<pool>-tiers.json`, trackers `docs/deck-pool/<pool>.md`; the live pools are in
   `.simulations/pools/` (gitignored).
-- Current ladders (batch 152 — refactor only, identical to the batch 151 ones; seed 12345, 30 matches per pairing),
+- Current ladders (batch 154; `cota` is still batch 152, which it cannot change; seed 12345, 30 matches per pairing),
   published as `docs/deck-pool/<pool>-ladder.md` and `.html`:
 
   | Pool | Batch | Tier Spearman |
   |---|---|---|
   | `cota` | `a664d51f-f27e-4a18-849a-70df9d99b21a` | 0.780 |
-  | `aoa` | `92dc0cf7-e09a-49ef-b95d-0a5e70b4a257` | 0.779 |
-  | `wc` | `0e6190e7-86e0-482f-a6e5-4dc844d0ab34` | 0.867 |
-  | `all` | `649f4bd4-b158-457d-8cf6-e1c0da865a2e` | 0.792 |
+  | `aoa` | `5a397ccc-82f1-4fae-b24d-6600a17605df` | 0.781 |
+  | `wc` | `047ce91f-1460-4a3b-9bcf-76f86bf5c714` | 0.864 |
+  | `all` | `206f525e-afd7-4cfc-ad28-470754d0aa75` | 0.791 |
 
+  The `aoa`, `wc` and `all` batches are on the Mac's `.simulations/`, the `cota` one on the other machine's.
   Ladders over different pool compositions are not comparable.
 - A spec that needs a later-set card: comment that case out, keep the card working and note it in
   `docs/fidelity/wc-later-set-notes.md` (or the file of the set being added).
@@ -74,8 +75,12 @@ AI and matchups:
 - Fighting (batch 74): the sim still differs from the human logs per deck (The Quick Sycophant fights 4.1 times a game,
   the owner 1.1). A lower `fightWeight` wins more AI-vs-AI games, but only by fighting far less than people do, so it
   was not adopted.
-- The fight forecast still ignores triggered abilities (batch 138): Reassembling Automaton and Self-Bolstering Automata
-  survive a "kill", Soulkeeper answers one, Phoenix Heart damages the board. Not measured.
+- The fight forecast still ignores triggered abilities (batch 138): Soulkeeper answers a kill, Phoenix Heart damages the
+  board. Not measured. Reassembling Automaton and Self-Bolstering Automata are handled since batch 154, except in
+  effect-driven fights (`ActionExecutor.effectUseScore`).
+- Tyrant that Injures Politics vs Pobożna Teresa (batch 154, `docs/fidelity/tyrant-vs-teresa-report.md`): waiting for
+  the owner's games, if wanted. Rollout search by one side only swings it from 50% to 93%; a searching Teresa often
+  holds cards back, not turned into a rule.
 - Holding cards: tested many times. Waiting for a bigger effect has lost (batches 7, 12, 14, 33, 78, 80); short waits
   that get the order right have paid (41, 53, 54). Do not retry a hold without a new idea or new human logs. The owner
   has begun to doubt the human habit; the sim cannot settle it, since both sides are the same AI.
@@ -113,6 +118,8 @@ Engine and tools:
 - `RatingAggregator.pairAggregates` counts `winsA` / `winsB` by seat (`winnerIndex`), not by deck, so head-to-head
   records of seat-alternated batches are wrong in `GET /api/mass-simulations/{uuid}`. Ratings and ladders are not
   affected. `tools/ladder-html.py` and `tools/ladder-h2h.py` read the match journals and are right.
+- keyteki makes Remote Access and Nexus use an opposing artifact if one can be used; here they skip a use worth nothing
+  or less (batch 154, changes almost no game).
 - Taking control of a creature puts it on the right flank except for a few cards (Exile, Lord Invidius); keyteki lets
   the player choose (batch 76).
 - A borrowed artifact does not count as used for Veylan Analyst (batch 75).
@@ -132,7 +139,7 @@ Engine and tools:
   `~/Downloads/keyteki-companion`. Batches 20, 32, 33, 36 and 50 describe what was read from them.
 - History: `docs/fidelity/anomaly-fix-log.md` (every batch), `docs/fidelity/phase-history.md` (the fidelity phases).
 - Investigations: `docs/fidelity/wimmer-vs-boxmon-report.md`, `docs/fidelity/key-cheat-hold-investigation.md`,
-  `docs/fidelity/tmtp-hold-investigation.md`.
+  `docs/fidelity/tmtp-hold-investigation.md`, `docs/fidelity/tyrant-vs-teresa-report.md`.
 - Card mechanics per set: `docs/fidelity/aoa-mechanics.md`, `wc-mechanics.md`, `wc-later-set-notes.md`.
 - Measuring: `docs/ab-speed.md`, `docs/ai-sweep.md`; storage: `docs/sim-storage.md`.
 - Finished plans (`PLAN.md`, `AOA_PLAN.md`, `WC_PLAN.md`, `TACTICAL_AI_PLAN.md`) were removed on 2026-12-27; read them

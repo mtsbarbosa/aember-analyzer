@@ -765,10 +765,10 @@ discombobulator AMBER_SYMBOL GAIN
 dr-milli PLAY MENTIONS_PLAY ARCHIVE HARMFUL_PLAY
 groupthink-tank ACTION DEALS_DAMAGE
 mini-groupthink-tank MENTIONS_PLAY REAP FIGHT DEALS_DAMAGE PLAY_COMBINED
-reassembling-automaton DESTROY EXHAUST
+reassembling-automaton DESTROY EXHAUST REBUILDS
 academy-training REAP GRANTS_REAP GAIN DRAW
 hyde REAP DESTROY ARCHIVE DRAW DISCARD
-self-bolstering-automata DESTROY EXHAUST
+self-bolstering-automata DESTROY EXHAUST REBUILDS
 universal-keylock AMBER_SYMBOL KEY_COST DESTROY
 universal-recycle-bin ACTION ARCHIVE
 zenzizenzizenzic DRAW
