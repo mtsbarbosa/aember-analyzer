@@ -84,6 +84,13 @@ table { border-collapse: collapse; width: 100%; }
 @media (max-width: 980px) { .charts2 { grid-template-columns: 1fr; } }
 .chartbox { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; min-width: 0; }
 .chartbox h3 { margin: 0 0 8px; font-size: 13px; color: var(--dim); font-weight: 600; }
+#setHistory { display: none; margin-bottom: 14px; }
+#setHistory .mlegend { margin: 0 0 4px; }
+#setHistory summary { color: var(--dim); font-size: 11px; cursor: pointer; margin-top: 6px; }
+.histtable { width: auto; margin-top: 4px; font-size: 12px; }
+.histtable th, .histtable td { padding: 2px 12px 2px 0; text-align: right; font-family: var(--mono); }
+.histtable th:first-child, .histtable td:first-child { text-align: left; }
+.histtable th { color: var(--faint); font-weight: 600; border-bottom: 1px solid var(--border2); }
 .chartscroll { max-height: 420px; overflow-y: auto; }
 svg text { font: 10px var(--mono); fill: var(--dim); }
 svg .hoverable { cursor: pointer; }
@@ -184,6 +191,14 @@ footer code { font-family: var(--mono); color: var(--dim); }
 
   <section id="charts">
     <h2>Charts <a class="anchor" href="#charts">#</a></h2>
+    <div class="chartbox" id="setHistory">
+      <h3 id="setHistoryTitle"></h3>
+      <div class="mlegend" id="setHistoryLegend"></div>
+      <div id="chartSets"></div>
+      <div class="opp-note">Every point has the same decks and settings, so a line moves only when the AI, the engine or a card
+        changed. Games between two decks of one set are counted too, which pulls each set toward 50%.</div>
+      <details><summary>Table</summary><table class="histtable" id="setHistoryTable"></table></details>
+    </div>
     <div class="charts2">
       <div class="chartbox"><h3>Aember Score (filtered decks)</h3><div class="chartscroll" id="chartScore"></div></div>
       <div class="chartbox"><h3>Movement vs previous ladder (Δ Aember Score)</h3><div class="chartscroll" id="chartMove"></div></div>
@@ -389,6 +404,7 @@ function renderStandings() {
 }
 
 /* ---------- svg helpers ---------- */
+const DIVERGING_SPAN = 2;   // Aember Score points
 const NS = "http://www.w3.org/2000/svg";
 function svgEl(tag, attrs) {
   const e = document.createElementNS(NS, tag);
@@ -400,12 +416,20 @@ function barChart(container, items, opts) {
   const W = opts.width || 640, bh = opts.barH || 15, gap = 1.5, padL = opts.padL || 170, padR = 46;
   const H = items.length * (bh + gap) + 20;
   const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, width: "100%", style: `max-width:${W}px` });
-  const vmax = Math.max(...items.map(i => Math.abs(i.value)), opts.zero || 0.001);
-  const vmin = Math.min(...items.map(i => i.value), opts.zero || 0);
-  const scale = opts.diverging
-    ? x => x >= 0 ? padL + 30 + x / Math.max(vmax, 0.001) * (W - padL - padR - 30) : padL + 30 + x / Math.max(-vmin, 0.001) * (padL - 20)
-    : x => x / Math.max(vmax, 0.001) * (W - padL - padR);
-  const bx0 = opts.diverging ? padL + 30 : padL;
+  // scale(v) is the signed length of a bar, bx0 where it starts
+  let scale, bx0 = padL;
+  if (opts.diverging) {
+    // one scale for both directions, over at least DIVERGING_SPAN so that small moves stay small bars
+    let lo = Math.min(0, ...items.map(i => i.value)), hi = Math.max(0, ...items.map(i => i.value));
+    const pad = Math.max(0, DIVERGING_SPAN - (hi - lo)) / 2;
+    lo -= pad; hi += pad;
+    const left = padL + 50, perUnit = (W - padR - left) / (hi - lo);   // 50: the value left of a negative bar
+    scale = x => x * perUnit;
+    bx0 = left - lo * perUnit;
+  } else {
+    const vmax = Math.max(...items.map(i => Math.abs(i.value)), 0.001);
+    scale = x => x / vmax * (W - padL - padR);
+  }
   for (const it of items) {
     const y = it.y * (bh + gap);
     if (opts.diverging) {
@@ -430,21 +454,99 @@ function barChart(container, items, opts) {
   container.appendChild(svg);
 }
 
+/* ---------- sets over the last ladders ---------- */
+const SET_COLORS = { CotA: "#338ced", AoA: "#e76624", WC: "#00a888" };  // release order, fixed
+function renderSetHistory() {
+  const box = document.getElementById("setHistory");
+  const history = RAW.setHistory || [];
+  if (!box || history.length < 2) return;   // older pages share this script and have neither
+  box.style.display = "block";
+  const last = history[history.length - 1];
+  const names = [...Object.keys(SET_COLORS).filter(s => last.sets[s]), ...Object.keys(last.sets).filter(s => !SET_COLORS[s])];
+  const color = s => SET_COLORS[s] || "var(--dim)";
+  const faded = s => state.set !== "ALL" && state.set !== s;
+  const value = (p, s) => p.sets[s] ? p.sets[s].winRate * 100 : null;
+  const when = p => p.completedAt.replace("T", " ").slice(0, 16);
+  document.getElementById("setHistoryTitle").textContent = `Average win rate per set, last ${history.length} ladders`;
+  document.getElementById("setHistoryLegend").innerHTML = names.map(s =>
+    `<span><span class="sw" style="background:${color(s)}"></span>${esc(s)} · ${last.sets[s].decks} decks</span>`).join("");
+
+  const W = 1200, H = 250, padL = 40, padR = 92, padT = 10, padB = 22;
+  const all = history.flatMap(p => names.map(s => value(p, s))).filter(v => v != null);
+  const ymin = Math.floor(Math.min(...all, 50) - 0.3), ymax = Math.ceil(Math.max(...all, 50) + 0.3);
+  const X = i => padL + i / (history.length - 1) * (W - padL - padR);
+  const Y = v => H - padB - (v - ymin) / (ymax - ymin) * (H - padT - padB);
+  const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, width: "100%", role: "img",
+    "aria-label": "Average win rate per set over the last ladders; the values are in the table below" });
+  const text = (x, y, anchor, s) => { const t = svgEl("text", { x, y, "text-anchor": anchor }); t.textContent = s; svg.appendChild(t); };
+  const step = ymax - ymin > 8 ? 2 : 1;
+  for (let v = ymin; v <= ymax; v += step) {
+    svg.appendChild(svgEl("line", { x1: padL, x2: W - padR, y1: Y(v), y2: Y(v), stroke: "#232b38" }));
+    text(padL - 6, Y(v) + 3, "end", v + "%");
+  }
+  svg.appendChild(svgEl("line", { x1: padL, x2: W - padR, y1: Y(50), y2: Y(50), stroke: "#4a5568" }));
+  history.forEach((p, i) => {
+    const day = p.completedAt.slice(5, 10);
+    if (i === 0 || day !== history[i - 1].completedAt.slice(5, 10)) text(X(i), H - 6, "middle", day);
+  });
+  const cross = svgEl("line", { y1: padT, y2: H - padB, stroke: "#5c6675", visibility: "hidden" });
+  svg.appendChild(cross);
+  for (const s of names) {
+    const g = svgEl("g", { opacity: faded(s) ? 0.2 : 1 });
+    const pts = history.map((p, i) => [i, value(p, s)]).filter(q => q[1] != null);
+    g.appendChild(svgEl("polyline", { points: pts.map(q => `${X(q[0])},${Y(q[1])}`).join(" "), fill: "none",
+      stroke: color(s), "stroke-width": 2, "stroke-linejoin": "round" }));
+    for (const q of pts) g.appendChild(svgEl("circle", { cx: X(q[0]), cy: Y(q[1]), r: 4, fill: color(s), stroke: "var(--card)", "stroke-width": 2 }));
+    svg.appendChild(g);
+  }
+  // end labels, pushed apart when two lines finish close together
+  let floor = -Infinity;
+  for (const s of [...names].sort((a, b) => value(last, b) - value(last, a))) {
+    const y = Math.max(Y(value(last, s)) + 3, floor + 13);
+    floor = y;
+    text(X(history.length - 1) + 10, y, "start", `${s} ${value(last, s).toFixed(1)}%`);
+  }
+  const column = (W - padL - padR) / (history.length - 1);
+  history.forEach((p, i) => {
+    const hit = svgEl("rect", { x: X(i) - column / 2, y: padT, width: column, height: H - padT - padB, fill: "transparent" });
+    const lines = () => [["t", `${esc(when(p))} · ${esc(p.batch.slice(0, 8))}`],
+      ...names.filter(s => p.sets[s]).sort((a, b) => value(p, b) - value(p, a)).map(s => {
+        const moved = i > 0 && value(history[i - 1], s) != null ? value(p, s) - value(history[i - 1], s) : null;
+        return ["v", `<span style="color:${color(s)}">●</span> ${esc(s)} ${value(p, s).toFixed(1)}%` +
+          (moved == null ? "" : ` (${moved > 0.05 ? "+" : ""}${fmt1(moved)})`) + ` · score ${fmt1(p.sets[s].score)}`];
+      })];
+    hit.addEventListener("mouseenter", e => { cross.setAttribute("x1", X(i)); cross.setAttribute("x2", X(i)); cross.setAttribute("visibility", "visible"); showTip(lines(), e.clientX, e.clientY); });
+    hit.addEventListener("mousemove", e => moveTip(e.clientX, e.clientY));
+    hit.addEventListener("mouseleave", () => { cross.setAttribute("visibility", "hidden"); hideTip(); });
+    svg.appendChild(hit);
+  });
+  const holder = document.getElementById("chartSets");
+  holder.innerHTML = "";
+  holder.appendChild(svg);
+  document.getElementById("setHistoryTable").innerHTML =
+    `<thead><tr><th>ladder</th>${names.map(s => `<th>${esc(s)}</th>`).join("")}</tr></thead><tbody>` +
+    [...history].reverse().map(p => `<tr><td>${esc(when(p))} · ${esc(p.batch.slice(0, 8))}</td>` +
+      names.map(s => `<td>${value(p, s) == null ? "–" : value(p, s).toFixed(1) + "%"}</td>`).join("") + "</tr>").join("") + "</tbody>";
+}
+
 /* ---------- charts ---------- */
 function renderCharts() {
+  renderSetHistory();
   const rows = applyFilters();
   const sorted = [...rows].sort((a, b) => a.score - b.score);
   barChart(document.getElementById("chartScore"),
     sorted.map((d, i) => ({ label: `${d.rank}. ${d.name}`, value: d.score, color: tierColor(d), y: i, tooltip: `${d.name} — score ${fmt1(d.score)} (±${fmt1(d.lo==null?0:(d.hi-d.lo)/2)}), win ${fmtPct(d.winRate)}, SOS ${fmt1(d.sos)}`, show: fmt1(d.score) })),
     { width: 660, padL: 190, barH: 13, labelMax: 34, onClick: it => { const r = DECKS.find(d => `${d.rank}. ${d.name}` === it.label); if (r) selectDeck(r.uuid, false); } });
 
-  const movers = DECKS.filter(d => d.delta != null && Math.abs(d.delta) > 0.001)
+  const movers = DECKS.filter(d => d.delta != null && Math.abs(d.delta) >= 0.05)   // the rest reads as 0.0
     .sort((a, b) => a.delta - b.delta);
   barChart(document.getElementById("chartMove"),
     movers.map((d, i) => ({ label: `${d.rank}. ${d.name}`, value: d.delta, color: d.delta > 0 ? "var(--up)" : "var(--down)", y: i,
       tooltip: `${d.name} — ${fmt1(d.delta)} (rank ${d.prevRank} → ${d.rank})`, show: (d.delta>0?"+":"") + fmt1(d.delta) })),
-    { width: 660, padL: 190, barH: 13, diverging: true, zero: 0, labelMax: 34,
+    { width: 660, padL: 190, barH: 13, diverging: true, labelMax: 34,
       onClick: it => { const d = DECKS.find(x => `${x.rank}. ${x.name}` === it.label); if (d) selectDeck(d.uuid, false); } });
+  if (!movers.length) document.getElementById("chartMove").innerHTML =
+    `<div class="opp-note">${RAW.prev ? "No deck moved by 0.05 points or more." : "No previous ladder to compare with."}</div>`;
 
   // scatter: win rate vs SOS
   const sc = document.getElementById("chartScatter"); sc.innerHTML = "";

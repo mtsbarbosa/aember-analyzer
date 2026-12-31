@@ -77,6 +77,13 @@ table { border-collapse: collapse; width: 100%; }
 @media (max-width: 980px) { .charts2 { grid-template-columns: 1fr; } }
 .chartbox { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; min-width: 0; }
 .chartbox h3 { margin: 0 0 8px; font-size: 13px; color: var(--dim); font-weight: 600; }
+#setHistory { display: none; margin-bottom: 14px; }
+#setHistory .mlegend { margin: 0 0 4px; }
+#setHistory summary { color: var(--dim); font-size: 11px; cursor: pointer; margin-top: 6px; }
+.histtable { width: auto; margin-top: 4px; font-size: 12px; }
+.histtable th, .histtable td { padding: 2px 12px 2px 0; text-align: right; font-family: var(--mono); }
+.histtable th:first-child, .histtable td:first-child { text-align: left; }
+.histtable th { color: var(--faint); font-weight: 600; border-bottom: 1px solid var(--border2); }
 .chartscroll { max-height: 420px; overflow-y: auto; }
 svg text { font: 10px var(--mono); fill: var(--dim); }
 svg .hoverable { cursor: pointer; }

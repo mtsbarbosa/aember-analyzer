@@ -77,6 +77,32 @@ class LadderHtmlTest(ToolTestCase):
         if node:
             subprocess.run([node, "--check", js_path], check=True, capture_output=True)
 
+    def test_set_history(self):
+        with open(os.path.join(self.fx.root, "cota-pool.txt"), "w") as f:
+            f.write("u1\nu2\n")
+        with open(os.path.join(self.fx.root, "aoa-pool.txt"), "w") as f:
+            f.write("u3\nu4\n")
+        out = os.path.join(self.fx.deck_pool, "all-ladder.html")
+        tiers = os.path.join(self.fx.deck_pool, "all-tiers.json")
+        write_json(tiers, {})
+        # one with other settings, two comparable ones, and the batch before them published last
+        for batch, day, config in (("first", 1, (30, "tactical", True)), ("smoke", 2, (10, "tactical", True)),
+                                   ("third", 4, (30, "tactical", True)), ("second", 3, (30, "tactical", True))):
+            self.fx.batch(batch, ratings=[(u, s, 0) for u, s in zip(UUIDS, (60.0, 55.0, 50.0, 45.0))],
+                          config=config, completed=f"2026-01-0{day}T00:00:00Z", matches=[("u1", "u2", 0)])
+            run_tool(self.html, batch, "--tiers", tiers, "--out", out, "--stamp")
+        page = read(os.path.join(self.fx.deck_pool, "20260104__00_00_00-all-ladder.html"))
+        history = payload_of(page)["setHistory"]
+        self.assertEqual([p["batch"] for p in history], ["first", "third"])   # "second" was not out yet
+        self.assertEqual(sorted(history[0]["sets"]), ["AoA", "CotA"])
+        self.assertEqual(history[0]["sets"]["CotA"]["decks"], 2)
+        self.assertAlmostEqual(history[0]["sets"]["CotA"]["score"], 57.5)
+        # a later batch is not part of an older one's history
+        older = payload_of(read(os.path.join(self.fx.deck_pool, "20260103__00_00_00-all-ladder.html")))
+        self.assertEqual([p["batch"] for p in older["setHistory"]], ["first", "second"])
+        newest = self.html.load_set_history(self.fx.deck_pool, payload_of(page), limit=2)
+        self.assertEqual([p["batch"] for p in newest], ["second", "third"])
+
     def test_without_prev(self):
         self.fx.batch("solo", ratings=[(u, 50.0, 0) for u in UUIDS],
                       matches=[("u1", "u2", 0), ("u2", "u1", 0)])

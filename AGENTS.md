@@ -321,7 +321,8 @@ python3 tools/ladder-compare.py <old-batch-uuid> <new-batch-uuid>
 
 # interactive analysis page (data embedded; the shared stylesheet and app script are
 # written once next to it as ladder.css / ladder.js and referenced relatively:
-# standings, movement vs prev ladder, charts,
+# standings, movement vs prev ladder, charts (on `all`: each set's win rate over the last 15
+# published ladders, read from the tracked stamped pages),
 # deck finder with per-matchups, head-to-head matrix; reads the batch's match journal directly)
 python3 tools/ladder-html.py <batch-uuid> [prev-batch-uuid] --tiers docs/deck-pool/cota-tiers.json
 
