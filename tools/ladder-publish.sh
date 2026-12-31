@@ -8,9 +8,11 @@
 #                          the shared ladder.css / ladder.js live next to the pages, so a page
 #                          needs them in its directory);
 #                          the stamped copy (yyyyMMdd__HH_mm_ss-<pool>-ladder.html) is kept as an
-#                          archive, one per run, plus a stable "latest" copy without the stamp
+#                          archive, one per run (until rotated out), plus a stable "latest" copy without the stamp
 #   4. baseline          -> baselines/<pool>/ (tools/ladder-baseline.py: a tracked, trimmed copy of this
 #                          batch, replacing the pool's last one; the next publish on any machine compares to it)
+#   5. rotation          -> tools/ladder-rotate.py: of every pool, only the newest stamped pages and comparison
+#                          tables are kept (older ones stay in git history)
 #
 # Usage:
 #   tools/ladder-publish.sh [batchUuid] [prevBatchUuid] [pool]
@@ -180,3 +182,5 @@ echo "  baselines/$POOL/"
 if [ -n "$COMPARISON" ]; then
   echo "  $COMPARISON"
 fi
+
+python3 tools/ladder-rotate.py

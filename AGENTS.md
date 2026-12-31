@@ -340,6 +340,10 @@ tools/ladder-publish.sh [batch-uuid] [prev-batch-uuid] [pool=cota]
 # ladder (batch.json without the deck/pair totals, plus ratings.json; no match results). Both scripts above
 # copy baselines missing from .simulations/ into it first (tools/ladder-baseline.py restore)
 
+# publishing ends with a rotation: of each pool only the newest 15 stamped pages and 15 comparison tables
+# (docs/fidelity/*ladder*.txt) are kept; older committed ones are in git history. The number is KEEP in the script
+python3 tools/ladder-rotate.py [--keep N] [--dry-run]
+
 # test the tools/ scripts (no app needed; also run by `./gradlew test`, as the `toolTests` task)
 python3 -m unittest discover -s tools/tests   # one test_<tool>.py per tool; shared setup in tools/tests/support.py
 

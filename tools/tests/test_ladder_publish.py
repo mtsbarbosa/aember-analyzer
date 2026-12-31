@@ -8,7 +8,7 @@ import unittest
 from support import TOOLS, UUIDS, Fixture, read
 
 SCRIPTS = ["ladder-publish.sh", "ladder-report.py", "ladder-compare.py", "ladder-html.py",
-           "ladder-html.template.html", "ladder-baseline.py", "ratings_io.py", "sim_results_io.py", "matchup_discounts.py"]
+           "ladder-html.template.html", "ladder-baseline.py", "ladder-rotate.py", "ratings_io.py", "sim_results_io.py", "matchup_discounts.py"]
 
 
 class LadderPublishTest(unittest.TestCase):
@@ -43,6 +43,19 @@ class LadderPublishTest(unittest.TestCase):
         self.assertEqual(self.pages(), ["20260102__00_00_00-cota-ladder.html", "cota-ladder.html",
                                         "cota-ladder.md", "ladder.css", "ladder.js"])
         self.assertEqual(len(glob.glob(os.path.join(self.fx.root, "docs", "fidelity", "*-vs-older.txt"))), 1)
+
+    def test_publishing_rotates_old_files_out(self):
+        for day in range(1, 18):
+            with open(os.path.join(self.fx.deck_pool, f"202501{day:02d}__00_00_00-aoa-ladder.html"), "w") as f:
+                f.write("an old page without data")
+        self.ladder("only", 1)
+        done = self.publish("only")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIn("deleted 2 old ladder pages", done.stdout)
+        stamped = [name for name in self.pages() if name.startswith("2025")]
+        self.assertEqual(len(stamped), 15)  # the cota publish rotates aoa too
+        self.assertEqual(stamped[0], "20250103__00_00_00-aoa-ladder.html")
+        self.assertIn("20260101__00_00_00-cota-ladder.html", self.pages())
 
     def test_finds_the_previous_ladder_of_the_same_setup(self):
         self.ladder("same", 1)

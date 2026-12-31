@@ -5,6 +5,9 @@ rejected results. Workflow: `AGENTS.md`, "Workflow for one change". **Add a new 
 (before the "Key-cheat hold:" line). Rows name the plans (`PLAN.md`, `AOA_PLAN.md`, `WC_PLAN.md`) that are now
 only in git history. Moved out of `AGENTS.md` on 2026-12-27 without changes.
 
+Publishing keeps only the newest comparison tables of each pool (`tools/ladder-rotate.py`), so most `.txt` files
+named below are only in git history: `git log --all --diff-filter=D -- <path>`, then `git show <commit>^:<path>`.
+
 **Anomaly-fix log (partial-card batches; ladders vs the previous one, seed 12345, 0 failures/draws each):**
 
 | Batch | Fix | Ladder | Rank corr / agreement | Tier Spearman | Notable movers |
