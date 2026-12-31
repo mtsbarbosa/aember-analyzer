@@ -1,0 +1,439 @@
+id,name,house,type,source,level,verified,no_effect,tags,cluster_size,pool_decks,priority,keyteki_features,keyteki_sha,text
+academy-training,Academy Training,logos,upgrade,set-dsl,FULL,1,0,,0,0,0,,,"If you control this creature, it belongs to house Logos. (Instead of its original house.) This creature gains, “Reap: Draw a card.”"
+access-denied,Access Denied,staralliance,upgrade,none,MISSING,0,0,static-aura,8,0,0.0,,21599887d4,This creature cannot reap.
+adaptoid,Adaptoid,logos,creature,none,MISSING,0,0,armor-ward;fight-reap-trigger;after-before,9,0,0.0,reaction;target;gainAbility,29b0aca7fa,"Enhance PTDR.  After you play a card with a bonus icon, for the remainder of the turn, Adaptoid gains (choose one): +2 armor, assault 2, or “Fight: Steal 1A.”"
+ambassador-liu,Ambassador Liu,staralliance,creature,set-dsl,FULL,1,0,,0,0,0,action;target;condition,592a86c50a,"Action: Discard a card from your hand. If it is a Dis or Shadows card, steal 1A. If it is a Logos or Untamed card, gain 2A. If it is a Sanctum or Saurian card, capture 3A."
+amphora-captura,Amphora Captura,saurian,artifact,none,MISSING,0,0,may;instead,8,0,0.0,persistentEffect,9a18935d4d,"Enhance AADDRR.  When resolving a bonus icon, you may choose to resolve it as a PT bonus icon instead.﻿﻿"
+ancient-power,Ancient Power,saurian,action,set-dsl,FULL,1,0,,0,0,0,,,Play: Ward each friendly creature with A on it.
+angry-mob,Angry Mob,sanctum,creature,set-dsl,FULL,1,0,,0,0,0,target;optional,1761e55b81,"Before Fight: You may discard cards from the top of your deck until you discard an Angry Mob or run out of cards. If you discard an Angry Mob this way, put it into your hand."
+angwish,Angwish,dis,creature,set-dsl,FULL,1,0,,0,0,0,,,"For each damage on Angwish, your opponent’s keys cost +1A."
+animator,Animator,logos,artifact,none,MISSING,0,0,omni-action,6,0,0.0,action;target,a58f49c6aa,"Action: Move an artifact to a flank of its controller’s battleline. For the remainder of the turn, it is a creature with 3 power that belongs to the active house. (It leaves the battleline when it’s no longer a creature.)"
+ant1-10ny,ANT1-10NY,staralliance,creature,set-dsl,FULL,1,0,,0,0,0,interrupt;play;target;condition,d90af98a0c,"Play: Capture all of your opponent’s A.  At the end of your turn, move 1A from ANT1-10NY to your opponent’s pool.﻿﻿"
+ardent-hero,Ardent Hero,sanctum,creature,none,MISSING,0,0,,0,0,0.0,persistentEffect,83bcaae8cf,"Taunt. (This creature’s neighbors cannot be attacked unless they have taunt.) Ardent Hero cannot be dealt damage by Mutant creatures or creatures with power 5 or higher."
+armageddon-cloak,Armageddon Cloak,sanctum,upgrade,manual,FULL,0,0,,0,0,0,,,"This creature gains hazardous 2 and, “Destroyed: Fully heal this creature and destroy Armageddon Cloak instead.”"
+armory-officer-nel,Armory Officer Nel,staralliance,creature,set-dsl,FULL,1,0,,0,0,0,reaction,465c942818,"Enhance R. (These icons have already been added to cards in your deck.) After an upgrade enters play, draw a card.﻿﻿"
+auto-encoder,Auto-Encoder,logos,artifact,set-dsl,FULL,1,0,,0,0,0,reaction;target,7cd2f4c234,"After a card is discarded from your hand, archive the top card of your deck."
+auto-vac-5150,Auto-Vac 5150,logos,artifact,set-dsl,FULL,1,0,,0,0,0,action;target;condition,452c168b7c,"Action: You may discard a card from your archives. If you do, keys cost +3A during your opponent’s next turn. Otherwise, archive a card."
+away-team,Away Team,staralliance,creature,set-dsl,FULL,1,0,,0,0,0,destroyed;target,bcb42c01b9,Destroyed: Put each upgrade on Away Team into its owner’s archives.
+axiom-of-grisk,Axiom of Grisk,saurian,action,set-dsl,FULL,1,0,,0,0,0,,,Play: Ward a creature. Destroy each creature with no A on it. Gain 2 chains.﻿﻿
+baldric-the-bold,Baldric the Bold,sanctum,creature,set-dsl,FULL,1,0,,0,0,0,target,c87d1a336f,"Before Fight: If the creature Baldric the Bold fights is the most powerful enemy creature, gain 2A."
+barrister-joya,Barrister Joya,sanctum,creature,set-dsl,FULL,1,0,,0,0,0,,,Enemy creatures cannot reap.
+berinon,Berinon,sanctum,creature,set-dsl,FULL,1,0,,0,0,0,reaction;reap,464f407a28,"After a Mutant creature enters play, enrage Berinon.  Reap: Capture 2A."
+beware-the-ides,Beware the Ides,saurian,action,set-dsl,FULL,1,0,,0,0,0,play;target,fccb5546ab,Play: Deal 23D to a creature in the center of its controller’s battleline.﻿﻿
+blast-from-the-past,Blast from the Past,saurian,action,set-dsl,FULL,1,0,,0,0,0,play;target;condition,b08e4333cc,Play: Exalt a friendly creature. Archive a Saurian creature from your discard pile. Deal damage equal to the archived creature’s power to an enemy creature.﻿﻿
+blast-shielding,Blast Shielding,staralliance,upgrade,set-dsl,FULL,1,0,,0,0,0,reaction;target;optional,603a53b9d8,"This creature gets +2 armor. After this creature is used, its controller may attach Blast Shielding to one of this creature’s neighbors.﻿﻿"
+blossom-drake,Blossom Drake,untamed,creature,none,MISSING,0,0,for-each;power-counters,4,0,0.0,persistentEffect,ca10a4ae60,"Blossom Drake gets +1 power for each artifact in play.  Each artifact’s text box is considered blank (except for traits).﻿﻿"
+bo-nithing,Bo Nithing,shadows,creature,set-dsl,FULL,1,0,,0,0,0,play,3d6e3260a0,Play: Steal 1A for each forged key your opponent has.
+bonerot-venom,Bonerot Venom,shadows,upgrade,set-dsl,FULL,1,0,,0,0,0,,,"After this creature is used, deal 2D to it."
+bonesaw,Bonesaw,dis,creature,set-dsl,FULL,1,0,,0,0,0,persistentEffect;condition,ba0ea7817e,"If a friendly creature was destroyed this turn, Bonesaw enters play ready."
+booby-trap,Booby Trap,shadows,action,dsl-override,FULL,0,0,,0,0,0,,,"Play: Deal 4D to a creature that is not on a flank, with 2D splash.﻿﻿"
+book-of-malefaction,Book of Malefaction,sanctum,artifact,set-dsl,FULL,1,0,,0,0,0,reaction;omni;target,092352d792,"After your A is stolen, put a warrant counter on Book of Malefaction for each A stolen.  Omni: Remove a warrant counter from Book of Malefaction. If you do, purge a creature."
+borrow,“Borrow”,shadows,action,set-dsl,FULL,1,0,,0,0,0,play;target;condition,0fbe9248b8,"Play: Take control of an enemy artifact. While under your control, it belongs to house Shadows. (Instead of its original house.)"
+boss-zarek,Boss Zarek,shadows,creature,set-dsl,FULL,1,0,,0,0,0,persistentEffect,48ed994cb6,"Enhance PTPTPT. (These icons have already been added to cards in your deck.) Each friendly creature with A on it gains elusive.﻿﻿"
+bot-bookton,Bot Bookton,logos,creature,set-dsl,FULL,1,0,,0,0,0,reap;target,4e9928ebac,Reap: Play the top card of your deck.
+bouncing-deathquark,Bouncing Deathquark,logos,action,dsl-override,FULL,0,0,,0,0,0,,,"Play: Destroy an enemy creature and a friendly creature. You may repeat this effect as many times as you like, as long as it is possible to repeat the entire effect."
+brabble,Brabble,dis,creature,set-dsl,FULL,1,0,,0,0,0,destroyed,e7f3347633,"Destroyed: Your opponent loses 1A. If it is not your turn, your opponent loses 3A instead."
+break-key,Break-key,dis,action,set-dsl,FULL,1,0,,0,0,0,play;target;condition,e8f393a41f,"Play: If your opponent has more forged keys than you, unforge an opponent’s key. If you unforge an opponent’s key this way, your opponent gains 6A."
+bring-low,Bring Low,sanctum,action,set-dsl,FULL,1,0,,0,0,0,play,0d1826c6a8,"Enhance PT. (These icons have already been added to cards in your deck.) Play: Capture all but 5 of your opponent’s A, distributed among any number of friendly creatures."
+bull-wark,Bull-wark,sanctum,creature,set-dsl,FULL,1,0,,0,0,0,persistentEffect,60b470a4e6,"Assault 2. (Before this creature attacks, deal 2D to the attacked enemy.) Each of Bull-wark’s neighbors gains assault 2."
+bumblebird,Bumblebird,untamed,creature,set-dsl,FULL,1,0,,0,0,0,,,"Alpha. (You can only play this card before doing anything else this step.)  Play: Put two +1 power counters on each other friendly Untamed creature.﻿﻿"
+burning-glare,Burning Glare,sanctum,action,set-dsl,FULL,1,0,,0,0,0,play;target;condition,5fe8747ad6,"Enhance D. (These icons have already been added to cards in your deck.) Play: Stun an enemy creature, or stun each enemy Mutant creature."
+call-to-action,Call to Action,sanctum,action,set-dsl,FULL,1,0,,0,0,0,play;target,aa4bbc0b0b,Play: Ready each friendly Knight creature.
+captain-val-jericho,Captain Val Jericho,staralliance,creature,set-dsl,FULL,1,0,,0,0,0,,,"During your turn, if Captain Val Jericho is in the center of your battleline, you may play 1 card that is not of the active house.﻿﻿"
+causal-loop,Causal Loop,logos,action,set-dsl,FULL,1,0,,0,0,0,play;target,43c82e690e,Play: Archive a card. Archive Causal Loop.
+cephaloist,Cephaloist,untamed,creature,none,MISSING,0,0,static-aura,8,0,0.0,persistentEffect;condition,9da658a506,"While you have 4A or more, your A cannot be stolen."
+champion-anaphiel,Champion Anaphiel,sanctum,creature,dsl-override,FULL,0,0,,0,0,0,,,Taunt. (This creature’s neighbors cannot be attacked unless they have taunt.)
+chant-of-hubris,Chant of Hubris,saurian,action,set-dsl,FULL,1,0,,0,0,0,,,Play: Move 1A from a creature to another creature.
+charge,Charge!,sanctum,action,dsl-override,FULL,0,0,,0,0,0,,,"Play: For the remainder of the turn, each creature you play gains, “Play: Deal 2D to an enemy creature.”"
+charybdis,Charybdis,saurian,creature,set-dsl,FULL,1,0,,0,0,0,persistentEffect;target;gainAbility,80194c62af,"Each enemy creatures gains, “Before Fight: Lose 1A.”"
+chonkers,Chonkers,untamed,creature,set-dsl,FULL,1,0,,0,0,0,reaction;play,173665a0e4,"Skirmish.  After an enemy creature is destroyed fighting Chonkers, double the number of +1 power counters on Chonkers. Play: Give Chonkers a +1 power counter.﻿﻿"
+chronus,Chronus,logos,creature,none,MISSING,0,0,may;after-before,8,0,0.0,reaction;target;optional,1903c590fe,"Enhance RR. (These icons have already been added to cards in your deck.) After you resolve a R bonus icon, you may archive a card."
+citizen-shrix,Citizen Shrix,saurian,creature,set-dsl,FULL,1,0,,0,0,0,play,cb5ec466f1,Play/Reap: Exalt Citizen Shrix. Steal 1A.
+city-gates,City Gates,saurian,artifact,set-dsl,FULL,1,0,,0,0,0,,,"Action: A friendly creature captures 1A. If that creature is a Dinosaur, it captures 2A instead.﻿﻿"
+city-state-interest,City-State Interest,saurian,action,set-dsl,FULL,1,0,,0,0,0,,,Play: Each friendly creature captures 1A.
+cleansing-wave,Cleansing Wave,sanctum,action,dsl-override,FULL,0,0,,0,0,0,,,Play: Heal 1 damage from each creature. Gain 1A for each creature healed this way.
+commandeer,Commandeer,sanctum,action,set-dsl,FULL,1,0,,0,0,0,play,9344cb989f,"Play: For the remainder of the turn, after you play another card, a friendly creature captures 1A."
+commander-chan,Commander Chan,staralliance,creature,set-dsl,FULL,1,0,,0,0,0,,,Fight/Reap: Use another friendly creature.
+commander-dhrxgar,Commander Dhrxgar,staralliance,creature,none,MISSING,0,0,upgrade;after-before,5,0,0.0,reaction,9e896f9b37,"After an upgrade is attached to Commander Dhrxgar or one of its neighbors, gain 1A."
+commune,Commune,untamed,action,set-dsl,FULL,1,0,,0,0,0,play;target,86ed25a8eb,"Omega. (After you play this card, end this step.)  Play: Lose all of your A. Gain 4A.﻿﻿"
+consul-primus,Consul Primus,saurian,creature,set-dsl,FULL,1,0,,0,0,0,reap;target;condition,b79acef23a,"Enhance PT. (These icons have already been added to cards in your deck.) Reap: Move 1A from a creature to another creature.﻿﻿"
+cornicen-octavia,Cornicen Octavia,saurian,creature,set-dsl,FULL,1,0,,0,0,0,action,d2c492127c,Action: Capture 2A.
+crewman-jrg,Crewman Jörg,staralliance,creature,set-dsl,FULL,1,0,,0,0,0,action,a92ae2e7ef,"Enhance PT. (These icons have already been added to cards in your deck.) Action: If Crewman Jörg has no Star Alliance neighbors, steal 1A.﻿﻿"
+crystal-surge,Crystal Surge,saurian,action,set-dsl,FULL,1,0,,0,0,0,play;target,b24c8e7ca9,Play: Exalt each Mutant creature.
+curia-saurus,Curia Saurus,saurian,artifact,none,MISSING,0,0,static-aura;destroyed-trigger,8,0,0.0,persistentEffect;target;gainAbility,9e2f2ff0eb,"Each creature with A on it gains, “Destroyed: Move 1A from this creature to the most powerful enemy creature.”"
+curse-of-vanity,Curse of Vanity,saurian,action,set-dsl,FULL,1,0,,0,0,0,play,6e5d455e50,Play: Exalt a friendly creature and an enemy creature.
+cyber-clone,Cyber-Clone,logos,creature,set-dsl,FULL,1,0,,0,0,0,play;target,d956ccaaab,"Play: Purge another creature. Until Cyber-Clone leaves play, it has power equal to the purged creature’s power, and gains that creature’s armor, keywords, and traits."
+dance-of-doom,Dance of Doom,dis,action,dsl-override,FULL,0,0,,0,0,0,,,Play: Choose a number. Destroy each creature with power equal to that number.
+dark-centurion,Dark Centurion,saurian,creature,set-dsl,FULL,1,0,,0,0,0,action;target,84f72de345,"Enhance PTPT.  Action: Move 1A from a creature to the common supply. If you do, ward that creature.﻿﻿"
+dark-faerie,Dark Faerie,untamed,creature,set-dsl,FULL,1,0,,0,0,0,fight;target,91a8cdca6d,"Skirmish. (When you use this creature to fight, it is dealt no damage in return.) Fight: Gain 2A.﻿﻿"
+dark-harbinger,Dark Harbinger,untamed,creature,set-dsl,FULL,1,0,,0,0,0,reaction,5ad0558154,"After you play an Untamed action card, ready Dark Harbinger."
+dark-mber-vault,Dark Æmber Vault,shadows,artifact,set-dsl,FULL,1,0,,0,0,0,persistentEffect;reaction;target,926f905d32,"After you play a Mutant creature, draw a card. Each friendly Mutant creature gets +2 power."
+dark-mber-vault,Dark Æmber Vault,dis,artifact,set-dsl,FULL,1,0,,0,0,0,persistentEffect;reaction;target,926f905d32,"After you play a Mutant creature, draw a card. Each friendly Mutant creature gets +2 power."
+dark-mber-vault,Dark Æmber Vault,logos,artifact,set-dsl,FULL,1,0,,0,0,0,persistentEffect;reaction;target,926f905d32,"After you play a Mutant creature, draw a card. Each friendly Mutant creature gets +2 power."
+dark-mber-vault,Dark Æmber Vault,staralliance,artifact,set-dsl,FULL,1,0,,0,0,0,persistentEffect;reaction;target,926f905d32,"After you play a Mutant creature, draw a card. Each friendly Mutant creature gets +2 power."
+dark-mber-vault,Dark Æmber Vault,sanctum,artifact,set-dsl,FULL,1,0,,0,0,0,persistentEffect;reaction;target,926f905d32,"After you play a Mutant creature, draw a card. Each friendly Mutant creature gets +2 power."
+dark-mber-vault,Dark Æmber Vault,saurian,artifact,set-dsl,FULL,1,0,,0,0,0,persistentEffect;reaction;target,926f905d32,"After you play a Mutant creature, draw a card. Each friendly Mutant creature gets +2 power."
+dark-mber-vault,Dark Æmber Vault,untamed,artifact,set-dsl,FULL,1,0,,0,0,0,persistentEffect;reaction;target,926f905d32,"After you play a Mutant creature, draw a card. Each friendly Mutant creature gets +2 power."
+dark-minion,Dark Minion,dis,creature,set-dsl,FULL,1,0,,0,0,0,destroyed;target,5096bfcf12,"Enhance D. (These icons have already been added to cards in your deck.) Destroyed: Deal 1D to each enemy creature."
+dark-queen-gloriana,Dark Queen Gloriana,untamed,creature,set-dsl,FULL,1,0,,0,0,0,play;target,1573744278,"Enhance AA. (These icons have already been added to cards in your deck.) Play: Return a friendly non-Untamed creature to your hand.﻿﻿"
+dark-wave,Dark Wave,shadows,action,set-dsl,FULL,1,0,,0,0,0,play;target,4090c3c205,"Play: Deal 2D to each non-Mutant  creature."
+daughter,Daughter,logos,creature,set-dsl,FULL,1,0,,0,0,0,,,"Elusive. (The first time this creature is attacked each turn, no damage is dealt.) During your “draw cards” step, refill your hand to 1 additional card."
+defense-initiative,Defense Initiative,saurian,action,set-dsl,FULL,1,0,,0,0,0,play;target;condition,8b295834db,"Play: Ward a creature. You may exalt that creature. If you exalt it, ward each of its neighbors.﻿﻿"
+desire,Desire,dis,creature,set-dsl,FULL,1,0,,0,0,0,persistentEffect;reap,af171fb5b3,"Keys cost +4A.  Reap: Forge a key at current cost, reduced by 1A for each friendly Sin creature."
+detention-coil,Detention Coil,staralliance,upgrade,none,MISSING,0,0,static-aura,8,0,0.0,,a1763ac081,This creature cannot fight.﻿﻿
+deusillus,Deusillus,saurian,creature,none,MISSING,0,0,capture;play-trigger;fight-reap-trigger,20,0,0.0,play;fight;target,afefae8c3e,"(Play only with the other half of Deusillus.) Play: Capture all of your opponent’s A. Deal 5D to an enemy creature.  Fight/Reap: Move 1A from Deusillus to the common supply. Deal 2D to each enemy creature.﻿﻿"
+deusillus2,Deusillus,saurian,creature,none,MISSING,0,0,capture;play-trigger;fight-reap-trigger,20,0,0.0,,9b4b0e796d,"(Play only with the other half of Deusillus.) Play: Capture all of your opponent’s A. Deal 5D to an enemy creature.  Fight/Reap: Move 1A from Deusillus to the common supply. Deal 2D to each enemy creature.﻿﻿"
+dexus,Dexus,dis,creature,set-dsl,FULL,1,0,,0,0,0,,,"After your opponent plays a creature on their right flank, they lose 1A."
+diametric-charge,Diametric Charge,logos,action,set-dsl,FULL,1,0,,0,0,0,play;target,88c4b8a988,"Play: Deal 1D to a creature, with 2D splash."
+dimension-door,Dimension Door,logos,action,dsl-override,FULL,0,0,,0,0,0,,,"Play: For the remainder of the turn, any A you would gain from reaping is stolen from your opponent instead."
+dino-alien,Dino-Alien,staralliance,creature,set-dsl,FULL,1,0,,0,0,0,play;fight;target;optional,91cab83ddc,"Play: You may exalt Dino-Alien. If you do, deal 3D to a creature. Fight: Look at the top 3 cards of your deck. Put 1 into your hand and 1 on the bottom of your deck.﻿﻿"
+dino-beast,Dino-Beast,untamed,creature,set-dsl,FULL,1,0,,0,0,0,play;target;optional,b32115fca7,"Skirmish. (When you use this creature to fight, it is dealt no damage in return.) Play: You may exalt Dino-Beast. If you do, deal 3D to a creature.﻿﻿"
+dino-bot,Dino-Bot,logos,creature,set-dsl,FULL,1,0,,0,0,0,play;reap;target;optional,47ce8cbe0a,"Play: You may exalt Dino-Bot. If you do, deal 3D to a creature.  Reap: Discard a card from your hand. If you do, draw a card."
+dino-fiend,Dino-Fiend,dis,creature,set-dsl,FULL,1,0,,0,0,0,play;destroyed;target;optional,7019035d76,"Play: You may exalt Dino-Fiend. If you do, deal 3D to a creature.  Destroyed: Steal 1A."
+dino-knight,Dino-Knight,sanctum,creature,set-dsl,FULL,1,0,,0,0,0,play;target;optional,9b38970969,"Play: You may exalt Dino-Knight. If you do, deal 3D to a creature."
+dino-thief,Dino-Thief,shadows,creature,set-dsl,FULL,1,0,,0,0,0,play;target;optional,ed240f7d1d,"Elusive. (The first time this creature is attacked each turn, no damage is dealt.) Play: You may exalt Dino-Thief. If you do, deal 3D to a creature.﻿﻿"
+diplo-macy,Diplo-Macy,saurian,action,set-dsl,FULL,1,0,,0,0,0,,,"Alpha. Play: Until the start of your next turn, each creature gains, “Before Fight: Exalt this creature.”"
+discombobulator,Discombobulator,logos,upgrade,set-dsl,FULL,1,0,,0,0,0,,,"This creature gains, “Your A cannot be stolen.”"
+disruption-field,Disruption Field,staralliance,upgrade,set-dsl,FULL,1,0,,0,0,0,,,"Your opponent’s keys cost +1A for each disruption counter on Disruption Field. This creature gains “Fight/Reap: Put a disruption counter on Disruption Field.” ﻿﻿"
+dmo-alien,Dæmo-Alien,staralliance,creature,set-dsl,FULL,1,0,,0,0,0,fight;destroyed,0f3e3d4023,"Fight: Look at the top 3 cards of your deck. Put 1 into your hand and 1 on the bottom of your deck. Destroyed: Steal 1A.﻿﻿"
+dmo-beast,Dæmo-Beast,untamed,creature,set-dsl,FULL,1,0,,0,0,0,destroyed,3fac3980b8,"Skirmish. (When you use this creature to fight, it is dealt no damage in return.) Destroyed: Steal 1A.﻿﻿"
+dmo-bot,Dæmo-Bot,logos,creature,set-dsl,FULL,1,0,,0,0,0,reap;destroyed;target,4eb990634f,"Reap: Discard a card from your hand. If you do, draw a card.  Destroyed: Steal 1A."
+dmo-knight,Dæmo-Knight,sanctum,creature,set-dsl,FULL,1,0,,0,0,0,destroyed,25ad8d7090,Destroyed: Steal 1A.
+dmo-saurus,Dæmo-Saurus,saurian,creature,set-dsl,FULL,1,0,,0,0,0,play;destroyed;target;optional,0f8ceab1f6,"Play: You may exalt Dæmo-Saurus. If you do, deal 3D to a creature.  Destroyed: Steal 1A.﻿﻿"
+dmo-thief,Dæmo-Thief,shadows,creature,set-dsl,FULL,1,0,,0,0,0,destroyed,7754de011a,"Elusive. (The first time this creature is attacked each turn, no damage is dealt.) Destroyed: Steal 1A.﻿﻿"
+dominator-bauble,Dominator Bauble,dis,artifact,dsl,FULL,0,0,,0,0,0,,,Action: Use a friendly creature.
+doom-sigil,Doom Sigil,shadows,artifact,set-dsl,FULL,1,0,,0,0,0,persistentEffect;condition,cfc9f18cc3,"Each creature gains poison.  If there are no creatures in play, destroy Doom Sigil.﻿﻿"
+double-doom,Double Doom,dis,action,set-dsl,FULL,1,0,,0,0,0,play;target,0475d7804f,Play: Return an enemy creature to its owner’s hand. Your opponent discards a random card from their hand.
+dreadbone-decimus,Dreadbone Decimus,saurian,creature,set-dsl,FULL,1,0,,0,0,0,play;optional,5ad8a20e1f,"Play/Fight: You may exalt Dreadbone Decimus. If you do, destroy a creature with lower power than Dreadbone Decimus.﻿﻿"
+drecker,Drecker,dis,creature,none,MISSING,0,0,fight-reap-trigger,9,0,0.0,interrupt;reap,f558d76e7d,"Damage dealt to Drecker’s neighbors during fights is also dealt to Drecker. Reap: Steal 1A."
+earthbind,Earthbind,untamed,upgrade,set-dsl,FULL,1,0,,0,0,0,,,This creature cannot be used unless its controller has discarded a card this turn.﻿﻿
+eclectic-inquiry,Eclectic Inquiry,logos,action,set-dsl,FULL,1,0,,0,0,0,play;target,b366235236,Play: Archive the top 2 cards of your deck.
+effervescent-principle,Effervescent Principle,logos,action,dsl-override,FULL,0,0,,0,0,0,,,Play: Each player loses half their A (rounding down the loss). Gain 1 chain.
+eldest-bear,Eldest Bear,untamed,creature,set-dsl,FULL,1,0,,0,0,0,,,"Assault 3. While Eldest Bear is in the center of your battleline, it gains, “Before Fight: Gain 2A.”"
+encounter-suit,Encounter Suit,staralliance,upgrade,set-dsl,FULL,1,0,,0,0,0,,,"After an action card is played, but before resolving its play effect, ward this creature."
+ensign-el-samra,Ensign El-Samra,staralliance,creature,none,MISSING,0,0,conditional-if;omni-action,12,0,0.0,action;target,87c8f1a145,"Enhance RRR.  Action: Reveal a card from your hand. Resolve its bonus icons as if you had played it.﻿﻿"
+entropic-swirl,Entropic Swirl,logos,action,set-dsl,FULL,1,0,,0,0,0,,,"Play: Choose a creature. For each trait that creature has, deal 2D to it and gain 1A."
+envy,Envy,dis,creature,set-dsl,FULL,1,0,,0,0,0,reap;condition,f9dc0c448d,"Elusive.  Reap: If there are 2 or more friendly Sin creatures, capture all of your opponent’s A."
+equalize,Equalize,sanctum,action,set-dsl,FULL,1,0,,0,0,0,,,Play: Redistribute the A on friendly creatures among friendly creatures. Redistribute the A on enemy creatures among enemy creatures.
+essence-scale,Essence Scale,dis,artifact,set-dsl,FULL,1,0,,0,0,0,action;target,a887899c62,"Action: Destroy a friendly creature. If you do, ready and use a friendly creature that shares a house with the destroyed creature."
+etan-s-jar,Etan’s Jar,dis,artifact,none,MISSING,0,0,until-next-turn;play-trigger,20,0,0.0,play;target,4f5dc262da,"Play: Name a card. Until Etan’s Jar leaves play, cards with that name cannot be played."
+eunoia,Eunoia,untamed,creature,set-dsl,FULL,1,0,,0,0,0,reaction,91c3a502cb,"After an enemy creature is destroyed fighting Eunoia, gain 1A and heal 2 damage from Eunoia.﻿﻿"
+even-ivan,Even Ivan,logos,creature,set-dsl,FULL,1,0,,0,0,0,action,c9284c69bc,"Action: If your opponent has an even amount of A, steal 1A."
+exchange-officer,Exchange Officer,saurian,creature,set-dsl,FULL,1,0,,0,0,0,play;target,4f68a67c89,Play/Fight/Reap: Use a friendly Star Alliance card.
+exchange-officer,Exchange Officer,shadows,creature,set-dsl,FULL,1,0,,0,0,0,play;target,4f68a67c89,Play/Fight/Reap: Use a friendly Star Alliance card.
+exchange-officer,Exchange Officer,dis,creature,set-dsl,FULL,1,0,,0,0,0,play;target,4f68a67c89,Play/Fight/Reap: Use a friendly Star Alliance card.
+exchange-officer,Exchange Officer,sanctum,creature,set-dsl,FULL,1,0,,0,0,0,play;target,4f68a67c89,Play/Fight/Reap: Use a friendly Star Alliance card.
+exchange-officer,Exchange Officer,untamed,creature,set-dsl,FULL,1,0,,0,0,0,play;target,4f68a67c89,Play/Fight/Reap: Use a friendly Star Alliance card.
+exchange-officer,Exchange Officer,logos,creature,set-dsl,FULL,1,0,,0,0,0,play;target,4f68a67c89,Play/Fight/Reap: Use a friendly Star Alliance card.
+exile,Exile,saurian,action,set-dsl,FULL,1,0,,0,0,0,,,Play: Give control of a friendly creature to your opponent.
+explo-rover,Explo-rover,staralliance,creature,set-dsl,FULL,1,0,,0,0,0,,,"Skirmish. (When you use this creature to fight, it is dealt no damage in return.) Explo-rover may be played as an upgrade instead of a creature, with the text: “This creature gains skirmish.”﻿﻿"
+eye-of-judgment,Eye of Judgment,sanctum,artifact,set-dsl,FULL,1,0,,0,0,0,,,Action: Purge a creature from a discard pile.
+fandangle,Fandangle,untamed,creature,none,MISSING,0,0,static-aura,8,0,0.0,persistentEffect;condition,50a3dfb11d,"While you have 4A or more, your non-Untamed creatures enter play ready."
+fangs-of-gizelhart,Fangs of Gizelhart,sanctum,action,set-dsl,FULL,1,0,,0,0,0,play;target,6089b004ff,Play: Purge the most powerful creature.
+fangtooth-cavern,Fangtooth Cavern,untamed,artifact,set-dsl,FULL,1,0,,0,0,0,,,"At the end of your turn, destroy the least powerful creature."
+faust-the-great,Faust the Great,saurian,creature,set-dsl,FULL,1,0,,0,0,0,persistentEffect;play;target;optional,6959242696,"Your opponent’s keys cost +1A for each friendly creature with A on it. Play: You may exalt a friendly creature.﻿﻿"
+fertility-chant,Fertility Chant,untamed,action,dsl,PARTIAL,0,0,play-trigger,20,0,0.0,,,Play: Your opponent gains 2A.﻿﻿
+fidgit,Fidgit,shadows,creature,set-dsl,FULL,1,0,,0,0,0,,,"Elusive. Reap: Discard a random card from your opponent’s archives or the top card of their deck. If that card is an action, play it as if it were yours.﻿﻿"
+finch-cloak,Finch Cloak,shadows,creature,set-dsl,FULL,1,0,,0,0,0,,,"Fight/Reap: If you have less A than your opponent, steal 1A. Otherwise, each player gains 1A."
+finishing-blow,Finishing Blow,shadows,action,dsl-override,FULL,0,0,,0,0,0,,,"Play: Destroy a damaged creature. If you do, steal 1A."
+fission-bloom,Fission Bloom,logos,artifact,none,MISSING,0,0,omni-action,6,0,0.0,action;target,d812ba2f86,"Enhance R. (These icons have already been added to cards in your deck.) Action: The next time you play a card this turn, resolve each of its bonus icons an additional time."
+floomf,Floomf,untamed,creature,set-dsl,FULL,1,0,,0,0,0,fight;target,82116dbd2f,"Skirmish. (When you use this creature to fight, it is dealt no damage in return.) Fight: Give a Beast creature two +1 power counters.﻿﻿"
+font-of-the-eye,Font of the Eye,sanctum,artifact,set-dsl,FULL,1,0,,0,0,0,omni;target,2d6bbbbf10,"Omni: If an enemy creature was destroyed this turn, a friendly creature captures 1A."
+forge-compiler,Forge Compiler,logos,artifact,set-dsl,FULL,1,0,,0,0,0,reaction;target,49726d8d75,"After your opponent forges a key, destroy Forge Compiler and ward each friendly creature."
+forging-an-alliance,Forging an Alliance,staralliance,action,set-dsl,FULL,1,0,,0,0,0,,,"Play: Forge a key at +7A current cost, reduced by 1A (to a maximum of 6) for each house represented among cards in play."
+forum-of-giants,Forum of Giants,saurian,artifact,set-dsl,FULL,1,0,,0,0,0,reaction;target,f79339c7eb,"At the start of your turn, the player who controls the most powerful creature gains 1A.﻿﻿"
+francis-the-economist,Francis the “Economist”,shadows,creature,set-dsl,FULL,1,0,,0,0,0,fight;target;condition,b66da82b36,"Skirmish. (When you use this creature to fight, it is dealt no damage in return.) Fight: Each player gains 1A."
+free-markets,Free Markets,sanctum,action,set-dsl,FULL,1,0,,0,0,0,,,"Play: Gain 1A (to a maximum of 6) for each house represented among cards in play, except for Sanctum."
+gabos-longarms,Gabos Longarms,dis,creature,dsl-override,FULL,0,0,,0,0,0,,,Before Fight: Choose a creature. Gabos Longarms deals damage to that creature rather than the one it is fighting.
+galactic-census,Galactic Census,staralliance,action,set-dsl,FULL,1,0,,0,0,0,,,"Play: If there are exactly 3 or exactly 4 houses represented among creatures in play, gain 1A. If there are exactly 5, gain 2A. If there are 6 or more, gain 3A.﻿﻿"
+galeatops,Galeatops,saurian,creature,set-dsl,FULL,1,0,,0,0,0,persistentEffect,a39b468c24,Galeatops only deals 4D when fighting.﻿﻿
+gambling-den,Gambling Den,shadows,artifact,set-dsl,FULL,1,0,,0,0,0,,,"At the start of each player’s turn, that player may choose a house. If they do, reveal the top card of their deck. If it is of the named house, they gain 2A. Otherwise, they lose 2A.﻿﻿"
+gamgee,Gamgee,shadows,creature,set-dsl,FULL,1,0,,0,0,0,,,"Elusive. (The first time this creature is attacked each turn, no damage is dealt.) Reap: If your opponent has more A than you, steal 1A.﻿﻿"
+gateway-to-dis,Gateway to Dis,dis,action,dsl,FULL,0,0,,0,0,0,,,Play: Destroy each creature. Gain 3 chains.
+general-order-24,General Order 24,staralliance,artifact,set-dsl,FULL,1,0,,0,0,0,,,"At the start of each player’s turn, they must choose a creature they control and destroy each creature of the chosen creature’s house. If that player has no creatures in play, destroy General Order 24 instead.﻿﻿"
+general-xalvador,General Xalvador,sanctum,creature,set-dsl,FULL,0,0,,0,0,0,,,Enhance PTPT. (These icons have already been added to cards in your deck.)
+ghosthawk,Ghosthawk,untamed,creature,set-dsl,FULL,1,0,,0,0,0,,,"Deploy. (This creature can enter play anywhere in your battleline.) Play: You may reap with each neighboring creature, one at a time.﻿﻿"
+gizelhart-s-standard,Gizelhart’s Standard,sanctum,artifact,set-dsl,FULL,1,0,,0,0,0,persistentEffect;play;target,2b4e1e606f,"Each friendly creature with A on it gets +1 armor.  Play: Exalt a friendly creature."
+gizelhart-s-wrath,Gizelhart's Wrath,sanctum,action,set-dsl,FULL,1,0,,0,0,0,play;target,fafdd635ec,Play: Destroy each Mutant creature.
+gizelhart-s-zealot,Gizelhart’s Zealot,sanctum,creature,set-dsl,FULL,1,0,,0,0,0,persistentEffect,814b293463,Gizelhart’s Zealot enters play ready and enraged.
+gladiodontus,Gladiodontus,saurian,creature,set-dsl,FULL,1,0,,0,0,0,persistentEffect;fight;condition,219b673a1f,"Gladiodontus enters play stunned.  Gladiodontus only deals 5D when fighting.  Fight/Reap: If this is the first time Gladiodontus has been used this turn, ready and enrage it.﻿﻿"
+gleeful-mayhem,Gleeful Mayhem,dis,action,set-dsl,FULL,1,0,,0,0,0,,,"Play: For each house, deal 5D to a creature of that house."
+gloriana-s-attendant,Gloriana’s Attendant,untamed,creature,set-dsl,FULL,0,0,,0,0,0,,,Enhance AA. (These icons have already been added to cards in your deck.)
+gluttony,Gluttony,dis,creature,set-dsl,FULL,1,0,,0,0,0,play;reap;target,ba140d7b5f,"Play: Exalt Gluttony once for each friendly Sin creature. Reap: Move each A from friendly creatures to your pool."
+good-of-the-many,Good of the Many,saurian,action,set-dsl,FULL,1,0,,0,0,0,,,Play: Destroy each creature that does not share a trait with another creature in its controller’s battleline.﻿﻿
+gorm-of-omm,Gorm of Omm,sanctum,artifact,dsl-override,FULL,0,0,,0,0,0,,,Omni: Destroy Gorm of Omm. Destroy an artifact.
+greed,Greed,dis,creature,set-dsl,FULL,1,0,,0,0,0,persistentEffect,35a23ebcd0,"During your “draw cards” step, refill your hand to 1 additional card for each friendly Sin creature."
+grim-reminder,Grim Reminder,dis,action,set-dsl,FULL,1,0,,0,0,0,play;target,91c125ccd8,Play: Choose a house. Archive each creature of that house from your discard pile. Gain 1 chain.
+grimlocus-dux,Grimlocus Dux,saurian,creature,set-dsl,FULL,1,0,,0,0,0,,,"Taunt. Play: Exalt Grimlocus Dux twice."
+groupthink-tank,Groupthink Tank,logos,creature,set-dsl,FULL,1,0,,0,0,0,,,Action: Deal 4D to each creature that shares a house with at least 1 of its neighbors.
+growth-surge,Growth Surge,untamed,action,set-dsl,FULL,1,0,,0,0,0,play;target,25c756e73d,"Play: Give a flank creature three +1 power counters. Give its neighbor two +1 power counters. Give the second creature’s other neighbor a +1 power counter.﻿﻿"
+guilty-hearts,Guilty Hearts,dis,action,dsl-override,FULL,0,0,,0,0,0,,,Play: Destroy each creature with A on it.
+hadron-collision,Hadron Collision,staralliance,action,set-dsl,FULL,1,0,,0,0,0,play;target,fed3fb8637,Play: Remove a ward from a creature and deal 3D to it. This damage cannot be prevented by armor.﻿﻿
+hapless-cadet,Hapless Cadet,staralliance,creature,set-dsl,FULL,1,0,,0,0,0,destroyed,778e689822,"Taunt. (This creature’s neighbors cannot be attacked unless they have taunt.) Destroyed: Your opponent loses 3A.﻿﻿"
+harvest-time,Harvest Time,dis,action,set-dsl,FULL,1,0,,0,0,0,,,Play: Choose a trait. Purge each card with that trait. Each player gains 1A for each card they controlled that was purged this way.
+hayden-oswin,Hayden Oswin,staralliance,creature,set-dsl,FULL,1,0,,0,0,0,reap,a0135cca2f,Reap: Gain 1A for each upgrade on Hayden Oswin.
+hedonistic-intent,Hedonistic Intent,saurian,action,set-dsl,FULL,1,0,,0,0,0,play;target,bd78a06607,Play: Exalt each flank creature.
+heist-night,Heist Night,shadows,action,set-dsl,FULL,1,0,,0,0,0,,,"Alpha. (You can only play this card before doing anything else this step.)  Play: Steal 1A for each friendly Thief creature."
+high-priest-torvus,High Priest Torvus,saurian,creature,set-dsl,FULL,1,0,,0,0,0,reap;target;optional,e0bbb8b5e0,"Reap: You may exalt High Priest Torvus. If you do, after you resolve your next action card this turn, return it to your hand instead of placing it in your discard pile.﻿﻿"
+hold-the-line,Hold the Line,staralliance,action,set-dsl,FULL,1,0,,0,0,0,play;condition,538945a268,"Play: If there are more enemy creatures than friendly creatures, draw cards equal to the difference."
+honorable-claim,Honorable Claim,sanctum,action,dsl-override,FULL,0,0,,0,0,0,,,Play: Each friendly Knight creature captures 1A.
+humble,Humble,saurian,action,set-dsl,FULL,1,0,,0,0,0,play;target,0bd6e312c5,"Play: Exhaust a creature. If you do, move 3A from that creature to the common supply."
+hyde,Hyde,logos,creature,set-dsl,FULL,1,0,,0,0,0,,,"Reap: Draw a card. If you control Velum, draw 2 cards instead. Destroyed: Archive Velum from your discard pile. If you do, archive Hyde."
+hystricog,Hystricog,dis,creature,set-dsl,FULL,1,0,,0,0,0,action;target,77d467122d,"Enhance DDD. (These icons have already been added to cards in your deck.) Action: Destroy a damaged creature."
+imp-losion,Imp-losion,dis,action,set-dsl,FULL,1,0,,0,0,0,play,40f7aece4a,Play: Destroy a friendly creature and an enemy creature.
+imperial-road,Imperial Road,saurian,artifact,set-dsl,FULL,1,0,,0,0,0,,,Omni: Play a Saurian creature. That creature enters play stunned.
+imperial-traitor,Imperial Traitor,shadows,action,dsl-override,FULL,0,0,,0,0,0,,,Play: Look at your opponent’s hand. You may choose and purge a Sanctum card from it.﻿﻿
+impspector,Impspector,dis,creature,set-dsl,FULL,1,0,,0,0,0,,,Destroyed: Your opponent purges a random card from their hand.
+infomorph,Infomorph,logos,creature,set-dsl,FULL,0,0,,0,0,0,,,Enhance RR. (These icons have already been added to cards in your deck.)
+infurnace,Infurnace,dis,creature,set-dsl,FULL,1,0,,0,0,0,,,Play: Purge up to 2 cards from a discard pile. Your opponent loses A equal to the number of A bonus icons on the purged cards.
+it-s-coming,It’s Coming...,logos,action,none,MISSING,0,0,play-trigger;discard,20,0,0.0,play,23e36a93d7,"Play: Search your deck and discard pile for either half of a gigantic creature, reveal it, and put it into your hand. Shuffle your deck."
+it-s-coming,It’s Coming...,saurian,action,none,MISSING,0,0,play-trigger;discard,20,0,0.0,play,23e36a93d7,"Play: Search your deck and discard pile for either half of a gigantic creature, reveal it, and put it into your hand. Shuffle your deck."
+it-s-coming,It’s Coming...,untamed,action,none,MISSING,0,0,play-trigger;discard,20,0,0.0,play,23e36a93d7,"Play: Search your deck and discard pile for either half of a gigantic creature, reveal it, and put it into your hand. Shuffle your deck."
+johnny-longfingers,Johnny Longfingers,shadows,creature,none,MISSING,0,0,static-aura;destroyed-trigger,8,0,0.0,persistentEffect;gainAbility,ea22e760c4,"Each friendly Mutant creature gains, “Destroyed: Steal 1A.”﻿﻿"
+jon-cargo,J.O.N. Cargo,staralliance,creature,set-dsl,FULL,1,0,,0,0,0,reap;target,6462bd9073,Reap: Discard the top card of your deck and reveal your hand. Archive each card that shares a house with the discarded card.﻿﻿
+kartanoo,Kartanoo,staralliance,creature,set-dsl,FULL,1,0,,0,0,0,reap;target,3cdde8ea6c,Reap: Use an artifact controlled by any player as if it were yours.﻿﻿
+keyfrog,Keyfrog,untamed,creature,set-dsl,FULL,1,0,,0,0,0,destroyed,afc7f8115d,Destroyed: Forge a key at current cost.﻿﻿
+krrrzzzaaap,Krrrzzzaaap!!!,logos,action,set-dsl,FULL,1,0,,0,0,0,play;target,887c344ef0,Play: Destroy each non-Mutant creature. Gain 1 chain.
+lady-loreena,Lady Loreena,sanctum,creature,none,MISSING,0,0,,0,0,0.0,persistentEffect,feb4fadc36,"Taunt. Lady Loreena’s taunt also applies to its neighbors’ neighbors."
+lay-of-the-land,Lay of the Land,staralliance,action,set-dsl,FULL,1,0,,0,0,0,,,Play: Look at the top 3 cards of your deck and put them back in any order. Draw a card.
+lcdr-trigon,LCdr. Trigon,staralliance,creature,none,MISSING,0,0,conditional-if;fight-reap-trigger;discard,12,0,0.0,reap;target,60376b2877,Reap: Discard the top card of your deck. Resolve that card’s bonus icons as if you had played it.﻿﻿
+legion-s-march,Legion’s March,saurian,action,set-dsl,FULL,1,0,,0,0,0,play;target,d30f26d3fd,"Play: For the remainder of the turn, after you use a Dinosaur creature, deal 1D to each non-Dinosaur creature.﻿﻿"
+lethologica,Lethologica,logos,action,set-dsl,FULL,1,0,,0,0,0,play;target,0e970d4d2d,"Play: Discard cards from the top of your deck until you discard a Logos card or run out of cards. If you discard a Logos card this way, put it into your hand."
+liam-say,Liam Say,shadows,creature,set-dsl,FULL,1,0,,0,0,0,reaction;target;optional,bfb0822a68,"Elusive. At the start of your turn, you may deal 1D to a creature."
+library-card,Library Card,logos,artifact,set-dsl,FULL,0,0,,0,0,0,action;target,2a6339e345,"Action: Purge Library Card. If you do, for the remainder of the turn, after you play a card, draw a card."
+library-of-polliasaurus,Library of Polliasaurus,saurian,artifact,set-dsl,FULL,1,0,,0,0,0,,,Action: Move 1A from a friendly creature to your pool.
+lieutenant-gorvenal,Lieutenant Gorvenal,sanctum,creature,set-dsl,FULL,1,0,,0,0,0,reaction;target,cc1f176aef,"After you fight with a creature, Lieutenant Gorvenal captures 1A."
+lights-out,Lights Out,shadows,action,dsl-override,FULL,0,0,,0,0,0,,,Play: Return 2 enemy creatures to their owner’s hand.﻿﻿
+look-over-there,Look Over There!,shadows,action,set-dsl,FULL,1,0,,0,0,0,play;target;condition,643acf9dc3,"Play: Deal 2D to a creature. If it is not destroyed, steal 1A."
+look-what-i-found,Look What I Found!,untamed,action,set-dsl,FULL,1,0,,0,0,0,play,0e4e2e48ed,"Omega.  Play: Return 1 card of each type (action, artifact, creature, upgrade) from your discard pile to your hand.﻿﻿"
+lord-golgotha,Lord Golgotha,sanctum,creature,dsl-override,FULL,0,0,,0,0,0,,,Before Fight: Deal 3D to each neighbor of the creature Lord Golgotha fights.
+lord-invidius,Lord Invidius,dis,creature,set-dsl,FULL,1,0,,0,0,0,,,"Elusive.  While Lord Invidius is in the center of your battleline, it gains, “Reap: Take control of an enemy flank creature and exhaust it. While under your control, it belongs to house Dis.”"
+lost-in-the-woods,Lost in the Woods,untamed,action,dsl-override,FULL,0,0,,0,0,0,,,Play: Choose 2 friendly creatures and 2 enemy creatures. Shuffle each chosen creature into its owner’s deck.﻿﻿
+low-dawn,Low Dawn,untamed,action,set-dsl,FULL,1,0,,0,0,0,,,"Play: If there are 3 or more Untamed creatures in your discard pile, gain 2A. Shuffle each Untamed creature from your discard pile into your deck.﻿﻿"
+lucky-dice,Lucky Dice,shadows,artifact,none,MISSING,0,0,until-next-turn;omni-action,6,0,0.0,omni,e038534c39,"Omni: Destroy Lucky Dice. During your opponent’s next turn, friendly creatures cannot be dealt damage.﻿﻿"
+lumilu,Lumilu,untamed,creature,set-dsl,FULL,1,0,,0,0,0,reap,843c4f56de,Reap: Gain 1A for each other friendly Beast creature.﻿﻿
+lyco-alien,Lyco-Alien,staralliance,creature,set-dsl,FULL,1,0,,0,0,0,fight,0691306744,"Skirmish. (When you use this creature to fight, it is dealt no damage in return.) Fight: Look at the top 3 cards of your deck. Put 1 into your hand and 1 on the bottom of your deck.﻿﻿"
+lyco-bot,Lyco-Bot,logos,creature,set-dsl,FULL,1,0,,0,0,0,reap;target,e11851173b,"Skirmish. (When you use this creature to fight, it is dealt no damage in return.) Reap: Discard a card from your hand. If you do, draw a card."
+lyco-fiend,Lyco-Fiend,dis,creature,set-dsl,FULL,1,0,,0,0,0,destroyed,a6566e24b7,"Skirmish. (When you use this creature to fight, it is dealt no damage in return.) Destroyed: Steal 1A."
+lyco-knight,Lyco-Knight,sanctum,creature,set-dsl,FULL,1,0,,0,0,0,,,"Skirmish. (When you use this creature to fight, it is dealt no damage in return.)"
+lyco-saurus,Lyco-Saurus,saurian,creature,set-dsl,FULL,1,0,,0,0,0,play;target;optional,2b81b0434e,"Skirmish. (When you use this creature to fight, it is dealt no damage in return.) Play: You may exalt Lyco-Saurus. If you do, deal 3D to a creature.﻿﻿"
+lyco-thief,Lyco-Thief,shadows,creature,set-dsl,FULL,1,0,,0,0,0,,,"Elusive. (The first time this creature is attacked each turn, no damage is dealt.) Skirmish. (When you use this creature to fight, it is dealt no damage in return.)﻿﻿"
+macis-asp,Macis Asp,shadows,creature,dsl-override,FULL,0,0,,0,0,0,,,"Skirmish. (When you use this creature to fight, it is dealt no damage in return.) Poison. (Any damage dealt by this creature’s power during a fight destroys the damaged creature.)﻿﻿"
+mad-prophet-gizelhart,Mad Prophet Gizelhart,sanctum,creature,set-dsl,FULL,1,0,,0,0,0,persistentEffect;target;gainAbility;condition,85a0e2be36,"While Mad Prophet Gizelhart is in the center of your battleline, it gains, “Action: Fully heal each non-Mutant creature. Gain 1A for each creature healed this way.”"
+maleficorn,Maleficorn,dis,creature,none,MISSING,0,0,after-before,5,0,0.0,reaction;target,b1b7c69472,"Enhance DDDD.  After an enemy creature is dealt damage by a D bonus icon, deal 1D to that creature."
+mantle-of-the-zealot,Mantle of the Zealot,sanctum,upgrade,dsl-override,FULL,0,0,,0,0,0,,,"This creature gains, “You may use this creature as if it belonged to the active house.”"
+mark-of-dis,Mark of Dis,dis,action,set-dsl,FULL,1,0,,0,0,0,play;target;condition,09fef92906,"Play: Deal 2D to a creature. If it is not destroyed, its controller must choose that creature’s house as their active house on their next turn."
+master-of-the-grey,Master of the Grey,sanctum,creature,none,MISSING,0,0,static-aura,8,0,0.0,persistentEffect,83aacf3103,Your opponent cannot resolve bonus icons on cards they play.
+master-the-theory,Master the Theory,logos,action,set-dsl,FULL,1,0,,0,0,0,,,"Play: If there are no friendly creatures in play, you may archive a card for each enemy creature."
+mastermindy,Mastermindy,shadows,creature,set-dsl,FULL,1,0,,0,0,0,interrupt;action,8726d639a2,"Elusive.  At the end of your turn, put a scheme counter on Mastermindy.  Action: Remove each scheme counter from Mastermindy. Steal 1A for each scheme counter removed this way.﻿﻿"
+masterplan,Masterplan,shadows,artifact,dsl-override,FULL,0,0,,0,0,0,,,"Play: Put a card from your hand facedown under Masterplan. Omni: Play the card under Masterplan. Destroy Masterplan.﻿﻿"
+matter-maker,Matter Maker,staralliance,artifact,set-dsl,FULL,1,0,,0,0,0,persistentEffect,b7c2187aa8,You may play upgrades as if they were in the active house.﻿﻿
+mberheart,Æmberheart,sanctum,artifact,set-dsl,FULL,1,0,,0,0,0,action;target,9422394a0a,"Action: Exalt, ward, and fully heal a friendly creature."
+mberlution,Æmberlution,untamed,action,set-dsl,FULL,1,0,,0,0,0,play;target,3318bec33c,"Omega.  Play: Destroy each creature. Each player reveals their hand and puts each creature from their hand into play ready."
+mberspine-mongrel,Æmberspine Mongrel,untamed,creature,set-dsl,FULL,0,0,,0,0,0,,,"Hazardous 3. (Before this creature is attacked, deal 3D to the attacking enemy.) After an enemy creature reaps, gain 1A.﻿﻿"
+mbertracker,Æmbertracker,staralliance,creature,set-dsl,FULL,1,0,,0,0,0,,,Play: Deal 2D to each enemy creature with A on it. This damage cannot be prevented by armor.
+mercy-malkin-queen,"Mercy, Malkin Queen",untamed,creature,set-dsl,FULL,1,0,,0,0,0,reaction;fight;target,24efdb3659,"Skirmish.  After a friendly Cat creature enters play, ward it. Fight: Ready a friendly Beast creature.﻿﻿"
+miasma-bomb,Miasma Bomb,shadows,artifact,set-dsl,FULL,1,0,,0,0,0,action;condition,669dc1af81,"Enhance D. (These icons have already been added to cards in your deck.) Action: Destroy Miasma Bomb. Your opponent skips the “forge a key” step during their next turn.﻿﻿"
+mighty-lance,Mighty Lance,sanctum,action,dsl-override,FULL,0,0,,0,0,0,,,Play: Deal 3D to a creature and 3D to a neighbor of that creature.
+mind-over-matter,Mind Over Matter,logos,action,set-dsl,FULL,1,0,,0,0,0,play;target,7f81845d2b,Play: Put each creature into its owner’s archives.
+mindfire,Mindfire,dis,action,none,MISSING,0,0,for-each;play-trigger;discard,20,0,0.0,play;condition,a2042e69fd,Play: Your opponent discards a random card from their hand. Steal 1A for each bonus icon on the discarded card.
+mobius-scroll,Mobius Scroll,logos,artifact,dsl-override,FULL,0,0,,0,0,0,,,Action: Archive Mobius Scroll and up to 2 cards from your hand.
+mole,Mole,shadows,upgrade,none,MISSING,0,0,conditional-if;may,12,0,0.0,,513008789c,"This creature gains, “Your opponent may spend A on this creature as if it were in their pool.”"
+monument-to-faust,Monument to Faust,saurian,artifact,set-dsl,FULL,1,0,,0,0,0,action,54413c97df,"Action: Keys cost +1A during your opponent’s next turn. If Faust the Great is in your discard pile, keys cost +2A during your opponent’s next turn instead.﻿﻿"
+monument-to-ludo,Monument to Ludo,saurian,artifact,set-dsl,FULL,1,0,,0,0,0,action;target,aca6c02874,"Action: Move 1A from a creature to the common supply. If Praefectus Ludo is in your discard pile, move 2A from that creature to the common supply instead.﻿﻿"
+monument-to-octavia,Monument to Octavia,saurian,artifact,set-dsl,FULL,1,0,,0,0,0,action;target,bfbf085bb4,"Action: A friendly creature captures 1A. If Cornicen Octavia is in your discard pile, that creature captures 2A instead.﻿﻿"
+monument-to-primus,Monument to Primus,saurian,artifact,set-dsl,FULL,1,0,,0,0,0,action;target;condition,3d0970e9c9,"Action: Move 1A from a friendly creature to another friendly creature. If Consul Primus is in your discard pile, move 1A from a creature to another creature instead.﻿﻿"
+monument-to-shrix,Monument to Shrix,saurian,artifact,set-dsl,FULL,1,0,,0,0,0,persistentEffect;action;target,8da48f0677,"You may spend A on Monument to Shrix as if it were in your pool. Action: Move 1A from your pool to Monument to Shrix. If Citizen Shrix is in your discard pile, move 1A from any player’s pool to Monument to Shrix instead.﻿﻿"
+mug,Mug,shadows,action,set-dsl,FULL,1,0,,0,0,0,,,Play: Move 1A from a creature to your pool. Deal 2D to that creature.﻿﻿
+munchling,Munchling,logos,creature,set-dsl,FULL,1,0,,0,0,0,fight;target;optional,7027c51337,"Skirmish. (When you use this creature to fight, it is dealt no damage in return.) Fight: You may discard a Logos card from your hand or archives. If you do, gain 1A."
+mushroom-with-a-view,Mushroom with a View,untamed,artifact,set-dsl,FULL,1,0,,0,0,0,omni;target,9018193c1f,Omni: Heal 1 damage from each friendly creature.
+mutagenesis-researcher,Mutagenesis Researcher,staralliance,creature,set-dsl,FULL,0,0,,0,0,0,,,Enhance APTDR. (These icons have already been added to cards in your deck.)
+mutagenic-serum,Mutagenic Serum,logos,artifact,set-dsl,FULL,1,0,,0,0,0,omni,f5f9b8b128,Omni: Destroy Mutagenic Serum. You may use friendly Mutant creatures this turn.
+mutant-cutpurse,Mutant Cutpurse,shadows,creature,set-dsl,FULL,0,0,,0,0,0,,,Enhance DDD. (These icons have already been added to cards in your deck.)﻿﻿
+mutation-of-cunning,Mutation of Cunning,untamed,action,none,MISSING,0,0,until-next-turn;play-trigger,20,0,0.0,play;target,0b11d2b1db,"Play: Until the start of your next turn, a creature gains elusive and the Mutant trait.﻿﻿"
+mutation-of-fury,Mutation of Fury,untamed,action,none,MISSING,0,0,until-next-turn;play-trigger,20,0,0.0,play;target,28beb39275,"Play: Until the start of your next turn, a creature gains assault 3 and the Mutant trait.﻿﻿"
+mutation-of-instinct,Mutation of Instinct,untamed,action,none,MISSING,0,0,until-next-turn;play-trigger,20,0,0.0,play;target,4467297fee,"Play: Until the start of your next turn, a creature gains skirmish and the Mutant trait.﻿﻿"
+nerotaurus,Nerotaurus,saurian,creature,set-dsl,FULL,1,0,,0,0,0,reap;fight;condition,358ea0bb93,"Fight: Enemy creatures cannot reap during your opponent’s next turn.   Reap: Enemy creatures cannot fight during your opponent’s next turn.﻿﻿"
+neuro-syphon,Neuro Syphon,logos,action,dsl-override,FULL,0,0,,0,0,0,,,"Play: If your opponent has more A than you, steal 1A and draw a card."
+new-frontiers,New Frontiers,staralliance,action,set-dsl,FULL,1,0,,0,0,0,play;target;condition,30dbb25487,Play: Choose a house. Reveal the top 3 cards of your deck. Archive each card of the chosen house and discard the others.﻿﻿
+nexus,Nexus,shadows,creature,dsl-override,FULL,0,0,,0,0,0,,,"Elusive. (The first time this creature is attacked each turn, no damage is dealt.) Reap: Use an enemy artifact as if it were yours.﻿﻿"
+niffle-ape,Niffle Ape,untamed,creature,dsl-override,FULL,0,0,,0,0,0,,,"While Niffle Ape is attacking, ignore taunt and elusive."
+niffle-grounds,Niffle Grounds,untamed,artifact,set-dsl,FULL,1,0,,0,0,0,,,"Action: Choose a creature. For the remainder of the turn, that creature loses taunt and elusive."
+niffle-kong,Niffle Kong,untamed,creature,none,MISSING,0,0,conditional-if;may;play-trigger;fight-reap-trigger;discard,20,0,0.0,play;fight;target;optional,1b84082e5b,"(Play only with the other half of Niffle Kong.) Play: Search your deck and discard pile for any number of Niffle creatures, reveal them, and put them into your hand. Shuffle your deck.  Fight/Reap: You may destroy a friendly Niffle creature. If you do, deal 3D to a creature, steal 1A, and destroy an enemy artifact.﻿﻿"
+niffle-kong2,Niffle Kong,untamed,creature,none,MISSING,0,0,conditional-if;may;play-trigger;fight-reap-trigger;discard,20,0,0.0,,24b65cfb5d,"(Play only with the other half of Niffle Kong.) Play: Search your deck and discard pile for any number of Niffle creatures, reveal them, and put them into your hand. Shuffle your deck.  Fight/Reap: You may destroy a friendly Niffle creature. If you do, deal 3D to a creature, steal 1A, and destroy an enemy artifact.﻿﻿"
+niffle-queen,Niffle Queen,untamed,creature,dsl-override,FULL,0,0,,0,0,0,,,"Each other friendly Beast creature gets +1 power. Each other friendly Niffle creature gets +1 power.﻿﻿"
+novu-dynamo,Novu Dynamo,logos,creature,set-dsl,FULL,1,0,,0,0,0,reaction;target;condition,9fb884eb8c,"At the start of your turn, you may discard a Logos card from your hand or archives. If you do, gain 1A. Otherwise, destroy Novu Dynamo."
+observ-u-max,Observ-u-Max,staralliance,upgrade,set-dsl,FULL,1,0,,0,0,0,gainAbility,95294edb9e,"This creature gains, “Fight/Reap: Capture 1A.”"
+obsidian-forge,Obsidian Forge,dis,artifact,set-dsl,FULL,1,0,,0,0,0,,,"Action: Destroy any number of friendly creatures. You may forge a key at +6A current cost, reduced by 1A for each creature destroyed this way. If you forge a key this way, destroy Obsidian Forge."
+odd-clawde,Odd Clawde,logos,creature,set-dsl,FULL,1,0,,0,0,0,action,66ab43797d,"Action: If your opponent has an odd amount of A, steal 1A."
+old-bruno,Old Bruno,shadows,creature,dsl-override,FULL,0,0,,0,0,0,,,"Elusive. (The first time this creature is attacked each turn, no damage is dealt.) Play: Capture 3A."
+one-last-job,One Last Job,shadows,action,dsl-override,FULL,0,0,,0,0,0,,,Play: Purge each friendly Shadows creature. Steal 1A for each creature purged this way.﻿﻿
+one-stood-against-many,One Stood Against Many,sanctum,action,dsl-override,FULL,0,0,,0,0,0,,,"Play: Ready and fight with a friendly creature 3 times, each time against a different enemy creature. Resolve these fights one at a time."
+opal-knight,Opal Knight,sanctum,creature,set-dsl,FULL,1,0,,0,0,0,,,Play: Destroy each creature with even power.
+opportunist,Opportunist,shadows,upgrade,set-dsl,FULL,1,0,,0,0,0,play;target,116c038dd1,"This creature gains elusive. (The first time this creature is attacked each turn, no damage is dealt.) Play: This creature captures 1A from its opponent.﻿﻿"
+opposition-research,Opposition Research,logos,action,set-dsl,FULL,1,0,,0,0,0,play;condition,ae1c23ad59,"Enhance D. (These icons have already been added to cards in your deck.) Play:  Enemy creatures cannot reap during your opponent’s next turn."
+optio-gorkus,Optio Gorkus,saurian,creature,set-dsl,FULL,1,0,,0,0,0,persistentEffect;target;gainAbility,4695623d7d,"Elusive.  Each of Optio Gorkus’s neighbors gains, “Destroyed: Move each A on this creature to a neighboring Optio Gorkus.”﻿﻿"
+orb-of-invidius,Orb of Invidius,dis,artifact,set-dsl,FULL,1,0,,0,0,0,,,"After a creature reaps, stun it."
+orb-of-wonder,Orb of Wonder,sanctum,artifact,set-dsl,FULL,1,0,,0,0,0,,,"Omni: Destroy Orb of Wonder. If you do, search your deck for a card and put it into your hand. Shuffle your deck."
+pain-reaction,Pain Reaction,dis,action,set-dsl,FULL,1,0,,0,0,0,,,"Play: Deal 2D to an enemy creature. If this damage destroys that creature, deal 2D to each of that creature’s neighbors."
+painmail,Painmail,dis,upgrade,set-dsl,FULL,1,0,,0,0,0,target;gainAbility,2ee7f6a3a9,"This creature gains, “After any player chooses Dis as their active house, put Painmail into its owner’s archives and destroy this creature.”"
+pandemonium,Pandemonium,dis,action,dsl-override,FULL,0,0,,0,0,0,,,Play: Each undamaged creature captures 1A from its opponent.
+particle-sweep,Particle Sweep,staralliance,action,set-dsl,FULL,1,0,,0,0,0,play;target,67a6015226,"Play: Deal 2D to a creature. If it is a Mutant creature, destroy it instead.﻿﻿"
+patronage,Patronage,saurian,action,set-dsl,FULL,1,0,,0,0,0,play;target,6702a5ebc5,Play: Move half the A from a creature to your pool (rounding up). Move the remaining A from that creature to your opponent’s pool.
+peace-accord,Peace Accord,staralliance,artifact,set-dsl,FULL,1,0,,0,0,0,,,"Play: Each player gains 2A.  After a player fights with a creature, they lose 4A. Destroy Peace Accord.﻿﻿"
+perplexing-sophistry,Perplexing Sophistry,shadows,action,set-dsl,FULL,1,0,,0,0,0,,,"Play: If you have more A than your opponent, they discard a random card from their hand and you draw a card.﻿﻿"
+picaroon,Picaroon,dis,creature,set-dsl,FULL,1,0,,0,0,0,persistentEffect,07c6aefeda,"Deploy. (This creature can enter play anywhere in your battleline.) X is the combined power of Picaroon’s non-Changeling neighbors."
+pincerator,Pincerator,shadows,artifact,set-dsl,FULL,1,0,,0,0,0,interrupt;target,fd5a3b7afc,"At the end of each turn, deal 1D to each flank creature."
+pismire,Pismire,untamed,creature,set-dsl,FULL,1,0,,0,0,0,persistentEffect;condition,a8123c7c1d,"While there are more friendly Mutant creatures than enemy Mutant creatures, your opponent’s keys cost +2A.﻿﻿"
+po-s-pixies,Po’s Pixies,untamed,creature,set-dsl,FULL,1,0,,0,0,0,,,"Elusive. (The first time this creature is attacked each turn, no damage is dealt.) A that would be stolen or captured from your pool is taken from the common supply instead.﻿﻿"
+positron-bolt,Positron Bolt,logos,action,dsl-override,FULL,0,0,,0,0,0,,,Play: Deal 3D to a flank creature. Deal 2D to its neighbor. Deal 1D to the second creature’s other neighbor.
+potion-of-invulnerability,Potion of Invulnerability,sanctum,artifact,dsl-override,FULL,0,0,,0,0,0,,,"Omni: Destroy Potion of Invulnerability. For the remainder of the turn, each friendly creature cannot be dealt damage."
+praefectus-ludo,Praefectus Ludo,saurian,creature,set-dsl,FULL,1,0,,0,0,0,,,"Each other friendly creature gains, “Destroyed: Move each A from this creature to the common supply.”﻿﻿"
+prescriptive-grammarbot,Prescriptive Grammarbot,logos,creature,set-dsl,FULL,1,0,,0,0,0,,,"Taunt. Hazardous 3. Reap: Enrage a creature."
+pride,Pride,dis,creature,set-dsl,FULL,1,0,,0,0,0,reap;target,d1565574be,Reap: Ward each friendly Sin creature.
+professor-terato,Professor Terato,logos,creature,set-dsl,FULL,1,0,,0,0,0,persistentEffect;gainAbility,6bf74c175f,"Each Mutant creature gains, “Reap: Draw a card.”"
+punctuated-equilibrium,Punctuated Equilibrium,untamed,action,set-dsl,FULL,1,0,,0,0,0,,,"Play: Each player discards their hand, then refills their hand as if it were their “draw cards” step."
+purifier-of-souls,Purifier of Souls,sanctum,creature,none,MISSING,0,0,,0,0,0.0,persistentEffect,591fad2a93,Destroyed effects cannot trigger.
+purify,Purify,sanctum,action,set-dsl,FULL,1,0,,0,0,0,play;target;condition,5149f9b229,"Play: Purge a Mutant creature. If you do, discard cards from the top of its controller’s deck until you discard a non-Mutant creature or run out of cards. If you discard a non-Mutant creature this way, put it into play under its owner’s control."
+q-mechs,Q-Mechs,logos,creature,set-dsl,FULL,1,0,,0,0,0,play;destroyed,3485ba8420,"Play: Draw a card.  Destroyed: Archive Q-Mechs."
+quicksand,Quicksand,untamed,action,set-dsl,FULL,1,0,,0,0,0,,,Play: Destroy the most powerful creature controlled by each player who does not control a ready Untamed creature.﻿﻿
+quintrino-flux,Quintrino Flux,staralliance,action,set-dsl,FULL,1,0,,0,0,0,,,Play: Choose a friendly creature and an enemy creature. Destroy the chosen creatures and each creature with the same power as either of the chosen creatures.﻿﻿
+quixo-the-adventurer,Quixo the “Adventurer”,logos,creature,dsl,FULL,0,0,,0,0,0,,,"Skirmish. (When you use this creature to fight, it is dealt no damage in return.) Fight: Draw a card."
+quixxle-stone,Quixxle Stone,staralliance,artifact,set-dsl,FULL,1,0,,0,0,0,,,"If a player has more creatures in play than their opponent, they cannot play creatures."
+rad-penny,Rad Penny,shadows,creature,set-dsl,FULL,1,0,,0,0,0,play;destroyed,80da77fd7e,"Play: Steal 1A.  Destroyed: Shuffle Rad Penny into your deck."
+radiant-truth,Radiant Truth,sanctum,action,dsl-override,FULL,0,0,,0,0,0,,,Play: Stun each enemy creature not on a flank.
+ransack,Ransack,shadows,action,set-dsl,FULL,1,0,,0,0,0,play;target,a282dd70c0,"Play: Steal 1A. Discard the top card of your deck. If that card is a Shadows card, trigger this effect again.﻿﻿"
+rapid-evolution,Rapid Evolution,untamed,action,set-dsl,FULL,1,0,,0,0,0,play;target,6859abc023,Play: Choose a creature. Give it a +1 power counter for each A you have.﻿﻿
+reckless-rizzo,Reckless Rizzo,shadows,creature,set-dsl,FULL,1,0,,0,0,0,action,89730f72a2,"Elusive. (The first time this creature is attacked each turn, no damage is dealt.) Action: Steal 2A. Until the start of your next turn, Reckless Rizzo loses elusive.﻿﻿"
+reclaimed-by-nature,Reclaimed by Nature,untamed,action,none,MISSING,0,0,conditional-if;play-trigger,20,0,0.0,play;target,1d07fa5ed4,Play: Purge an artifact. Resolve its bonus icons as if you had played it.﻿﻿
+red-alert,Red Alert,staralliance,action,set-dsl,FULL,1,0,,0,0,0,,,"Play: If there are more enemy creatures than friendly creatures, deal damage to each enemy creature equal to the difference.﻿﻿"
+red-hot-armor,Red-Hot Armor,dis,action,dsl-override,FULL,0,0,,0,0,0,,,Play: Each enemy creature with armor loses all of its armor until the end of the turn and is dealt 1D for each point of armor it lost this way.
+redacted,[REDACTED],logos,artifact,set-dsl,FULL,1,0,,0,0,0,,,"After you choose Logos as your active house, put 1A from the common supply on [REDACTED]. When there are 4A or more on [REDACTED], destroy it and forge a key at no cost."
+relentless-creeper,Relentless Creeper,dis,creature,none,MISSING,0,0,may;after-before;discard,11,0,0.0,reaction;target;optional,971f4362d0,"After you choose Dis as your active house, you may return Relentless Creeper from your discard pile to your hand."
+research-smoko,Research Smoko,logos,creature,dsl-override,FULL,0,0,,0,0,0,,,Destroyed: Archive the top card of your deck.
+resurgence,Resurgence,untamed,action,set-dsl,FULL,1,0,,0,0,0,play;target;condition,d59f3de7d1,"Enhance R. (These icons have already been added to cards in your deck.) Play: Return a creature from your discard pile to your hand. If that creature is a Mutant, return another creature from your discard pile to your hand.﻿﻿"
+reverse-time,Reverse Time,logos,action,dsl,FULL,0,0,,0,0,0,,,"Play: Swap your deck and your discard pile. Then, shuffle your deck."
+ritual-of-the-hunt,Ritual of the Hunt,untamed,artifact,dsl-override,FULL,0,0,,0,0,0,,,"Omni: Destroy Ritual of the Hunt. For the remainder of the turn, you may use friendly Untamed creatures.﻿﻿"
+ritual-of-tognath,Ritual of Tognath,dis,action,set-dsl,FULL,1,0,,0,0,0,play;target,1e8be0c515,Play: Destroy 2 friendly creatures.
+sack-of-coins,Sack of Coins,shadows,action,set-dsl,FULL,1,0,,0,0,0,,,Play: Deal 1D to a creature for each A you have.
+sacro-alien,Sacro-Alien,staralliance,creature,set-dsl,FULL,1,0,,0,0,0,fight,24ce42853f,Fight: Look at the top 3 cards of your deck. Put 1 into your hand and 1 on the bottom of your deck.﻿﻿
+sacro-beast,Sacro-Beast,untamed,creature,set-dsl,FULL,1,0,,0,0,0,,,"Skirmish. (When you use this creature to fight, it is dealt no damage in return.)﻿﻿"
+sacro-bot,Sacro-Bot,logos,creature,set-dsl,FULL,1,0,,0,0,0,reap;target,c4bebbcd59,"Reap: Discard a card from your hand. If you do, draw a card."
+sacro-fiend,Sacro-Fiend,dis,creature,set-dsl,FULL,1,0,,0,0,0,destroyed,7d594d736e,Destroyed: Steal 1A.
+sacro-saurus,Sacro-Saurus,saurian,creature,set-dsl,FULL,1,0,,0,0,0,play;target;optional,1153d6d052,"Play: You may exalt Sacro-Saurus. If you do, deal 3D to a creature.﻿﻿"
+sacro-thief,Sacro-Thief,shadows,creature,set-dsl,FULL,1,0,,0,0,0,,,"Elusive. (The first time this creature is attacked each turn, no damage is dealt.)﻿﻿"
+safe-house,Safe House,shadows,artifact,set-dsl,FULL,1,0,,0,0,0,action;target,5491493f0e,Action: Archive a friendly creature from play.
+safe-place,Safe Place,shadows,artifact,manual,FULL,0,0,,0,0,0,,,"You may spend A on Safe Place as if it were in your pool. Action: Move 1A from your pool to Safe Place.﻿﻿"
+sagittarii-s-gaze,Sagittarii’s Gaze,saurian,action,set-dsl,FULL,1,0,,0,0,0,play;target,948275ac3c,"Enhance D. (These icons have already been added to cards in your deck.) Play: Exalt a damaged creature.﻿﻿"
+saurian-egg,Saurian Egg,saurian,creature,none,MISSING,0,0,conditional-if;discard;power-counters;omni-action,12,0,0.0,persistentEffect;omni;target,8c8d065f0b,"Saurian Egg cannot fight or reap. Omni: Discard the top 2 cards of your deck. If you discard any Saurian creatures this way, put them into play ready, give them three +1 power counters, and destroy Saurian Egg.﻿﻿"
+saurus-rex,Saurus Rex,saurian,creature,set-dsl,FULL,1,0,,0,0,0,,,"Fight/Reap: If Saurus Rex is in the center of your battleline, you may exalt it. If you do, search your deck for a Saurian card, reveal it, and put it into your hand. Shuffle your deck.﻿﻿"
+saury-about-that,Saury About That,saurian,action,set-dsl,FULL,1,0,,0,0,0,,,Play: Destroy a creature. Its controller gains 1A.
+savage-clash,Savage Clash,untamed,action,set-dsl,FULL,1,0,,0,0,0,play;target,cd4116db75,Play: Destroy each creature except the most powerful enemy creature and the least powerful friendly creature.﻿﻿
+scout,Scout,untamed,action,dsl-override,FULL,0,0,,0,0,0,,,"Play: For the remainder of the turn, up to 2 friendly creatures gain skirmish. Fight with those creatures one at a time.﻿﻿"
+scout-pete,Scout Pete,staralliance,creature,set-dsl,FULL,1,0,,0,0,0,play;optional;condition,8304ffc486,Play/Fight/Reap: Look at the top card of your deck. You may discard that card.﻿﻿
+screaming-cave,Screaming Cave,dis,artifact,dsl,FULL,0,0,,0,0,0,,,Action: Shuffle your hand and discard pile into your deck.
+scrivener-favian,Scrivener Favian,sanctum,creature,none,MISSING,0,0,may;instead,8,0,0.0,persistentEffect,178ceb3270,"Enhance PTPT. (These icons have already been added to cards in your deck.) When you resolve a PT bonus icon, you may choose to steal 1A instead."
+scylla,Scylla,saurian,creature,set-dsl,FULL,1,0,,0,0,0,persistentEffect;target;gainAbility,e96b99f438,"Each enemy creature gains, “Reap: Deal 4D to this creature.”"
+securi-droid,Securi-Droid,staralliance,creature,set-dsl,FULL,1,0,,0,0,0,persistentEffect,33f970824c,"Taunt. (This creature’s neighbors cannot be attacked unless they have taunt.) Securi-Droid may be played as an upgrade instead of a creature, with the text: “This creature gains taunt.”﻿﻿"
+seeker-needle,Seeker Needle,shadows,artifact,dsl-override,FULL,0,0,,0,0,0,,,"Action: Deal 1D to a creature. If this damage destroys that creature, gain 1A."
+seeker-of-truth,Seeker of Truth,sanctum,creature,set-dsl,FULL,1,0,,0,0,0,fight;target;optional,3005e8e8ed,Fight: You may fight with a friendly non-Sanctum creature.
+senator-bracchus,Senator Bracchus,saurian,creature,set-dsl,FULL,1,0,,0,0,0,,,"You may spend A on friendly creatures as if it were in your pool. Fight/Reap: Exalt Senator Bracchus.﻿﻿"
+senator-quintina,Senator Quintina,saurian,creature,set-dsl,FULL,1,0,,0,0,0,reaction;target,bc9c3ab2e3,"After a creature reaps, exalt it."
+sensor-chief-garcia,Sensor Chief Garcia,staralliance,creature,set-dsl,FULL,1,0,,0,0,0,,,Play/Fight/Reap: Keys cost +2A during your opponent’s next turn.
+seraphic-armor,Seraphic Armor,sanctum,upgrade,set-dsl,FULL,1,0,,0,0,0,,,"This creature gets +1 armor. Play: Fully heal this creature."
+shadow-of-dis,Shadow of Dis,dis,action,set-dsl,FULL,1,0,,0,0,0,,,"Play: Until the start of your next turn, each enemy creature’s text box is considered blank (except for traits)."
+shadowsaurus,Shadowsaurus,shadows,creature,set-dsl,FULL,1,0,,0,0,0,action;target;condition,c5b5374a05,"Action: Move each A from an enemy creature to your opponent’s pool. If there was at least 1A on that creature, take control of it. While under your control, it belongs to house Shadows.﻿﻿"
+shoulder-armor,Shoulder Armor,sanctum,upgrade,dsl-override,FULL,0,0,,0,0,0,,,"While this creature is on a flank, it gets +2 armor and +2 power."
+shoulder-id,Shoulder Id,shadows,creature,none,MISSING,0,0,instead,4,0,0.0,persistentEffect,0246aba7d3,"Taunt. (This creature’s neighbors cannot be attacked unless they have taunt.) Shoulder Id cannot fight. When Shoulder Id would deal damage, steal 1A instead.﻿﻿"
+sinder,Sinder,dis,creature,set-dsl,FULL,1,0,,0,0,0,reap;target,0715fd6195,"Taunt. (This creature’s neighbors cannot be attacked unless they have taunt.) Reap: Destroy a friendly creature."
+sinestra,Sinestra,dis,creature,set-dsl,FULL,1,0,,0,0,0,,,"After your opponent plays a creature on their left flank, they lose 1A."
+siren-horn,Siren Horn,saurian,upgrade,set-dsl,FULL,1,0,,0,0,0,target;gainAbility;condition,5c2c8ed971,"This creature gains, “Before Fight: Move 1A from this creature to the creature it fights.”﻿﻿"
+skippy-timehog,Skippy Timehog,logos,creature,dsl-override,FULL,0,0,,0,0,0,,,Play: Your opponent cannot use any cards during their next turn. (Cards can still be played and discarded.)
+skixuno,Skixuno,dis,creature,set-dsl,FULL,1,0,,0,0,0,play;target,5f68706d04,"Omega.  Play: Destroy each other creature. For each creature destroyed this way, give Skixuno a +1 power counter."
+sloppy-labwork,Sloppy Labwork,logos,action,dsl-override,FULL,0,0,,0,0,0,,,Play: Archive a card. Discard a card from your hand.
+sloth,Sloth,dis,creature,none,MISSING,0,0,conditional-if;for-each,12,0,0.0,interrupt,b750978511,"At the end of your turn, if you did not use any creatures this turn, gain 1A for each friendly Sin creature."
+smiling-ruth,Smiling Ruth,shadows,creature,dsl-override,FULL,0,0,,0,0,0,,,"Elusive. (The first time this creature is attacked each turn, no damage is dealt.) Reap: If you forged a key this turn, take control of an enemy flank creature.﻿﻿"
+smite,Smite,sanctum,action,set-dsl,FULL,1,0,,0,0,0,,,Play: Ready and fight with a friendly creature. Deal 2D to the attacked creature’s neighbors.
+snarette,Snarette,dis,creature,set-dsl,FULL,1,0,,0,0,0,interrupt;action;condition,01086a340e,"At the end of your turn, capture 1A.  Action: Move each A from Snarette to the common supply."
+snudge,Snudge,dis,creature,dsl-override,FULL,0,0,,0,0,0,,,Fight/Reap: Return an artifact or flank creature to its owner’s hand.
+song-of-the-wild,Song of the Wild,untamed,action,set-dsl,FULL,1,0,,0,0,0,,,"Play: For the remainder of the turn, each friendly creature gains, “Reap: Gain 1A.”"
+soul-fiddle,Soul Fiddle,dis,artifact,set-dsl,FULL,1,0,,0,0,0,,,Action: Enrage a creature.
+soulkeeper,Soulkeeper,dis,upgrade,set-dsl,FULL,1,0,,0,0,0,,,"This creature gains, “Destroyed: Destroy the most powerful enemy creature.”"
+sow-salt,Sow Salt,saurian,action,set-dsl,FULL,1,0,,0,0,0,,,"Alpha. Play: Until the start of your next turn, creatures cannot reap."
+spike-trap,Spike Trap,shadows,artifact,set-dsl,FULL,1,0,,0,0,0,,,"Omni: Destroy Spike Trap. If you do, deal 3D to each flank creature."
+splinter,Splinter,shadows,creature,set-dsl,FULL,0,0,,0,0,0,,,Enhance DDDDDD. (These icons have already been added to cards in your deck.)
+spoils-of-battle,Spoils of Battle,saurian,action,set-dsl,FULL,1,0,,0,0,0,play;target,d38e639ed6,Play: A friendly creature captures 1A. Each creature with A on it captures 1A from its opponent.﻿﻿
+squire-alys,Squire Alys,sanctum,creature,set-dsl,FULL,1,0,,0,0,0,play,46f151a011,Play: Capture 2A.
+stampede,Stampede,untamed,action,dsl-override,PARTIAL,0,0,conditional-if;play-trigger,20,0,0.0,,,"Play: If you used 3 or more creatures this turn, steal 2A."
+standardized-testing,Standardized Testing,logos,action,set-dsl,FULL,1,0,,0,0,0,,,Play: Destroy each creature with the lowest power and each creature with the highest power.
+stealthster,Stealthster,staralliance,creature,set-dsl,FULL,1,0,,0,0,0,persistentEffect,1afd44c9fa,"Elusive. (The first time this creature is attacked each turn, no damage is dealt.) Stealthster may be played as an upgrade instead of a creature, with the text: “This creature gains elusive.”﻿﻿"
+stirring-grave,Stirring Grave,dis,action,set-dsl,FULL,1,0,,0,0,0,play;target,e4648f9b25,Play: Archive a creature from your discard pile.
+stomp,Stomp,saurian,action,set-dsl,FULL,1,0,,0,0,0,,,"Play: Deal 5D to a creature. If this damage destroys that creature, exalt a friendly creature."
+stunner,Stunner,staralliance,upgrade,set-dsl,FULL,1,0,,0,0,0,,,"This creature gains, “Fight/Reap: You may stun a creature.”"
+subdue,Subdue,staralliance,action,set-dsl,FULL,1,0,,0,0,0,play;target,3cc07984e3,Play: Deal 1D to a creature and stun it.
+subject-kirby,Subject Kirby,staralliance,creature,set-dsl,FULL,1,0,,0,0,0,play;condition,8dabf0afb6,Play/Fight/Reap: You may play a non-Star Alliance creature this turn.
+subtle-otto,Subtle Otto,shadows,creature,set-dsl,FULL,1,0,,0,0,0,play,404a1fc705,Play: Your opponent discards a random card from their hand.
+survey,Survey,staralliance,action,set-dsl,FULL,1,0,,0,0,0,play;condition,2c86670686,"Enhance R. (These icons have already been added to cards in your deck.) Play: Look at the top 2 cards of your deck. Discard 1 of them.﻿﻿"
+tachyon-pulse,Tachyon Pulse,staralliance,action,set-dsl,FULL,1,0,,0,0,0,,,Play: Destroy each artifact. Exhaust each creature with an upgrade.
+techno-alien,Techno-Alien,staralliance,creature,set-dsl,FULL,1,0,,0,0,0,reap;fight;target,a041adb19e,"Fight: Look at the top 3 cards of your deck. Put 1 into your hand and 1 on the bottom of your deck. Reap: Discard a card from your hand. If you do, draw a card.﻿﻿"
+techno-beast,Techno-Beast,untamed,creature,set-dsl,FULL,1,0,,0,0,0,reap;target,ba5a822ccf,"Skirmish. (When you use this creature to fight, it is dealt no damage in return.) Reap: Discard a card from your hand. If you do, draw a card.﻿﻿"
+techno-fiend,Techno-Fiend,dis,creature,set-dsl,FULL,1,0,,0,0,0,reap;destroyed;target,4bec16658b,"Reap: Discard a card from your hand. If you do, draw a card.  Destroyed: Steal 1A."
+techno-knight,Techno-Knight,sanctum,creature,set-dsl,FULL,1,0,,0,0,0,reap;target,609712856d,"Reap: Discard a card from your hand. If you do, draw a card."
+techno-saurus,Techno-Saurus,saurian,creature,set-dsl,FULL,1,0,,0,0,0,play;reap;target;optional,8cc9c25019,"Play: You may exalt Techno-Saurus. If you do, deal 3D to a creature. Reap: Discard a card from your hand. If you do, draw a card.﻿﻿"
+techno-thief,Techno-Thief,shadows,creature,set-dsl,FULL,1,0,,0,0,0,reap;target,10cf1fb14c,"Elusive. (The first time this creature is attacked each turn, no damage is dealt.) Reap: Discard a card from your hand. If you do, draw a card.﻿﻿"
+teleporter-chief-tink,Teleporter Chief Tink,staralliance,creature,set-dsl,FULL,1,0,,0,0,0,action;target;condition,fc06dcdd87,"Elusive. (The first time this creature is attacked each turn, no damage is dealt.) Action: Swap Teleporter Chief Tink with another friendly creature in the battleline. You may use that other creature this turn.﻿﻿"
+tempting-offer,Tempting Offer,shadows,action,set-dsl,FULL,1,0,,0,0,0,play;target,942fe2ba46,"Enhance PT. (These icons have already been added to cards in your deck.) Play: Return an enemy creature to its owner’s hand. If you do, your opponent gains 1A.﻿﻿"
+terrordactyl,Terrordactyl,saurian,creature,set-dsl,FULL,1,0,,0,0,0,,,"Terrordactyl enters play stunned. Terrordactyl only deals 4D when fighting. Before Fight: Deal 4D to each neighbor of the creature Terrordactyl fights.﻿﻿"
+tertiate,Tertiate,saurian,action,set-dsl,FULL,1,0,,0,0,0,,,Play: Destroy one third of all enemy creatures and one third of all friendly creatures (rounding up each time).﻿﻿
+the-archivist,The Archivist,logos,creature,none,MISSING,0,0,static-aura;conditional-if;may;instead,12,0,0.0,persistentEffect;reaction;condition,a1e05719de,"If you archive The Archivist, archive it faceup.  While The Archivist is in your archives, instead of picking up all of your archives, you may choose to pick up any number of cards in your archives."
+the-grey-rider,The Grey Rider,sanctum,creature,set-dsl,FULL,1,0,,0,0,0,,,"Deploy. (This creature can enter play anywhere in your battleline.) Play/Fight/Reap: You may ready and fight with a neighboring creature."
+the-howling-pit,The Howling Pit,logos,artifact,dsl-override,FULL,0,0,,0,0,0,,,"During their “draw cards” step, each player refills their hand to 1 additional card."
+the-pale-star,The Pale Star,dis,artifact,none,MISSING,0,0,armor-ward;omni-action,6,0,0.0,omni,4d424bea86,"Omni: Destroy The Pale Star. For the remainder of the turn, each creature is considered to have 1 power and 0 armor."
+the-shadow-council,The Shadow Council,shadows,creature,set-dsl,FULL,1,0,,0,0,0,,,"Elusive.  While The Shadow Council is in the center of your battleline, it gains, “Action: Steal 2A.”﻿﻿"
+the-shadowsmith,The Shadowsmith,shadows,creature,set-dsl,FULL,1,0,,0,0,0,persistentEffect,eea6dd3c4c,Each Mutant creature gains elusive.
+the-spirit-s-way,The Spirit’s Way,sanctum,action,dsl-override,FULL,0,0,,0,0,0,,,Play: Destroy each creature with power 3 or higher.
+the-sting,The Sting,shadows,artifact,manual,FULL,0,0,,0,0,0,,,"Skip your “forge a key” step. You get all A spent by your opponent when forging keys. Action: Destroy The Sting.﻿﻿"
+the-vaultkeeper,The Vaultkeeper,sanctum,creature,dsl-override,FULL,1,0,,0,0,0,,,Your A cannot be stolen.
+thero-centurion,Thero Centurion,saurian,creature,set-dsl,FULL,1,0,,0,0,0,,,Play/Fight: Capture 1A.
+titan-engineer,Titan Engineer,logos,creature,set-dsl,FULL,1,0,,0,0,0,persistentEffect;condition,76ed46bb9c,"While Titan Engineer is not on a flank, keys cost +1 A."
+toad,Toad,untamed,creature,set-dsl,FULL,1,0,,0,0,0,,,Toad cannot reap.
+transporter-platform,Transporter Platform,staralliance,artifact,set-dsl,FULL,1,0,,0,0,0,,,Action: Return a friendly creature and each upgrade attached to it to their owners’ hands.
+trimble,Trimble,untamed,creature,set-dsl,FULL,1,0,,0,0,0,persistentEffect,3bc699acdc,Each Mutant creature gains skirmish.
+troop-call,Troop Call,untamed,action,dsl-override,FULL,0,0,,0,0,0,,,Play: Return each friendly Niffle creature from your discard pile and from play to your hand.﻿﻿
+truebaru,Truebaru,dis,creature,dsl-override,FULL,0,0,,0,0,0,,,"You must lose 3A in order to play Truebaru.  Taunt. (This creature’s neighbors cannot be attacked unless they have taunt.) Destroyed: Gain 5A."
+turnkey,Turnkey,dis,creature,set-dsl,FULL,1,0,,0,0,0,play;target;condition,7d7c745e6e,"Play: Unforge an opponent’s key. If you do, when Turnkey leaves play, your opponent forges a key at no cost."
+ultra-gravitron,Ultra Gravitron,logos,creature,none,MISSING,0,0,conditional-if;play-trigger;fight-reap-trigger;discard,20,0,0.0,play;fight;target,d99e265278,"(Play only with the other half of Ultra Gravitron.) Play: Archive the top 5 cards of your deck. Fight/Reap: Discard a card from your archives. If you do, purge a creature and resolve each of its bonus icons as if you had played it."
+ultra-gravitron2,Ultra Gravitron,logos,creature,none,MISSING,0,0,conditional-if;play-trigger;fight-reap-trigger;discard,20,0,0.0,,968ee4dbae,"(Play only with the other half of Ultra Gravitron.) Play: Archive the top 5 cards of your deck. Fight/Reap: Discard a card from your archives. If you do, purge a creature and resolve each of its bonus icons as if you had played it."
+umbra-alien,Umbra-Alien,staralliance,creature,set-dsl,FULL,1,0,,0,0,0,fight,3c93f6aff0,"Elusive. (The first time this creature is attacked each turn, no damage is dealt.) Fight: Look at the top 3 cards of your deck. Put 1 into your hand and 1 on the bottom of your deck.﻿﻿"
+umbra-beast,Umbra-Beast,untamed,creature,set-dsl,FULL,1,0,,0,0,0,,,"Elusive. (The first time this creature is attacked each turn, no damage is dealt.) Skirmish. (When you use this creature to fight, it is dealt no damage in return.)﻿﻿"
+umbra-bot,Umbra-Bot,logos,creature,set-dsl,FULL,1,0,,0,0,0,reap;target,aec487fffa,"Elusive. (The first time this creature is attacked each turn, no damage is dealt.) Reap: Discard a card from your hand. If you do, draw a card."
+umbra-fiend,Umbra-Fiend,dis,creature,set-dsl,FULL,1,0,,0,0,0,destroyed,de51b5e358,"Elusive. (The first time this creature is attacked each turn, no damage is dealt.) Destroyed: Steal 1A."
+umbra-knight,Umbra-Knight,sanctum,creature,set-dsl,FULL,1,0,,0,0,0,,,"Elusive. (The first time this creature is attacked each turn, no damage is dealt.)"
+umbra-saurus,Umbra-Saurus,saurian,creature,set-dsl,FULL,1,0,,0,0,0,play;target;optional,0e26279754,"Elusive. (The first time this creature is attacked each turn, no damage is dealt.) Play: You may exalt Umbra-Saurus. If you do, deal 3D to a creature.﻿﻿"
+universal-keylock,Universal Keylock,logos,artifact,set-dsl,FULL,1,0,,0,0,0,,,"Keys cost +3A. After a player forges a key, destroy Universal Keylock."
+universal-translator,Universal Translator,staralliance,upgrade,set-dsl,FULL,1,0,,0,0,0,,,"This creature gains, “Fight/Reap: Use a friendly non-Star Alliance creature.”"
+vandalize,Vandalize,shadows,action,set-dsl,FULL,1,0,,0,0,0,play;target,ed20760d5c,Play: Look at the top 3 cards of your opponent’s deck. Discard 1 and put the others back in any order.
+vault-s-blessing,Vault’s Blessing,untamed,action,set-dsl,FULL,1,0,,0,0,0,play;target,eadf34cde4,Play: Each player gains 1A for each Mutant creature they control.
+veemos-lightbringer,Veemos Lightbringer,sanctum,creature,dsl-override,FULL,0,0,,0,0,0,,,Play: Destroy each elusive creature.
+velum,Velum,logos,creature,set-dsl,FULL,1,0,,0,0,0,,,"Reap: Archive a card. If you control Hyde, archive 2 cards instead. Destroyed: Archive Hyde from your discard pile. If you do, archive Velum."
+vineapple-tree,Vineapple Tree,untamed,artifact,set-dsl,FULL,1,0,,0,0,0,,,"Keys cost +1A for each growth counter on Vineapple Tree.  After a key is forged, remove each growth counter from Vineapple Tree.  Action: Put a growth counter on Vineapple Tree.﻿﻿"
+wail-of-the-damned,Wail of the Damned,dis,action,none,MISSING,0,0,play-trigger,20,0,0.0,play;target,496910f8b2,"Enhance PT. (These icons have already been added to cards in your deck.) Play: Destroy a creature with no bonus icons."
+waking-nightmare,Waking Nightmare,dis,action,none,MISSING,0,0,for-each;until-next-turn;play-trigger,20,0,0.0,play,7146dfc03b,"Enhance PT. (These icons have already been added to cards in your deck.) Play: Keys cost +1A for each Dis creature in play during your opponent’s next turn."
+wild-bounty,Wild Bounty,untamed,action,none,MISSING,0,0,play-trigger,20,0,0.0,play;target,1319c5c2b1,"Enhance AA.  Play: The next time you play a card this turn, resolve each of its bonus icons an additional time.﻿﻿"
+wild-spirit,Wild Spirit,untamed,upgrade,set-dsl,FULL,1,0,,0,0,0,,,"This creature gains, “Reap: Capture 1A.”"
+word-of-returning,Word of Returning,untamed,action,dsl-override,FULL,0,0,,0,0,0,,,Play: Deal 1D to each enemy creature for each A on it. Move each A from those creatures to your pool.﻿﻿
+wrath,Wrath,dis,creature,set-dsl,FULL,1,0,,0,0,0,fight;target,d01039f9d7,"Taunt. Poison. Skirmish.  Fight: For each friendly Sin creature, enrage an enemy creature."
+wretched-doll,Wretched Doll,dis,artifact,set-dsl,FULL,1,0,,0,0,0,,,"Action: If there is a doom counter in play, destroy each creature with a doom counter. Otherwise, put a doom counter on a creature."
+xeno-beast,Xeno-Beast,untamed,creature,set-dsl,FULL,1,0,,0,0,0,fight,5146e66601,"Skirmish. (When you use this creature to fight, it is dealt no damage in return.) Fight: Look at the top 3 cards of your deck. Put 1 into your hand and 1 on the bottom of your deck.﻿﻿"
+xeno-bot,Xeno-Bot,logos,creature,set-dsl,FULL,1,0,,0,0,0,reap;fight;target,4cc5f41876,"Fight: Look at the top 3 cards of your deck. Put 1 into your hand and 1 on the bottom of your deck. Reap: Discard a card from your hand. If you do, draw a card."
+xeno-fiend,Xeno-Fiend,dis,creature,set-dsl,FULL,1,0,,0,0,0,fight;destroyed,d0a477a7fc,"Fight: Look at the top 3 cards of your deck. Put 1 into your hand and 1 on the bottom of your deck. Destroyed: Steal 1A."
+xeno-knight,Xeno-Knight,sanctum,creature,set-dsl,FULL,1,0,,0,0,0,fight,0a0f97f842,Fight: Look at the top 3 cards of your deck. Put 1 into your hand and 1 on the bottom of your deck.
+xeno-saurus,Xeno-Saurus,saurian,creature,set-dsl,FULL,1,0,,0,0,0,play;fight;target;optional,c4cb006b74,"Play: You may exalt Xeno-Saurus. If you do, deal 3D to a creature. Fight: Look at the top 3 cards of your deck. Put 1 into your hand and 1 on the bottom of your deck.﻿﻿"
+xeno-thief,Xeno-Thief,shadows,creature,set-dsl,FULL,1,0,,0,0,0,fight,2144b73f38,"Elusive. (The first time this creature is attacked each turn, no damage is dealt.) Fight: Look at the top 3 cards of your deck. Put 1 into your hand and 1 on the bottom of your deck.﻿﻿"
+xenos-bloodshadow,Xenos Bloodshadow,untamed,creature,set-dsl,FULL,1,0,,0,0,0,,,Elusive. Hazardous 6. Poison. Skirmish.
+xenotraining,Xenotraining,staralliance,action,set-dsl,FULL,1,0,,0,0,0,,,"Play: For each house represented among friendly creatures, a friendly creature captures 1A."
+z-force-agent-14,Z-Force Agent 14,staralliance,creature,set-dsl,FULL,1,0,,0,0,0,fight,152adc41d4,Fight: Gain 1A for each upgrade on Z-Force Agent 14.
+z-particle-tracker,Z-Particle Tracker,staralliance,upgrade,set-dsl,FULL,1,0,,0,0,0,gainAbility,b69c2b2cc6,"This creature gains, “Fight: Search your deck for an upgrade and put it into your hand. Shuffle your deck.”﻿﻿"
+z-ray-blaster,Z-Ray Blaster,staralliance,upgrade,set-dsl,FULL,1,0,,0,0,0,target;gainAbility,bff0211451,"This creature gets +3 power and gains, “Before Fight: Deal 3D to each neighbor of the creature this creature fights.”﻿﻿"
+z-wave-emitter,Z-Wave Emitter,staralliance,upgrade,set-dsl,FULL,1,0,,0,0,0,gainAbility,cd50f42dc3,"At the start of your turn, ward this creature.﻿﻿"
+zenzizenzizenzic,Zenzizenzizenzic,logos,creature,set-dsl,FULL,1,0,,0,0,0,,,"During your “draw cards” step, if Zenzizenzizenzic is in the center of your battleline, refill your hand to 2 additional cards."

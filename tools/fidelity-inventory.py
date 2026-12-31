@@ -66,6 +66,7 @@ SETS = {
     "aoa": {"pack": "AoA", "dir": "02-AoA", "out": "aoa", "sha": "keyteki-sources-aoa.sha", "prefix": ["Aoa"]},
     # WC's reprints come from the Core and AoA files; its own cards from Wc*.
     "wc": {"pack": "WC", "dir": "03-WC", "out": "wc", "sha": "keyteki-sources-wc.sha", "prefix": ["Aoa", "Wc"]},
+    "mm": {"pack": "MM", "dir": "04-MM", "out": "mm", "sha": "keyteki-sources-mm.sha", "prefix": ["Aoa", "Wc", "Mm"]},
 }
 
 
@@ -296,7 +297,11 @@ def check_drift(csv_path, cards_dir, pack_path, overrides_path, spec_dir):
                 stored[row["id"]] = row["keyteki_sha"]
     current = {catalog_id(kid): v["sha"] for kid, v in kt.items()}
     changed = sorted(cid for cid in stored if cid in current and current[cid] != stored[cid])
-    appeared = sorted(set(current) - set(stored))
+    # keyteki also files cards of other sets in a set's directory (04-MM holds ortannu-the-chained); not in the
+    # pack, they are not this set's inventory
+    with open(pack_path, encoding="utf-8-sig") as f:
+        in_pack = {catalog_id(c["id"]) for c in json.load(f)["cards"]}
+    appeared = sorted((set(current) & in_pack) - set(stored))
     disappeared = sorted(set(stored) - set(current))
     if changed:
         print(f"DRIFT: {len(changed)} keyteki card file(s) changed since the inventory was generated:")

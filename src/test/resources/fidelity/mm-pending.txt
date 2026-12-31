@@ -1,0 +1,62 @@
+# New Mass Mutation cards (expansion 479) that have no script, tag line or timing review yet.
+# Started full; delete an id when its card is implemented, tagged and reviewed. Stale entries fail.
+
+# dis
+drecker
+etan-s-jar
+maleficorn
+mindfire
+relentless-creeper
+sloth
+the-pale-star
+wail-of-the-damned
+waking-nightmare
+
+# logos
+adaptoid
+animator
+chronus
+fission-bloom
+it-s-coming
+the-archivist
+ultra-gravitron
+ultra-gravitron2
+
+# sanctum
+ardent-hero
+lady-loreena
+master-of-the-grey
+purifier-of-souls
+scrivener-favian
+
+# saurian
+amphora-captura
+curia-saurus
+deusillus
+deusillus2
+saurian-egg
+
+# shadows
+johnny-longfingers
+lucky-dice
+mole
+shoulder-id
+
+# staralliance
+access-denied
+commander-dhrxgar
+detention-coil
+ensign-el-samra
+lcdr-trigon
+
+# untamed
+blossom-drake
+cephaloist
+fandangle
+mutation-of-cunning
+mutation-of-fury
+mutation-of-instinct
+niffle-kong
+niffle-kong2
+reclaimed-by-nature
+wild-bounty

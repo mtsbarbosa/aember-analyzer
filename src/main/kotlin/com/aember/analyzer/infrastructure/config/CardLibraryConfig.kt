@@ -25,6 +25,7 @@ import com.aember.analyzer.domain.engine.cards.marsEngineDslCardOverrides
 import com.aember.analyzer.domain.engine.cards.Miasma
 import com.aember.analyzer.domain.engine.cards.aoaCards
 import com.aember.analyzer.domain.engine.cards.wcCards
+import com.aember.analyzer.domain.engine.cards.mmCards
 import com.aember.analyzer.domain.engine.cards.dslCardOverrides
 import com.aember.analyzer.domain.engine.cards.ShadowSelf
 import com.aember.analyzer.domain.engine.cards.Silvertooth
@@ -119,6 +120,12 @@ fun buildCoreCardLibrary(catalog: Map<String, CatalogCard>, targetChooser: Targe
     // Worlds Collide: handwritten from the keyteki card files. Reprints keep their Core or AoA script.
     wcCards.forEach { (id, definition) ->
         check(id !in library.registeredIds()) { "WC card $id is already implemented by an earlier set" }
+        library.register(id, DslCardScript(definition, resolver))
+    }
+
+    // Mass Mutation: handwritten from the keyteki card files. Reprints keep the script of the earlier set.
+    mmCards.forEach { (id, definition) ->
+        check(id !in library.registeredIds()) { "MM card $id is already implemented by an earlier set" }
         library.register(id, DslCardScript(definition, resolver))
     }
 

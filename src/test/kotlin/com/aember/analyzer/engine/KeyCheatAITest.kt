@@ -27,7 +27,9 @@ class KeyCheatAITest {
             uuid = "deck", name = "deck", expansion = 341, identity = "deck",
             houses = listOf(house, House.DIS, House.BROBNAR),
             cards = hand.map { id ->
-                DeckCard(cardId = id, count = 1, effectiveHouse = house, maverick = false, anomaly = false, enhancements = emptyList(), isNonDeck = false)
+                // The deck's house is the card's house: a deck lists an unmoved card under the printed one.
+                DeckCard(cardId = id, count = 1, effectiveHouse = library.cardData(id)?.house ?: house, maverick = false,
+                    anomaly = false, enhancements = emptyList(), isNonDeck = false)
             }
         )
         val game = EngineTestHelper.makeGame(player0Deck = deck, activePlayerIndex = 0)

@@ -23,7 +23,7 @@ from concurrent.futures import ThreadPoolExecutor
 BASE = os.environ.get("BASE_URL", "http://localhost:8080")
 import sim_stats
 PACKS = os.environ.get("PACK") or ",".join(
-    os.path.expanduser(f"~/work/keyteki/master-vault-data/packs/{s}.json") for s in ("CotA", "AoA", "WC"))
+    os.path.expanduser(f"~/work/keyteki/master-vault-data/packs/{s}.json") for s in ("CotA", "AoA", "WC", "MM"))
 
 
 def get(path, debug=False):

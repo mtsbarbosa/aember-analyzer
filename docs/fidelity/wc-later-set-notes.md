@@ -30,3 +30,17 @@ Cards and what is left out:
 Earlier batches left similar later-set cases out; they are listed as BLOCKED comments in
 `src/main/resources/fidelity/verified-cards.txt` (Tachyon Manifold, Infomorph, Niffle Kong, Bot Bookton, Seismo Entangler, Waspscream,
 Chan's Blaster and others).
+
+## Mass Mutation joined the catalog
+
+Run since then, in `engine/mm/MmEarlierSetCasesTest`: Hapsis after Dark Minion's destroyed effect, both The Colosseum cases
+with Gladiodontus, Ghosthawk with Bot Bookton (mirrored: a creature played by an effect goes to the left flank here), and
+Keyforgery's Keyfrog and Turnkey cases. Securi-Droid's two modes are covered in `MmStarAllianceParityTest`.
+
+Still not run:
+
+- Saury About That with Keyfrog: the Destroyed ability resolves after the card's "gains 1A" here, so Keyfrog's controller
+  can forge with that amber. keyteki resolves it first. A real difference in a Worlds Collide card, not yet changed.
+- Every case that needs Chronus, Niffle Kong, Johnny Longfingers, Ardent Hero, Animator or The Pale Star (pending in
+  `mm-pending.txt`), and the Mimic Gel cases that combine them with Xeno Thief and Lyco Thief.
+

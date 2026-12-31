@@ -108,7 +108,8 @@ object EffectRegistry {
                 StaticEffectKind.ADD_KEYWORD -> {
                     val kw = effect.keyword!!
                     val name = kw.name.lowercase()
-                    keywords[name] = maxOf(keywords[name] ?: 0, amount)
+                    // a per-target amount of 0 grants nothing (Boss Zarek)
+                    if (amount > 0) keywords[name] = maxOf(keywords[name] ?: 0, amount)
                 }
                 StaticEffectKind.KEY_COST_MODIFIER -> Unit
             }

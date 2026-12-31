@@ -5,7 +5,13 @@ checkout (`695400f37`).
 
 ## Progress
 
-Not started.
+2026-12-31, on branch `feature/mass-mutation`, without new mechanics, AI changes or ladders (A/B runs were going on):
+
+- Phase A done: catalog, import, fixtures, tooling. The "identical ladders" gate is not checked.
+- Phase C partly done: 215 of 261 new cards, 208 of them verified; 46 wait for engine work.
+- Not started: B1 to B4, D, E.
+
+What is pending and why: `docs/fidelity/mm-mechanics.md`. Later-set cases: `docs/fidelity/mm-later-set-notes.md`.
 
 ## Goal
 

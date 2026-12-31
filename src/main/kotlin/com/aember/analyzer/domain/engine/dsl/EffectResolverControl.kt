@@ -221,7 +221,9 @@ internal fun EffectResolver.forgeKey(game: GameState, player: PlayerState, effec
         0
     } else {
         val baseCost = if (library != null) ForgeRules.keyCost(library, game, player) else ForgeRules.BASE_KEY_COST
-        val rawCost = baseCost + effect.extraCost + player.keyCostNextTurnBonus -
+        // a "+A during their next turn" cost is not owed by a forge on the other player's turn (Keyfrog)
+        val nextTurnBonus = if (game.activePlayerIndex == player.index) player.keyCostNextTurnBonus else 0
+        val rawCost = baseCost + effect.extraCost + nextTurnBonus -
             (if (effect.discountPerCardInHand) player.hand.size else 0)
         rawCost.coerceAtLeast(0)
     }

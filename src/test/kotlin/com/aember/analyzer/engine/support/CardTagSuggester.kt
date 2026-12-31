@@ -101,9 +101,13 @@ object CardTagSuggester {
         word(CardTag.ASSAULT_TEXT, "assault")
     )
 
+    /** Mass Mutation's reminder after "Enhance": not part of what the card does ("already" holds "ready"). */
+    private const val ENHANCE_REMINDER = "(These icons have already been added to cards in your deck.)"
+
     fun words(text: String): List<String> {
-        val lower = text.lowercase()
-        return rules.mapNotNull { it.words(text, lower) }
+        val printed = text.replace(ENHANCE_REMINDER, "")
+        val lower = printed.lowercase()
+        return rules.mapNotNull { it.words(printed, lower) }
     }
 
     fun tags(text: String): CardTags = CardTags.of(words(text))

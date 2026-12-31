@@ -10,8 +10,8 @@ Read this section first. The rest of the file is reference and history; where th
 
 - Branch `feature/fidelity-deck-audits`. Check `git status` for uncommitted work.
 - Sets: CotA, Age of Ascension and Worlds Collide (with its anomalies). All cards of those sets have a script; 508
-  catalog cards are verified against keyteki specs (`fidelity/verified-cards.txt`). No later set is seeded
-  (`MM_PLAN.md`).
+  catalog cards are verified against keyteki specs (`fidelity/verified-cards.txt`). Mass Mutation is partly
+  in (`MM_PLAN.md`, Progress).
 - Pools: `cota` (52 decks), `aoa` (35), `wc` (28) and `all`, their union (115). Seed lists `<pool>-pool.txt`, hand
   tiers `docs/deck-pool/<pool>-tiers.json`, trackers `docs/deck-pool/<pool>.md`; the live pools are in
   `.simulations/pools/` (gitignored).
@@ -55,7 +55,8 @@ Read this section first. The rest of the file is reference and history; where th
    alternating), set `points` to the ladder gap minus the replayed gap (drop the entry if the ladder gap is now under
    25), and update `batch` and `gapWhenEntered`. The pages pick up a new entry on the next publish, or by running
    `tools/ladder-html.py` again on the published batch.
-4. **Mass Mutation** is planned, not started (`MM_PLAN.md`).
+4. **Mass Mutation** is partly in (2026-12-31): catalog, import and 215 of 261 new cards. No bonus icons, gigantic
+   creatures, pool, ladder or AI work yet; do not rate an MM deck. See `docs/fidelity/mm-mechanics.md` and `MM_PLAN.md`.
 
 ### How the owner wants the work done
 
@@ -882,8 +883,8 @@ Structural gaps; smaller ones are under "Open items".
    batches made the choices scriptable and batch 145 gave the AI the damage, destroy and abduct targets. Destroy, stun
    and return effects still use the default.
 3. **Omni / Action timing**: cross-house Action abilities on non-Omni cards are not supported.
-4. **Sets after Worlds Collide** are not seeded (`MM_PLAN.md`: enhancements, gigantic creatures and copy identity are
-   the new mechanics).
+4. **Mass Mutation** lacks enhancements, gigantic creatures, copy identity and 46 cards
+   (`docs/fidelity/mm-mechanics.md`). Later sets are not seeded.
 
 ## Importing Cards from a New Set (keyteki → engine)
 

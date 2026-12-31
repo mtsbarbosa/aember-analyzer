@@ -99,8 +99,8 @@ class JsonCardCatalogLoader(
     companion object {
         const val CORE_EXPANSION = 341
 
-        /** Call of the Archons, Age of Ascension, Worlds Collide and its anomalies. */
-        val SUPPORTED_EXPANSIONS = listOf(CORE_EXPANSION, 435, 452, 453)
+        /** Call of the Archons, Age of Ascension, Worlds Collide and its anomalies, Mass Mutation. */
+        val SUPPORTED_EXPANSIONS = listOf(CORE_EXPANSION, 435, 452, 453, 479)
     }
 }
 
@@ -111,7 +111,7 @@ data class ExpansionInfo(val id: Int, val code: String, val name: String, val pa
  * damage as `<A>` / `<D>` (AoA writes bare `1A` / `2D` / "your A") and plain spaces for line breaks.
  */
 object CardText {
-    private val whitespace = Regex("[\\s\\u000b\\u00a0\\u202f]+")
+    private val whitespace = Regex("[\\s\\u000b\\u00a0\\u202f\\ufeff]+")
     private val counted = Regex("""(?<![\w<])(\d+|X) ?([AD])(?![\w>])""")
 
     /** A capital A in mid-sentence is amber; the article "a" is only capitalized after punctuation. */

@@ -61,14 +61,14 @@ class CardLibrary(
     fun cardData(cardId: String): CatalogCard? = catalog[cardId]
 
     /**
-     * The card as [deck] holds it: a maverick or anomaly belongs to the house the deck lists it under, not the
-     * printed one. Use this wherever the house of a card in a player's hand, discard or deck matters.
+     * The card as [deck] holds it: it belongs to the house the deck lists it under, which for a maverick, an
+     * anomaly or a card printed in several houses is not the catalog's. Use this wherever the house of a card in a
+     * player's hand, discard or deck matters.
      */
     fun cardData(cardId: String, deck: Deck): CatalogCard? {
         val data = catalog[cardId] ?: return null
-        if (!deck.hasMovedCards) return data
-        val moved = deck.cards.firstOrNull { it.cardId == cardId && (it.maverick || it.anomaly) } ?: return data
-        return data.copy(house = moved.effectiveHouse)
+        val house = deck.houseOf(cardId) ?: return data
+        return if (house == data.house) data else data.copy(house = house)
     }
 
     fun fidelityFor(cardId: String): FidelityLevel {

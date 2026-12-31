@@ -12,7 +12,7 @@ class DeckCardsTest(unittest.TestCase):
         tool = load_tool("deck-cards.py")
         api = FakeApi({"a": ("Alpha", ["anger"])})
         with tempfile.TemporaryDirectory() as packs:
-            for name, text in (("CotA", "old text"), ("AoA", "new text"), ("WC", None)):
+            for name, text in (("CotA", "old text"), ("AoA", "new text"), ("WC", None), ("MM", None)):
                 cards = [{"id": "anger", "type": "action", "amber": 1, "text": text}] if text else []
                 with open(os.path.join(packs, name + ".json"), "w") as f:
                     json.dump({"cards": cards}, f)
