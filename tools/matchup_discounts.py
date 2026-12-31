@@ -3,6 +3,10 @@
 `docs/deck-pool/matchup-discounts.json` is edited by hand and only changes how the reports count a matchup's
 deviation (observed win rate minus the Bradley-Terry expectation). Ratings, ranks and baselines never see it.
 
+An entry follows its two decks into every ladder that holds both, unless it names a `pool`: forgiving the luck of one
+ladder's games says nothing about another's. An entry may also name the `batch` its points were measured on: every
+other ladder shows it as stale. A stale discount still counts; rechecking it is optional.
+
 A discount names the over-performing deck, so it only ever shrinks that deck's positive gap, never below zero; the
 other side of the pairing mirrors it, and a gap that has changed direction is left alone. tools/ladder-report.py
 lists the discounts of a ladder; the page (tools/ladder-html.template.html) applies the same rule in the browser.
@@ -14,6 +18,7 @@ from collections import defaultdict
 PATH = os.path.join("docs", "deck-pool", "matchup-discounts.json")
 # The page's "Matchup deviations" limits (DEV_THRESHOLD, DEV_MIN_GAMES in the template).
 THRESHOLD, MIN_GAMES = 0.25, 12
+POOLS = ("cota", "aoa", "wc", "all")
 
 
 def load(root):
@@ -26,7 +31,7 @@ def load(root):
             entries = json.load(f)["discounts"]
     except (ValueError, KeyError, TypeError) as e:
         raise SystemExit(f"{path}: not a discount file ({e})")
-    seen = set()
+    seen = {}
     for i, e in enumerate(entries, 1):
         over, against, points = e.get("over"), e.get("against"), e.get("points")
         if not over or not against or over == against:
@@ -35,11 +40,19 @@ def load(root):
             raise SystemExit(f"{path}: entry {i} needs 'points' above 0")
         if not str(e.get("reason") or "").strip():
             raise SystemExit(f"{path}: entry {i} needs a 'reason'")
-        pair = frozenset((over, against))
-        if pair in seen:
+        pool = e.get("pool")
+        if pool is not None and pool not in POOLS:
+            raise SystemExit(f"{path}: entry {i} has an unknown 'pool' ({pool})")
+        pools = seen.setdefault(frozenset((over, against)), [])
+        if pools and (pool is None or None in pools or pool in pools):
             raise SystemExit(f"{path}: entry {i} repeats a pairing")
-        seen.add(pair)
+        pools.append(pool)
     return entries
+
+
+def for_pool(entries, pool):
+    """The entries that apply to the ladder of [pool]."""
+    return [e for e in entries if e.get("pool") in (None, pool)]
 
 
 def counted(gap, points):
@@ -47,7 +60,7 @@ def counted(gap, points):
     return max(0.0, gap - points / 100) if gap > 0 else gap
 
 
-def rows(entries, ratings, results):
+def rows(entries, ratings, results, batch=None):
     """One row per entry whose two decks are both rated, with the numbers of this ladder."""
     strength = {r["deckUuid"]: r.get("bradleyTerry") for r in ratings}
     wins = defaultdict(int)
@@ -70,7 +83,8 @@ def rows(entries, ratings, results):
             status = "no longer needed"
         else:
             status = "still flagged" if counted(gap, e["points"]) >= THRESHOLD else "not flagged"
-        out.append({**e, "wins": won, "games": games, "expected": expected,
+        stale = batch is not None and e.get("batch") not in (None, batch)
+        out.append({**e, "stale": stale, "wins": won, "games": games, "expected": expected,
                     "observed": won / games if games else None, "gap": gap,
                     "countedGap": counted(gap, e["points"]), "status": status})
     return out

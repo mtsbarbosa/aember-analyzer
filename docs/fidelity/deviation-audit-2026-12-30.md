@@ -40,7 +40,11 @@ against all other decks.
   rating rose with its pairings, so over 20,000 games those two gaps stay about where they were: +13 against the Tyrant
   (52% where 39% is expected, was +15) and +12 against Mustabos (63% where 51% is expected, was +12).
 - Grump Buggy (row 1): Banner-conditional rules gained too little and were not kept; the row stays SUSPICIOUS.
-- The figures in the table are from the batch 154 ladder. None of the rows has a discount yet.
+- The figures in the table are from the batch 154 ladder.
+- Discounted on the batch 155 ladder (`docs/deck-pool/matchup-discounts.json`): rows 3, 4, 6, 8, 11 to 13 and 16 to 20,
+  and K. A. Queen against Pelifiel, new to the top 20 (mostly luck). Not discounted: 1 and 9 (suspicious), 2, 5, 10 and
+  14 (to play by hand), 7 and 15 (unexplained), and Chang against Pelifiel, also new (28 points replayed, no card
+  explains it).
 
 ## Decks for manual games
 

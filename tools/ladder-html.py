@@ -243,8 +243,9 @@ def main():
         "tierValidation": tier_validation,
         "decks": decks,
         "h2h": matrix,
-        "discounts": [{k: e.get(k) for k in ("over", "against", "points", "reason", "date", "gapWhenEntered")}
-                      for e in matchup_discounts.load(ROOT) if e["over"] in rank and e["against"] in rank],
+        "discounts": [{k: e.get(k) for k in ("over", "against", "points", "reason", "date", "gapWhenEntered", "batch")}
+                      for e in matchup_discounts.for_pool(matchup_discounts.load(ROOT), pool)
+                      if e["over"] in rank and e["against"] in rank],
     }
 
     out = args.out or os.path.join(ROOT, "docs", "deck-pool", f"{pool}-ladder.html")

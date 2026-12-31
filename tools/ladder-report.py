@@ -73,14 +73,15 @@ def discount_section(rows, names):
     if not rows:
         return []
     out = ["## Discounted matchups", "",
-           "Gaps judged reasonable by hand (`docs/deck-pool/matchup-discounts.json`). Ratings are not affected.", "",
+           "Gaps judged reasonable by hand (`docs/deck-pool/matchup-discounts.json`). Ratings are not affected. "
+           "`stale`: the points were measured on an earlier ladder; they still count.", "",
            "| Over-performer | Against | W-L | Expected | Gap | Discount | Counted | Now | Reason |",
            "|----------------|---------|:----|---------:|----:|---------:|--------:|:----|--------|"]
     for r in rows:
         out.append(
             f"| ◆ {names.get(r['over'], r['over'])} | {names.get(r['against'], r['against'])} | "
             f"{r['wins']}-{r['games'] - r['wins']} | {r['expected'] * 100:.0f}% | {r['gap'] * 100:+.0f} | "
-            f"−{r['points']:g} | {r['countedGap'] * 100:+.0f} | {r['status']} | {r['reason']} |"
+            f"−{r['points']:g} | {r['countedGap'] * 100:+.0f} | {r['status']}{', stale' if r['stale'] else ''} | {r['reason']} |"
         )
     return out + [""]
 
@@ -140,9 +141,9 @@ def main():
             f"Compare two ladders with `python3 tools/ladder-compare.py <old> <new> --tiers docs/deck-pool/{pool}-tiers.json`.",
             "",
         ]
-    entries = matchup_discounts.load(ROOT)
+    entries = matchup_discounts.for_pool(matchup_discounts.load(ROOT), pool)
     if entries:
-        out += discount_section(matchup_discounts.rows(entries, ratings, list(iter_results(args.batch, ROOT))), names)
+        out += discount_section(matchup_discounts.rows(entries, ratings, list(iter_results(args.batch, ROOT)), args.batch), names)
 
     os.makedirs(os.path.dirname(args.out), exist_ok=True)
     open(args.out, "w").write("\n".join(out))

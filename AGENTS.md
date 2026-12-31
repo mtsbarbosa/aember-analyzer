@@ -47,7 +47,13 @@ Read this section first. The rest of the file is reference and history; where th
    (`docs/fidelity/deviation-audit-2026-12-30.md`); the owner plays the tagged ones by hand. A gap the owner judges
    real goes into `docs/deck-pool/matchup-discounts.json` (deck uuids, points forgiven, reason): the page counts it
    less, with a switch and a ◆ mark, and `<pool>-ladder.md` lists it. Ratings never change. Add entries only when the
-   owner says so, and not for a known AI fault. The pages pick up a new entry on the next publish, or by running
+   owner says so, and not for a known AI fault. Thirteen are in (2026-12-30).
+   **Stale discounts:** entries that only remove the luck of one ladder's 30 games carry `"pool": "all"` and the `batch`
+   they were measured on. Every other ladder marks them `stale` by itself (page and `.md`), including a rerun with
+   identical results. Nothing has to be done: a stale discount still counts, and publishing never waits for it. Recheck
+   only when the owner or the agent wants to: replay the pairing over 20,000 games (`POST /api/simulate/batch`, seats
+   alternating), set `points` to the ladder gap minus the replayed gap (drop the entry if the ladder gap is now under
+   25), and update `batch` and `gapWhenEntered`. The pages pick up a new entry on the next publish, or by running
    `tools/ladder-html.py` again on the published batch.
 4. **Mass Mutation** is planned, not started (`MM_PLAN.md`).
 

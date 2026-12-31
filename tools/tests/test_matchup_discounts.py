@@ -55,17 +55,34 @@ class MatchupDiscountsTest(ToolTestCase):
             with self.assertRaises(SystemExit):
                 discounts.load(self.fx.root)
 
+    def test_another_ladder_marks_a_measured_discount_stale(self):
+        entries = [self.entry(batch="old"), self.entry(over="u3", against="u4")]
+        for batch, stale in (("old", [False, False]), ("new", [True, False])):
+            self.assertEqual([r["stale"] for r in discounts.rows(entries, self.ratings(), [], batch)], stale)
+
+    def test_an_entry_can_be_kept_to_one_ladder(self):
+        self.write([self.entry(pool="all"), self.entry(pool="wc", points=5)])
+        entries = discounts.load(self.fx.root)
+        self.assertEqual([e["points"] for e in discounts.for_pool(entries, "all")], [20])
+        self.assertEqual(discounts.for_pool(entries, "cota"), [])
+        self.assertEqual(len(discounts.for_pool([self.entry()], "cota")), 1)   # no pool: every ladder
+        for broken in ([self.entry(pool="mm")], [self.entry(), self.entry(pool="all")],
+                       [self.entry(pool="all"), self.entry(pool="all")]):
+            self.write(broken)
+            with self.assertRaises(SystemExit):
+                discounts.load(self.fx.root)
+
     def test_report_and_page_carry_them(self):
         self.fx.batch("new", ratings=[(u, 50.0, 0) for u in UUIDS],
                       matches=[("u1", "u2", 0)] * 13 + [("u1", "u2", 1)])
-        self.write([self.entry(date="2026-01-01"), self.entry(over="u3", against="elsewhere")])
+        self.write([self.entry(date="2026-01-01", batch="old"), self.entry(over="u3", against="elsewhere")])
         report = os.path.join(self.fx.root, "ladder.md")
         write_json(os.path.join(self.fx.deck_pool, "cota-tiers.json"), {})
         run_tool(self.tool("ladder-report.py"), "new", "--tiers", os.path.join(self.fx.deck_pool, "cota-tiers.json"),
                  "--out", report)
         text = read(report)
         self.assertIn("## Discounted matchups", text)
-        self.assertIn("| ◆ Deck One | Deck Two | 13-1 | 50% | +43 | −20 | +23 | not flagged | Ether Spider is real |", text)
+        self.assertIn("| ◆ Deck One | Deck Two | 13-1 | 50% | +43 | −20 | +23 | not flagged, stale | Ether Spider is real |", text)
         self.assertNotIn("elsewhere", text)
 
         page = os.path.join(self.fx.root, "page.html")

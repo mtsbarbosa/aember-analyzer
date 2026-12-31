@@ -397,7 +397,8 @@ function discountOf(r, c, raw) {
   if (!e) { e = DISCOUNTS.get(c.uuid + "|" + r.uuid); sign = -1; }
   if (!e) return null;
   const gap = raw * sign;
-  return { e, raw, adj: sign * (gap > 0 ? Math.max(0, gap - e.points / 100) : gap), stale: gap < DEV_THRESHOLD };
+  return { e, raw, adj: sign * (gap > 0 ? Math.max(0, gap - e.points / 100) : gap), done: gap < DEV_THRESHOLD,
+           stale: !!e.batch && e.batch !== RAW.batchUuid };
 }
 function countedDev(r, c, raw) {
   const d = discountOf(r, c, raw);
@@ -408,12 +409,13 @@ function discountLines(d) {
   return [["t", `◆ Discount of ${fmt1(d.e.points)}pp`],
           ["d", esc(d.e.reason || "") + (d.e.date ? ` (${esc(d.e.date)})` : "")],
           ["d", `raw Δ <span class="v">${pp(d.raw)}</span> · counted <span class="v">${pp(d.adj)}</span>`]]
-    .concat(d.stale ? [["d", "No longer needed: the raw gap is under the flag limit."]] : []);
+    .concat(d.stale ? [["d", `Stale: measured on ladder ${esc(d.e.batch.slice(0, 8))}. It still counts.`]] : [])
+    .concat(d.done ? [["d", "No longer needed: the raw gap is under the flag limit."]] : []);
 }
 function discountBadge(d, text) {
   const b = document.createElement("span");
-  b.className = "disc-badge" + (d.stale ? " stale" : "");
-  b.textContent = text || `◆ −${fmt1(d.e.points)}`;
+  b.className = "disc-badge" + (d.stale ? " stale" : "") + (d.done ? " done" : "");
+  b.textContent = text || `◆ −${fmt1(d.e.points)}` + (d.stale ? " stale" : "");
   b.onmouseenter = e => showTip(discountLines(d), e.clientX, e.clientY);
   b.onmouseleave = hideTip;
   return b;
@@ -530,14 +532,16 @@ function discountNote(hidden) {
   let text = ` ◆ marks a hand discount (${DISCOUNTS.size} in this ladder); ` + (devDiscounts
     ? `Δ is counted after it, and ${hidden} matchup${hidden === 1 ? "" : "s"} dropped off the list because of one.`
     : "Δ is shown in full here.");
-  const stale = [];
+  const old = [...DISCOUNTS.values()].filter(e => e.batch && e.batch !== RAW.batchUuid).length;
+  if (old) text += ` ${old} stale (measured on an earlier ladder); they still count.`;
+  const done = [];
   for (const e of DISCOUNTS.values()) {
     const r = BYID[e.over], c = BYID[e.against];
     const cell = RAW.h2h[DECKS.indexOf(r)][DECKS.indexOf(c)];
     const n = cell ? cell[0] + cell[1] : 0;
-    if (n >= DEV_MIN_GAMES && discountOf(r, c, cell[0] / n - btExpected(r, c)).stale) stale.push(`${r.name} vs ${c.name}`);
+    if (n >= DEV_MIN_GAMES && discountOf(r, c, cell[0] / n - btExpected(r, c)).done) done.push(`${r.name} vs ${c.name}`);
   }
-  if (stale.length) text += ` No longer needed: ${stale.join("; ")}.`;
+  if (done.length) text += ` No longer needed: ${done.join("; ")}.`;
   return text;
 }
 
