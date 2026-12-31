@@ -4,24 +4,24 @@ Quick reference for an agent implementing the KeyForge player-interaction layer:
 
 ## Setup (one time)
 
-| # | Decision | Actor | Options |
-|---|----------|-------|---------|
-| 1 | Play formats/adaptive | Both | Choose decks (Adaptive selection prompt); in Adaptive, bid chains for chosen deck |
-| 2 | First player | Both (high roll wins the choice) | Choose who goes first, or take first player token; losing side takes a "will forge first?"-style compensation (see `setup/FirstPlayerSelection.js`) |
-| 3 | Mulligan | Each player, in order | Keep opening hand (size 6, first player draws 7 via a temporary +1 hand-size effect) or mulligan: shuffle back, redraw one fewer |
-| 4 | Open chains | Passive (assigned) | - |
+| # | Decision              | Actor                            | Options                                                                                                                                             |
+|---|-----------------------|----------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------|
+| 1 | Play formats/adaptive | Both                             | Choose decks (Adaptive selection prompt); in Adaptive, bid chains for chosen deck                                                                   |
+| 2 | First player          | Both (high roll wins the choice) | Choose who goes first, or take first player token; losing side takes a "will forge first?"-style compensation (see `setup/FirstPlayerSelection.js`) |
+| 3 | Mulligan              | Each player, in order            | Keep opening hand (size 6, first player draws 7 via a temporary +1 hand-size effect) or mulligan: shuffle back, redraw one fewer                    |
+| 4 | Open chains           | Passive (assigned)               | -                                                                                                                                                   |
 
 ## Every turn
 
-| Stage | Actor | Decisions |
-|-------|-------|-----------|
-| Key phase | Active player | Forge a key for cost (auto when amber >= cost), or skip/pass |
-| House phase | Active player | Choose the active house (among the 3 deck houses, or a special/controlled house option if card text grants) |
+| Stage            | Actor         | Decisions                                                                                                                                                                                                                     |
+|------------------|---------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Key phase        | Active player | Forge a key for cost (auto when amber >= cost), or skip/pass                                                                                                                                                                  |
+| House phase      | Active player | Choose the active house (among the 3 deck houses, or a special/controlled house option if card text grants)                                                                                                                   |
 | Main phase: play | Active player | Play any card of the active house (from hand, or from discard/archives if card text permits): creatures (into battleline, right of existing creatures or deploy position), artifacts, actions, upgrades (with host selection) |
-| Main phase: use | Active player | With ready creatures/artifacts of the active house: reap, fight (choose target battleline creature, taunt ordering enforced), action/omni abilities |
-| Main phase: misc | Active player | Discard cards to storage? (no idle discards - discarding only via card effects or house pick? confirm per prompt framework), archive cards noted by effects, pass main phase |
-| Ready draw | Auto | Ready all friendly exhausted; refill hand to max, chains reduce draw and shed a chain |
-| Reaction windows | Any player | Interrupts/reactions: play "when/while" triggered abilities when events fire (see `01-core-rules/06-abilities-and-timing.md`) |
+| Main phase: use  | Active player | With ready creatures/artifacts of the active house: reap, fight (choose target battleline creature, taunt ordering enforced), action/omni abilities                                                                           |
+| Main phase: misc | Active player | Discard cards to storage? (no idle discards - discarding only via card effects or house pick? confirm per prompt framework), archive cards noted by effects, pass main phase                                                  |
+| Ready draw       | Auto          | Ready all friendly exhausted; refill hand to max, chains reduce draw and shed a chain                                                                                                                                         |
+| Reaction windows | Any player    | Interrupts/reactions: play "when/while" triggered abilities when events fire (see `01-core-rules/06-abilities-and-timing.md`)                                                                                                 |
 
 ## Costs & limits the UI must enforce
 
@@ -40,4 +40,4 @@ Quick reference for an agent implementing the KeyForge player-interaction layer:
 
 - Forge 3 keys to win immediately.
 - Time call -> final turns sequence + tiebreakers (see `01-core-rules/09-tiebreakers-and-edgecases.md`).
-- Resign / rematch prompts afterwards.
+- Resign / rematch prompts afterward.

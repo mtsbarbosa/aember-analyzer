@@ -133,8 +133,8 @@ class MassSimulationService(
     /** Teardown: deletes a finished batch and all its on-disk artifacts. Running batches are refused. */
     fun deleteBatch(uuid: String) {
         val batch = getBatch(uuid)
-        require(batch.status != com.aember.analyzer.domain.model.MassSimulationStatus.RUNNING &&
-            batch.status != com.aember.analyzer.domain.model.MassSimulationStatus.PENDING) {
+        require(batch.status != MassSimulationStatus.RUNNING &&
+            batch.status != MassSimulationStatus.PENDING) {
             "Batch $uuid is ${batch.status}; wait for it to finish before deleting"
         }
         repository.delete(uuid)

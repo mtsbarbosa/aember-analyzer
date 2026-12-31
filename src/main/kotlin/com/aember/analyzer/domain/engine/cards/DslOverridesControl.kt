@@ -39,7 +39,8 @@ val dslCardOverridesControl: List<Pair<String, CardDefinition>> = listOf(
     card("skippy-timehog") {
 
         play(DenyCardUseNextTurn)
-        fidelity(FidelityLevel.FULL, "Opponent cannot use any cards next turn; plays and discards still allowed")
+        fidelity(FidelityLevel.FULL,
+            "Opponent cannot use any cards next turn; plays and discards still allowed")
     
     },
     card("scrambler-storm") {
@@ -51,7 +52,8 @@ val dslCardOverridesControl: List<Pair<String, CardDefinition>> = listOf(
     card("soft-landing") {
 
         play(NextPlaysEnterReady(1))
-        fidelity(FidelityLevel.FULL, "The next creature or artifact you play this turn enters play ready")
+        fidelity(FidelityLevel.FULL,
+            "The next creature or artifact you play this turn enters play ready")
     
     },
     card("nocturnal-maneuver") {
@@ -70,7 +72,8 @@ val dslCardOverridesControl: List<Pair<String, CardDefinition>> = listOf(
     card("shadow-self") {
 
         play(NoEffect)
-        fidelity(FidelityLevel.FULL, "Manual override implements damage redirection and zero fight damage")
+        fidelity(FidelityLevel.FULL,
+            "Manual override implements damage redirection and zero fight damage")
     
     },
     card("smiling-ruth") {
@@ -85,7 +88,8 @@ val dslCardOverridesControl: List<Pair<String, CardDefinition>> = listOf(
             { game, _ -> game.players.sumOf { it.creatures.count { c -> c.damage > 0 } } * 2 },
             FriendlyCreature()
         ))
-        fidelity(FidelityLevel.FULL, "Play: give a creature two +1 power counters per damaged creature in play")
+        fidelity(FidelityLevel.FULL,
+            "Play: give a creature two +1 power counters per damaged creature in play")
 
     },
     card("phase-shift") {
@@ -105,25 +109,29 @@ val dslCardOverridesControl: List<Pair<String, CardDefinition>> = listOf(
     card("sigil-of-brotherhood") {
 
         omni(Sequence(listOf(SacrificeSelf, MayUseHouseThisTurn(House.SANCTUM))))
-        fidelity(FidelityLevel.FULL, "Omni: sacrifice Sigil of Brotherhood; you may use friendly Sanctum creatures for the remainder of the turn")
+        fidelity(FidelityLevel.FULL,
+            "Omni: sacrifice Sigil of Brotherhood; you may use friendly Sanctum creatures for the remainder of the turn")
 
     },
     card("combat-pheromones") {
 
         omni(Sequence(listOf(SacrificeSelf, AllowUseUpToTwoMarsCards)))
-        fidelity(FidelityLevel.FULL, "Omni: sacrifice Combat Pheromones; you may use up to 2 Mars cards for the remainder of the turn")
+        fidelity(FidelityLevel.FULL,
+            "Omni: sacrifice Combat Pheromones; you may use up to 2 Mars cards for the remainder of the turn")
 
     },
     card("lifeward") {
 
         omni(Sequence(listOf(SacrificeSelf, DenyCreaturePlaysNextTurn)))
-        fidelity(FidelityLevel.FULL, "Omni: sacrifice Lifeward; your opponent cannot play creatures on their next turn")
+        fidelity(FidelityLevel.FULL,
+            "Omni: sacrifice Lifeward; your opponent cannot play creatures on their next turn")
 
     },
     card("shatter-storm") {
 
         play(LoseAllAmberAndOpponentLosesTriple)
-        fidelity(FidelityLevel.FULL, "Play: lose all your amber; your opponent loses triple that amount")
+        fidelity(FidelityLevel.FULL,
+            "Play: lose all your amber; your opponent loses triple that amount")
 
     },
     card("virtuous-works") {
@@ -136,25 +144,29 @@ val dslCardOverridesControl: List<Pair<String, CardDefinition>> = listOf(
     card("follow-the-leader") {
 
         play(AllCreaturesMayFightThisTurn)
-        fidelity(FidelityLevel.FULL, "Play: for the remainder of the turn, each friendly creature may fight")
+        fidelity(FidelityLevel.FULL,
+            "Play: for the remainder of the turn, each friendly creature may fight")
 
     },
     card("brothers-in-battle") {
 
         play(ChosenHouseMayFightThisTurn())
-        fidelity(FidelityLevel.FULL, "Play: choose a house (greedy); each friendly creature of that house may fight this turn")
+        fidelity(FidelityLevel.FULL,
+            "Play: choose a house (greedy); each friendly creature of that house may fight this turn")
 
     },
     card("horseman-of-war") {
 
         play(AllCreaturesFightOnlyThisTurn)
-        fidelity(FidelityLevel.FULL, "Play: for the remainder of the turn each friendly creature is usable as the active house but can only fight")
+        fidelity(FidelityLevel.FULL,
+            "Play: for the remainder of the turn each friendly creature is usable as the active house but can only fight")
 
     },
     card("dimension-door") {
 
         play(ReapStealsInstead)
-        fidelity(FidelityLevel.FULL, "Play: for the remainder of the turn, amber you gain from reaping is stolen from your opponent instead")
+        fidelity(FidelityLevel.FULL,
+            "Play: for the remainder of the turn, amber you gain from reaping is stolen from your opponent instead")
 
     },
     card("deipno-spymaster") {
@@ -175,26 +187,32 @@ val dslCardOverridesControl: List<Pair<String, CardDefinition>> = listOf(
     card("sniffer") {
 
         action("Make each creature lose elusive this turn", LoseElusiveThisTurn)
-        fidelity(FidelityLevel.FULL, "Action: for the remainder of the turn, each creature loses elusive")
+        fidelity(FidelityLevel.FULL,
+            "Action: for the remainder of the turn, each creature loses elusive")
 
     },
     card("scout") {
 
         play(GrantSkirmishAndFight(2))
-        fidelity(FidelityLevel.FULL, "Play: up to 2 friendly creatures gain skirmish this turn, then fight with them one at a time")
+        fidelity(FidelityLevel.FULL,
+            "Play: up to 2 friendly creatures gain skirmish this turn, then fight with them one at a time")
 
     },
     card("blypyp") {
 
         reap(NextCreatureOfHouseEntersReady(House.MARS))
-        fidelity(FidelityLevel.FULL, "Reap: the next Mars creature you play this turn enters play ready")
+        fidelity(FidelityLevel.FULL,
+            "Reap: the next Mars creature you play this turn enters play ready")
 
     },
     card("numquid-the-fair") {
 
         // The first destruction is unconditional; only the repeats depend on the board count.
-        play(Sequence(listOf(DestroyCreatureNow, RepeatWhile(OpponentHasMoreCreatures, DestroyCreatureNow))))
-        fidelity(FidelityLevel.FULL, "Play: destroy an enemy creature; repeat while your opponent still controls more creatures than you")
+        play(Sequence(listOf(
+            DestroyCreatureNow, RepeatWhile(OpponentHasMoreCreatures, DestroyCreatureNow))))
+        fidelity(FidelityLevel.FULL,
+            "Play: destroy an enemy creature; " +
+                    "repeat while your opponent still controls more creatures than you")
 
     },
 

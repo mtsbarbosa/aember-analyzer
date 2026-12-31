@@ -12,34 +12,42 @@ import com.aember.analyzer.domain.engine.model.PlayerState
 internal val wcWardEnrageCards: List<Pair<String, CardDefinition>> = listOf(
     card("imperium") {
         play(custom("Ward 2 friendly creatures") {
-            mine.filter { !it.ward }.sortedByDescending { it.worth + it.damage }.take(2).forEach { ward(it) }
+            mine.filter { !it.ward }
+                .sortedByDescending { it.worth + it.damage }
+                .take(2)
+                .forEach { ward(it) }
         })
         full()
     },
     card("ancient-power") {
         play(custom("Ward each friendly creature with amber on it") {
-            mine.filter { it.capturedAmber > 0 }.forEach { ward(it) }
+            mine.filter { it.capturedAmber > 0 }
+                .forEach { ward(it) }
         })
         full()
     },
     card("axiom-of-grisk") {
-        play(removal("Ward a creature, destroy each creature with no amber on it, gain 2 chains", anyCreatureSides, victims = { g, p -> axiomVictims(g, p) }) {
+        play(removal("Ward a creature, destroy each creature with no amber on it, gain 2 chains",
+            anyCreatureSides, victims = { g, p -> axiomVictims(g, p) }) {
             // The ward goes on first, so the warded creature survives the wipe.
             val saved = axiomWarded(p)
             if (saved != null) ward(saved)
-            all.filter { it.capturedAmber == 0 }.forEach { destroy(it) }
+            all.filter { it.capturedAmber == 0 }
+               .forEach { destroy(it) }
             p.chains += 2
             log("${p.name} gains 2 chains (${p.chains})")
         })
         full()
     },
     card("tricerian-legionary") {
-        play(custom("Ward a friendly creature") { wardCandidate()?.let { ward(it) } })
+        play(custom("Ward a friendly creature") {
+            wardCandidate()?.let { ward(it) } })
         full()
     },
     card("medic-ingram") {
         playFightReap(custom("You may heal 3 damage from a creature and ward it") {
-            val chosen = pick("medic-ingram", all) { healTarget() ?: wardCandidate() } ?: return@custom
+            val chosen = pick("medic-ingram", all) {
+                healTarget() ?: wardCandidate() } ?: return@custom
             heal(chosen, 3)
             ward(chosen)
         })
@@ -50,7 +58,8 @@ internal val wcWardEnrageCards: List<Pair<String, CardDefinition>> = listOf(
         full()
     },
     card("hapsis") {
-        on("After an enemy creature is destroyed fighting Hapsis, ward it and draw", { _, _, card, e ->
+        on("After an enemy creature is destroyed fighting Hapsis, ward it and draw", {
+            _, _, card, e ->
             e is FightResolved &&
                 ((e.attackerInstanceId == card.instanceId && e.defenderDestroyed && !e.attackerDestroyed) ||
                     (e.defenderInstanceId == card.instanceId && e.attackerDestroyed && !e.defenderDestroyed))
@@ -61,7 +70,8 @@ internal val wcWardEnrageCards: List<Pair<String, CardDefinition>> = listOf(
         full()
     },
     card("hologrammophone") {
-        action("Ward a creature", custom("Ward a creature") { (wardCandidate() ?: wardCandidate(theirs))?.let { ward(it) } })
+        action("Ward a creature", custom("Ward a creature") {
+            (wardCandidate() ?: wardCandidate(theirs))?.let { ward(it) } })
         full()
     },
     card("hunter-or-hunted") {
@@ -69,7 +79,8 @@ internal val wcWardEnrageCards: List<Pair<String, CardDefinition>> = listOf(
             val from = theirs.filter { it.ward }.maxByOrNull { it.worth }
             val to = wardCandidate()
             val modes = listOf("Ward a creature", "Move a ward")
-            val moving = choose(modes) { listOf(if (from != null && to != null) 1 else 0) }.firstOrNull() == 1
+            val moving = choose(modes) {
+                listOf(if (from != null && to != null) 1 else 0) }.firstOrNull() == 1
             if (moving) {
                 // keyteki: any creature may be picked; only a warded one has a token to move to another creature.
                 val source = pick("hunter-or-hunted-from", mine + theirs) { from } ?: return@custom
@@ -80,7 +91,8 @@ internal val wcWardEnrageCards: List<Pair<String, CardDefinition>> = listOf(
                 log("${source.cardId}'s ward moves to ${target.cardId}")
                 if (target.ward) target.extraWards++ else ward(target)
             } else {
-                pick("hunter-or-hunted", mine + theirs) { to ?: wardCandidate(theirs) }?.let { ward(it) }
+                pick("hunter-or-hunted", mine + theirs) {
+                    to ?: wardCandidate(theirs) }?.let { ward(it) }
             }
         })
         full()
@@ -93,7 +105,8 @@ internal val wcWardEnrageCards: List<Pair<String, CardDefinition>> = listOf(
         full()
     },
     card("encounter-suit") {
-        on("Before an action card resolves, ward the host", { _, _, _, e -> e is ActionCardPlaying }) {
+        on("Before an action card resolves, ward the host", {
+            _, _, _, e -> e is ActionCardPlaying }) {
             host?.let { ward(it) }
         }
         full()
@@ -107,7 +120,8 @@ internal val wcWardEnrageCards: List<Pair<String, CardDefinition>> = listOf(
         full()
     },
     card("irestaff") {
-        action("Enrage a creature and give it a +1 power counter", custom("Enrage a creature, give it a +1 power counter") {
+        action("Enrage a creature and give it a +1 power counter",
+            custom("Enrage a creature, give it a +1 power counter") {
             val chosen = enrageCandidate() ?: return@custom
             enrage(chosen)
             addPower(chosen, 1)
@@ -115,7 +129,8 @@ internal val wcWardEnrageCards: List<Pair<String, CardDefinition>> = listOf(
         full()
     },
     card("soul-fiddle") {
-        action("Enrage a creature", custom("Enrage a creature") { enrageCandidate()?.let { enrage(it) } })
+        action("Enrage a creature", custom("Enrage a creature") {
+            enrageCandidate()?.let { enrage(it) } })
         full()
     },
     card("pestering-blow") {

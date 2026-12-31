@@ -27,7 +27,8 @@ val dslCardOverridesStatic: List<Pair<String, CardDefinition>> = listOf(
         persistent { modifyKeyCostDynamic(PayerScope.OPPONENT_OF_CONTROLLER) { game, source ->
             game.player(source.controllerIndex).creatures.count { it.house == House.BROBNAR && it.damage > 0 }
         } }
-        fidelity(FidelityLevel.FULL, "Opponent's keys cost +1 amber per friendly damaged Brobnar creature")
+        fidelity(FidelityLevel.FULL,
+            "Opponent's keys cost +1 amber per friendly damaged Brobnar creature")
     
     },
     card("yo-mama-mastery") {
@@ -177,7 +178,8 @@ val dslCardOverridesStatic: List<Pair<String, CardDefinition>> = listOf(
             modifyPower(2, HostCreatureScope, requireFlank = true)
             modifyArmor(2, HostCreatureScope, requireFlank = true)
         }
-        fidelity(FidelityLevel.FULL, "Upgrade: attached creature gets +2 armor and +2 power while on a flank")
+        fidelity(FidelityLevel.FULL,
+            "Upgrade: attached creature gets +2 armor and +2 power while on a flank")
     
     },
     card("staunch-knight") {
@@ -198,18 +200,21 @@ val dslCardOverridesStatic: List<Pair<String, CardDefinition>> = listOf(
     },
     card("yxili-marauder") {
 
-        play(CaptureAmberDynamic({ _, player -> player.creatures.count { it.house == House.MARS && !it.exhausted } }, SelfCreature))
+        play(CaptureAmberDynamic({ _, player ->
+            player.creatures.count { it.house == House.MARS && !it.exhausted } }, SelfCreature))
         persistent {
             modifyPower(SelfScope) { _, source -> source.capturedAmber }
         }
-        fidelity(FidelityLevel.FULL, "Aura: +1 power per amber on it; Play: capture 1A per friendly ready Mars creature")
+        fidelity(FidelityLevel.FULL,
+            "Aura: +1 power per amber on it; Play: capture 1A per friendly ready Mars creature")
 
     },
     card("zorg") {
 
         entersPlayStunned()
         beforeFight(StunFightTargetAndNeighbors)
-        fidelity(FidelityLevel.FULL, "Zorg enters play stunned; Before Fight: stun the creature it fights and each neighbor")
+        fidelity(FidelityLevel.FULL,
+            "Zorg enters play stunned; Before Fight: stun the creature it fights and each neighbor")
 
     },
 
@@ -217,13 +222,15 @@ val dslCardOverridesStatic: List<Pair<String, CardDefinition>> = listOf(
 
         restrictions { selfOnlyFightStunned() }
         reap(StunAndExhaust(AnyCreature()))
-        fidelity(FidelityLevel.FULL, "Bigtwig can only fight stunned creatures; Reap: stun and exhaust a creature")
+        fidelity(FidelityLevel.FULL,
+            "Bigtwig can only fight stunned creatures; Reap: stun and exhaust a creature")
 
     },
     card("mantle-of-the-zealot") {
 
         restrictions { selfUsableAsActiveHouse() }
-        fidelity(FidelityLevel.FULL, "Upgrade: the attached creature may be used as if it belonged to the active house")
+        fidelity(FidelityLevel.FULL,
+            "Upgrade: the attached creature may be used as if it belonged to the active house")
 
     },
     card("the-howling-pit") {
@@ -231,7 +238,8 @@ val dslCardOverridesStatic: List<Pair<String, CardDefinition>> = listOf(
         drawRefillBonus(1)
         // A negative penalty makes the OPPONENT refill to 1 additional card.
         opponentRefillPenalty(-1)
-        fidelity(FidelityLevel.FULL, "During their draw step, each player refills their hand to 1 additional card")
+        fidelity(FidelityLevel.FULL,
+            "During their draw step, each player refills their hand to 1 additional card")
 
     },
 

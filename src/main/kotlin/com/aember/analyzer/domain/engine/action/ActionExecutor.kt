@@ -634,7 +634,7 @@ class ActionExecutor(
         game.log("${player.name} fights with ${attacker.cardId} against ${defender.cardId}")
         // keyteki's attackerTargetClone: the houses the defender belongs to when the fight starts (Snag).
         val defenderHouses: Set<House> =
-            if (defender.upgrades.any { up -> library.scriptOf(up).selfRestrictions().any { it is SelfRestriction.UsableAsActiveHouse } }) House.values().toSet()
+            if (defender.upgrades.any { up -> library.scriptOf(up).selfRestrictions().any { it is SelfRestriction.UsableAsActiveHouse } }) House.entries.toSet()
             else setOf(defender.house)
         attacker.attackedThisTurn = true
         defender.attackedThisTurn = true

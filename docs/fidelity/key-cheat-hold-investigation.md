@@ -11,11 +11,11 @@ Key Charge / Chota Hazri from the first turn because the deck can explode amber 
 AI discards a key cheat as fodder while amber on hand is far from the need. Three attempts to copy the
 human hold all lowered the ladder:
 
-| Batch | Variant | Result |
-|---|---|---|
-| 11 | Optional archive pickup, Library archives the cheat first | neutral (kept: rule-faithful) |
-| 12 | Hold while projected amber (amber + bonus icons + creatures) is near | Everlasting -2.6, Benedora -3.8, Gonzalez -3.2; reverted |
-| 14 | `burstHold`: decks with burst score >= 4 never discard cheats (`ai/burst-cards.txt`) | Benedora -4.9, Everlasting -2.9, Gonzalez -2.4; flag left off |
+| Batch | Variant                                                                              | Result                                                        |
+|-------|--------------------------------------------------------------------------------------|---------------------------------------------------------------|
+| 11    | Optional archive pickup, Library archives the cheat first                            | neutral (kept: rule-faithful)                                 |
+| 12    | Hold while projected amber (amber + bonus icons + creatures) is near                 | Everlasting -2.6, Benedora -3.8, Gonzalez -3.2; reverted      |
+| 14    | `burstHold`: decks with burst score >= 4 never discard cheats (`ai/burst-cards.txt`) | Benedora -4.9, Everlasting -2.9, Gonzalez -2.4; flag left off |
 
 Key Charge discards fell to 0 in batch 14 and the win rate still dropped, so "just hold it" is not the
 missing piece. The user's reading: Everlasting felt very strong for a human; the idea of reading the deck
@@ -23,15 +23,15 @@ first is right, so find out why it did not work before designing the improvement
 
 ## Hypotheses
 
-| # | Hypothesis | If true |
-|---|---|---|
-| H1 | **Measurement noise.** A single-ladder mover of 2-3 points may be within seed-to-seed variation; earlier verdicts rested on single ladders. | Some past "failures" are not failures; re-judge on paired runs. |
-| H2 | **The AI does not build the explosion turn.** Full Moon played with no creatures in hand, Nature's Call returning 0-1 creatures, Hunting Witch played too late. The hold only pays if the burst happens. | Fix sequencing of Full Moon / Nature's Call / Hunting Witch (a burst-turn planner), not the hold. |
-| H3 | **A held cheat converts too rarely.** It is held, then played when the forge fails (lose 1A, no key) or too late. | Add a play rule: play only when it forges, or when it would be discarded anyway. |
-| H4 | **Holding has a real cost.** The slot is not available for the once-per-turn off-house discard (cycling), and the card takes a hand slot. | Cheaper holds: cycle other cards first, or archive the cheat. |
-| H5 | **Tags are too coarse.** Fast Benedora scored >= 4 (Battle Fleet x2, Mother, Full Moon, Nepenthe Seed, Library Access) but does not explode amber the way Everlasting does. | Weights per deck type, or a better definition of "explosion". |
-| H6 | **Games end before the hold pays.** Ladder average is ~12 rounds; Everlasting's first forge is around round 7. | Hold only matters in slower matchups; condition on matchup. |
-| H7 | **The opponent AI neither punishes a slow hand nor fears the burst.** The human Gideon held Principle / Lash to answer the burst; the sim opponent does not read the threat. | Payoff of the hold is small in AI-vs-AI; improvement belongs in opponent threat reading. |
+| #  | Hypothesis                                                                                                                                                                                                                                                                                                                                                                             | If true                                                                                                                                                                                                                             |
+|----|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| H1 | **Measurement noise.** A single-ladder mover of 2-3 points may be within seed-to-seed variation; earlier verdicts rested on single ladders.                                                                                                                                                                                                                                            | Some past "failures" are not failures; re-judge on paired runs.                                                                                                                                                                     |
+| H2 | **The AI does not build the explosion turn.** Full Moon played with no creatures in hand, Nature's Call returning 0-1 creatures, Hunting Witch played too late. The hold only pays if the burst happens.                                                                                                                                                                               | Fix sequencing of Full Moon / Nature's Call / Hunting Witch (a burst-turn planner), not the hold.                                                                                                                                   |
+| H3 | **A held cheat converts too rarely.** It is held, then played when the forge fails (lose 1A, no key) or too late.                                                                                                                                                                                                                                                                      | Add a play rule: play only when it forges, or when it would be discarded anyway.                                                                                                                                                    |
+| H4 | **Holding has a real cost.** The slot is not available for the once-per-turn off-house discard (cycling), and the card takes a hand slot.                                                                                                                                                                                                                                              | Cheaper holds: cycle other cards first, or archive the cheat.                                                                                                                                                                       |
+| H5 | **Tags are too coarse.** Fast Benedora scored >= 4 (Battle Fleet x2, Mother, Full Moon, Nepenthe Seed, Library Access) but does not explode amber the way Everlasting does.                                                                                                                                                                                                            | Weights per deck type, or a better definition of "explosion".                                                                                                                                                                       |
+| H6 | **Games end before the hold pays.** Ladder average is ~12 rounds; Everlasting's first forge is around round 7.                                                                                                                                                                                                                                                                         | Hold only matters in slower matchups; condition on matchup.                                                                                                                                                                         |
+| H7 | **The opponent AI neither punishes a slow hand nor fears the burst.** The human Gideon held Principle / Lash to answer the burst; the sim opponent does not read the threat.                                                                                                                                                                                                           | Payoff of the hold is small in AI-vs-AI; improvement belongs in opponent threat reading.                                                                                                                                            |
 | H8 | **The human sample is the weak link.** The human games are one person playing both sides, not a top-skill player, with 3-5 games per matchup. A deck that "felt powerful" may be strong against the pilot's own mistakes, or the pilot's holds may have paid off because the other side (also the same pilot) misplayed. Also small-sample variance: 3-1 is not far from a 50/50 deck. | The sim may be right and the human data uninformative. Not directly provable (no skilled-human baseline), so treat as the fallback: if steps 0-5 prove nothing, conclude "no evidence the AI is wrong" instead of forcing a change. |
 
 ## Test plan (no AI change; scripts and logged runs only)
@@ -69,14 +69,14 @@ as the working explanation and stop changing the AI for these matchups.
 
 ## Decision table
 
-| Result | Meaning | Improvement to plan |
-|---|---|---|
-| Step 0 shows about +/-2 noise | Earlier verdicts were weak | Re-judge batches 12 and 14 on paired runs |
-| Step 2 shows poor bursts | Sequencing is the problem | Burst-turn planner (Full Moon, Nature's Call, Hunting Witch) |
-| Step 1 shows low conversion | Holds that never convert | Play rule for the cheat plus the hold |
-| Step 4 shows wrong scores | Tags too coarse | Re-weight per deck |
-| Step 5 shows no effect beyond noise | Hold does not matter in this AI-vs-AI setting | Drop the topic |
-| Steps 0-5 prove nothing and the human results sit inside the binomial interval | H8: the human sample (self-play, moderate skill, 3-5 games) is not strong evidence | Keep the AI as is; collect more games before revisiting |
+| Result                                                                         | Meaning                                                                            | Improvement to plan                                          |
+|--------------------------------------------------------------------------------|------------------------------------------------------------------------------------|--------------------------------------------------------------|
+| Step 0 shows about +/-2 noise                                                  | Earlier verdicts were weak                                                         | Re-judge batches 12 and 14 on paired runs                    |
+| Step 2 shows poor bursts                                                       | Sequencing is the problem                                                          | Burst-turn planner (Full Moon, Nature's Call, Hunting Witch) |
+| Step 1 shows low conversion                                                    | Holds that never convert                                                           | Play rule for the cheat plus the hold                        |
+| Step 4 shows wrong scores                                                      | Tags too coarse                                                                    | Re-weight per deck                                           |
+| Step 5 shows no effect beyond noise                                            | Hold does not matter in this AI-vs-AI setting                                      | Drop the topic                                               |
+| Steps 0-5 prove nothing and the human results sit inside the binomial interval | H8: the human sample (self-play, moderate skill, 3-5 games) is not strong evidence | Keep the AI as is; collect more games before revisiting      |
 
 ## Existing pieces (all default off or neutral)
 
@@ -104,12 +104,12 @@ comparison tables.
 
 600 random pool pairings, both sides analysed, text-regex families (rough, upgrades logged as "upgrades X with Y" count as plays):
 
-| Family | Cards in active-house hand | Played | Ordering signal |
-|---|---|---|---|
-| DRAW | 807 | 98% | 50% played after other plays that turn (potential not yet measured: only same-house draws could be played) |
-| READY (pure ready, no use) | 109 | 100% | 66% with no friendly reap/fight yet (rare family: Squawker) |
-| PER_PLAY | 799 | 98% | creatures before / after the payout card 0.08 / 1.11 (the batch-16 fix holds set-wide) |
-| STEAL / capture | 5638 | 93% | 18% played into an opponent with 0 amber (Urchin 153/691, Nerve Blast 131/596, Charette 70/393, Old Bruno, Ghostly Hand, Relentless Whispers, Too Much to Protect 55/406, Routine Job 49/142); many are bodies or amber pips, so not all waste |
+| Family                     | Cards in active-house hand | Played | Ordering signal                                                                                                                                                                                                                                |
+|----------------------------|----------------------------|--------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| DRAW                       | 807                        | 98%    | 50% played after other plays that turn (potential not yet measured: only same-house draws could be played)                                                                                                                                     |
+| READY (pure ready, no use) | 109                        | 100%   | 66% with no friendly reap/fight yet (rare family: Squawker)                                                                                                                                                                                    |
+| PER_PLAY                   | 799                        | 98%    | creatures before / after the payout card 0.08 / 1.11 (the batch-16 fix holds set-wide)                                                                                                                                                         |
+| STEAL / capture            | 5638                       | 93%    | 18% played into an opponent with 0 amber (Urchin 153/691, Nerve Blast 131/596, Charette 70/393, Old Bruno, Ghostly Hand, Relentless Whispers, Too Much to Protect 55/406, Routine Job 49/142); many are bodies or amber pips, so not all waste |
 
 Reading: the AI already plays almost every card it holds (discard 1-5%, held 0-3%); Bait and Switch is discarded 66% by design (playable only while the opponent leads). Ordering inversions that matter are the per-play payouts (fixed) and possibly draw-first. The steal-into-zero rate is the largest remaining family-level waste candidate; it needs a counterfactual (what else was played instead) before changing `opponentAmberPenalty`.
 

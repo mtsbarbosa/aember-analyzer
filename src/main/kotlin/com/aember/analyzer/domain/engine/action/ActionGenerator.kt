@@ -64,8 +64,7 @@ class ActionGenerator(
                 (restriction is UseRestriction.PlayLimit && source.controllerIndex != player.index &&
                     player.cardsPlayedThisTurn + playingNow >= restriction.maxPerTurn)
         }
-        if (blocked) return false
-        return library.scriptFor(cardId).playable(game, player)
+        return !blocked && library.scriptFor(cardId).playable(game, player)
     }
 
     private fun generateMainPhaseActions(game: GameState, player: PlayerState): List<Action> {
@@ -112,7 +111,7 @@ class ActionGenerator(
                     }
                 }
 
-        fun mayPlayTyped(card: com.aember.analyzer.domain.model.CatalogCard): Boolean =
+        fun mayPlayTyped(card: CatalogCard): Boolean =
             player.typedNonHousePlays.any { it.allows(card.house, card.type) } ||
                 (player.playsHousesInPlayThisTurn && houseInPlay(card.house))
 
@@ -338,7 +337,7 @@ class ActionGenerator(
         }
         val opponentCreatures = game.opponent().creatures
         val onlyStunnedTargets = script.selfRestrictions().any { it is SelfRestriction.OnlyFightStunned }
-        val fightsBlocked = game.noNonShadowsFightUntilTurnOf != null && creature.house != com.aember.analyzer.domain.model.House.SHADOWS
+        val fightsBlocked = game.noNonShadowsFightUntilTurnOf != null && creature.house != House.SHADOWS
         if (opponentCreatures.isNotEmpty() && !fightsBlocked) {
             val tauntCreatures = opponentCreatures.filter { it.hasKeyword(Keyword.TAUNT) }
             val ignoresTaunt = script.ignoresTauntAndElusiveWhenAttacking()

@@ -27,7 +27,8 @@ class HouseScorer(private val context: AiContext) {
             house == quest.goal?.house && quest.reachableWithArchive(player)
         val release = if (quest.active(player) && context.settings.keys.epicQuestStock)
             quest.archivedWipe(game, player, context.wipeValue)?.takeIf { it.first == house } else null
-        val bonus = (if (finish) context.settings.keys.epicQuestHouseBonus else 0.0) +
+        val bonus =
+            (if (finish) context.settings.keys.epicQuestHouseBonus else 0.0) +
             (if (release != null) context.settings.keys.epicQuestReleaseBonus else 0.0)
         val cheat = keyCheatBonus(game, player, house)
         val total = (handScore(player, house) + adjust + bonus + cheat).coerceAtLeast(0.0)

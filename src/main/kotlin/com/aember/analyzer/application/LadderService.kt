@@ -9,6 +9,7 @@ import com.aember.analyzer.domain.rating.TierValidator
 import com.aember.analyzer.domain.rating.TierValidation
 import com.fasterxml.jackson.databind.ObjectMapper
 import org.slf4j.LoggerFactory
+import org.springframework.beans.factory.annotation.Value
 import org.springframework.stereotype.Service
 import java.nio.file.Path
 import java.time.Instant
@@ -26,7 +27,7 @@ class LadderService(
     private val massSimulationService: MassSimulationService,
     private val deckPoolService: DeckPoolService,
     private val objectMapper: ObjectMapper,
-    @org.springframework.beans.factory.annotation.Value("\${aember.pools.all-members:cota,aoa,wc}")
+    @Value("\${aember.pools.all-members:cota,aoa,wc}")
     private val allMembers: String = "cota,aoa,wc"
 ) {
 
@@ -157,12 +158,6 @@ class LadderService(
         }
     }
 
-    /**
-     * Latest completed multi-deck ladder over the exact same pool **and the same
-     * configuration** (matches per pairing, AI, seat alternation), excluding the
-     * current batch. Matching the configuration keeps smoke runs from becoming
-     * the baseline of a full ladder.
-     */
     internal fun pickPreviousLadder(
         batches: List<MassSimulationBatch>,
         poolUuids: Set<String>,
@@ -276,10 +271,8 @@ class LadderService(
     }
 
     companion object {
-        /** Default location of the external tier labels relative to the working directory. */
         const val DEFAULT_TIERS_DIR = "docs/deck-pool"
 
-        /** Pool keys become file names; keep them to plain identifiers. */
         private val POOL_KEY_PATTERN = Regex("[a-zA-Z0-9][a-zA-Z0-9_-]*")
 
         private const val POLL_INTERVAL_MS = 2_000L

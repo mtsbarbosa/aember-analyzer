@@ -31,7 +31,7 @@ class DeckRatingService(
 
         val set = deckPoolService.rateDeckAgainstPool(setPool, deck.uuid, matchesPerPairing, baseSeed, ai)
         val all = deckPoolService.rateDeckAgainstPool(DeckPoolService.ALL_POOL, deck.uuid, matchesPerPairing, baseSeed, ai)
-        // Added afterwards: the deck's own ratings must still anchor on the current ladders.
+        // Added afterward: the deck's own ratings must still anchor on the current ladders.
         if (addToPool) deckPoolService.addToPool(setPool, deck.uuid)
 
         val gaps = deck.cards.map { it.cardId }.distinct().mapNotNull { cardId ->
@@ -71,7 +71,6 @@ data class DeckRatingReport(
     val expansion: Int,
     val set: PoolScore,
     val all: PoolScore,
-    /** Cards the engine does not implement in full, so a score with gaps is visible. */
     val cardsNotFull: List<CardGap>,
     val notes: List<String>
 )

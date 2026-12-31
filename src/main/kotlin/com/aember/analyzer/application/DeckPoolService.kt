@@ -292,7 +292,7 @@ class DeckPoolService(
             .filter {
                 it.batchType == MassSimulationBatchType.MULTI_DECK &&
                     it.status == MassSimulationStatus.COMPLETED &&
-                    it.ai?.lowercase() == ai.lowercase() &&
+                    it.ai.equals(ai, ignoreCase = true) &&
                     it.seatAlternation != false
             }
             .sortedByDescending { it.completedAt }

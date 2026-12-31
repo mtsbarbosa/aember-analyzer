@@ -25,16 +25,23 @@ import com.aember.analyzer.domain.model.House
 object ArmageddonCloak : CardScript {
     override fun fidelity() = CardFidelity(
         level = FidelityLevel.FULL,
-        notes = "Grants the host hazardous 2; when the host would be destroyed, fully heal it and destroy the cloak instead"
+        notes = "Grants the host hazardous 2; when the host would be destroyed, " +
+                "fully heal it and destroy the cloak instead"
     )
 
     override fun staticEffects(): List<StaticEffect> = listOf(
-        StaticEffect(StaticEffectKind.ADD_KEYWORD, scope = HostCreatureScope, keyword = Keyword.HAZARDOUS, amount = 2)
+        StaticEffect(StaticEffectKind.ADD_KEYWORD,
+            scope = HostCreatureScope,
+            keyword = Keyword.HAZARDOUS,
+            amount = 2)
     )
 
     override fun replacesHostDestruction(): Boolean = true
 
-    override fun onHostWouldBeDestroyed(game: GameState, player: PlayerState, upgrade: InPlayCard, host: InPlayCard): Boolean {
+    override fun onHostWouldBeDestroyed(game: GameState,
+                                        player: PlayerState,
+                                        upgrade: InPlayCard,
+                                        host: InPlayCard): Boolean {
         host.damage = 0
         game.log("${host.cardId} is fully healed and ${upgrade.cardId} is destroyed instead")
         return true
@@ -44,10 +51,14 @@ object ArmageddonCloak : CardScript {
 object PhoenixHeart : CardScript {
     override fun fidelity() = CardFidelity(
         level = FidelityLevel.FULL,
-        notes = "When the host would be destroyed, return it to its owner's hand and deal 3 damage to each creature in play"
+        notes = "When the host would be destroyed, " +
+                "return it to its owner's hand and deal 3 damage to each creature in play"
     )
 
-    override fun onHostWouldBeDestroyed(game: GameState, player: PlayerState, upgrade: InPlayCard, host: InPlayCard): Boolean {
+    override fun onHostWouldBeDestroyed(game: GameState,
+                                        player: PlayerState,
+                                        upgrade: InPlayCard,
+                                        host: InPlayCard): Boolean {
         // Other upgrades fall off to their owner's discard; the host returns to hand.
         host.upgrades.filter { it.instanceId != upgrade.instanceId }.forEach { other ->
             game.player(other.ownerIndex).discard.add(other.cardId)
@@ -58,7 +69,11 @@ object PhoenixHeart : CardScript {
         game.player(host.ownerIndex).hand.add(host.cardId)
         game.log("${host.cardId} returns to its owner's hand instead of being destroyed")
         // 3 damage to each creature in play.
-        game.players.flatMap { it.creatures }.forEach { creature -> if (!game.wardBlocks(creature, "3 damage")) creature.damage += creature.spendArmor(3) }
+        game.players
+            .flatMap { it.creatures }
+            .forEach { creature ->
+                if (!game.wardBlocks(creature, "3 damage"))
+                    creature.damage += creature.spendArmor(3) }
         game.log("Phoenix Heart deals 3 damage to each creature in play")
         return true
     }
@@ -74,7 +89,8 @@ object CollarOfSubordination : CardScript {
     override fun targetsEnemyCreatures() = true
 
     override fun onPlay(game: GameState, player: PlayerState, card: InPlayCard) {
-        val host = card.hostId?.let { id -> game.players.asSequence().flatMap { it.creatures.asSequence() }.find { it.instanceId == id } }
+        val host = card.hostId?.let {
+            id -> game.players.asSequence().flatMap { it.creatures.asSequence() }.find { it.instanceId == id } }
             ?: return
         moveControl(game, host, player.index)
         game.log("${player.name} takes control of ${host.cardId} (Collar of Subordination)")
@@ -138,7 +154,9 @@ object HarlandMindlock : CardScript {
 object Sneklifter : CardScript {
     override fun fidelity() = CardFidelity(
         level = FidelityLevel.FULL,
-        notes = "Play: take control of an enemy artifact; while controlled it counts as Shadows unless it matches one of your houses"
+        notes =
+            "Play: take control of an enemy artifact; while controlled it counts " +
+                    "as Shadows unless it matches one of your houses"
     )
 
     override fun onPlay(game: GameState, player: PlayerState, card: InPlayCard) {
@@ -178,7 +196,8 @@ object Sneklifter : CardScript {
 class TheSting(private val resolver: EffectResolver) : CardScript {
     override fun fidelity() = CardFidelity(
         level = FidelityLevel.FULL,
-        notes = "Skip your forge step; you get all amber spent by your opponent when forging keys. Action: sacrifice The Sting"
+        notes = "Skip your forge step; you get all amber spent by your opponent when forging keys. " +
+                "Action: sacrifice The Sting"
     )
 
     override fun staticBehaviors(): List<StaticBehavior> = listOf(
@@ -189,7 +208,8 @@ class TheSting(private val resolver: EffectResolver) : CardScript {
     override fun actionAbilities(): List<String> = listOf(SACRIFICE_ABILITY)
 
     override fun resolveActionAbility(abilityId: String, game: GameState, player: PlayerState, card: InPlayCard) {
-        if (abilityId == SACRIFICE_ABILITY) resolver.resolve(game, player, card, SacrificeSelf)
+        if (abilityId == SACRIFICE_ABILITY)
+            resolver.resolve(game, player, card, SacrificeSelf)
     }
 
     override fun onPlay(game: GameState, player: PlayerState, card: InPlayCard) {
@@ -246,7 +266,8 @@ object SafePlace : CardScript {
 object Restringuntus : CardScript {
     override fun fidelity() = CardFidelity(
         level = FidelityLevel.FULL,
-        notes = "Play: choose a house; your opponent cannot choose it as their active house until Restringuntus leaves play"
+        notes = "Play: choose a house; " +
+                "your opponent cannot choose it as their active house until Restringuntus leaves play"
     )
 
     override fun onPlay(game: GameState, player: PlayerState, card: InPlayCard) {

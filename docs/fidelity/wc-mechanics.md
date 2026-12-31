@@ -78,22 +78,22 @@ Cards (22): `rhetor-gallim`, `tribute`, `phalanx-strike`, `orator-hissaro`, `que
 
 Counts are `new cards using it / of them in the pool`. Examples are the most used in the pool.
 
-| Mechanic | New / pool | Examples |
-|---|---|---|
-| Optional "may" effects | 46 | `medic-ingram`, `questor-jarta`, `saurus-rex`; `AIPlayer` has no yes / no hook |
-| Forge outside the forge step (`forgeKey`) | 6 / 5 | `obsidian-forge` (5 decks), `data-forge`, `triumph`, `imperial-forge`, `forging-an-alliance`, `the-colosseum` |
-| Spend amber on creatures (`forgeAmberSource`) | 3 / 3 | `senator-shrix`, `the-callipygian-ideal`, `senator-bracchus` |
-| Key cost modifiers (`modifyKeyCost`) incl. next turn | 13 / 12 | `edai-edie-4x4` (15 decks), `the-evil-eye`, `rhetor-gallim`, `sensor-chief-garcia`, `inky-gloom` |
-| Play / use off house | 4 / 3 | `com-officer-kirby` (8), `quant` (5), `cxo-taber`, `captain-val-jericho` |
-| Play as creature or upgrade | 2 / 2 | `calv-1n`, `explo-rover` |
-| Blaster upgrades (move to a named creature) | 9 / 6 | `kirby-s-blaster` (4) and the eight others; keyteki `BlasterCard` |
-| Gained abilities by upgrades or auras (`gainAbility`) | 27 / 17 | `praefectus-ludo`, `imperial-scutum`, `cloaking-dongle` |
-| Destroy replacements (`changeEvent`, `moveToFlank`) | 4 | `reassembling-automaton`, `self-bolstering-automata`, `keyforgery`, `gargantodon` |
-| Copy / retrigger abilities (`resolveAbility`, `playAbilitiesAddReap`, `reapAbilitiesAddFight`) | 8 | `tribute`, `sci-officer-morpheus`, `favor-of-rex`, `kompsos-haruspex`, `livia-the-elder` |
-| Play a card or use a creature by effect | 8 / 6 | `wormhole-technician` (7), `fidgit`, `commander-chan`, `legatus-raptor` |
-| Take control / change house | 6 | `exile`, `lord-invidius`, `orator-hissaro`, `mimic-gel`, `academy-training` |
-| House-choice and turn-step hooks | 4 | `snag-s-mirror`, `snag`, `book-of-leq`, `zenzizenzizenzic` |
-| Named counters | 5 | `the-big-one` (fuse), `vineapple-tree` (growth), `disruption-field`, `the-colosseum` (glory) |
-| Deck rearrangement and search | 4 | `lay-of-the-land`, `navigator-ali`, `orb-of-wonder`, `saurus-rex` |
-| Fight damage limits | 2 | `terrordactyl`, `gargantodon` |
-| Anomaly only (graft, invulnerable, key colour, tide) | 10 | `memolith`, `infomancer`, `ghostform`, `the-red-baron` |
+| Mechanic                                                                                       | New / pool | Examples                                                                                                      |
+|------------------------------------------------------------------------------------------------|------------|---------------------------------------------------------------------------------------------------------------|
+| Optional "may" effects                                                                         | 46         | `medic-ingram`, `questor-jarta`, `saurus-rex`; `AIPlayer` has no yes / no hook                                |
+| Forge outside the forge step (`forgeKey`)                                                      | 6 / 5      | `obsidian-forge` (5 decks), `data-forge`, `triumph`, `imperial-forge`, `forging-an-alliance`, `the-colosseum` |
+| Spend amber on creatures (`forgeAmberSource`)                                                  | 3 / 3      | `senator-shrix`, `the-callipygian-ideal`, `senator-bracchus`                                                  |
+| Key cost modifiers (`modifyKeyCost`) incl. next turn                                           | 13 / 12    | `edai-edie-4x4` (15 decks), `the-evil-eye`, `rhetor-gallim`, `sensor-chief-garcia`, `inky-gloom`              |
+| Play / use off house                                                                           | 4 / 3      | `com-officer-kirby` (8), `quant` (5), `cxo-taber`, `captain-val-jericho`                                      |
+| Play as creature or upgrade                                                                    | 2 / 2      | `calv-1n`, `explo-rover`                                                                                      |
+| Blaster upgrades (move to a named creature)                                                    | 9 / 6      | `kirby-s-blaster` (4) and the eight others; keyteki `BlasterCard`                                             |
+| Gained abilities by upgrades or auras (`gainAbility`)                                          | 27 / 17    | `praefectus-ludo`, `imperial-scutum`, `cloaking-dongle`                                                       |
+| Destroy replacements (`changeEvent`, `moveToFlank`)                                            | 4          | `reassembling-automaton`, `self-bolstering-automata`, `keyforgery`, `gargantodon`                             |
+| Copy / retrigger abilities (`resolveAbility`, `playAbilitiesAddReap`, `reapAbilitiesAddFight`) | 8          | `tribute`, `sci-officer-morpheus`, `favor-of-rex`, `kompsos-haruspex`, `livia-the-elder`                      |
+| Play a card or use a creature by effect                                                        | 8 / 6      | `wormhole-technician` (7), `fidgit`, `commander-chan`, `legatus-raptor`                                       |
+| Take control / change house                                                                    | 6          | `exile`, `lord-invidius`, `orator-hissaro`, `mimic-gel`, `academy-training`                                   |
+| House-choice and turn-step hooks                                                               | 4          | `snag-s-mirror`, `snag`, `book-of-leq`, `zenzizenzizenzic`                                                    |
+| Named counters                                                                                 | 5          | `the-big-one` (fuse), `vineapple-tree` (growth), `disruption-field`, `the-colosseum` (glory)                  |
+| Deck rearrangement and search                                                                  | 4          | `lay-of-the-land`, `navigator-ali`, `orb-of-wonder`, `saurus-rex`                                             |
+| Fight damage limits                                                                            | 2          | `terrordactyl`, `gargantodon`                                                                                 |
+| Anomaly only (graft, invulnerable, key colour, tide)                                           | 10         | `memolith`, `infomancer`, `ghostform`, `the-red-baron`                                                        |

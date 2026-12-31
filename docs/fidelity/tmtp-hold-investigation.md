@@ -12,11 +12,11 @@ lose win rate in the sim, when the human Kadence played it only into 7+ amber?
 - Smitheson's end-of-turn bank is the same in both: 9+ in 17% of turns, 10+ in 11%.
 - Paired A/B over the 15 pool decks with TMTP, 400 games each (switches in `AISettings`, all off):
 
-  | Variant | Settings | B - A |
-  |---|---|---|
-  | Hold until it steals 1+ | `conditionalHold=true,tmtpMinSteal=1,fogbankHold=false` | -2.53% ±0.77 |
+  | Variant                                                  | Settings                                                    | B - A        |
+  |----------------------------------------------------------|-------------------------------------------------------------|--------------|
+  | Hold until it steals 1+                                  | `conditionalHold=true,tmtpMinSteal=1,fogbankHold=false`     | -2.53% ±0.77 |
   | Human rule: steals 3+ or the hand combo denies the forge | `conditionalHold=true,tmtpComboDeny=true,fogbankHold=false` | -3.17% ±0.81 |
-  | No hold, combo only reorders | `...,tmtpHold=false` | +0.07% ±0.08 |
+  | No hold, combo only reorders                             | `...,tmtpHold=false`                                        | +0.07% ±0.08 |
 
 ## Hypotheses
 
@@ -71,17 +71,17 @@ lose win rate in the sim, when the human Kadence played it only into 7+ amber?
 Kadence probes over the whole pool, 420 games each on the same seeds (`tools/probe-deck.py Kadence
 --matches 420 [--ai ...] --save ...`; A = default, B = hold until it steals 1+, C = human rule):
 
-| | A default | B hold 1+ | C human rule |
-|---|---|---|---|
-| win rate | 46% | 41% | 41% |
-| TMTP plays / game | 1.45 | 1.34 | 1.32 |
-| plays into 6 or less | 81% | 63% | 67% |
-| amber stolen by TMTP / game | 0.67 | 1.14 | 1.08 |
-| TMTP copies in the last hand (420 games) | 132 | 175 | 187 |
-| Shadows turns / game | 2.94 | 3.23 | 3.2 |
-| Shadows turns with TMTP held / game | 0.07 | 0.97 | — |
-| keys me / opponent | 2.11 / 2.30 | 2.02 / 2.39 | 2.01 / 2.39 |
-| opponent reaps / game | 9.6 | 10.3 | 10.3 |
+|                                          | A default   | B hold 1+   | C human rule |
+|------------------------------------------|-------------|-------------|--------------|
+| win rate                                 | 46%         | 41%         | 41%          |
+| TMTP plays / game                        | 1.45        | 1.34        | 1.32         |
+| plays into 6 or less                     | 81%         | 63%         | 67%          |
+| amber stolen by TMTP / game              | 0.67        | 1.14        | 1.08         |
+| TMTP copies in the last hand (420 games) | 132         | 175         | 187          |
+| Shadows turns / game                     | 2.94        | 3.23        | 3.2          |
+| Shadows turns with TMTP held / game      | 0.07        | 0.97        | —            |
+| keys me / opponent                       | 2.11 / 2.30 | 2.02 / 2.39 | 2.01 / 2.39  |
+| opponent reaps / game                    | 9.6         | 10.3        | 10.3         |
 
 - **H1 partly confirmed (the hold leaks).** In B, 356 of the 685 plays had `useful=false`: the
   generic `forgeBonus` (+0.4 whenever own amber >= `forgeUrgencyThreshold` 5) beats the keep value
@@ -113,13 +113,13 @@ the card in hand (108 of 390 such turns) she chose Shadows in only 23. The house
 saw the card: `amberControlThreat` needs the word "amber" and Core text writes `<A>` (5 of 370 cards
 detected). New `houseStealAware` house bonus (0.3 per stealable amber, cap 3.0), default on:
 
-| | before | after |
-|---|---|---|
-| Kadence vs Smitheson | 30% | 34% |
-| spike turns with TMTP in hand that chose Shadows | 23 of 108 (21%) | 54 of 87 (62%) |
-| amber stolen on those turns | 121 | 321 |
-| paired A/B, 15 decks with the card | | +1.02% ±0.29 (all 15 positive) |
-| same + hold until it steals 1+ | | -0.73% ±0.82 |
+|                                                  | before          | after                          |
+|--------------------------------------------------|-----------------|--------------------------------|
+| Kadence vs Smitheson                             | 30%             | 34%                            |
+| spike turns with TMTP in hand that chose Shadows | 23 of 108 (21%) | 54 of 87 (62%)                 |
+| amber stolen on those turns                      | 121             | 321                            |
+| paired A/B, 15 decks with the card               |                 | +1.02% ±0.29 (all 15 positive) |
+| same + hold until it steals 1+                   |                 | -0.73% ±0.82                   |
 
 So H6 was the lever, and H8 (planning) mostly collapses into it: the AI did not need to hold the
 card, it needed to pick Shadows when the bank was big. The hold itself stays off. H7 (combo pieces)

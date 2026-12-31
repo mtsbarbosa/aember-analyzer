@@ -23,13 +23,16 @@ val dslCardOverridesArtifacts: List<Pair<String, CardDefinition>> = listOf(
     card("nexus") {
 
         reap(UseOpponentArtifact)
-        fidelity(FidelityLevel.FULL, "Elusive keyword; Reap: use an opponent's ready artifact (Action or Omni, greedy best) as if it were yours")
+        fidelity(FidelityLevel.FULL,
+            "Elusive keyword; " +
+                    "Reap: use an opponent's ready artifact (Action or Omni, greedy best) as if it were yours")
 
     },
     card("remote-access") {
 
         play(UseOpponentArtifact)
-        fidelity(FidelityLevel.FULL, "Play: use an opponent's ready artifact (Action or Omni, greedy best) as if it were yours")
+        fidelity(FidelityLevel.FULL,
+            "Play: use an opponent's ready artifact (Action or Omni, greedy best) as if it were yours")
 
     },
     card("gorm-of-omm") {
@@ -72,7 +75,8 @@ val dslCardOverridesArtifacts: List<Pair<String, CardDefinition>> = listOf(
     card("poltergeist") {
 
         play(UseArtifactAndDestroyIt)
-        fidelity(FidelityLevel.FULL, "Play: use an artifact controlled by any player as if it were yours, then destroy it")
+        fidelity(FidelityLevel.FULL,
+            "Play: use an artifact controlled by any player as if it were yours, then destroy it")
 
     },
     card("imperial-traitor") {
@@ -89,30 +93,36 @@ val dslCardOverridesArtifacts: List<Pair<String, CardDefinition>> = listOf(
     },
     card("mobius-scroll") {
 
-        action("Archive Mobius Scroll and up to 2 cards from your hand", Sequence(listOf(ArchiveSelf, ArchiveFromHand(2, SelfPlayer))))
+        action("Archive Mobius Scroll and up to 2 cards from your hand",
+            Sequence(listOf(ArchiveSelf, ArchiveFromHand(2, SelfPlayer))))
         fidelity(FidelityLevel.FULL, "Action: archive Mobius Scroll and up to 2 cards from your hand")
 
     },
     card("swap-widget") {
 
         action("Rotate a Mars creature out and another one in", RotateHouseCreatures(House.MARS))
-        fidelity(FidelityLevel.FULL, "Action: return a ready friendly Mars creature to hand, play a different-named Mars creature from hand, then ready it")
+        fidelity(FidelityLevel.FULL, "Action: return a ready friendly Mars creature to hand, " +
+                "play a different-named Mars creature from hand, then ready it")
 
     },
     card("evasion-sigil") {
 
         reaction(
-            "before a creature fights, discard the top card of its controller's deck; cancel the fight when it matches the active house",
+            "before a creature fights, discard the top card of its controller's deck; " +
+                    "cancel the fight when it matches the active house",
             EvasionSigilDiscardAndCancel,
             matches = { _, _, _, event -> event is FightDeclared }
         )
-        fidelity(FidelityLevel.FULL, "Before a creature fights, discard the top card of its controller's deck; if it is of the active house, the fight is cancelled")
+        fidelity(FidelityLevel.FULL, "Before a creature fights, " +
+                "discard the top card of its controller's deck; if it is of the active house, the fight is cancelled")
 
     },
     card("world-tree") {
 
-        action("Return a creature from your discard pile to the top of your deck", ReturnDiscardCreatureToTopOfDeck)
-        fidelity(FidelityLevel.FULL, "Action: return a creature from your discard pile to the top of your deck")
+        action("Return a creature from your discard pile to the top of your deck",
+            ReturnDiscardCreatureToTopOfDeck)
+        fidelity(FidelityLevel.FULL,
+            "Action: return a creature from your discard pile to the top of your deck")
 
     },
 
@@ -125,7 +135,9 @@ val dslCardOverridesArtifacts: List<Pair<String, CardDefinition>> = listOf(
     card("ritual-of-the-hunt") {
 
         omni(Sequence(listOf(SacrificeSelf, MayUseHouseThisTurn(House.UNTAMED))))
-        fidelity(FidelityLevel.FULL, "Omni: sacrifice Ritual of the Hunt; you may use friendly Untamed creatures for the remainder of the turn")
+        fidelity(FidelityLevel.FULL,
+            "Omni: sacrifice Ritual of the Hunt; " +
+                    "you may use friendly Untamed creatures for the remainder of the turn")
 
     },
 

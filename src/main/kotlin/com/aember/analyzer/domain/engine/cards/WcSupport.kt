@@ -45,7 +45,13 @@ internal fun Ctx.heal(target: InPlayCard, amount: Int) {
 }
 
 /** Every handwritten Worlds Collide card, registered after the AoA set by `buildCoreCardLibrary`. */
-internal val wcCards: List<Pair<String, CardDefinition>> = wcWardEnrageCards + wcSaurianCards + wcStarAllianceCards + wcBlasterCards + wcBrobnarCards + wcDisCards + wcLogosCards + wcShadowsCards + wcUntamedCards + wcMoreCards + wcAnomalyCards + wcAbilityCards
+internal val wcCards: List<Pair<String, CardDefinition>> =
+    wcWardEnrageCards + wcSaurianCards +
+            wcStarAllianceCards + wcBlasterCards +
+            wcBrobnarCards + wcDisCards +
+            wcLogosCards + wcShadowsCards +
+            wcUntamedCards + wcMoreCards +
+            wcAnomalyCards + wcAbilityCards
 
 /** Exalt: puts 1 amber on [target] from nowhere (keyteki `ExaltAction`); it is the same token as captured amber. */
 internal fun Ctx.exalt(target: InPlayCard, times: Int = 1) {
@@ -67,7 +73,8 @@ internal fun Ctx.readyAndUse(candidates: List<InPlayCard>, fightOnly: Boolean = 
         creature.exhausted = wasExhausted
         value?.let { creature to (it + if (wasExhausted) 0.5 else 0.0) }
     }
-    val chosen = pick("ready-use", scored.map { it.first }) { scored.maxByOrNull { it.second }?.first } ?: return false
+    val chosen = pick("ready-use", scored.map { it.first }) {
+        scored.maxByOrNull { it.second }?.first } ?: return false
     chosen.exhausted = false
     log("${chosen.cardId} is readied")
     return bridge.useByEffect(g, p, chosen.instanceId, fightOnly)
@@ -86,8 +93,11 @@ internal fun housesAmong(cards: List<InPlayCard>) = cards.map { it.house }.toSet
 internal fun Ctx.useReady(candidates: List<InPlayCard>): Boolean {
     val bridge = g.playBridge ?: r.playBridge ?: return false
     val usable = candidates.filter { !it.exhausted }
-        .mapNotNull { creature -> bridge.effectUseValue(g, p, creature.instanceId, false)?.let { creature to it } }
-    val chosen = pick("use-creature", usable.map { it.first }) { usable.maxByOrNull { it.second }?.first } ?: return false
+        .mapNotNull { creature ->
+            bridge.effectUseValue(g, p, creature.instanceId, false)
+                  ?.let { creature to it } }
+    val chosen = pick("use-creature", usable.map { it.first }) {
+        usable.maxByOrNull { it.second }?.first } ?: return false
     return bridge.useByEffect(g, p, chosen.instanceId, false)
 }
 
@@ -129,7 +139,8 @@ internal fun Ctx.arrangeTop(n: Int) {
     log("${p.name} looks at the top ${top.size} cards of their deck and puts them back in order")
 }
 
-/** Archives [count] cards of the hand: the match's scripted choice (positions in the hand), else the least wanted ones. */
+/** Archives [count] cards of the hand: the match's scripted choice
+ * (positions in the hand), else the least wanted ones. */
 internal fun Ctx.archiveChosen(count: Int) {
     val hand = p.hand.toList()
     val picked = choose(hand) { handByLeastWanted().take(count).map { id -> hand.indexOf(id) } }

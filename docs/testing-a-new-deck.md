@@ -44,14 +44,14 @@ The report has a `set` score and an `all` score. They have different medians, so
 
 ## Reading the fields
 
-| Field | Meaning |
-|-------|---------|
-| `aemberScore` | `50 + 12.5·ln(r/r_median)`: 50 is the pool median; about 1 point per 2pp win-rate edge against an equal deck (2 points subtle, 5 clear) |
-| `aemberScoreLow` / `aemberScoreHigh` | 95% bootstrap interval on the score |
-| `percentile` | Rank within the pool |
-| `winRate` | Raw win rate over the matches just played; it depends on who the opponents are |
-| `timeouts` | Games that hit the round limit, counted as draws; many of them compress differences |
-| `anchorBatchUuid` | The ladder the score was computed against |
+| Field                                | Meaning                                                                                                                                 |
+|--------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------|
+| `aemberScore`                        | `50 + 12.5·ln(r/r_median)`: 50 is the pool median; about 1 point per 2pp win-rate edge against an equal deck (2 points subtle, 5 clear) |
+| `aemberScoreLow` / `aemberScoreHigh` | 95% bootstrap interval on the score                                                                                                     |
+| `percentile`                         | Rank within the pool                                                                                                                    |
+| `winRate`                            | Raw win rate over the matches just played; it depends on who the opponents are                                                          |
+| `timeouts`                           | Games that hit the round limit, counted as draws; many of them compress differences                                                     |
+| `anchorBatchUuid`                    | The ladder the score was computed against                                                                                               |
 
 Aember Scores from ladders over different pool compositions are not comparable: the median is the anchor, and adding or
 removing decks moves it.

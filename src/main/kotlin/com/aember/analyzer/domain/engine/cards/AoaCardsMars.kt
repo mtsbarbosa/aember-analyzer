@@ -24,7 +24,7 @@ private fun stunEnemyReaper() = custom("Stun the enemy creature that reaped") {
     find((g.currentEvent as CreatureReaped).instanceId)?.let { stunAll(listOf(it)) }
 }
 
-private fun enemyReap(g: Any, playerIndex: Int, e: Any) = e is CreatureReaped && e.playerIndex != playerIndex
+private fun enemyReap(playerIndex: Int, e: Any) = e is CreatureReaped && e.playerIndex != playerIndex
 
 internal val aoaMarsCards: List<Pair<String, CardDefinition>> = listOf(
     card("carpet-phloxem") {
@@ -46,15 +46,14 @@ internal val aoaMarsCards: List<Pair<String, CardDefinition>> = listOf(
             // All three go at once: the creature is destroyed with its upgrades still attached, so they still apply.
             creature?.let { r.destroyCreaturesNow(g, listOf(it)) }
             if (host != null && upgradeToDestroy != null && host in all && upgradeToDestroy in host.upgrades) {
-                val upgrade = upgradeToDestroy
-                host.upgrades.remove(upgrade)
-                g.player(upgrade.ownerIndex).discard.add(upgrade.cardId)
-                log("${upgrade.cardId} is destroyed")
+                host.upgrades.remove(upgradeToDestroy)
+                g.player(upgradeToDestroy.ownerIndex).discard.add(upgradeToDestroy.cardId)
+                log("${upgradeToDestroy.cardId} is destroyed")
                 r.library?.let {
                     EventBus.emit(
                         it,
                         g,
-                        CardLeftPlay(upgrade.instanceId, upgrade.cardId, upgrade.ownerIndex, upgrade.controllerIndex)) }
+                        CardLeftPlay(upgradeToDestroy.instanceId, upgradeToDestroy.cardId, upgradeToDestroy.ownerIndex, upgradeToDestroy.controllerIndex)) }
             }
         })
         full()
@@ -153,7 +152,7 @@ internal val aoaMarsCards: List<Pair<String, CardDefinition>> = listOf(
     },
     card("mber-conduction-unit") {
         reaction("Stun an enemy creature that makes the first reap of the turn", stunEnemyReaper()) { g, p, _, e ->
-            enemyReap(g, p.index, e) && g.creatureReapsThisTurn == 1
+            enemyReap(p.index, e) && g.creatureReapsThisTurn == 1
         }
         full()
     },
@@ -219,7 +218,7 @@ internal val aoaMarsCards: List<Pair<String, CardDefinition>> = listOf(
     },
     card("storm-crawler") {
         hooks { fightDamage = { _, base, _, _ -> minOf(base, 1) } }
-        reaction("Stun an enemy creature after it reaps", stunEnemyReaper()) { g, p, _, e -> enemyReap(g, p.index, e) }
+        reaction("Stun an enemy creature after it reaps", stunEnemyReaper()) { _, p, _, e -> enemyReap(p.index, e) }
         full()
     },
     card("tyxl-beambuckler") {
@@ -266,7 +265,7 @@ internal val aoaMarsCards: List<Pair<String, CardDefinition>> = listOf(
         full()
     },
     card("zysysyx-shockworm") {
-        reaction("Stun an enemy creature after it reaps", stunEnemyReaper()) { g, p, _, e -> enemyReap(g, p.index, e) }
+        reaction("Stun an enemy creature after it reaps", stunEnemyReaper()) { _, p, _, e -> enemyReap(p.index, e) }
         full()
     },
     card("containment-field") {

@@ -11,8 +11,10 @@ import com.aember.analyzer.domain.engine.events.FightResolved
 import com.aember.analyzer.domain.engine.events.HouseChosen
 import com.aember.analyzer.domain.engine.events.KeyForged
 import com.aember.analyzer.domain.engine.events.TurnEnded
+import com.aember.analyzer.domain.engine.model.GameState
 import com.aember.analyzer.domain.engine.model.InPlayCard
 import com.aember.analyzer.domain.engine.model.Keyword
+import com.aember.analyzer.domain.engine.model.PlayerState
 import com.aember.analyzer.domain.model.CardType
 import com.aember.analyzer.domain.model.House
 
@@ -41,27 +43,41 @@ internal val wcUntamedCards: List<Pair<String, CardDefinition>> = listOf(
     card("cauldron-boil") {
         play(removal(
             "Deal damage to each creature equal to the damage on it",
-            { g, p -> RemovalSides(g.opponent(p).creatures.any { it.damage > 0 }, p.creatures.any { it.damage > 0 }) },
-            { g, _ -> g.players.flatMap { it.creatures }.filter { it.damage > 0 } }
+            { g, p ->
+                RemovalSides(
+                    g.opponent(p).creatures.any { it.damage > 0 },
+                    p.creatures.any { it.damage > 0 }) },
+            { g, _ ->
+                g.players
+                    .flatMap { it.creatures }
+                    .filter { it.damage > 0 } }
         ) {
-            (p.creatures + opp.creatures).filter { it.damage > 0 }.toList().forEach { damage(it, it.damage) }
+            (p.creatures + opp.creatures)
+                .filter { it.damage > 0 }
+                .toList()
+                .forEach { damage(it, it.damage) }
         })
         full()
     },
     card("fangtooth-cavern") {
-        on("At the end of your turn, destroy the least powerful creature", { _, p, _, e -> e is TurnEnded && e.playerIndex == p.index }) {
+        on("At the end of your turn, destroy the least powerful creature", {
+            _, p, _, e -> e is TurnEnded && e.playerIndex == p.index }) {
             val pool = mine + theirs
             val least = pool.minOfOrNull { it.power } ?: return@on
             val ties = pool.filter { it.power == least }
             // keyteki `mostStat`: the player chooses among the tied creatures of either side.
-            pick("fangtooth-cavern", ties) { ties.firstOrNull { it.controllerIndex != p.index } ?: ties.first() }?.let { destroy(it) }
+            pick("fangtooth-cavern", ties) {
+                ties.firstOrNull { it.controllerIndex != p.index }
+                    ?: ties.first() }
+            ?.let { destroy(it) }
         }
         full()
     },
     card("ghosthawk") {
         play(custom("You may reap with each neighboring creature, one at a time") {
             val bridge = g.playBridge ?: r.playBridge ?: return@custom
-            // keyteki `eachNeighbor`: the player picks the first neighbor (or none), then the one on the other side reaps too.
+            // keyteki `eachNeighbor`: the player picks the first neighbor (or none),
+            // then the one on the other side reaps too.
             val line = p.creatures
             val at = line.indexOf(c)
             val left = line.getOrNull(at - 1)
@@ -74,30 +90,38 @@ internal val wcUntamedCards: List<Pair<String, CardDefinition>> = listOf(
             bridge.reapWith(g, p, first.instanceId)
             // the other side as it is now (Ghosthawk may have left play; then the neighbor it had)
             val now = p.creatures.indexOf(c)
-            val second = if (now >= 0) p.creatures.getOrNull(if (firstWasLeft) now + 1 else now - 1) else otherSide?.takeIf { it in p.creatures }
-            if (second != null && second !== first) bridge.reapWith(g, p, second.instanceId)
+            val second =
+                if (now >= 0) p.creatures.getOrNull(if (firstWasLeft) now + 1 else now - 1)
+                else otherSide?.takeIf { it in p.creatures }
+            if (second != null && second !== first)
+                bridge.reapWith(g, p, second.instanceId)
         })
         full()
     },
     card("harmonia") {
-        on("After you play a creature, if there are more enemy creatures than friendly creatures, gain 1A", { _, p, _, e ->
+        on("After you play a creature, " +
+                "if there are more enemy creatures than friendly creatures, gain 1A", { _, p, _, e ->
             e is CreatureEnteredPlay && e.played && e.playerIndex == p.index
         }) { if (p.creatures.size < opp.creatures.size) gain(1) }
         full()
     },
     card("kangaphant") {
-        on("Each creature gains Reap: Destroy this creature", { _, _, _, e -> e is CreatureReaped }) {
+        on("Each creature gains Reap: Destroy this creature", {
+            _, _, _, e -> e is CreatureReaped }) {
             val reaped = g.currentEvent as? CreatureReaped ?: return@on
             find(reaped.instanceId)?.let { destroy(it) }
         }
         full()
     },
     card("mab-the-mad") {
-        reap(custom("Shuffle Mab the Mad into your deck") { remove(c, LeaveDestination.SHUFFLE_INTO_DECK, "is shuffled into its owner's deck") })
+        reap(custom("Shuffle Mab the Mad into your deck") {
+            remove(c, LeaveDestination.SHUFFLE_INTO_DECK,
+                "is shuffled into its owner's deck") })
         full()
     },
     card("molephin") {
-        on("After A is stolen from you, deal 1D to each enemy creature for each A stolen", { _, p, _, e -> e is AmberStolen && e.victimIndex == p.index }) {
+        on("After A is stolen from you, deal 1D to each enemy creature for each A stolen", {
+            _, p, _, e -> e is AmberStolen && e.victimIndex == p.index }) {
             val stolen = g.currentEvent as? AmberStolen ?: return@on
             theirs.toList().forEach { damage(it, stolen.amount) }
         }
@@ -107,17 +131,25 @@ internal val wcUntamedCards: List<Pair<String, CardDefinition>> = listOf(
         persistent { modifyKeyCost(1, PayerScope.ANY) }
         play(removal("Deal 4D to a creature", anyCreatureSides) {
             val enemies = theirs
-            pick("musthic-murmook", all) { enemies.filter { kills(it, 4) }.maxByOrNull { it.worth } ?: enemies.maxByOrNull { it.worth } ?: mine.filter { it !== c }.minByOrNull { it.worth } ?: c }?.let { damage(it, 4) }
+            pick("musthic-murmook", all) {
+                enemies
+                    .filter { kills(it, 4) }
+                    .maxByOrNull { it.worth }
+                    ?: enemies.maxByOrNull { it.worth }
+                    ?: mine.filter { it !== c }.minByOrNull { it.worth } ?: c }
+            ?.let { damage(it, 4) }
         })
         full()
     },
     card("unnatural-selection") {
-        val others = { g: com.aember.analyzer.domain.engine.model.GameState, p: com.aember.analyzer.domain.engine.model.PlayerState ->
+        val others = { g: GameState, p: PlayerState ->
             val own = p.creatures.sortedByDescending { it.worth }.take(3)
             val enemy = g.opponent(p).creatures.sortedBy { it.worth }.take(3)
             (p.creatures + g.opponent(p).creatures).filter { it !in own && it !in enemy && !it.ward }
         }
-        play(removal("Choose 3 friendly creatures and 3 enemy creatures. Destroy each other creature", anyCreatureSides, others) {
+        play(removal(
+            "Choose 3 friendly creatures and 3 enemy creatures. Destroy each other creature",
+            anyCreatureSides, others) {
             // keyteki prompts only when a side has more than 3 creatures (otherwise they are all chosen)
             fun kept(side: List<InPlayCard>, default: List<InPlayCard>): List<InPlayCard> =
                 if (side.size <= 3) side
@@ -133,25 +165,30 @@ internal val wcUntamedCards: List<Pair<String, CardDefinition>> = listOf(
     },
     card("vineapple-tree") {
         persistent { modifyKeyCostDynamic(PayerScope.ANY) { _, self -> self.counters["growth"] ?: 0 } }
-        action("Put a growth counter on Vineapple Tree", custom("Put a growth counter on Vineapple Tree") {
+        action("Put a growth counter on Vineapple Tree",
+            custom("Put a growth counter on Vineapple Tree") {
             c.counters["growth"] = (c.counters["growth"] ?: 0) + 1
             log("${c.cardId} gets a growth counter (${c.counters["growth"]})")
         })
-        on("After a player forges a key, remove each growth counter", { _, _, _, e -> e is KeyForged }) { c.counters.remove("growth") }
+        on("After a player forges a key, remove each growth counter", {
+            _, _, _, e -> e is KeyForged }) {
+            c.counters.remove("growth") }
         full()
     },
     card("deepwood-druid") {
         playReap(custom("Fully heal a neighboring creature") {
             val options = neighbors(c).toList()
-            pick("deepwood-druid", options) { options.filter { it.damage > 0 }.maxByOrNull { it.damage } }?.let {
-                it.damage = 0
-                log("${it.cardId} is fully healed")
+            pick("deepwood-druid", options) {
+                options.filter { it.damage > 0 }.maxByOrNull { it.damage } }?.let {
+                    it.damage = 0
+                    log("${it.cardId} is fully healed")
             }
         })
         full()
     },
     card("eldest-bear") {
-        beforeFight(custom("While in the center of your battleline: gain 2A") { if (inCenter()) gain(2) })
+        beforeFight(custom("While in the center of your battleline: gain 2A") {
+            if (inCenter()) gain(2) })
         full()
     },
     card("instrument-of-silence") {
@@ -162,11 +199,18 @@ internal val wcUntamedCards: List<Pair<String, CardDefinition>> = listOf(
         full()
     },
     card("low-dawn") {
-        play(custom("If there are 3 or more Untamed creatures in your discard pile, gain 2A. Shuffle each Untamed creature from your discard pile into your deck") {
-            val untamed = p.discard.filter { id -> data(id)?.let { it.type == CardType.CREATURE && house(id) == House.UNTAMED } == true }
+        play(custom("If there are 3 or more Untamed creatures in your discard pile, gain 2A. " +
+                "Shuffle each Untamed creature from your discard pile into your deck") {
+            val untamed = p.discard.filter { id ->
+                data(id)
+                    ?.let { it.type == CardType.CREATURE && house(id) == House.UNTAMED } == true }
             if (untamed.size >= 3) gain(2)
-            untamed.forEach { p.discard.remove(it); p.library.add(it) }
-            if (untamed.isNotEmpty()) { p.library.shuffle(g.rng); log("${untamed.size} Untamed creatures are shuffled into ${p.name}'s deck") }
+            untamed.forEach {
+                p.discard.remove(it); p.library.add(it) }
+            if (untamed.isNotEmpty()) {
+                p.library.shuffle(g.rng)
+                log("${untamed.size} Untamed creatures are shuffled into ${p.name}'s deck")
+            }
         })
         full()
     },
@@ -178,14 +222,19 @@ internal val wcUntamedCards: List<Pair<String, CardDefinition>> = listOf(
         full()
     },
     card("the-fittest") {
-        play(custom("Give each friendly creature a +1 power counter") { mine.forEach { addPower(it, 1) } })
+        play(custom("Give each friendly creature a +1 power counter") {
+            mine.forEach { addPower(it, 1) } })
         full()
     },
     card("creed-of-nature") {
-        omni(custom("Sacrifice Creed of Nature. Choose a creature: it gains skirmish and assault X (its power) this turn") {
+        omni(custom("Sacrifice Creed of Nature. Choose a creature: " +
+                "it gains skirmish and assault X (its power) this turn") {
             r.destroyArtifact(g, c)
             // keyteki: "if you do, choose a creature" (any side)
-            val pick = pick("creed-of-nature", all) { mine.filter { !it.exhausted }.maxByOrNull { it.power } ?: mine.maxByOrNull { it.power } }
+            val pick = pick("creed-of-nature", all) {
+                mine.filter { !it.exhausted }
+                    .maxByOrNull { it.power }
+                    ?: mine.maxByOrNull { it.power } }
             pick?.let {
                 it.grantedKeywordsThisTurn["skirmish"] = 1
                 it.grantedKeywordsThisTurn["assault"] = it.power
@@ -195,29 +244,38 @@ internal val wcUntamedCards: List<Pair<String, CardDefinition>> = listOf(
         full()
     },
     card("giant-gnawbill") {
-        on("After a player chooses an active house, that player destroys an artifact of that house", { _, _, _, e -> e is HouseChosen }) {
+        on("After a player chooses an active house, that player destroys an artifact of that house", {
+            _, _, _, e -> e is HouseChosen }) {
             val chosen = g.currentEvent as? HouseChosen ?: return@on
             val chooser = g.player(chosen.playerIndex)
             val other = g.player(1 - chosen.playerIndex)
-            // keyteki: the player who chose picks any artifact of that house, either side (the opponent's first by default)
+            // keyteki: the player who chose picks any artifact of that house, either side
+            // (the opponent's first by default)
             val options = other.artifacts.filter { house(it.cardId, other) == chosen.house } +
                 chooser.artifacts.filter { house(it.cardId, chooser) == chosen.house }
             if (options.isEmpty()) return@on
-            val picked = choose(options.map { it.cardId }) { listOf(0) }.firstOrNull()?.let { options.getOrNull(it) } ?: options.first()
+            val picked =
+                choose(options.map { it.cardId }) { listOf(0) }
+                    .firstOrNull()
+                    ?.let { options.getOrNull(it) }
+                    ?: options.first()
             r.destroyArtifact(g, picked)
         }
         full()
     },
     card("moor-wolf") {
         play(custom("Ready each other Wolf creature") {
-            all.filter { it !== c && it.has("wolf") }.forEach { it.exhausted = false; log("${it.cardId} is readied") }
+            all.filter { it !== c && it.has("wolf") }.forEach {
+                it.exhausted = false; log("${it.cardId} is readied") }
         })
         full()
     },
     card("nepeta-gigantica") {
         fun stunnable(t: InPlayCard) = !t.stun && (t.power >= 5 || t.has("giant"))
-        action("Stun a creature with power 5 or higher, or stun a Giant creature", removal("Stun a creature with power 5 or higher or a Giant", { g, p ->
-            RemovalSides(g.opponent(p).creatures.any { stunnable(it) }, p.creatures.any { stunnable(it) })
+        action("Stun a creature with power 5 or higher, or stun a Giant creature",
+            removal("Stun a creature with power 5 or higher or a Giant", { g, p ->
+            RemovalSides(g.opponent(p).creatures.any { stunnable(it) },
+                p.creatures.any { stunnable(it) })
         }) {
             // either side (keyteki): with only our own to choose, one of ours is stunned
             val options = (mine + theirs).filter { stunnable(it) }
@@ -236,7 +294,8 @@ internal val wcUntamedCards: List<Pair<String, CardDefinition>> = listOf(
     },
     card("wild-spirit") {
         grantsReap = true
-        on("This creature gains Reap: Capture 1A", { _, _, card, e -> e is CreatureReaped && card.hostId == e.instanceId }) {
+        on("This creature gains Reap: Capture 1A", {
+            _, _, card, e -> e is CreatureReaped && card.hostId == e.instanceId }) {
             host?.let { capture(it, 1) }
         }
         full()

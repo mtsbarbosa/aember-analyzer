@@ -6,7 +6,7 @@ Last updated: 2026-12-31
 
 Read this section first. The rest of the file is reference and history; where they disagree, this section wins.
 
-### State (2026-12-31, after batch 156)
+### State (2026-12-31, after batch 157)
 
 - Branch `feature/fidelity-deck-audits`. Check `git status` for uncommitted work.
 - Sets: CotA, Age of Ascension and Worlds Collide (with its anomalies). All cards of those sets have a script; 508
@@ -15,15 +15,15 @@ Read this section first. The rest of the file is reference and history; where th
 - Pools: `cota` (52 decks), `aoa` (35), `wc` (28) and `all`, their union (115). Seed lists `<pool>-pool.txt`, hand
   tiers `docs/deck-pool/<pool>-tiers.json`, trackers `docs/deck-pool/<pool>.md`; the live pools are in
   `.simulations/pools/` (gitignored).
-- Current ladders (batch 156; `cota`, `aoa` and `wc` are unchanged since batch 155; seed 12345, 30 matches per pairing),
+- Current ladders (batch 157 — speed only, identical to the batch 156 ones; seed 12345, 30 matches per pairing),
   published as `docs/deck-pool/<pool>-ladder.md` and `.html`:
 
-  | Pool | Batch | Tier Spearman |
-  |---|---|---|
-  | `cota` | `fbbac839-6091-4b2f-a012-9a0091eab917` | 0.780 |
-  | `aoa` | `229c7a59-2e35-491c-a01d-c5d6aa6bbfaa` | 0.781 |
-  | `wc` | `f2c8c488-74e8-4115-92c7-552117e60558` | 0.864 |
-  | `all` | `d86555da-9d00-452a-8bab-ed8b7290ce06` | 0.790 |
+  | Pool   | Batch                                  | Tier Spearman |
+  |--------|----------------------------------------|---------------|
+  | `cota` | `6dd367e8-7c43-49a8-a505-df137cc8fd3a` | 0.780         |
+  | `aoa`  | `46966def-2639-4647-8ad7-79e625e7ea09` | 0.781         |
+  | `wc`   | `eeb2edf7-a100-497d-8850-d1b020f93e5c` | 0.864         |
+  | `all`  | `3136aa6a-e877-4b69-a944-6b3126be3704` | 0.790         |
 
   The last published ladder of each pool is tracked in `baselines/<pool>/`, so any machine has a previous one to
   compare with (`.simulations/` is per machine).
@@ -685,20 +685,20 @@ Test-specific overrides are in `src/test/resources/application-test.yml`.
 | DSL effects        | `domain/engine/dsl/Effect.kt`, `EffectResolver.kt` (dispatcher + shared helpers) + `EffectResolverAmber/Combat/Cards/Control/Reactions.kt` (handler groups), `CardDsl.kt`, `DslCardScript.kt` |
 | Static effects     | `domain/engine/effects/EffectRegistry.kt`, `StaticEffect.kt`, `UseRestriction.kt`                                                                                                             |
 | Event bus          | `domain/engine/events/GameEvent.kt`, `EventBus.kt`, `dsl/CardDsl.kt` (reactions)                                                                                                              |
-| Card definitions   | `domain/engine/cards/` (see "DSL / Card Coverage")                                                                                                                                             |
+| Card definitions   | `domain/engine/cards/` (see "DSL / Card Coverage")                                                                                                                                            |
 | Generator          | `tools/generate-core-cards.py`                                                                                                                                                                |
 | Fidelity           | `domain/engine/fidelity/FidelityLevel.kt`, `CardFidelity.kt`, `FidelityReportService.kt`, `VerifiedCardRegistry.kt`, `CardFidelityAggregator.kt`                                              |
-| Parity harness     | `src/test/kotlin/com/aember/analyzer/engine/support/*`, `engine/cota/CoreParityPilotTest.kt`, `tools/port-keyteki-specs.mjs`                                                                 |
-| AI                 | `domain/ai/TacticalAI.kt`, `domain/ai/tactical/` (see "The tactical AI"), `AISettings.kt` + `settings/`, `GreedyAI.kt`, `RandomAI.kt`                                                                                                                      |
+| Parity harness     | `src/test/kotlin/com/aember/analyzer/engine/support/*`, `engine/cota/CoreParityPilotTest.kt`, `tools/port-keyteki-specs.mjs`                                                                  |
+| AI                 | `domain/ai/TacticalAI.kt`, `domain/ai/tactical/` (see "The tactical AI"), `AISettings.kt` + `settings/`, `GreedyAI.kt`, `RandomAI.kt`                                                         |
 | Services           | `application/SimulationService.kt`, `MassSimulationService.kt`, `LadderService.kt`, `MassSimulationAsyncExecutor.kt`, `DeckImportService.kt`                                                  |
 | Ratings            | `domain/rating/BradleyTerryCalculator.kt`, `RatingAggregator.kt`, `DeckRating.kt`                                                                                                             |
 | Storage            | `infrastructure/persistence/FileSystemMassSimulationRepository.kt`, `FileSystemDeckPoolRepository.kt`                                                                                         |
 | CLI/REST           | `adapter/cli/AemberCliRunner.kt`, `adapter/rest/SimulationController.kt`, `MassSimulationController.kt`, `LadderController.kt`, `DeckController.kt`, `DeckPoolController.kt`                  |
-| Stored positions   | `infrastructure/persistence/PositionCodec.kt`, `application/PositionService.kt`, `adapter/rest/PositionController.kt`, `tools/positions.py`, `GameEngine.resume`                               |
-| Measuring          | `tools/ai-ab.py` (A/B, `--stop`, `--touched`), `tools/ai-trace.py` (no-behaviour-change check), `docs/ab-speed.md`                                                                             |
+| Stored positions   | `infrastructure/persistence/PositionCodec.kt`, `application/PositionService.kt`, `adapter/rest/PositionController.kt`, `tools/positions.py`, `GameEngine.resume`                              |
+| Measuring          | `tools/ai-ab.py` (A/B, `--stop`, `--touched`), `tools/ai-trace.py` (no-behaviour-change check), `docs/ab-speed.md`                                                                            |
 | Matchup discounts  | `tools/matchup_discounts.py`, `docs/deck-pool/matchup-discounts.json` (the same rule is repeated in `tools/ladder-html.template.html`)                                                        |
 | Smoke test         | `tools/smoke-test.py`                                                                                                                                                                         |
-| Tests              | `src/test/kotlin/com/aember/analyzer/engine/*` (set-generic), `engine/{cota,aoa,wc}/*` (card tests per set), `src/test/kotlin/com/aember/analyzer/simulation/*`                                       |
+| Tests              | `src/test/kotlin/com/aember/analyzer/engine/*` (set-generic), `engine/{cota,aoa,wc}/*` (card tests per set), `src/test/kotlin/com/aember/analyzer/simulation/*`                               |
 
 ## How to Analyze a Gameplay Log
 
@@ -895,7 +895,7 @@ differs from this checklist.
 
 | What                           | Where                                                                                                         |
 |--------------------------------|---------------------------------------------------------------------------------------------------------------|
-| Card data per set              | `master-vault-data/packs/<Code>.json` (`cards[]`: `id`, `house`, `type`, `text`, `keywords`, `traits`, ...)    |
+| Card data per set              | `master-vault-data/packs/<Code>.json` (`cards[]`: `id`, `house`, `type`, `text`, `keywords`, `traits`, ...)   |
 | Expansion ids / release order  | `master-vault-data/expansions.json`                                                                           |
 | Reference card implementations | `server/game/cards/<NN>-<Set>/*.js`                                                                           |
 | Reference behaviour specs      | `test/server/cards/<NN>-<Set>/*.spec.js`                                                                      |

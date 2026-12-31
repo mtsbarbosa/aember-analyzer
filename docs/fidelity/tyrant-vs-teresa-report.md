@@ -12,17 +12,17 @@ Better play on both sides (rollout search) leaves it at 71%.
 
 ## Hypotheses
 
-| # | Hypothesis | Test | Result |
-|---|---|---|---|
-| H1 | The wipes (2x Axiom of Grisk, No Safety in Numbers) hurt Teresa far more than the field | Tyrant never plays them | **Confirmed.** Costs 30.4 points against Teresa, 9.4 against the field. The 8 pool decks with Axiom beat Teresa 14.5 ±12 above the model, the other 106 are on it |
-| H2 | Teresa sets off Spartasaur by killing Tyrant creatures | Card removal, count in 400 logs | Rejected. Teresa's attacks set it off 0.02 times a game. Spartasaur is worth 15.2 (6.3 on the field), mostly from the Tyrant's turns |
-| H3 | Teresa kills Brend and feeds a 3 amber steal | Card removal | Rejected. Brend is worth 9.2 against Teresa, 10.2 against the field |
-| H4 | Teresa attacks a Reassembling Automaton that cannot die | `rebuildAware` | **Confirmed, small.** 3.7 ±0.4 points |
-| H5 | The engine differs from keyteki | Rock-Hurling Giant; Remote Access | Giant: real fault, fixed, 0.0 on this matchup. Remote Access forced to use an artifact: no game of the matchup changes, not kept |
-| H6 | Teresa misuses its double-edged cards | Teresa never plays each | Rejected. Standardized Testing, Save the Pack, Punctuated Equilibrium, Remote Access, Rustgnawer all help Teresa |
-| H7 | Teresa fights too much or too little | `fightWeight`, `reapWeight` on one side | Rejected. At most 3 points |
-| H8 | Tactical AI play in general | Rollout search, 240 games an arm | Large for each deck alone, small together (below) |
-| H9 | Luck | 16,000 games | Confirmed for part: 90% observed, 74.5% true |
+| #  | Hypothesis                                                                              | Test                                    | Result                                                                                                                                                            |
+|----|-----------------------------------------------------------------------------------------|-----------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| H1 | The wipes (2x Axiom of Grisk, No Safety in Numbers) hurt Teresa far more than the field | Tyrant never plays them                 | **Confirmed.** Costs 30.4 points against Teresa, 9.4 against the field. The 8 pool decks with Axiom beat Teresa 14.5 ±12 above the model, the other 106 are on it |
+| H2 | Teresa sets off Spartasaur by killing Tyrant creatures                                  | Card removal, count in 400 logs         | Rejected. Teresa's attacks set it off 0.02 times a game. Spartasaur is worth 15.2 (6.3 on the field), mostly from the Tyrant's turns                              |
+| H3 | Teresa kills Brend and feeds a 3 amber steal                                            | Card removal                            | Rejected. Brend is worth 9.2 against Teresa, 10.2 against the field                                                                                               |
+| H4 | Teresa attacks a Reassembling Automaton that cannot die                                 | `rebuildAware`                          | **Confirmed, small.** 3.7 ±0.4 points                                                                                                                             |
+| H5 | The engine differs from keyteki                                                         | Rock-Hurling Giant; Remote Access       | Giant: real fault, fixed, 0.0 on this matchup. Remote Access forced to use an artifact: no game of the matchup changes, not kept                                  |
+| H6 | Teresa misuses its double-edged cards                                                   | Teresa never plays each                 | Rejected. Standardized Testing, Save the Pack, Punctuated Equilibrium, Remote Access, Rustgnawer all help Teresa                                                  |
+| H7 | Teresa fights too much or too little                                                    | `fightWeight`, `reapWeight` on one side | Rejected. At most 3 points                                                                                                                                        |
+| H8 | Tactical AI play in general                                                             | Rollout search, 240 games an arm        | Large for each deck alone, small together (below)                                                                                                                 |
+| H9 | Luck                                                                                    | 16,000 games                            | Confirmed for part: 90% observed, 74.5% true                                                                                                                      |
 
 | Who searches | Tyrant wins |
 |---|---|

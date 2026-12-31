@@ -8,13 +8,17 @@ import com.aember.analyzer.domain.model.House
 val dslCardOverridesCombat: List<Pair<String, CardDefinition>> = listOf(
     card("save-the-pack") {
 
-        play(Sequence(listOf(DestroyEach(DamagedCreatures), GainChains(1, SelfPlayer))))
+        play(Sequence(
+            listOf(DestroyEach(DamagedCreatures), GainChains(1, SelfPlayer))))
         fidelity(FidelityLevel.FULL, "Destroys each damaged creature; gain 1 chain")
 
     },
     card("coward-s-end") {
 
-        play(Sequence(listOf(GainChains(3, SelfPlayer), DestroyEach(UndamagedCreatures))))
+        play(Sequence(
+            listOf(
+                GainChains(3, SelfPlayer),
+                DestroyEach(UndamagedCreatures))))
         fidelity(FidelityLevel.FULL, "Destroys each undamaged creature; gain 3 chains")
 
     },
@@ -51,7 +55,8 @@ val dslCardOverridesCombat: List<Pair<String, CardDefinition>> = listOf(
     card("hecatomb") {
 
         play(DestroyEach(CreaturesOfHouse(House.DIS), amberPerDestroyed = true))
-        fidelity(FidelityLevel.FULL, "Destroys each Dis creature; each player gains 1 amber per own creature destroyed")
+        fidelity(FidelityLevel.FULL,
+            "Destroys each Dis creature; each player gains 1 amber per own creature destroyed")
 
     },
     card("champion-s-challenge") {
@@ -74,8 +79,12 @@ val dslCardOverridesCombat: List<Pair<String, CardDefinition>> = listOf(
     },
     card("the-common-cold") {
 
-        play(Sequence(listOf(DealDamage(1, AnyCreature(Scope.ALL)), DestroyEach(CreaturesOfHouse(House.MARS), onlyIfFavorable = true))))
-        fidelity(FidelityLevel.FULL, "1 damage to all; may destroy all Mars creatures when favorable")
+        play(Sequence(
+            listOf(
+                DealDamage(1, AnyCreature(Scope.ALL)),
+                DestroyEach(CreaturesOfHouse(House.MARS), onlyIfFavorable = true))))
+        fidelity(FidelityLevel.FULL,
+            "1 damage to all; may destroy all Mars creatures when favorable")
 
     },
     card("piranha-monkeys") {
@@ -100,31 +109,38 @@ val dslCardOverridesCombat: List<Pair<String, CardDefinition>> = listOf(
     card("foggify") {
 
         play(DenyCreatureFightsNextTurn)
-        fidelity(FidelityLevel.FULL, "Opponent cannot use creatures to fight on their next turn (plays and discards allowed)")
+        fidelity(FidelityLevel.FULL,
+            "Opponent cannot use creatures to fight on their next turn (plays and discards allowed)")
     
     },
     card("lady-maxena") {
 
         play(Stun(AnyCreature()))
         action("Return Lady Maxena to its owner's hand", ReturnToHand(SelfCreature))
-        fidelity(FidelityLevel.FULL, "Play: stun a creature; Action: return Lady Maxena to its owner's hand")
+        fidelity(FidelityLevel.FULL,
+            "Play: stun a creature; Action: return Lady Maxena to its owner's hand")
     
     },
     card("shield-of-justice") {
 
         play(GrantDamageImmunity(FriendlyCreature(Scope.ALL)))
-        fidelity(FidelityLevel.FULL, "Friendly creatures cannot be dealt damage for the remainder of the turn")
+        fidelity(FidelityLevel.FULL,
+            "Friendly creatures cannot be dealt damage for the remainder of the turn")
     
     },
     card("protectrix") {
 
-        reap(Sequence(listOf(Heal(3, AnyCreature(), fully = true), GrantDamageImmunity(LastHealedTarget))))
-        fidelity(FidelityLevel.FULL, "Reap: fully heals a creature; it cannot be dealt damage for the remainder of the turn")
+        reap(Sequence(
+            listOf(
+                Heal(3, AnyCreature(), fully = true), GrantDamageImmunity(LastHealedTarget))))
+        fidelity(FidelityLevel.FULL,
+            "Reap: fully heals a creature; it cannot be dealt damage for the remainder of the turn")
     
     },
     card("twin-bolt-emission") {
 
-        play(Sequence(listOf(DealDamage(2, AnyCreature()), DealDamage(2, AnyCreatureExceptLastDamaged))))
+        play(Sequence(listOf(DealDamage(2, AnyCreature()),
+            DealDamage(2, AnyCreatureExceptLastDamaged))))
         fidelity(FidelityLevel.FULL, "Deals 2 damage to a creature and 2 to a different creature")
     
     },
@@ -136,12 +152,16 @@ val dslCardOverridesCombat: List<Pair<String, CardDefinition>> = listOf(
                     Sacrifice(FriendlyCreature()),
                     Conditional(
                         SacrificedTarget,
-                        Sequence(listOf(DealDamage(3, AnyCreature()), DealDamage(3, AnyCreatureExceptLastDamaged)))
+                        Sequence(
+                            listOf(
+                                DealDamage(3, AnyCreature()),
+                                DealDamage(3, AnyCreatureExceptLastDamaged)))
                     )
                 )
             )
         )
-        fidelity(FidelityLevel.FULL, "Sacrifices a friendly creature; deals 3 damage each to 2 creatures")
+        fidelity(FidelityLevel.FULL,
+            "Sacrifices a friendly creature; deals 3 damage each to 2 creatures")
     
     },
     card("sergeant-zakiel") {
@@ -153,7 +173,8 @@ val dslCardOverridesCombat: List<Pair<String, CardDefinition>> = listOf(
     card("booby-trap") {
 
         play(DealDamage(4, CreatureNotOnFlank, splash = 2))
-        fidelity(FidelityLevel.FULL, "Deals 4 damage with 2 splash to a creature that is not on a flank")
+        fidelity(FidelityLevel.FULL,
+            "Deals 4 damage with 2 splash to a creature that is not on a flank")
     
     },
     card("blinding-light") {
@@ -188,8 +209,14 @@ val dslCardOverridesCombat: List<Pair<String, CardDefinition>> = listOf(
     },
     card("yxilo-bolter") {
 
-        reap(Sequence(listOf(DealDamage(2, AnyCreature()), Conditional(DamageDestroyedTarget, Purge(LastDamagedTarget)))))
-        fight(Sequence(listOf(DealDamage(2, AnyCreature()), Conditional(DamageDestroyedTarget, Purge(LastDamagedTarget)))))
+        reap(Sequence(
+            listOf(
+                DealDamage(2, AnyCreature()), Conditional(
+                    DamageDestroyedTarget, Purge(LastDamagedTarget)))))
+        fight(Sequence(
+            listOf(
+                DealDamage(2, AnyCreature()), Conditional(
+                    DamageDestroyedTarget, Purge(LastDamagedTarget)))))
         fidelity(FidelityLevel.FULL, "All effect sentences mapped")
 
     },
@@ -199,8 +226,10 @@ val dslCardOverridesCombat: List<Pair<String, CardDefinition>> = listOf(
     // ---------------------------------------------------------------------,
     card("eater-of-the-dead") {
 
-        reap(Sequence(listOf(PurgeCreatureFromDiscard, Conditional(PurgedTarget, AddPowerCounters(1, SelfCreature)))))
-        fight(Sequence(listOf(PurgeCreatureFromDiscard, Conditional(PurgedTarget, AddPowerCounters(1, SelfCreature)))))
+        reap(Sequence(listOf(PurgeCreatureFromDiscard, Conditional(
+            PurgedTarget, AddPowerCounters(1, SelfCreature)))))
+        fight(Sequence(listOf(PurgeCreatureFromDiscard, Conditional(
+            PurgedTarget, AddPowerCounters(1, SelfCreature)))))
         fidelity(FidelityLevel.FULL, "Fight/Reap: purge a creature from a discard pile; if you do, gain a +1 power counter")
 
     },
@@ -212,21 +241,25 @@ val dslCardOverridesCombat: List<Pair<String, CardDefinition>> = listOf(
     },
     card("mothergun") {
 
-        action("Reveal any number of Mars cards from your hand", DealDamagePerHouseCardInHand(House.MARS, AnyCreature()))
-        fidelity(FidelityLevel.FULL, "Action: reveals all Mars cards from hand (greedy) and deals damage equal to that count to a creature")
+        action("Reveal any number of Mars cards from your hand",
+            DealDamagePerHouseCardInHand(House.MARS, AnyCreature()))
+        fidelity(FidelityLevel.FULL,
+            "Action: reveals all Mars cards from hand (greedy) and deals damage equal to that count to a creature")
 
     },
     card("snudge") {
 
         reap(ReturnArtifactOrFlankCreatureToHand)
         fight(ReturnArtifactOrFlankCreatureToHand)
-        fidelity(FidelityLevel.FULL, "Fight/Reap: return the opponent's artifact (or strongest flank creature) to its owner's hand")
+        fidelity(FidelityLevel.FULL,
+            "Fight/Reap: return the opponent's artifact (or strongest flank creature) to its owner's hand")
 
     },
     card("positron-bolt") {
 
         play(DealDamageFlankCascade)
-        fidelity(FidelityLevel.FULL, "Play: deal 3 damage to a flank creature, 2 to its neighbor and 1 to the next")
+        fidelity(FidelityLevel.FULL,
+            "Play: deal 3 damage to a flank creature, 2 to its neighbor and 1 to the next")
 
     },
     card("guardian-demon") {
@@ -235,19 +268,22 @@ val dslCardOverridesCombat: List<Pair<String, CardDefinition>> = listOf(
         play(healThenDamage)
         reap(healThenDamage)
         fight(healThenDamage)
-        fidelity(FidelityLevel.FULL, "Play/Fight/Reap: heal up to 2 damage from a creature and deal that amount to another creature")
+        fidelity(FidelityLevel.FULL,
+            "Play/Fight/Reap: heal up to 2 damage from a creature and deal that amount to another creature")
 
     },
     card("cooperative-hunting") {
 
         play(DealDividedDamage(1, EnemyCreature(Scope.ALL)))
-        fidelity(FidelityLevel.FULL, "Play: deal 1 damage per friendly creature, divided among creatures")
+        fidelity(FidelityLevel.FULL,
+            "Play: deal 1 damage per friendly creature, divided among creatures")
 
     },
     card("red-hot-armor") {
 
         play(StripEnemyArmorAndDamagePerLost)
-        fidelity(FidelityLevel.FULL, "Play: each enemy creature loses its armor until end of turn and takes 1 damage per armor lost")
+        fidelity(FidelityLevel.FULL,
+            "Play: each enemy creature loses its armor until end of turn and takes 1 damage per armor lost")
 
     },
     card("squawker") {
@@ -263,13 +299,15 @@ val dslCardOverridesCombat: List<Pair<String, CardDefinition>> = listOf(
             DealDamage(3, FlankCreature),
             Conditional(DamageDestroyedTarget, Purge(LastDamagedTarget))
         )))
-        fidelity(FidelityLevel.FULL, "Omni: sacrifice Special Delivery, deal 3 damage to a flank creature; purge it if this destroys it")
+        fidelity(FidelityLevel.FULL,
+            "Omni: sacrifice Special Delivery, deal 3 damage to a flank creature; purge it if this destroys it")
 
     },
     card("lord-golgotha") {
 
         beforeFight(DealDamageToFightsNeighbors(3))
-        fidelity(FidelityLevel.FULL, "Before Fight: deal 3 damage to each neighbor of the creature Lord Golgotha fights")
+        fidelity(FidelityLevel.FULL,
+            "Before Fight: deal 3 damage to each neighbor of the creature Lord Golgotha fights")
 
     },
     card("bulleteye") {
@@ -295,13 +333,16 @@ val dslCardOverridesCombat: List<Pair<String, CardDefinition>> = listOf(
     card("potion-of-invulnerability") {
 
         omni(Sequence(listOf(SacrificeSelf, GrantDamageImmunity(FriendlyCreature(Scope.ALL)))))
-        fidelity(FidelityLevel.FULL, "Omni: sacrifice Potion of Invulnerability; friendly creatures cannot be dealt damage for the remainder of the turn")
+        fidelity(FidelityLevel.FULL,
+            "Omni: sacrifice Potion of Invulnerability; " +
+                    "friendly creatures cannot be dealt damage for the remainder of the turn")
 
     },
     card("gabos-longarms") {
 
         beforeFight(ChangeFightDamageTarget)
-        fidelity(FidelityLevel.FULL, "Before Fight: deal the fight damage to the chosen creature instead of the one Gabos fights")
+        fidelity(FidelityLevel.FULL,
+            "Before Fight: deal the fight damage to the chosen creature instead of the one Gabos fights")
 
     },
 

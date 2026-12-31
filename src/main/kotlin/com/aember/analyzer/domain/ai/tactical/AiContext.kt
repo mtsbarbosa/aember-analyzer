@@ -38,8 +38,27 @@ private val decimalSeparator = DecimalFormatSymbols.getInstance(Locale.getDefaul
 /**
  * The same text as `String.format("%.2f", value)`, without parsing a format string: scoring writes a rationale for
  * every candidate action, which made this a tenth of a match. Java still rounds anything close to a tie.
+ *
+ * The text is memoized per raw bits: the same values repeat constantly across a match's rationale lines
+ * (0.00, the same bonus twice, ...) and the near-tie fallback goes through `String.format`, which profiled
+ * at ~4% of the server's compute samples (batch 151's profile). The cache is per thread because several
+ * matches run at once and each thread formats its own numbers; it dies with the thread. Same bits in,
+ * same text out — the game results cannot move, and `ai-trace` must stay at 0 differing matches.
  */
+private val formatCache = ThreadLocal.withInitial { HashMap<Long, String>(256) }
+private const val FORMAT_CACHE_MAX = 1024
+
 internal fun format(value: Double): String {
+    val bits = value.toRawBits()
+    val cache = formatCache.get()
+    val cached = cache[bits]
+    if (cached != null) return cached
+    val text = formatUncached(value)
+    if (cache.size < FORMAT_CACHE_MAX) cache[bits] = text
+    return text
+}
+
+private fun formatUncached(value: Double): String {
     val scaled = kotlin.math.abs(value) * 100.0
     val whole = kotlin.math.floor(scaled)
     if (!(scaled < 1e12) || kotlin.math.abs(scaled - whole - 0.5) < 1e-3) return String.format("%.2f", value)

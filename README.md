@@ -9,6 +9,8 @@ Card data and reference behaviour come from the neighbouring **keyteki** reposit
 This file covers setup and everyday use. [`AGENTS.md`](AGENTS.md) holds the full reference:
 current state, REST API, architecture, card DSL, fidelity system and tests.
 
+**Every command with examples**, including a `curl` for each REST route, is in [`docs/commands.md`](docs/commands.md).
+
 ## Prerequisites
 
 - JDK 21
@@ -85,13 +87,13 @@ Stored positions for repeatable scenarios are recorded and screened with `tools/
 
 ## Where things are
 
-| Path | Contents |
-| --- | --- |
-| `src/main/kotlin/com/aember/analyzer/` | Application (hexagonal layout: `domain`, `application`, `infrastructure`, `adapter`) |
-| `tools/` | Ladder, probe, A/B, card generator and smoke-test scripts |
-| `docs/deck-pool/` | Pool tracker, tier labels, ladder standings |
-| `docs/fidelity/` | Card inventory, ladder comparisons, investigations |
-| `docs/01-…` to `docs/07-…`, `docs/decision-tree/` | KeyForge rules, sets, card database, early AI design notes |
+| Path                                              | Contents                                                                             |
+|---------------------------------------------------|--------------------------------------------------------------------------------------|
+| `src/main/kotlin/com/aember/analyzer/`            | Application (hexagonal layout: `domain`, `application`, `infrastructure`, `adapter`) |
+| `tools/`                                          | Ladder, probe, A/B, card generator and smoke-test scripts                            |
+| `docs/deck-pool/`                                 | Pool tracker, tier labels, ladder standings                                          |
+| `docs/fidelity/`                                  | Card inventory, ladder comparisons, investigations                                   |
+| `docs/01-…` to `docs/07-…`, `docs/decision-tree/` | KeyForge rules, sets, card database, early AI design notes                           |
 
 ## Troubleshooting
 

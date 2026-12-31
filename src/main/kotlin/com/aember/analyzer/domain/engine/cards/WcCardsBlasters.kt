@@ -9,7 +9,8 @@ import com.aember.analyzer.domain.engine.model.InPlayCard
  */
 private fun CardDefinition.blaster(officerId: String, bonus: Ctx.() -> Unit) {
     // Attached to the officer when played: the bonus. (A blaster played on another creature does nothing yet.)
-    play(custom("When attached to its officer, a bonus") { if (host?.cardId == officerId) bonus() })
+    play(custom("When attached to its officer, a bonus") {
+        if (host?.cardId == officerId) bonus() })
     grantsReap = true
     val shoot: Ctx.() -> Unit = shoot@{
         val here = host
@@ -19,7 +20,8 @@ private fun CardDefinition.blaster(officerId: String, bonus: Ctx.() -> Unit) {
         val officers = mine.filter { it.cardId == officerId && c !in it.upgrades }
         val canMove = here != null && here.cardId != officerId && officers.isNotEmpty()
         if (confirm("blaster-move", canMove)) {
-            val officer = if (canMove) pick("blaster-officer", officers) { officers.first() } else null
+            val officer = if (canMove) pick("blaster-officer", officers) {
+                officers.first() } else null
             if (here != null && officer != null) {
                 here.upgrades.remove(c)
                 c.hostId = officer.instanceId
@@ -28,14 +30,16 @@ private fun CardDefinition.blaster(officerId: String, bonus: Ctx.() -> Unit) {
                 bonus()
             }
         } else {
-            pick("blaster", mine + theirs) { target(mandatory = false) }?.let { damage(it, 2) }
+            pick("blaster", mine + theirs) {
+                target(mandatory = false) }?.let { damage(it, 2) }
         }
     }
     on("Reap: you may deal 2D to a creature, or move the blaster to its officer", { _, _, card, e ->
         e is com.aember.analyzer.domain.engine.events.CreatureReaped && card.hostId == e.instanceId
     }, shoot)
     on("Fight: you may deal 2D to a creature, or move the blaster to its officer", { _, _, card, e ->
-        e is com.aember.analyzer.domain.engine.events.FightResolved && card.hostId == e.attackerInstanceId && !e.attackerDestroyed
+        e is com.aember.analyzer.domain.engine.events.FightResolved
+                && card.hostId == e.attackerInstanceId && !e.attackerDestroyed
     }, shoot)
     full()
 }
@@ -46,7 +50,8 @@ internal val wcBlasterCards: List<Pair<String, CardDefinition>> = listOf(
         blaster("sci-officer-qincan") {
             // keyteki: "you may archive a creature in play", any creature of either side.
             if (all.isEmpty() || !confirm("qincan-s-blaster", true)) return@blaster
-            val victim = pick("qincan-s-blaster", all) { theirs.maxByOrNull { it.worth } ?: all.minByOrNull { it.worth } } ?: return@blaster
+            val victim = pick("qincan-s-blaster", all) {
+                theirs.maxByOrNull { it.worth } ?: all.minByOrNull { it.worth } } ?: return@blaster
             remove(victim, LeaveDestination.ARCHIVES, "archives")
         }
     },
@@ -63,13 +68,22 @@ internal val wcBlasterCards: List<Pair<String, CardDefinition>> = listOf(
     card("ingram-s-blaster") {
         blaster("medic-ingram") {
             // keyteki: not optional, any creature; only a damaged one is changed.
-            pick("ingram-s-blaster", mine + theirs) { mine.filter { it.damage > 0 }.maxByOrNull { it.damage } }
-                ?.takeIf { it.damage > 0 }?.let { it.damage = 0; log("${it.cardId} is fully healed") }
+            pick("ingram-s-blaster", mine + theirs) {
+                mine.filter { it.damage > 0 }
+                    .maxByOrNull { it.damage } }
+                ?.takeIf { it.damage > 0 }
+                ?.let {
+                    it.damage = 0
+                    log("${it.cardId} is fully healed")
+                }
         }
     },
     card("molina-s-blaster") {
         blaster("armsmaster-molina") {
-            if (confirm("molina-s-blaster", true)) pick("molina-s-blaster", mine + theirs) { target(mandatory = false) }?.let { damage(it, 3) }
+            if (confirm("molina-s-blaster", true))
+                pick("molina-s-blaster", mine + theirs) {
+                    target(mandatory = false) }
+                    ?.let { damage(it, 3) }
         }
     },
     card("garcia-s-blaster") { blaster("sensor-chief-garcia") { steal(1) } },
@@ -81,14 +95,22 @@ internal val wcBlasterCards: List<Pair<String, CardDefinition>> = listOf(
             repeat(n) {
                 val left = all.filter { it !in chosen }
                 val next = pick("walls-blaster", left) {
-                    left.filter { it.controllerIndex != p.index && !it.stun }.maxByOrNull { it.worth }
-                        ?: left.filter { it.controllerIndex != p.index }.maxByOrNull { it.worth } ?: left.minByOrNull { it.worth }
+                    left.filter { it.controllerIndex != p.index && !it.stun }
+                        .maxByOrNull { it.worth }
+                        ?: left.filter { it.controllerIndex != p.index }
+                               .maxByOrNull { it.worth }
+                               ?: left.minByOrNull { it.worth }
                 } ?: return@repeat
                 chosen += next
             }
             chosen.forEach { it.stun = true; log("${it.cardId} is stunned") }
         }
     },
-    card("chan-s-blaster") { blaster("commander-chan") { if (confirm("chan-s-blaster", true)) useReady(mine.filter { it !== host }) } },
-    card("khrkhar-s-blaster") { blaster("lieutenant-khrkhar") { host?.let { ward(it) } } }
+    card("chan-s-blaster") {
+        blaster("commander-chan") {
+            if (confirm("chan-s-blaster", true))
+                useReady(mine.filter { it !== host }) } },
+    card("khrkhar-s-blaster") {
+        blaster("lieutenant-khrkhar") {
+            host?.let { ward(it) } } }
 )
