@@ -12,19 +12,20 @@ Read this section first. The rest of the file is reference and history; where th
 - Sets: CotA, Age of Ascension and Worlds Collide (with its anomalies). All cards of those sets have a script; 508
   catalog cards are verified against keyteki specs (`fidelity/verified-cards.txt`). No later set is seeded
   (`MM_PLAN.md`).
-- Pools: `cota` (52 decks), `aoa` (35), `wc` (28) and `all`, their union (115). Seed lists `<pool>-pool.txt`, hand
+- Pools: `cota` (52 decks), `aoa` (35), `wc` (38) and `all`, their union (125). Seed lists `<pool>-pool.txt`, hand
   tiers `docs/deck-pool/<pool>-tiers.json`, trackers `docs/deck-pool/<pool>.md`; the live pools are in
   `.simulations/pools/` (gitignored).
-- Current ladders (batch 158 for `cota` and `all`; `aoa` and `wc` are the batch 157 ones, which the CotA-only change of
-  158 does not touch; seed 12345, 30 matches per pairing),
+- Current ladders (batch 158 code; `wc` and `all` were rerun on 2026-12-31 after 10 decks were added to `wc` for cards
+  no deck or only one deck had, so they have no comparison with the ones before; `aoa` is the batch 157 one, which the
+  CotA-only change of 158 does not touch; seed 12345, 30 matches per pairing),
   published as `docs/deck-pool/<pool>-ladder.md` and `.html`:
 
   | Pool   | Batch                                  | Tier Spearman |
   |--------|----------------------------------------|---------------|
   | `cota` | `266a0e67-dc0d-427b-8b0c-614daeba4415` | 0.783         |
   | `aoa`  | `46966def-2639-4647-8ad7-79e625e7ea09` | 0.781         |
-  | `wc`   | `eeb2edf7-a100-497d-8850-d1b020f93e5c` | 0.864         |
-  | `all`  | `2ad21af3-8ac2-4bb7-8ed6-31dcdb83727d` | 0.790         |
+  | `wc`   | `fa9d7ae1-1a5d-4a3f-a31e-0fca77f12aa8` | 0.787         |
+  | `all`  | `4e3f72ca-7aa9-440e-a6f6-0e86b7ba0c7c` | 0.781         |
 
   The last published ladder of each pool is tracked in `baselines/<pool>/`, so any machine has a previous one to
   compare with (`.simulations/` is per machine).
