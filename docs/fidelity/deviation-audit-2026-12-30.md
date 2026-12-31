@@ -45,6 +45,12 @@ against all other decks.
   and K. A. Queen against Pelifiel, new to the top 20 (mostly luck). Not discounted: 1 and 9 (suspicious), 2, 5, 10 and
   14 (to play by hand), 7 and 15 (unexplained), and Chang against Pelifiel, also new (28 points replayed, no card
   explains it).
+- Row 9, Kudo-egg against Gideon (2026-12-31): the owner played 3 games (`keyteki-companion`, Kudo-egg's seat), Kudo-egg
+  won all three and Gideon forged no key. Judged real and discounted by 32 points (ladder +37, 12,000 replayed games
+  +31); Gideon reaped once in about 35 turns, seldom having a creature of the active house.
+- Row 1, Theodora against Boxmon (batch 156): the owner played 5 games, Theodora won 4. Buggy is no longer played
+  there; over 10,000 games Theodora goes from 38% to 47.5%. The 30 ladder games still show the pairing as the largest
+  gap.
 
 ## Decks for manual games
 

@@ -1,12 +1,12 @@
 # Agent Handoff — aember-analyzer
 
-Last updated: 2026-12-30
+Last updated: 2026-12-31
 
 ## Start here
 
 Read this section first. The rest of the file is reference and history; where they disagree, this section wins.
 
-### State (2026-12-30, after batch 155)
+### State (2026-12-31, after batch 156)
 
 - Branch `feature/fidelity-deck-audits`. Check `git status` for uncommitted work.
 - Sets: CotA, Age of Ascension and Worlds Collide (with its anomalies). All cards of those sets have a script; 508
@@ -15,15 +15,15 @@ Read this section first. The rest of the file is reference and history; where th
 - Pools: `cota` (52 decks), `aoa` (35), `wc` (28) and `all`, their union (115). Seed lists `<pool>-pool.txt`, hand
   tiers `docs/deck-pool/<pool>-tiers.json`, trackers `docs/deck-pool/<pool>.md`; the live pools are in
   `.simulations/pools/` (gitignored).
-- Current ladders (batch 155; `aoa` and `wc` are unchanged since batch 154; seed 12345, 30 matches per pairing),
+- Current ladders (batch 156; `cota`, `aoa` and `wc` are unchanged since batch 155; seed 12345, 30 matches per pairing),
   published as `docs/deck-pool/<pool>-ladder.md` and `.html`:
 
   | Pool | Batch | Tier Spearman |
   |---|---|---|
-  | `cota` | `48f6a783-2ff2-4a5e-9069-d4434811ac89` | 0.780 |
-  | `aoa` | `ba42391d-8db3-4f9e-acf5-01947a682a42` | 0.781 |
-  | `wc` | `36b85004-6d82-4a71-a2f6-596c0b4877ec` | 0.864 |
-  | `all` | `b7b89486-6b57-4c48-be8e-bd06d7f535bd` | 0.790 |
+  | `cota` | `fbbac839-6091-4b2f-a012-9a0091eab917` | 0.780 |
+  | `aoa` | `229c7a59-2e35-491c-a01d-c5d6aa6bbfaa` | 0.781 |
+  | `wc` | `f2c8c488-74e8-4115-92c7-552117e60558` | 0.864 |
+  | `all` | `d86555da-9d00-452a-8bab-ed8b7290ce06` | 0.790 |
 
   The last published ladder of each pool is tracked in `baselines/<pool>/`, so any machine has a previous one to
   compare with (`.simulations/` is per machine).
@@ -47,7 +47,7 @@ Read this section first. The rest of the file is reference and history; where th
    (`docs/fidelity/deviation-audit-2026-12-30.md`); the owner plays the tagged ones by hand. A gap the owner judges
    real goes into `docs/deck-pool/matchup-discounts.json` (deck uuids, points forgiven, reason): the page counts it
    less, with a switch and a ◆ mark, and `<pool>-ladder.md` lists it. Ratings never change. Add entries only when the
-   owner says so, and not for a known AI fault. Thirteen are in (2026-12-30).
+   owner says so, and not for a known AI fault. Fourteen are in (thirteen 2026-12-30; Kudo-egg against Gideon 2026-12-31, after hand games).
    **Stale discounts:** entries that only remove the luck of one ladder's 30 games carry `"pool": "all"` and the `batch`
    they were measured on. Every other ladder marks them `stale` by itself (page and `.md`), including a rerun with
    identical results. Nothing has to be done: a stale discount still counts, and publishing never waits for it. Recheck
@@ -82,8 +82,9 @@ Publishing: without a previous ladder over the same pool and settings (the first
 
 AI and matchups:
 
-- Grump Buggy against Banner of Battle (Theodora vs Boxmon; batches 141 and 155): the AI's Buggy raises its own key
-  cost there. Board-count and Banner-conditional rules were measured and rejected; needs a new idea.
+- Theodora vs Boxmon (batches 141, 155, 156): Buggy is now left in hand there (`cards.grumpBuggyGate`), which took
+  Theodora from 38% to 47.5%; the rating model expects about 68% and the owner won 4 of 5. The rest is unexplained: in
+  those games Boxmon reaped and forged much less than the sim's Boxmon does.
 
 - Trading (batch 138): the sim trades most when it has more creatures (24% of those fights), people least (16%); even
   or behind it trades far less than people (12% / 9% against 25% / 18%) and it hits without killing a third as often.

@@ -10,6 +10,12 @@ import com.aember.analyzer.domain.model.CardTag
 import com.aember.analyzer.domain.model.House
 import kotlin.math.roundToInt
 
+/** Tags of the cards that take the opponent's amber or cut it. */
+val TAKES_AMBER_TAGS = arrayOf(
+    CardTag.STEALS, CardTag.CAPTURES, CardTag.STEAL_ALL_BUT, CardTag.REDUCES_AMBER,
+    CardTag.OPPONENT_LOSES, CardTag.DRAINS_OPPONENT
+)
+
 /**
  * What the opponent loses if they cannot choose a house. Only public information: the table, the deck list, the
  * discard and purge piles and the size of their hand. What they hold is estimated roughly, as a person would.
@@ -60,10 +66,7 @@ class HouseBanValuation(private val context: AiContext) {
         return value
     }
 
-    private fun takesAmber(cardId: String): Boolean = library.cardData(cardId)?.tags?.any(
-        CardTag.STEALS, CardTag.CAPTURES, CardTag.STEAL_ALL_BUT, CardTag.REDUCES_AMBER,
-        CardTag.OPPONENT_LOSES, CardTag.DRAINS_OPPONENT
-    ) == true
+    private fun takesAmber(cardId: String): Boolean = library.cardData(cardId)?.tags?.any(*TAKES_AMBER_TAGS) == true
 
     private fun has(cardId: String, tag: CardTag) = library.cardData(cardId)?.tags?.contains(tag) == true
 }

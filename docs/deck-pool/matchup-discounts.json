@@ -154,6 +154,16 @@
       "gapWhenEntered": 34,
       "pool": "all",
       "batch": "b7b89486-6b57-4c48-be8e-bd06d7f535bd"
+    },
+    {
+      "over": "abd95ef2-25ba-439f-9f03-b0553e8a6310",
+      "against": "4b165a22-d4d5-4ad7-8eca-8a235c370488",
+      "overName": "V. N. Kudo-egg of the Unhinged Mansion",
+      "againstName": "Gideon \"Dreaded Hellfire\" de La Mare",
+      "points": 32,
+      "reason": "Judged real by the owner after 3 games by hand (Gideon forged no key); 12,000 replayed games give +31",
+      "date": "2026-12-31",
+      "gapWhenEntered": 37
     }
   ]
 }

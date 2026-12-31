@@ -71,6 +71,7 @@ class PlayCardScorer(
         AmberRules.jammer,
         AmberRules.mutualCapture,
         AmberRules.soulSnatcher,
+        AmberRules.grumpBuggy,
         KeyCheatRules.ownAmberCost,
         KeyCheatRules.keyImpSelfLock,
         TargetRules.onlyOwnTargets,

@@ -1,6 +1,7 @@
 package com.aember.analyzer.domain.ai.tactical.play
 
 import com.aember.analyzer.domain.ai.tactical.valuation.FlowersValuation
+import com.aember.analyzer.domain.ai.tactical.valuation.TAKES_AMBER_TAGS
 import com.aember.analyzer.domain.ai.PlayTiming
 import com.aember.analyzer.domain.ai.tactical.ScoringFormulas
 import com.aember.analyzer.domain.ai.tactical.format
@@ -12,7 +13,14 @@ import com.aember.analyzer.domain.engine.dsl.EachFriendlyUndamagedCreature
 import com.aember.analyzer.domain.engine.dsl.Sequence
 import com.aember.analyzer.domain.engine.model.PlayerState
 import com.aember.analyzer.domain.model.CardType
+import com.aember.analyzer.domain.model.CatalogCard
 import com.aember.analyzer.domain.model.CardTag
+
+/** Grump Buggy counts creatures from this power. */
+private const val BUGGY_BIG_POWER = 5
+
+/** How many more of them the Banner deck needs than ours before Buggy is left in hand. */
+private const val BUGGY_BIG_MARGIN = 3
 
 /** What a play does to the two amber pools and the next forge. */
 internal object AmberRules {
@@ -77,6 +85,26 @@ internal object AmberRules {
         if (theirs <= ours) return@PlayRule null
         val penalty = play.settings.cards.ownRemovalPenalty
         Adjustment(-penalty, "soulSnatcher(creatures $ours against $theirs) -${format(penalty)}", wastesCard = true)
+    }
+
+    /**
+     * Grump Buggy taxes each side for the other's creatures of power 5+, and Banner of Battle lifts its owner's into
+     * that range. Against a Banner deck with [BUGGY_BIG_MARGIN] more such creatures than ours the tax falls mostly on
+     * us (owner). A deck with no other card that takes or cuts amber keeps Buggy anyway: it buys the turns it needs.
+     */
+    val grumpBuggy = PlayRule { play ->
+        if (!play.settings.cards.grumpBuggyGate || play.cardId != "grump-buggy") return@PlayRule null
+        if (play.opponent.deck.cards.none { it.cardId == "banner-of-battle" }) return@PlayRule null
+        fun count(player: PlayerState, wanted: (CatalogCard) -> Boolean) = player.deck.cards
+            .filter { card -> !card.isNonDeck && play.context.library.cardData(card.cardId, player.deck)?.let(wanted) == true }
+            .sumOf { it.count }
+        fun big(card: CatalogCard) = card.type == CardType.CREATURE && (card.power ?: 0) >= BUGGY_BIG_POWER
+        val ours = count(play.player, ::big)
+        val theirs = count(play.opponent, ::big)
+        if (theirs - ours < BUGGY_BIG_MARGIN) return@PlayRule null
+        if (count(play.player) { card -> card.tags.any(*TAKES_AMBER_TAGS) } == 0) return@PlayRule null
+        val penalty = play.settings.cards.ownRemovalPenalty
+        Adjustment(-penalty, "grumpBuggy(big creatures $ours against $theirs) -${format(penalty)}", wastesCard = true)
     }
 
     /** Jammer Pack: +2 key cost. Worth most when the opponent could forge now and not after it. */
