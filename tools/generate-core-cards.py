@@ -8,8 +8,8 @@ import json
 import re
 import pathlib
 
-BASE = pathlib.Path('/home/mateus/work/keyteki/master-vault-data')
-OUT = pathlib.Path('/home/mateus/work/aember-analyzer/src/main/kotlin/com/aember/analyzer/domain/engine/cards/CoreSetDslCards.kt')
+BASE = pathlib.Path.home() / 'work/keyteki/master-vault-data'
+OUT = pathlib.Path(__file__).resolve().parents[1] / 'src/main/kotlin/com/aember/analyzer/domain/engine/cards/CoreSetDslCards.kt'
 
 
 def slugify(title: str) -> str:

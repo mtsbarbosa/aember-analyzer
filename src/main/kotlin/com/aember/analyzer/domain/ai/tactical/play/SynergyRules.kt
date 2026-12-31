@@ -24,7 +24,7 @@ internal class SynergyRules(
         Adjustment(bonus, if (bonus > 0) "chainBonus=${format(bonus)}" else null)
     }
 
-    /** Full Moon / Hunting Witch pay per creature played afterwards: play them first. */
+    /** Full Moon / Hunting Witch pay per creature played afterward: play them first. */
     val beforeCreatures = PlayRule { play ->
         val cards = play.settings.cards
         val timed = play.context.knowledge.playTiming.has(play.cardId, PlayTiming.BEFORE_CREATURES)

@@ -4,14 +4,14 @@ All 204 new AoA cards are hand-written in `domain/engine/cards/AoaCards*.kt` (he
 
 ## Added for AoA
 
-| Area | What | Where |
-|---|---|---|
-| Card hooks | forge forbidden, host/neighbor destroyed, host fight, conditional poison, enters-ready grants, armor prevented, enemy-targeting upgrades, pays from supply, fight damage, play condition | `CardScript`, `dsl/ScriptHooks.kt` |
-| Restrictions | creatures must fight, opponent cannot reap, fight only / attacked only from flank, cannot use while | `UseRestriction.kt` |
-| Static effects | right/left of source, all other with trait, conditional effects | `StaticEffect.kt`, `EffectRegistry.kt` |
-| Turn state | off-house allowances, fight-only house, usable artifacts, reap ban, elusive and blanked creatures, bonus damage and armor, ready after fight | `PlayerState`, `InPlayCard`, `TurnPhases` |
-| Events | `TurnStarted`, `CreatureUsed` | `GameEvent.kt` |
-| Rules | deploy at any position, upgrades on enemy creatures, blanked text (`CardLibrary.scriptOf`), Alpha also applies to cards played by effects, Replicator reap depth capped at 3 | `ActionGenerator`, `ActionExecutor` |
+| Area           | What                                                                                                                                                                                     | Where                                     |
+|----------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-------------------------------------------|
+| Card hooks     | forge forbidden, host/neighbor destroyed, host fight, conditional poison, enters-ready grants, armor prevented, enemy-targeting upgrades, pays from supply, fight damage, play condition | `CardScript`, `dsl/ScriptHooks.kt`        |
+| Restrictions   | creatures must fight, opponent cannot reap, fight only / attacked only from flank, cannot use while                                                                                      | `UseRestriction.kt`                       |
+| Static effects | right/left of source, all other with trait, conditional effects                                                                                                                          | `StaticEffect.kt`, `EffectRegistry.kt`    |
+| Turn state     | off-house allowances, fight-only house, usable artifacts, reap ban, elusive and blanked creatures, bonus damage and armor, ready after fight                                             | `PlayerState`, `InPlayCard`, `TurnPhases` |
+| Events         | `TurnStarted`, `CreatureUsed`                                                                                                                                                            | `GameEvent.kt`                            |
+| Rules          | deploy at any position, upgrades on enemy creatures, blanked text (`CardLibrary.scriptOf`), Alpha also applies to cards played by effects, Replicator reap depth capped at 3             | `ActionGenerator`, `ActionExecutor`       |
 
 ## Partial cards
 
@@ -39,7 +39,7 @@ Smaller deviations seen and left:
 
 ## Core bugs found while adding AoA
 
-Owner and opponent direction (destroyed, bounced and archived cards going to the wrong player; "your opponent" resolved against the active player) is fixed: AGENTS.md anomaly-fix batch 55.
+Owner and opponent direction (destroyed, bounced and archived cards going to the wrong player; "your opponent" resolved against the active player) is fixed: batch 55 in `anomaly-fix-log.md`.
 
 ## Verification
 

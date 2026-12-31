@@ -1,6 +1,7 @@
 package com.aember.analyzer.engine.cota
 
 import com.aember.analyzer.domain.engine.action.ActionGenerator
+import com.aember.analyzer.domain.engine.action.FightUse
 import com.aember.analyzer.domain.model.House
 import com.aember.analyzer.engine.support.CoreCardLibrary
 import com.aember.analyzer.engine.support.scenario
@@ -158,7 +159,7 @@ class Phase3BatchETest {
             play("follow-the-leader")
             val fighters = generator.generate(game)
                 .filterIsInstance<com.aember.analyzer.domain.engine.action.UseCreatureAction>()
-                .filter { it.useType is com.aember.analyzer.domain.engine.action.FightUse }
+                .filter { it.useType is FightUse }
                 .map { p1.creatures.first { c -> c.instanceId == it.instanceId }.cardId }
                 .toSet()
             assertThat(fighters).contains("dust-imp")
@@ -207,7 +208,7 @@ class Phase3BatchETest {
                     action.instanceId == "champion-anaphiel#0-1"
             }
             assertThat(uses).isNotEmpty()
-            assertThat(uses.all { (it as com.aember.analyzer.domain.engine.action.UseCreatureAction).useType is com.aember.analyzer.domain.engine.action.FightUse }).isTrue()
+            assertThat(uses.all { (it as com.aember.analyzer.domain.engine.action.UseCreatureAction).useType is FightUse }).isTrue()
         }
     }
 
@@ -378,8 +379,8 @@ class Phase3BatchETest {
             val fightTargets = generator.generate(game).filter { action ->
                 action is com.aember.analyzer.domain.engine.action.UseCreatureAction &&
                     action.instanceId == "bigtwig#0-1" &&
-                    (action as com.aember.analyzer.domain.engine.action.UseCreatureAction).useType is com.aember.analyzer.domain.engine.action.FightUse
-            }.map { ((it as com.aember.analyzer.domain.engine.action.UseCreatureAction).useType as com.aember.analyzer.domain.engine.action.FightUse).targetInstanceId }
+                    action.useType is FightUse
+            }.map { ((it as com.aember.analyzer.domain.engine.action.UseCreatureAction).useType as FightUse).targetInstanceId }
             assertThat(fightTargets).containsExactly("dust-imp#1-2")
         }
     }

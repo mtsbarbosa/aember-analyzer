@@ -19,7 +19,7 @@ data class PlayerState(
     val creatures: MutableList<InPlayCard> = mutableListOf(),
     val artifacts: MutableList<InPlayCard> = mutableListOf(),
     var keys: Int = 0,
-    /** The colours of the forged keys, in the order forged. */
+    /** The colors of the forged keys, in the order forged. */
     val forgedColors: MutableList<KeyColor> = mutableListOf(),
     /** Livia the Elder: fight effects and reap effects are fight/reap effects for the rest of the turn. */
     var fightReapShared: Boolean = false,
@@ -50,6 +50,12 @@ data class PlayerState(
     var forgedKeyLastTurn: Boolean = false,
     var skipsForgeNextTurn: Boolean = false,
     var keyCostNextTurnBonus: Int = 0,
+    /**
+     * Derived by [com.aember.analyzer.domain.engine.ForgeRules.keyCost] on the first read after the engine
+     * settled the state (EffectRegistry.recalculate, endMainPhase), so the AI's many per-decision reads and
+     * the forge check do not each walk every card in play. Cleared by those points; never set anywhere else.
+     */
+    var keyCostModifierCache: Int? = null,
     var cannotFightNextTurn: Boolean = false,
     var cannotUseCardsNextTurn: Boolean = false,
     /** United Action: houses this player may play cards of for the rest of the turn. */
@@ -146,11 +152,11 @@ class TypedNonHousePlay(
 }
 
 /**
- * Records the colour of the key just forged. The forger may choose among the unforged ones; by default red goes first, or
+ * Records the color of the key just forged. The forger may choose among the unforged ones; by default red goes first, or
  * last when only the opponent's deck holds The Red Baron, which gains elusive from it.
  */
 fun GameState.forgeColor(player: PlayerState) {
-    val unforged = KeyColor.values().filter { it !in player.forgedColors }
+    val unforged = KeyColor.entries.filter { it !in player.forgedColors }
     if (unforged.isEmpty()) return
     fun PlayerState.hasBaron() = deck.cards.any { it.cardId == "the-red-baron" }
     val redLast = opponent(player).hasBaron() && !player.hasBaron()

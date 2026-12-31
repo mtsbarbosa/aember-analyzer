@@ -54,7 +54,7 @@ internal fun EffectResolver.registerControlEffects() {
         target.chains = (target.chains - effect.amount).coerceAtLeast(0)
     }
     register<DrawOnCardPlayThisTurn> { _, player, _, effect ->
-        player.drawOnCardPlayHouses = player.drawOnCardPlayHouses + effect.house
+        player.drawOnCardPlayHouses += effect.house
     }
     register<PlayTopCardIfChosenHouse> { game, player, _, _ ->
         ensureLibraryNotEmpty(game, player)
@@ -92,8 +92,9 @@ internal fun EffectResolver.registerControlEffects() {
         game.log("${player.name} may use friendly ${effect.house} creatures for the remainder of the turn")
     }
     register<AllowUseUpToTwoMarsCards> { game, player, _, _ ->
+        // keyteki lets the player pick: cards that can act now come first.
         val marsCards = (player.creatures.filter { it.house == House.MARS } + player.artifacts.filter { it.house == House.MARS })
-            .sortedByDescending { it.power }
+            .sortedWith(compareBy<InPlayCard> { it.exhausted }.thenBy { it.stun }.thenByDescending { it.power })
             .take(2)
         marsCards.forEach { player.mayUseCardIdsThisTurn.add(it.instanceId) }
         if (marsCards.isEmpty()) {
@@ -138,7 +139,7 @@ internal fun EffectResolver.registerControlEffects() {
     }
     register<TriggerOtherCreatureReap> { game, player, sourceCard, _ ->
         val lib = library ?: return@register
-        fun grants(c: com.aember.analyzer.domain.engine.model.InPlayCard) = c.upgrades.filter { lib.scriptOf(it).grantsReapAbility() }
+        fun grants(c: InPlayCard) = c.upgrades.filter { lib.scriptOf(it).grantsReapAbility() }
         // Only a creature with a reap ability (its own or an upgrade's) is a legal choice; ours first, then the biggest.
         val others = game.players.flatMap { it.creatures }.filter {
             it.instanceId != sourceCard.instanceId && (lib.scriptOf(it).hasReapAbility() || grants(it).isNotEmpty())
@@ -185,7 +186,7 @@ internal fun EffectResolver.registerControlEffects() {
         owner.discard.removeAt(at)
         // Permanent control (until it leaves play); not registered in temporaryControllers.
         val claimed = InPlayCard(
-            instanceId = java.util.UUID.randomUUID().toString(),
+            instanceId = game.newInstanceId(),
             cardId = cardId,
             ownerIndex = owner.index,
             controllerIndex = player.index,
@@ -305,7 +306,7 @@ internal fun EffectResolver.playTopCardOfHouse(game: GameState, player: PlayerSt
     if (played != null) {
         val catalog = library?.cardData(played, player.deck) ?: return
         val inPlay = InPlayCard(
-            instanceId = java.util.UUID.randomUUID().toString(),
+            instanceId = game.newInstanceId(),
             cardId = played,
             ownerIndex = player.index,
             controllerIndex = player.index,

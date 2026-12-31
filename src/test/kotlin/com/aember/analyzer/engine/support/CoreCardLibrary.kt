@@ -18,7 +18,7 @@ import com.fasterxml.jackson.databind.ObjectMapper
 object CoreCardLibrary {
 
     val keytekiDataPath: String =
-        System.getenv("KEYTEKI_DATA_PATH") ?: "/home/mateus/work/keyteki/master-vault-data"
+        System.getenv("KEYTEKI_DATA_PATH") ?: "${System.getProperty("user.home")}/work/keyteki/master-vault-data"
 
     /** Catalog of every supported set, shared by the library and by tests that audit card coverage. */
     val cards: List<CatalogCard> by lazy {
@@ -39,7 +39,7 @@ object CoreCardLibrary {
 
 /**
  * New Worlds Collide cards still waiting for a script, a tag line and a review (`fidelity/wc-pending.txt`,
- * WC_PLAN.md C3). The list starts full and only shrinks; the coverage ratchet fails on an entry whose card is
+ * WC). The list starts full and only shrinks; the coverage ratchet fails on an entry whose card is
  * already registered, so an implemented card cannot stay on it.
  */
 object WcPending {

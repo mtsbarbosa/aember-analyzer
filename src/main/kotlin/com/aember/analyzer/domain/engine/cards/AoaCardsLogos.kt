@@ -7,7 +7,6 @@ import com.aember.analyzer.domain.engine.events.CreatureReaped
 import com.aember.analyzer.domain.engine.events.HouseChosen
 import com.aember.analyzer.domain.engine.events.TurnEnded
 import com.aember.analyzer.domain.engine.events.TurnStarted
-import com.aember.analyzer.domain.engine.model.InPlayCard
 import com.aember.analyzer.domain.model.CardType
 import com.aember.analyzer.domain.model.House
 
@@ -150,7 +149,7 @@ internal val aoaLogosCards: List<Pair<String, CardDefinition>> = listOf(
     },
     card("archimedes") {
         hooks {
-            neighborDestroyed = { r, g, p, _, neighbor ->
+            neighborDestroyed = { _, g, _, _, neighbor ->
                 if (!neighbor.relocated) {
                     neighbor.relocated = true
                     g.player(neighbor.ownerIndex).archives.add(neighbor.cardId)
@@ -178,7 +177,7 @@ internal val aoaLogosCards: List<Pair<String, CardDefinition>> = listOf(
         full()
     },
     card("fila-the-researcher") {
-        on("After a creature is played next to Fila, draw a card", { g, p, card, e ->
+        on("After a creature is played next to Fila, draw a card", { _, p, card, e ->
             e is CreatureEnteredPlay && e.played && e.playerIndex == p.index && e.instanceId != card.instanceId && p.creatures.let { line ->
                 val at = line.indexOfFirst { it.instanceId == card.instanceId }
                 at >= 0 && listOfNotNull(line.getOrNull(at - 1), line.getOrNull(at + 1)).any { it.instanceId == e.instanceId }

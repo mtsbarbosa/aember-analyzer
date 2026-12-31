@@ -82,7 +82,6 @@ class PersistentEffectsTest {
     @Test
     fun `King of the Crag weakens enemy Brobnar creatures`() {
         val game = game()
-        val player = game.activePlayer()
         val enemyGiant = creature("test-giant", 1, power = 5, house = House.BROBNAR)
         val enemyMars = creature("test-martian", 1, power = 5, house = House.MARS)
         game.opponent().creatures.add(enemyGiant)
@@ -113,7 +112,6 @@ class PersistentEffectsTest {
     @Test
     fun `aura loss that drops power below damage destroys the creature`() {
         val game = game()
-        val player = game.activePlayer()
         val weak = creature("test-weak", 1, power = 2)
         weak.damage = 1
         game.opponent().creatures.add(weak)
@@ -328,6 +326,9 @@ class PersistentEffectsTest {
         // Push the mechanic to the middle.
         player.creatures.remove(mechanic)
         player.creatures.add(1, mechanic)
+        // The key-cost modifier is re-derived when the engine settles the state; the direct battleline
+        // move (which keyteki recomputes itself) needs the explicit re-evaluation here.
+        EffectRegistry.recalculate(library, game)
         assertThat(ForgeRules.keyCost(library, game, player)).isEqualTo(6)
     }
 

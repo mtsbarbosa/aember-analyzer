@@ -1,13 +1,15 @@
 # aember-analyzer
 
 A Kotlin + Spring Boot + PostgreSQL service that imports **KeyForge** decks, simulates AI-vs-AI
-matches and rates deck performance. It covers the Core set (*Call of the Archons*).
+matches and rates deck performance. It covers *Call of the Archons*, *Age of Ascension* and *Worlds Collide*.
 
 Card data and reference behaviour come from the neighbouring **keyteki** repository
 (`~/work/keyteki`); the rules knowledge base is in `docs/`.
 
 This file covers setup and everyday use. [`AGENTS.md`](AGENTS.md) holds the full reference:
-current state, REST API, architecture, card DSL, fidelity system, tests and change history.
+current state, REST API, architecture, card DSL, fidelity system and tests.
+
+**Every command with examples**, including a `curl` for each REST route, is in [`docs/commands.md`](docs/commands.md).
 
 ## Prerequisites
 
@@ -24,7 +26,7 @@ podman-compose up -d      # or: docker compose up -d
 ```
 
 PostgreSQL listens on `localhost:54320` (user, password and database: `aember`). Flyway runs the
-migrations and the Core catalog is seeded when it is empty.
+migrations, and catalog cards that are missing are seeded at start.
 
 ```bash
 ./gradlew test            # uses an embedded PostgreSQL, no container needed
@@ -57,6 +59,10 @@ python3 tools/ladder-html.py <batch-uuid> --tiers docs/deck-pool/cota-tiers.json
                                           # shared ladder.css / ladder.js written next to it)
 ```
 
+Or publish all of it, plus a comparison with the previous ladder, in one step: `tools/ladder-publish.sh "" "" cota`.
+Publishing keeps a small tracked copy of the pool's ladder in `baselines/`, so another machine can compare against it
+after a pull.
+
 Rating a single new deck is described in [`docs/testing-a-new-deck.md`](docs/testing-a-new-deck.md).
 
 Free disk space used by old batches in `.simulations/`:
@@ -66,17 +72,28 @@ Free disk space used by old batches in `.simulations/`:
 ./gradlew cleanSimulations                    # keeps the newest 5 (-PsimKeep=N to change)
 ```
 
-Deleted batches can no longer be used as ladder comparison baselines.
+Deleted batches can no longer be compared against, except each pool's last published ladder (tracked in `baselines/`).
+Pools, AI traces and stored positions are kept.
+
+Compare two AI settings on the same games (app running), stopping once the answer is clear:
+
+```bash
+python3 tools/ai-ab.py --pool all --top-burst 200 --games 800 --stop 0.5 --b "tactical:gangKill=false"
+```
+
+To look for better values of all numeric AI settings, see [`docs/ai-sweep.md`](docs/ai-sweep.md).
+
+Stored positions for repeatable scenarios are recorded and screened with `tools/positions.py` (`--help`).
 
 ## Where things are
 
-| Path | Contents |
-| --- | --- |
-| `src/main/kotlin/com/aember/analyzer/` | Application (hexagonal layout: `domain`, `application`, `infrastructure`, `adapter`) |
-| `tools/` | Ladder, probe, A/B, card generator and smoke-test scripts |
-| `docs/deck-pool/` | Pool tracker, tier labels, ladder standings |
-| `docs/fidelity/` | Card inventory, ladder comparisons, investigations |
-| `docs/01-…` to `docs/07-…`, `docs/decision-tree/` | KeyForge rules, sets, card database, AI design notes |
+| Path                                              | Contents                                                                             |
+|---------------------------------------------------|--------------------------------------------------------------------------------------|
+| `src/main/kotlin/com/aember/analyzer/`            | Application (hexagonal layout: `domain`, `application`, `infrastructure`, `adapter`) |
+| `tools/`                                          | Ladder, probe, A/B, card generator and smoke-test scripts                            |
+| `docs/deck-pool/`                                 | Pool tracker, tier labels, ladder standings                                          |
+| `docs/fidelity/`                                  | Card inventory, ladder comparisons, investigations                                   |
+| `docs/01-…` to `docs/07-…`, `docs/decision-tree/` | KeyForge rules, sets, card database, early AI design notes                           |
 
 ## Troubleshooting
 
@@ -84,7 +101,7 @@ Deleted batches can no longer be used as ladder comparison baselines.
   configuration. `podman-compose down -v && podman-compose up -d` recreates it and **deletes the
   imported decks**.
 - **`Expansion 341 is not supported`**: the catalog is empty. Check `keyteki.data.path` and restart
-  the app.
+  the app. For other expansion numbers the set is not supported (341, 435, 452 and 453 are).
 
 ## License
 

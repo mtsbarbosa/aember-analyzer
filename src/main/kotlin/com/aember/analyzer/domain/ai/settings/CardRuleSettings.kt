@@ -22,6 +22,8 @@ data class CardRuleSettings(
      * Alpha card is played first, an Omega card only when nothing else useful is left, and a card with both
      * (Swindle) replaces the turn only when its steal is worth more than the actions given up.
      */
+    /** "If your opponent has fewer creatures" (Flaxia) waits for the creatures that would turn it on. */
+    val countGatedLast: Boolean = true,
     val alphaOmegaOrder: Boolean = true,
     val alphaFirstBonus: Double = 3.0,
     /**
@@ -33,15 +35,15 @@ data class CardRuleSettings(
     val infurnaceMidPick: Boolean = true,
     val infurnaceDangerMargin: Int = 3,
     val infurnaceDrainMin: Int = 3,
-    val infurnaceThreatWeight: Double = 0.5,
+    val infurnaceThreatWeight: Double = 0.25,
     /** Grommid's ban ends when it dies: its death counts as a gain while creatures are stuck in hand, Squawker shortens the ban. */
     val grommidExit: Boolean = true,
     val grommidStuckValue: Double = 0.2,
     /** Grommid is played after our other creatures and discarded on a weak or losing board (owner rule). */
     val grommidTiming: Boolean = true,
     val grommidPlayLastPenalty: Double = 0.3,
-    val grommidDiscardPenalty: Double = 1.0,
-    val grommidMinMars: Int = 2,
+    val grommidDiscardPenalty: Double = 2.0,
+    val grommidMinMars: Int = 3,
     val grommidBehindMargin: Double = 1.0,
     val grommidSquawkerShare: Double = 0.5,
     /** Cards that purge our own creatures for amber (One Last Job): every creature given up costs [purgeOwnCreatureValue] plus its worth, against 1A per steal (batch 51). */
@@ -49,22 +51,36 @@ data class CardRuleSettings(
     val purgeOwnCreatureValue: Double = 2.0,
     /** Decks (name substrings separated by '|', '*' = every deck) that follow the rule: it is the owner's opinion for the Procione deck; in Urchin decks One Last Job is worth playing (paired A/B: Curtius -3.1, Public Butcher -4.5, Porthos -2.0). */
     val purgeOwnDecks: String = "Procione",
-    /** Mulligan a starting hand that scores below the deck's average one-card-smaller hand ([MulliganEvaluator]). */
+    /** Mulligan a starting hand that scores below the deck's average one-card-smaller hand ([com.aember.analyzer.domain.ai.MulliganEvaluator]). */
     val mulligan: Boolean = true,
     /** How far below that average the hand must be before it is thrown back. */
     val mulliganMargin: Double = 0.25,
     // "Each time you play a creature, gain 1A" cards (Full Moon, Hunting Witch) are played before the
     // creatures they pay for: bonus per other creature of the active house in hand (capped).
     val creatureTriggerSequencing: Boolean = true,
-    val creatureTriggerBonus: Double = 0.3,
+    val creatureTriggerBonus: Double = 0.6,
     val creatureTriggerBonusCap: Double = 1.2,
     /** A removal whose only legal targets are our own creatures is not played or used. */
     val ownRemovalGuard: Boolean = true,
     val ownRemovalPenalty: Double = 2.0,
+    /**
+     * A sacrifice is weighed on what it gets: Life for a Life is judged as a soft wipe (the creature given up
+     * against the one 6D kills) and Skullion is only refused when it would destroy itself.
+     */
+    val sacrificeJudged: Boolean = true,
+    /** Pandemonium is not played when it would cost us this much more amber than it takes (0 = off). */
+    val mutualCaptureLimit: Int = 2,
+    /** Soul Snatcher is not played when the opponent's deck holds more creatures than ours: each death pays its owner. */
+    val soulSnatcherGate: Boolean = true,
+    /**
+     * Grump Buggy is not played against a Banner of Battle deck with clearly more big creatures than ours, unless it
+     * is our only way to hold their amber back.
+     */
+    val grumpBuggyGate: Boolean = true,
     /** Cards counting ready creatures (play-timing BEFORE_USE) are played before those creatures are used. */
     val useCountTiming: Boolean = true,
     val readyCountBonus: Double = 2.0,
-    val readyCountWastePenalty: Double = 1.0,
+    val readyCountWastePenalty: Double = 2.0,
     val readyCountKeep: Double = 0.2,
     /** "Play: Deal 4<D>" counts as a Play effect worth replaying (the text never says "damage"). */
     val playDamageSeen: Boolean = true,
@@ -81,5 +97,10 @@ data class CardRuleSettings(
      * best, when their creature play is not legal (Quixxle Stone, Lifeward). Always on top of the creature play it lost win rate
      * (Bishop -5%), the body is worth more. Off, the AI only ever plays them as creatures.
      */
-    val playAsUpgrade: Boolean = true
+    val playAsUpgrade: Boolean = true,
+    /**
+     * Combat Pheromones / Sigil style Omnis (sacrifice, use cards of a house this turn) are fired only off that house and with a
+     * ready card to use. Off, they went as soon as they could: 40% on a turn of their own house, half followed by no use.
+     */
+    val mayUseGuard: Boolean = true
 )

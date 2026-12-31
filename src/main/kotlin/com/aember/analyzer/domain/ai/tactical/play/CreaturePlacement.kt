@@ -23,20 +23,54 @@ internal object CreaturePlacement {
     /** What [action]'s flank is worth, on top of playing the card at all. */
     fun score(context: AiContext, action: PlayCardAction, catalog: CatalogCard, player: PlayerState): Double {
         if (catalog.type != CardType.CREATURE) return 0.0
-        if (player.creatures.isEmpty()) return 0.0
+        val deploying = context.settings.combat.deployPlacement && catalog.keywords.any { it.startsWith("deploy") }
+        val deploy = if (deploying) deploy(context, action, catalog, player) else 0.0
+        if (player.creatures.isEmpty()) return deploy
+        // The flank rules below do not apply to a position inside the line.
+        if (deploying && action.placementIndex > 0 && action.placementIndex < player.creatures.size) return deploy
         val combo = if (context.settings.combat.neighborPlacement) NeighborCombo.score(context, action, catalog, player) else 0.0
-        return combo + protection(context, action, catalog, player) + offFlank(context, action, catalog, player)
+        return deploy + combo + protection(context, action, catalog, player) + offFlank(context, action, player)
+    }
+
+    /** What the creatures on either side of a Deploy position are worth to the card. */
+    private fun deploy(context: AiContext, action: PlayCardAction, catalog: CatalogCard, player: PlayerState): Double {
+        val combat = context.settings.combat
+        val creatures = player.creatures
+        val at = action.placementIndex
+        val neighbors = listOfNotNull(creatures.getOrNull(at - 1), creatures.getOrNull(at))
+        if (CardTag.DIES_ON_FLANK in catalog.tags) return when {
+            neighbors.size == 2 -> combat.deployCenterBonus
+            // Creatures of the house still in hand go down first, to give it two sides.
+            creatures.size >= 2 || player.hand.any { isOtherCreature(context, it, catalog, player) } ->
+                -combat.deployFlankPenalty
+            else -> 0.0
+        }
+        if (CardTag.ARCHIVES_NEIGHBORS in catalog.tags) {
+            val replayed = neighbors.sumOf { n ->
+                val tags = context.library.cardData(n.cardId)?.tags
+                if (tags != null && (CardTag.PLAY in tags || CardTag.PLAY_COMBINED in tags)) combat.deployNeighborBonus else 0.0
+            }
+            val pair = neighbors.size == 2 && neighbors[0].house == neighbors[1].house
+            return replayed + if (pair) combat.deployCenterBonus * 2 else 0.0
+        }
+        return if (CardTag.WANTS_NEIGHBORS in catalog.tags) combat.deployNeighborBonus * neighbors.size else 0.0
+    }
+
+    private fun isOtherCreature(context: AiContext, id: String, catalog: CatalogCard, player: PlayerState): Boolean {
+        val card = context.library.cardData(id, player.deck) ?: return false
+        return id != catalog.id && card.type == CardType.CREATURE && card.house == player.activeHouse
     }
 
     /** Titan Librarian style engines: covered by the next creature played onto their side, and played before it. */
-    private fun offFlank(context: AiContext, action: PlayCardAction, catalog: CatalogCard, player: PlayerState): Double {
+    private fun offFlank(context: AiContext, action: PlayCardAction, player: PlayerState): Double {
         val combat = context.settings.combat
         if (!combat.offFlankEngine) return 0.0
         val left = action.placementIndex <= 0
         val covered = if (left) player.creatures.first() else player.creatures.last()
         var bonus = 0.0
         if (context.library.cardData(covered.cardId)?.tags?.contains(CardTag.OFF_FLANK_ENGINE) == true &&
-            player.creatures.size >= 1) bonus += combat.offFlankCoverBonus
+            player.creatures.isNotEmpty()
+        ) bonus += combat.offFlankCoverBonus
         return bonus
     }
 
@@ -92,9 +126,8 @@ internal object CreaturePlacement {
     /** High value by printed stats, holding captured amber, or itself a capture engine (Ether Spider). */
     private fun worthProtecting(context: AiContext, creature: InPlayCard): Boolean {
         val card = context.library.cardData(creature.cardId) ?: return false
-        if (context.traits.isProtector(creature.cardId, card)) return false
-        return creature.capturedAmber > 0 ||
-            context.library.scriptFor(creature.cardId).capturesOpponentAmberGains() ||
-            context.traits.isHighValueCreature(card)
+        return !context.traits.isProtector(creature.cardId, card) && (creature.capturedAmber > 0 ||
+                context.library.scriptFor(creature.cardId).capturesOpponentAmberGains() ||
+                context.traits.isHighValueCreature(card))
     }
 }

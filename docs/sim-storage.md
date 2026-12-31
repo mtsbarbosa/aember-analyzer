@@ -34,12 +34,12 @@ Written down before MM/DT so the growth stays bounded as pools multiply.
 `tools/sim_results_io.py` — `iter_results(batch, root)` / `count_results`. Use it
 instead of globbing `matches/*/result.json`; it already handles all three layouts and
 torn lines. Consumers: `ladder-h2h.py`, `ladder-html.py`, `sim_stats.py`
-(`test-ladder-tools.py` covers the reader against all layouts).
+(`tools/tests/test_sim_results_io.py` and `test_ladder_h2h.py` cover the reader against all layouts).
 
 ## Maintenance
 
-- `tools/migrate-simulations.py` — one-time legacy → journal conversion (run 2026-12-20
-  over all 23 batches, 0.88 GB payload → 0.05 GB). Idempotent; run while the app is idle.
+- The one-time legacy → journal conversion was run on 2026-12-20 over all 23 batches
+  (0.88 GB payload → 0.05 GB). Its tool is removed; it is in git history if old batches turn up.
 - The keep-5-per-pool retention of `clean-simulations.py` now costs ~10 MB per `all`
   ladder instead of 1.6 GB, so it does not need a size-based variant. It never deletes a
   `RUNNING`/`PENDING` batch (2026-12-20 fix: it once deleted a live `all` ladder, the app
@@ -51,6 +51,17 @@ torn lines. Consumers: `ladder-h2h.py`, `ladder-html.py`, `sim_stats.py`
 - A future safeguard if pool growth resumes: skip persisting a rerun ladder whose
   ratings compare bit-identical to the previous batch of the same pool/config
   (LadderService already computes the comparison; the batch is only confirmation).
+
+## Tracked baselines
+
+`baselines/<pool>/` (tracked) holds a trimmed copy of each pool's latest published ladder, about 120 KB for
+all four (`tools/ladder-baseline.py`). A batch restored from it has no match results or fidelity report: it can
+be compared against, not published, and `cleanSimulations` removes it (the next publish restores it).
+
+## Stored positions
+
+`.simulations/positions/<name>.jsonl.gz` (`tools/positions.py`): one decision a line with its state and labels, about
+2 KB compressed each (4,000 positions are 7.5 MB). `clean-simulations.py` leaves the folder alone.
 
 ## Growth estimate with new sets
 

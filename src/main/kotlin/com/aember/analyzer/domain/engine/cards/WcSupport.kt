@@ -4,7 +4,7 @@ import com.aember.analyzer.domain.engine.dsl.CardDefinition
 import com.aember.analyzer.domain.engine.model.InPlayCard
 
 /*
- * Shared helpers for the hand-written Worlds Collide cards (see docs/fidelity/wc-mechanics.md). Ward, enrage and
+ * Shared helpers for the handwritten Worlds Collide cards (see docs/fidelity/wc-mechanics.md). Ward, enrage and
  * exalt are tokens in keyteki; here ward and enraged are flags on the creature and exalt is captured amber from
  * nowhere.
  */
@@ -44,10 +44,14 @@ internal fun Ctx.heal(target: InPlayCard, amount: Int) {
     log("${target.cardId} is healed for $healed")
 }
 
-internal fun CardDefinition.wcFull(notes: String = "All effect sentences implemented") = full(notes)
-
-/** Every hand-written Worlds Collide card, registered after the AoA set by `buildCoreCardLibrary`. */
-internal val wcCards: List<Pair<String, CardDefinition>> = wcWardEnrageCards + wcSaurianCards + wcStarAllianceCards + wcBlasterCards + wcBrobnarCards + wcDisCards + wcLogosCards + wcShadowsCards + wcUntamedCards + wcMoreCards + wcAnomalyCards + wcAbilityCards
+/** Every handwritten Worlds Collide card, registered after the AoA set by `buildCoreCardLibrary`. */
+internal val wcCards: List<Pair<String, CardDefinition>> =
+    wcWardEnrageCards + wcSaurianCards +
+            wcStarAllianceCards + wcBlasterCards +
+            wcBrobnarCards + wcDisCards +
+            wcLogosCards + wcShadowsCards +
+            wcUntamedCards + wcMoreCards +
+            wcAnomalyCards + wcAbilityCards
 
 /** Exalt: puts 1 amber on [target] from nowhere (keyteki `ExaltAction`); it is the same token as captured amber. */
 internal fun Ctx.exalt(target: InPlayCard, times: Int = 1) {
@@ -69,7 +73,8 @@ internal fun Ctx.readyAndUse(candidates: List<InPlayCard>, fightOnly: Boolean = 
         creature.exhausted = wasExhausted
         value?.let { creature to (it + if (wasExhausted) 0.5 else 0.0) }
     }
-    val chosen = pick("ready-use", scored.map { it.first }) { scored.maxByOrNull { it.second }?.first } ?: return false
+    val chosen = pick("ready-use", scored.map { it.first }) {
+        scored.maxByOrNull { it.second }?.first } ?: return false
     chosen.exhausted = false
     log("${chosen.cardId} is readied")
     return bridge.useByEffect(g, p, chosen.instanceId, fightOnly)
@@ -82,14 +87,17 @@ internal fun Ctx.inCenter(): Boolean {
 }
 
 /** Houses among [cards] (keyteki `getHousesInPlay`). */
-internal fun Ctx.housesAmong(cards: List<InPlayCard>) = cards.map { it.house }.toSet()
+internal fun housesAmong(cards: List<InPlayCard>) = cards.map { it.house }.toSet()
 
 /** Uses one ready creature of [candidates] without readying it ("use a friendly creature"). */
 internal fun Ctx.useReady(candidates: List<InPlayCard>): Boolean {
     val bridge = g.playBridge ?: r.playBridge ?: return false
     val usable = candidates.filter { !it.exhausted }
-        .mapNotNull { creature -> bridge.effectUseValue(g, p, creature.instanceId, false)?.let { creature to it } }
-    val chosen = pick("use-creature", usable.map { it.first }) { usable.maxByOrNull { it.second }?.first } ?: return false
+        .mapNotNull { creature ->
+            bridge.effectUseValue(g, p, creature.instanceId, false)
+                  ?.let { creature to it } }
+    val chosen = pick("use-creature", usable.map { it.first }) {
+        usable.maxByOrNull { it.second }?.first } ?: return false
     return bridge.useByEffect(g, p, chosen.instanceId, false)
 }
 
@@ -104,7 +112,7 @@ internal fun Ctx.moveInLine(t: InPlayCard, defaultPos: Int) {
     val defaultAnchor = rest.getOrNull(defaultPos) ?: rest.last()
     val defaultLeft = defaultPos < rest.size
     val anchor = pick("move-next-to", rest) { defaultAnchor } ?: defaultAnchor
-    val left = confirm("move-left", if (anchor === defaultAnchor) defaultLeft else true)
+    val left = confirm("move-left", anchor !== defaultAnchor || defaultLeft)
     line.remove(t)
     val at = line.indexOf(anchor)
     line.add(if (left) at else at + 1, t)
@@ -112,7 +120,7 @@ internal fun Ctx.moveInLine(t: InPlayCard, defaultPos: Int) {
 }
 
 /**
- * "Look at the top N cards and put them back in any order": the cards we would play soonest go on top. keyteki
+ * "Look at the top N cards and put them back in any order": the cards we would play the soonest go on top. keyteki
  * prompts "first card to return (last one is top)" until one is left, so a scripted choice lists the positions in
  * that order (the first pick goes deepest) and the card left over ends up on top.
  */
@@ -131,7 +139,8 @@ internal fun Ctx.arrangeTop(n: Int) {
     log("${p.name} looks at the top ${top.size} cards of their deck and puts them back in order")
 }
 
-/** Archives [count] cards of the hand: the match's scripted choice (positions in the hand), else the least wanted ones. */
+/** Archives [count] cards of the hand: the match's scripted choice
+ * (positions in the hand), else the least wanted ones. */
 internal fun Ctx.archiveChosen(count: Int) {
     val hand = p.hand.toList()
     val picked = choose(hand) { handByLeastWanted().take(count).map { id -> hand.indexOf(id) } }

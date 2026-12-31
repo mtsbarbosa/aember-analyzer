@@ -5,7 +5,7 @@ import com.aember.analyzer.domain.engine.model.GameState
 import com.aember.analyzer.domain.engine.model.PlayerState
 
 /** Binate Rupture doubles both pools; Interdimensional Graft takes what the opponent has left after forging. */
-class GraftCombo(private val context: AiContext) {
+class GraftCombo(context: AiContext) {
     private val library = context.library
     private val cards = context.settings.cards
 

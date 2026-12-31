@@ -6,9 +6,10 @@
 //   node tools/generate-card-db.mjs [--keyteki <path>] [--out <path>] [--set <code>]
 
 import fs from 'fs';
+import os from 'os';
 import path from 'path';
 
-const DEFAULT_KEYTEKI = 'C:/Users/Mateus/work/keyteki';
+const DEFAULT_KEYTEKI = path.join(os.homedir(), 'work', 'keyteki');
 const args = process.argv.slice(2);
 function argValue(flag, fallback) {
     const i = args.indexOf(flag);

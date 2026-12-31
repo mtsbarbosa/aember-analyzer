@@ -2,6 +2,7 @@ package com.aember.analyzer.domain.ai.tactical.choices
 
 import com.aember.analyzer.domain.model.CardTag
 import com.aember.analyzer.domain.ai.KeyCheat
+import com.aember.analyzer.domain.ai.tactical.valuation.AbductionCombo
 import com.aember.analyzer.domain.ai.tactical.AiContext
 import com.aember.analyzer.domain.ai.tactical.valuation.AriseValuation
 import com.aember.analyzer.domain.ai.tactical.valuation.CardPlayValuation
@@ -23,10 +24,23 @@ class CardChoices(
     fun archivePickup(game: GameState): Boolean {
         val player = game.activePlayer()
         epicQuestPickup(game, player)?.let { return it }
+        abductionPickup(game, player)?.let { return it }
         if (picks.archiveTaxHold && holdsArchiveTax(player)) return false
         val abducted = player.abductedCardIds.toMutableList()
         // Abducted creatures alone stay (taking them hands them back).
         return player.archives.filterNot { abducted.remove(it) }.any { !keptInArchives(it, game, player) }
+    }
+
+    /**
+     * With a Key Abduction in hand or archived, the archives are left to grow (archived cards do not stop draws)
+     * until taking them on a Mars turn makes a forge. Null when the rule does not apply.
+     */
+    private fun abductionPickup(game: GameState, player: PlayerState): Boolean? {
+        if (!context.settings.keys.comboArchiveHold || !context.abduction.active(player)) return null
+        val abducted = player.abductedCardIds.toMutableList()
+        val all = player.hand + player.archives.filterNot { abducted.remove(it) }
+        if (AbductionCombo.ABDUCTION !in all) return null
+        return player.activeHouse == House.MARS && context.abduction.ready(game, player, all)
     }
 
     /** An archive-tax creature (Edai-Edie 4x4) is in play, the hand is full enough and the archive is not yet big: leave the cards where they tax. */
@@ -70,6 +84,22 @@ class CardChoices(
 
     fun copyTarget(game: GameState, player: PlayerState, options: List<String>): String? =
         if (!picks.discardPickSmart) null else options.maxByOrNull { cardValue.value(it, game, player, true) }
+
+    /** A combo piece we lack comes first (human logs: Glimmer brings Martian Generosity back on an Untamed turn). */
+    fun recover(player: PlayerState, options: List<String>): String? {
+        if (!picks.recoverComboPiece || !context.abduction.active(player)) return null
+        return missingComboPiece(player, options)
+    }
+
+    fun discardArchive(player: PlayerState, options: List<String>): String? {
+        if (!picks.discardArchiveComboPiece || !context.abduction.active(player)) return null
+        return missingComboPiece(player, options)
+    }
+
+    private fun missingComboPiece(player: PlayerState, options: List<String>): String? {
+        val held = player.hand + player.archives
+        return listOf(AbductionCombo.GENEROSITY, AbductionCombo.ABDUCTION).firstOrNull { it in options && it !in held }
+    }
 
     fun discardReturn(game: GameState, player: PlayerState, options: List<String>): String? =
         if (!picks.discardPickSmart) null else options.maxByOrNull { cardValue.value(it, game, player, false) }

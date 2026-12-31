@@ -3,6 +3,7 @@ package com.aember.analyzer.deck
 import com.aember.analyzer.domain.model.CardType
 import com.aember.analyzer.domain.model.House
 import com.aember.analyzer.domain.ports.CardCatalogPort
+import com.aember.analyzer.engine.support.CoreCardLibrary
 import com.aember.analyzer.infrastructure.persistence.JsonCardCatalogLoader
 import com.aember.analyzer.infrastructure.rest.MasterVaultDeckParser
 import com.fasterxml.jackson.databind.ObjectMapper
@@ -18,7 +19,7 @@ class MasterVaultDeckParserTest {
 
     @BeforeAll
     fun setup() {
-        val loader = JsonCardCatalogLoader(ObjectMapper(), "/home/mateus/work/keyteki/master-vault-data")
+        val loader = JsonCardCatalogLoader(ObjectMapper(), CoreCardLibrary.keytekiDataPath)
         val cards = loader.loadCoreSet().associateBy { it.id }
         catalog = object : CardCatalogPort {
             override fun loadAll() = cards.values.toList()

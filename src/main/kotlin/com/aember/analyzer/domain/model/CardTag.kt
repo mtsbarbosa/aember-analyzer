@@ -20,6 +20,14 @@ enum class CardTag {
     /** Lets one card of another house be played this turn. */
     ALLOWS_OFF_HOUSE_PLAY,
 
+    // Placement (Deploy lets a creature go inside the battleline). Set by hand.
+    /** Destroyed while on a flank (Weasand): it needs a creature on each side. */
+    DIES_ON_FLANK,
+    /** A Deploy creature that gives its neighbors something or uses them: two neighbors beat one. */
+    WANTS_NEIGHBORS,
+    /** "Play: Archive each neighboring creature" (Code Monkey). */
+    ARCHIVES_NEIGHBORS,
+
     // Abilities the card has or grants
     /** A "Play:" ability on its own, not "Play/Fight:" and the like. */
     PLAY,
@@ -80,6 +88,8 @@ enum class CardTag {
     DESTROY_A_CREATURE,
     /** "Destroyed: Destroy each creature": killing it is a board wipe (Harbinger of Doom). */
     WIPES_ON_DEATH,
+    /** "Instead of destroying it, ..." while another friendly creature is in play (Reassembling Automaton). */
+    REBUILDS,
     DESTROY_ANOTHER_CREATURE,
     DESTROY_TOP_OF_OWN_DECK,
     DAMAGE_WORD,

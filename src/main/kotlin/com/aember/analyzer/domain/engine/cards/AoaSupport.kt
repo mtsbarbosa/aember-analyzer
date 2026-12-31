@@ -4,6 +4,7 @@ import com.aember.analyzer.domain.model.CardTag
 import com.aember.analyzer.domain.ai.RemovalSides
 import com.aember.analyzer.domain.engine.dsl.*
 import com.aember.analyzer.domain.engine.effects.EffectRegistry
+import com.aember.analyzer.domain.engine.events.AmberStolen
 import com.aember.analyzer.domain.engine.events.EventBus
 import com.aember.analyzer.domain.engine.fidelity.FidelityLevel
 import com.aember.analyzer.domain.engine.model.GameState
@@ -13,7 +14,7 @@ import com.aember.analyzer.domain.model.CardType
 import com.aember.analyzer.domain.model.CatalogCard
 
 /*
- * Shared helpers for the hand-written Age of Ascension cards. Effects resolve for the card's controller, who is
+ * Shared helpers for the handwritten Age of Ascension cards. Effects resolve for the card's controller, who is
  * not always the active player ("Destroyed:" abilities), so everything here derives the opponent from [PlayerState].
  */
 
@@ -92,20 +93,25 @@ internal class Ctx(val r: EffectResolver, val g: GameState, val p: PlayerState, 
         if (r.stealBecomesCapture(g, from, stolen)) return
         g.lastStealAmount = stolen
         if (stolen > 0 && g.activePlayerIndex == by.index) by.stoleAmberThisTurn = true
-        g.gainAmber(by, stolen, "${by.name} steals $stolen amber from ${from.name} (${from.name}: ${from.amber})")
+        g.gainAmber(by, stolen,
+            "${by.name} steals $stolen amber from ${from.name} (${from.name}: ${from.amber})")
         if (stolen > 0) r.library?.let {
-            com.aember.analyzer.domain.engine.events.EventBus.emit(it, g, com.aember.analyzer.domain.engine.events.AmberStolen(from.index, by.index, stolen))
+            EventBus.emit(it, g,
+                AmberStolen(from.index, by.index, stolen))
         }
     }
 
     /** [creature] captures [amount] from [from] (its controller's opponent by default). */
-    fun capture(creature: InPlayCard, amount: Int, from: PlayerState = g.opponent(g.player(creature.controllerIndex))) {
-        val supply = r.paysFromSupply(from)
-        val captured = minOf(amount, from.amber)
-        if (captured <= 0) return
-        if (!supply) from.amber -= captured
-        creature.capturedAmber += captured
-        g.log("${creature.cardId} captures $captured amber from ${from.name}")
+    fun capture(
+        creature: InPlayCard,
+        amount: Int,
+        from: PlayerState = g.opponent(g.player(creature.controllerIndex))) {
+            val supply = r.paysFromSupply(from)
+            val captured = minOf(amount, from.amber)
+            if (captured <= 0) return
+            if (!supply) from.amber -= captured
+            creature.capturedAmber += captured
+            g.log("${creature.cardId} captures $captured amber from ${from.name}")
     }
 
     fun draw(amount: Int, who: PlayerState = p) {
@@ -137,14 +143,16 @@ internal class Ctx(val r: EffectResolver, val g: GameState, val p: PlayerState, 
     /** The house of a card in [who]'s deck (mavericks included). */
     fun house(cardId: String, who: PlayerState = p) = r.library?.cardData(cardId, who.deck)?.house
 
-    /** Cards in hand, least wanted first: off the active house, then non-creatures. */
+    /** Cards in hand, the least wanted first: off the active house, then non-creatures. */
     fun handByLeastWanted(who: PlayerState = p): List<String> =
-        who.hand.sortedWith(compareBy<String> { house(it, who) == who.activeHouse }.thenBy { data(it)?.type == CardType.CREATURE })
+        who.hand
+            .sortedWith(compareBy<String> { house(it, who) == who.activeHouse }
+                .thenBy { data(it)?.type == CardType.CREATURE })
 
     fun discardFromHand(cardId: String, who: PlayerState = p) {
         if (cardId !in who.hand) return
         log("${who.name} discards $cardId")
-        com.aember.analyzer.domain.engine.dsl.discardFromHand(r.library, g, who, cardId)
+        discardFromHand(r.library, g, who, cardId)
     }
 
     fun archiveFromHand(cardId: String) {
@@ -156,7 +164,9 @@ internal class Ctx(val r: EffectResolver, val g: GameState, val p: PlayerState, 
     /** Plays a card already taken out of its zone, through the real play path; an upgrade goes on our best creature. */
     fun playNow(cardId: String, owner: PlayerState = p): Boolean {
         val bridge = g.playBridge ?: r.playBridge ?: return false
-        val host = if (data(cardId)?.type == CardType.UPGRADE) mine.maxByOrNull { it.worth }?.instanceId ?: return false else null
+        val host =
+            if (data(cardId)?.type == CardType.UPGRADE)
+                mine.maxByOrNull { it.worth }?.instanceId ?: return false else null
         p.hand.add(cardId)
         bridge.playCardFromHand(g, p, cardId, host, owner.index)
         return true
@@ -164,7 +174,8 @@ internal class Ctx(val r: EffectResolver, val g: GameState, val p: PlayerState, 
 
     /** Puts a creature into play (not played) at [index]; null when the bridge cannot. */
     fun putIntoPlay(cardId: String, index: Int, owner: PlayerState = p): InPlayCard? =
-        (g.playBridge ?: r.playBridge)?.putCreatureIntoPlay(g, p, cardId, index, owner.index)
+        (g.playBridge ?: r.playBridge)?.putCreatureIntoPlay(
+            g, p, cardId, index, owner.index)
 
     /** How much we would like to play this card right now. */
     fun playValue(cardId: String): Int {
@@ -197,12 +208,15 @@ internal class Ctx(val r: EffectResolver, val g: GameState, val p: PlayerState, 
     fun divide(total: Int, filter: (InPlayCard) -> Boolean = { true }) {
         var left = total
         val plan = linkedMapOf<InPlayCard, Int>()
-        theirs.filter(filter).sortedByDescending { it.worth.toDouble() / needed(it) }.forEach { enemy ->
-            val need = needed(enemy)
-            if (need <= left) {
-                plan[enemy] = need
-                left -= need
-            }
+        theirs
+            .filter(filter)
+            .sortedByDescending { it.worth.toDouble() / needed(it) }
+            .forEach { enemy ->
+                val need = needed(enemy)
+                if (need <= left) {
+                    plan[enemy] = need
+                    left -= need
+                }
         }
         if (left > 0) {
             val sink = theirs.filter(filter).filter { it !in plan }.maxByOrNull { it.worth }
@@ -213,7 +227,8 @@ internal class Ctx(val r: EffectResolver, val g: GameState, val p: PlayerState, 
         plan.forEach { (target, amount) -> damage(target, amount) }
     }
 
-    private fun needed(target: InPlayCard) = (target.power - target.damage + target.armorLeft).coerceAtLeast(1)
+    private fun needed(target: InPlayCard) =
+        (target.power - target.damage + target.armorLeft).coerceAtLeast(1)
 
     fun kills(target: InPlayCard, amount: Int) = amount >= needed(target)
 }
@@ -245,7 +260,8 @@ internal fun wipe(notes: String, victims: (GameState, PlayerState) -> List<InPla
     notes,
     removal = { g, p ->
         val hit = victims(g, p)
-        RemovalSides(hit.any { it.controllerIndex != p.index }, hit.any { it.controllerIndex == p.index })
+        RemovalSides(hit.any { it.controllerIndex != p.index },
+            hit.any { it.controllerIndex == p.index })
     },
     run = { r, g, p, c -> Ctx(r, g, p, c).run { victims(g, p).forEach { destroy(it) } } },
     victims = victims
@@ -254,7 +270,8 @@ internal fun wipe(notes: String, victims: (GameState, PlayerState) -> List<InPla
 internal val anyCreatureSides: (GameState, PlayerState) -> RemovalSides =
     { g, p -> RemovalSides(g.opponent(p).creatures.isNotEmpty(), p.creatures.isNotEmpty()) }
 
-internal fun CardDefinition.full(notes: String = "All effect sentences implemented") = fidelity(FidelityLevel.FULL, notes)
+internal fun CardDefinition.full(notes: String = "All effect sentences implemented") =
+    fidelity(FidelityLevel.FULL, notes)
 
 internal fun CardDefinition.partial(notes: String) = fidelity(FidelityLevel.PARTIAL, notes)
 
@@ -281,5 +298,3 @@ internal fun CardDefinition.on(
     matches: (GameState, PlayerState, InPlayCard, com.aember.analyzer.domain.engine.events.GameEvent) -> Boolean,
     run: Ctx.() -> Unit
 ) = reaction(notes, custom(notes, run), matches = matches)
-
-internal fun CardType.isCreature() = this == CardType.CREATURE

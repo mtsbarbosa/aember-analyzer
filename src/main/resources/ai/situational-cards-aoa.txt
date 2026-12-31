@@ -7,3 +7,5 @@ opal-knight WIPE_SOFT
 phloxem-spike WIPE_SOFT
 carpet-phloxem WIPE_SOFT
 quicksand WIPE_SOFT
+# Gives up a friendly creature to kill one (cards.sacrificeJudged).
+life-for-a-life WIPE_SOFT

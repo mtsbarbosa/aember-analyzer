@@ -29,6 +29,7 @@ class LockTargetAITest {
         assertThat(lockWorth("barrister-joya")).isCloseTo(1.0, within(1e-9))
         assertThat(lockWorth("succubus")).isCloseTo(1.0, within(1e-9))
         assertThat(lockWorth("tentacus")).isCloseTo(0.5, within(1e-9))
+        assertThat(lockWorth("restringuntus")).isCloseTo(2.5, within(1e-9))
     }
 
     @Test

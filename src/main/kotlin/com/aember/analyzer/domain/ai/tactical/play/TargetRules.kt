@@ -21,7 +21,7 @@ internal object TargetRules {
     val onlyOwnTargets = PlayRule { play ->
         val effect = play.playEffect
         val ownOnly = play.settings.cards.ownRemovalGuard && effect != null &&
-            RemovalTargets.onlyOwn(effect, play.game, play.player)
+            RemovalTargets.onlyOwn(effect, play.game, play.player, play.settings.cards.sacrificeJudged)
         if (!ownOnly) return@PlayRule null
         val penalty = play.settings.cards.ownRemovalPenalty
         Adjustment(-penalty, "onlyOwnTargets -${format(penalty)}", wastesCard = true)

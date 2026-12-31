@@ -96,6 +96,11 @@ data class GameState(
      */
     var rng: java.util.Random = java.util.Random()
 ) {
+    private var madeIds = 0
+
+    /** An id for a card an effect puts into play itself; counted, so a match replays with the same ids. */
+    fun newInstanceId(): String = "made-${++madeIds}"
+
     /**
      * Per-match hook through which the seat's AI picks the card Masterplan tucks away
      * (null answer = the resolver's default pick). Wired by GameEngine; not part of the state.
@@ -176,6 +181,22 @@ data class GameState(
 
     @get:com.fasterxml.jackson.annotation.JsonIgnore
     var discardReturnChooser: ((PlayerState, List<String>) -> String?)? = null
+
+    /** Damage "to a creature": which of [List] takes the [Int] damage; null = the default (the biggest enemy). */
+    @get:com.fasterxml.jackson.annotation.JsonIgnore
+    var damageTargetChooser: ((PlayerState, List<InPlayCard>, Int, Boolean) -> InPlayCard?)? = null
+
+    /** The enemy card to destroy (Neutron Shark) or abduct (Uxlyx) - the [String] says which; null = the card's default. */
+    @get:com.fasterxml.jackson.annotation.JsonIgnore
+    var enemyTargetChooser: ((PlayerState, List<InPlayCard>, String) -> InPlayCard?)? = null
+
+    /** "Archive a card from your discard pile" (Glyxl Proliferator); null = the card's own default. */
+    @get:com.fasterxml.jackson.annotation.JsonIgnore
+    var discardArchiveChooser: ((PlayerState, List<String>) -> String?)? = null
+
+    /** "Return a card from your discard pile" (Glimmer, Gravid Cycle); null = the card's own default. */
+    @get:com.fasterxml.jackson.annotation.JsonIgnore
+    var recoverChooser: ((PlayerState, List<String>) -> String?)? = null
 
     @get:com.fasterxml.jackson.annotation.JsonIgnore
     var returnHouseChooser: ((PlayerState, Map<com.aember.analyzer.domain.model.House, List<String>>) -> com.aember.analyzer.domain.model.House?)? = null

@@ -12,7 +12,9 @@ import com.aember.analyzer.domain.engine.events.FightResolved
 import com.aember.analyzer.domain.engine.events.HouseChosen
 import com.aember.analyzer.domain.engine.events.TurnStarted
 import com.aember.analyzer.domain.engine.events.CreatureEnteredPlay
+import com.aember.analyzer.domain.engine.model.GameState
 import com.aember.analyzer.domain.engine.model.InPlayCard
+import com.aember.analyzer.domain.engine.model.PlayerState
 import com.aember.analyzer.domain.engine.model.TypedNonHousePlay
 import com.aember.analyzer.domain.model.CardTag
 import com.aember.analyzer.domain.model.CardType
@@ -24,18 +26,27 @@ private val allTypes = setOf(CardType.CREATURE, CardType.ARTIFACT, CardType.UPGR
 
 private fun Ctx.bane(trait: String) {
     val pool = (mine + theirs).filter { it.has(trait) }
-    pick("bane", pool) { pool.filter { it.controllerIndex != p.index }.maxByOrNull { it.worth } ?: pool.minByOrNull { it.worth } }?.let { destroy(it) }
+    pick("bane", pool) {
+        pool
+            .filter { it.controllerIndex != p.index }
+            .maxByOrNull { it.worth }
+            ?: pool.minByOrNull { it.worth } }
+    ?.let { destroy(it) }
 }
-
-private fun Ctx.hostOfThis(): InPlayCard? = host
 
 /** Makes Mimic Gel the copy it enters play as; returns the copied card's id, or null when there is nothing to copy. */
 private fun Ctx.copyAsEnters(asPlayed: Boolean): String? {
     val others = (mine + theirs).filter { it !== c }
     // by default not an Alpha creature the gel would have to go back to hand for
     val target = pick("mimic-gel", others) {
-        others.filter { !asPlayed || g.actionsThisPhase == 0 || data(it.copyOf ?: it.cardId)?.keywords?.none { k -> k.startsWith("alpha") } != false }
-            .maxByOrNull { it.worth } ?: others.maxByOrNull { it.worth }
+        others.filter {
+            !asPlayed
+                    || g.actionsThisPhase == 0
+                    || data(it.copyOf ?: it.cardId)
+                        ?.keywords
+                        ?.none { k -> k.startsWith("alpha") } != false }
+            .maxByOrNull { it.worth }
+            ?: others.maxByOrNull { it.worth }
     } ?: return null
     val copyId = target.copyOf ?: target.cardId
     val printed = data(copyId) ?: return null
@@ -66,17 +77,26 @@ internal val wcMoreCards: List<Pair<String, CardDefinition>> = listOf(
     card("draining-touch") {
         play(removal("Destroy a creature with no A on it", anyCreatureSides) {
             val pool = (mine + theirs).filter { it.capturedAmber == 0 }
-            pick("draining-touch", pool) { pool.filter { it.controllerIndex != p.index }.maxByOrNull { it.worth } ?: pool.minByOrNull { it.worth } }?.let { destroy(it) }
+            pick("draining-touch", pool) {
+                pool
+                    .filter { it.controllerIndex != p.index }
+                    .maxByOrNull { it.worth }
+                    ?: pool.minByOrNull { it.worth } }
+            ?.let { destroy(it) }
         })
         full()
     },
-    card("giants--bane") { play(removal("Destroy a Giant creature", anyCreatureSides) { bane("giant") }); full() },
-    card("humans--bane") { play(removal("Destroy a Human creature", anyCreatureSides) { bane("human") }); full() },
+    card("giants--bane") { play(removal("Destroy a Giant creature", anyCreatureSides) {
+        bane("giant") }); full() },
+    card("humans--bane") { play(removal("Destroy a Human creature", anyCreatureSides) {
+        bane("human") }); full() },
     card("greater-oxtet") {
         hooks {
             onReadyStepEnd = { r, g, player, card ->
                 // keyteki: the player chooses the card to purge; by default the least valuable one
-                val id = g.cardChooser?.invoke(card.cardId, player.hand.toList())?.firstOrNull()?.let { player.hand.getOrNull(it) }
+                val id = g.cardChooser?.invoke(card.cardId, player.hand.toList())
+                    ?.firstOrNull()
+                    ?.let { player.hand.getOrNull(it) }
                     ?: player.hand.minByOrNull { ctxValue(r, g, player, it) }
                 if (id != null) {
                     player.hand.remove(id)
@@ -91,27 +111,42 @@ internal val wcMoreCards: List<Pair<String, CardDefinition>> = listOf(
         full()
     },
     card("sow-salt") {
-        play(custom("Until the start of your next turn, creatures cannot be used to reap") { g.noReapUntilTurnOf = p.index })
+        play(custom("Until the start of your next turn, creatures cannot be used to reap") {
+            g.noReapUntilTurnOf = p.index })
         full()
     },
     card("draco-praeco") {
-        reap(custom("You may exalt Draco Praeco. If you do, choose a house. Enrage each creature of that house") {
-            val gain = (mine + theirs).groupBy { it.house }.mapValues { (_, list) -> list.count { it.controllerIndex != p.index } - list.count { it.controllerIndex == p.index } }
+        reap(custom("You may exalt Draco Praeco. " +
+                "If you do, choose a house. Enrage each creature of that house") {
+            val gain = (mine + theirs).groupBy { it.house }.mapValues {
+                (_, list) ->
+                list.count { it.controllerIndex != p.index } - list.count { it.controllerIndex == p.index } }
             val best = gain.maxByOrNull { it.value } ?: return@custom
             if (!confirm("exalt", best.value > 0)) return@custom
             exalt(c)
             val houses = (mine + theirs).map { it.house }.distinct()
             if (houses.isEmpty()) return@custom
-            val named = choose(houses.map { it.name }) { listOf(houses.indexOf(best.key).coerceAtLeast(0)) }.firstOrNull()?.let { houses.getOrNull(it) } ?: best.key
-            (mine + theirs).filter { it.house == named }.forEach { enrage(it) }
+            val named = choose(houses.map { it.name }) {
+                    listOf(houses.indexOf(best.key).coerceAtLeast(0)) }
+                .firstOrNull()
+                ?.let { houses.getOrNull(it) }
+                ?: best.key
+            (mine + theirs)
+                .filter { it.house == named }
+                .forEach { enrage(it) }
         })
         full()
     },
     card("imperial-road") {
         omni(custom("Play a Saurian creature. That creature enters play stunned") {
-            val options = p.hand.filter { house(it) == House.SAURIAN && data(it)?.type == CardType.CREATURE }
+            val options =
+                p.hand.filter { house(it) == House.SAURIAN && data(it)?.type == CardType.CREATURE }
             if (options.isEmpty()) return@custom
-            val id = choose(options) { listOf(options.indexOf(options.maxByOrNull { playValue(it) })) }.firstOrNull()?.let { options.getOrNull(it) } ?: return@custom
+            val id = choose(options) {
+                listOf(options.indexOf(options.maxByOrNull { playValue(it) }))
+            }.firstOrNull()
+                ?.let { options.getOrNull(it) }
+                ?: return@custom
             // it is stunned as it enters, before its Play ability (keyteki entersPlayStunned)
             p.nextCreatureEntersStunned = true
             p.hand.remove(id) // playNow takes a card already out of its zone
@@ -124,7 +159,8 @@ internal val wcMoreCards: List<Pair<String, CardDefinition>> = listOf(
         play(custom("Trigger the play effect of a creature as if you had just played it") {
             // keyteki: any creature of either side; its Play: effect resolves for the player of Favor of Rex.
             val pool = (mine + theirs).filter { data(it.cardId)?.tags?.contains(CardTag.PLAY) == true }
-            val pick = pick("favor-of-rex", all) { pool.filter { it.controllerIndex == p.index }.maxByOrNull { playValue(it.cardId) } } ?: return@custom
+            val pick = pick("favor-of-rex", all) {
+                pool.filter { it.controllerIndex == p.index }.maxByOrNull { playValue(it.cardId) } } ?: return@custom
             r.library?.scriptOf(pick)?.onPlay(g, p, pick)
         })
         full()
@@ -134,18 +170,24 @@ internal val wcMoreCards: List<Pair<String, CardDefinition>> = listOf(
         full()
     },
     card("operations-officer-yshi") {
-        on("Each neighbor gains Fight/Reap: Capture 1A (reap)", { _, _, _, e -> e is CreatureReaped }) {
+        on("Each neighbor gains Fight/Reap: Capture 1A (reap)", {
+            _, _, _, e -> e is CreatureReaped }) {
             val ev = g.currentEvent as? CreatureReaped ?: return@on
-            find(ev.instanceId)?.takeIf { it in neighbors(c) && it.controllerIndex == p.index }?.let { capture(it, 1) }
+            find(ev.instanceId)?.takeIf { it in neighbors(c)
+                    && it.controllerIndex == p.index }?.let { capture(it, 1) }
         }
-        on("Each neighbor gains Fight/Reap: Capture 1A (fight)", { _, _, _, e -> e is FightResolved && !e.attackerDestroyed }) {
+        on("Each neighbor gains Fight/Reap: Capture 1A (fight)", {
+            _, _, _, e -> e is FightResolved && !e.attackerDestroyed }) {
             val ev = g.currentEvent as? FightResolved ?: return@on
-            find(ev.attackerInstanceId)?.takeIf { it in neighbors(c) && it.controllerIndex == p.index }?.let { capture(it, 1) }
+            find(ev.attackerInstanceId)
+                ?.takeIf { it in neighbors(c) && it.controllerIndex == p.index }
+                ?.let { capture(it, 1) }
         }
         full()
     },
     card("plasma-nozzle") {
-        on("This creature gains Before Fight: Deal 2D to the attacked creature, with 2D splash", { _, _, card, e ->
+        on("This creature gains Before Fight: Deal 2D to the attacked creature, with 2D splash", {
+            _, _, card, e ->
             e is FightDeclared && card.hostId == e.attackerInstanceId
         }) {
             val ev = g.currentEvent as? FightDeclared ?: return@on
@@ -155,17 +197,26 @@ internal val wcMoreCards: List<Pair<String, CardDefinition>> = listOf(
     },
     card("fyre-breath") {
         persistent { modifyPower(HostCreatureScope) { _, _ -> 3 } }
-        on("This creature gains Before Fight: Deal 2D to each neighbor of the creature it fights", { _, _, card, e ->
+        on("This creature gains Before Fight: Deal 2D to each neighbor of the creature it fights", {
+            _, _, card, e ->
             e is FightDeclared && card.hostId == e.attackerInstanceId
         }) {
             val ev = g.currentEvent as? FightDeclared ?: return@on
-            find(ev.defenderInstanceId)?.let { target -> neighbors(target).toList().forEach { damage(it, 2) } }
+            find(ev.defenderInstanceId)?.let {
+                target ->
+                    neighbors(target)
+                        .toList()
+                        .forEach { damage(it, 2) } }
         }
         full()
     },
     card("mbertracker") {
-        play(removal("Deal 2D to each enemy creature with A on it, ignoring armor", { g, p -> RemovalSides(g.opponent(p).creatures.any { it.capturedAmber > 0 }, false) }) {
-            theirs.filter { it.capturedAmber > 0 }.toList().forEach { damage(it, 2, ignoreArmor = true) }
+        play(removal("Deal 2D to each enemy creature with A on it, ignoring armor", {
+            g, p -> RemovalSides(g.opponent(p).creatures.any { it.capturedAmber > 0 }, false) }) {
+            theirs
+                .filter { it.capturedAmber > 0 }
+                .toList()
+                .forEach { damage(it, 2, ignoreArmor = true) }
         })
         full()
     },
@@ -177,9 +228,11 @@ internal val wcMoreCards: List<Pair<String, CardDefinition>> = listOf(
         full()
     },
     card("captain-val-jericho") {
-        on("During your turn, if in the center of your battleline, you may play one card that is not of the active house", { g, p, card, e ->
+        on("During your turn, if in the center of your battleline, " +
+                "you may play one card that is not of the active house", { g, p, card, e ->
             g.activePlayerIndex == p.index &&
-                ((e is HouseChosen && e.playerIndex == p.index) || (e is CreatureEnteredPlay && e.instanceId == card.instanceId))
+                ((e is HouseChosen && e.playerIndex == p.index)
+                    || (e is CreatureEnteredPlay && e.instanceId == card.instanceId))
         }) {
             val active = p.activeHouse ?: return@on
             if (p.typedNonHousePlays.any { it.source == c.instanceId }) return@on
@@ -199,45 +252,58 @@ internal val wcMoreCards: List<Pair<String, CardDefinition>> = listOf(
     },
     card("disruption-field") {
         grantsReap = true
-        persistent { modifyKeyCostDynamic(PayerScope.OPPONENT_OF_CONTROLLER) { _, self -> self.counters["disruption"] ?: 0 } }
-        on("This creature gains Fight/Reap: Put a disruption counter on Disruption Field (reap)", { _, _, card, e ->
+        persistent {
+            modifyKeyCostDynamic(PayerScope.OPPONENT_OF_CONTROLLER) { _, self -> self.counters["disruption"] ?: 0 } }
+        on("This creature gains Fight/Reap: Put a disruption counter on Disruption Field (reap)", {
+            _, _, card, e ->
             e is CreatureReaped && card.hostId == e.instanceId
         }) { c.counters["disruption"] = (c.counters["disruption"] ?: 0) + 1 }
-        on("This creature gains Fight/Reap: Put a disruption counter on Disruption Field (fight)", { _, _, card, e ->
+        on("This creature gains Fight/Reap: Put a disruption counter on Disruption Field (fight)", {
+            _, _, card, e ->
             e is FightResolved && card.hostId == e.attackerInstanceId && !e.attackerDestroyed
         }) { c.counters["disruption"] = (c.counters["disruption"] ?: 0) + 1 }
         full()
     },
     card("general-order-24") {
-        on("At the start of each player's turn, they choose a creature they control and destroy each creature of its house", { _, _, _, e -> e is TurnStarted }) {
+        on("At the start of each player's turn, they choose a creature they control and " +
+                "destroy each creature of its house", { _, _, _, e -> e is TurnStarted }) {
             val who = g.player((g.currentEvent as? TurnStarted)?.playerIndex ?: return@on)
             if (who.creatures.isEmpty()) { r.destroyArtifact(g, c); return@on }
             val other = g.opponent(who)
             fun worthOf(list: List<InPlayCard>) = list.sumOf { it.worth }
-            // the player whose turn it is chooses
+            // the player whose turn it is choosing
             val pick = pick("general-order-24", who.creatures.toList()) {
                 who.creatures.maxByOrNull { choice ->
-                    worthOf(other.creatures.filter { it.house == choice.house }) - worthOf(who.creatures.filter { it.house == choice.house })
+                    worthOf(other.creatures.filter { it.house == choice.house }) - worthOf(
+                        who.creatures.filter { it.house == choice.house })
                 }
             } ?: return@on
             // at the start of the turn nothing runs a state check before the house is chosen: destroy them now
             val doomed = (who.creatures + other.creatures).filter { it.house == pick.house }
-            (g.playBridge ?: r.playBridge)?.destroyNow(g, doomed) ?: doomed.forEach { destroy(it) }
+            (g.playBridge ?: r.playBridge)
+                ?.destroyNow(g, doomed)
+                ?: doomed.forEach { destroy(it) }
         }
         full()
     },
     card("techivore-pulpate") {
-        on("After a player chooses an active house, destroy each artifact of that house", { _, _, _, e -> e is HouseChosen }) {
+        on("After a player chooses an active house, destroy each artifact of that house", {
+            _, _, _, e -> e is HouseChosen }) {
             val chosen = g.currentEvent as? HouseChosen ?: return@on
-            (p.artifacts + opp.artifacts).filter { house(it.cardId, g.player(it.ownerIndex)) == chosen.house }.toList().forEach { r.destroyArtifact(g, it) }
+            (p.artifacts + opp.artifacts)
+                .filter { house(it.cardId, g.player(it.ownerIndex)) == chosen.house }
+                .toList()
+                .forEach { r.destroyArtifact(g, it) }
         }
         full()
     },
     card("skll") {
-        on("After an enemy creature is destroyed by Skoll's assault damage, give a friendly creature a +1 power counter", { _, _, card, e ->
+        on("After an enemy creature is destroyed by Skoll's assault damage, " +
+                "give a friendly creature a +1 power counter", { _, _, card, e ->
             e is AssaultKill && e.attackerInstanceId == card.instanceId
         }) {
-            pick("skoll", mine) { mine.maxByOrNull { it.power } }?.let { addPower(it, 1) }
+            pick("skoll", mine) { mine.maxByOrNull { it.power } }
+                ?.let { addPower(it, 1) }
         }
         full()
     },
@@ -250,14 +316,17 @@ internal val wcMoreCards: List<Pair<String, CardDefinition>> = listOf(
         full()
     },
     card("united-action") {
-        play(custom("For the remainder of the turn, you may play cards of any house you have a card in play. You cannot use cards this turn") {
+        play(custom(
+            "For the remainder of the turn, you may play cards of any house you have a card in play. " +
+                    "You cannot use cards this turn") {
             p.playsHousesInPlayThisTurn = true
             p.cannotUseCardsNextTurn = true
         })
         full()
     },
     card("diplo-macy") {
-        play(custom("Until the start of your next turn, each creature gains Before Fight: Exalt this creature") {
+        play(custom("Until the start of your next turn, each creature gains Before Fight: " +
+                "Exalt this creature") {
             g.exaltBeforeFightUntilTurnOf = p.index
         })
         full()
@@ -271,7 +340,8 @@ internal val wcMoreCards: List<Pair<String, CardDefinition>> = listOf(
         full()
     },
     card("the-colosseum") {
-        on("After an enemy creature is destroyed while fighting, put a glory counter on The Colosseum", { _, p, _, e ->
+        on("After an enemy creature is destroyed while fighting, " +
+                "put a glory counter on The Colosseum", { _, p, _, e ->
             e is CreatureDestroyed && e.destroyedFighting && e.controllerIndex != p.index
         }) { c.counters["glory"] = (c.counters["glory"] ?: 0) + 1 }
         omni(custom("If there are 6 or more glory counters, remove 6 and forge a key at current cost") {
@@ -283,7 +353,8 @@ internal val wcMoreCards: List<Pair<String, CardDefinition>> = listOf(
         full()
     },
     card("gebuk") {
-        destroyed(custom("Discard the top card of your deck. If it is a creature, put it into play in Gebuk's position") {
+        destroyed(custom("Discard the top card of your deck. " +
+                "If it is a creature, put it into play in Gebuk's position") {
             val index = p.creatures.indexOf(c).coerceAtLeast(0)
             val top = p.library.firstOrNull() ?: return@custom
             p.library.removeAt(0)
@@ -301,7 +372,8 @@ internal val wcMoreCards: List<Pair<String, CardDefinition>> = listOf(
             // put into play by an effect (Gebuk): it still enters as a copy, but nothing is played
             onPutIntoPlay = { r, g, p, c -> Ctx(r, g, p, c).copyAsEnters(asPlayed = false) }
         }
-        play(custom("Enters play as a copy of another creature in play, except it belongs to house Logos") {
+        play(custom("Enters play as a copy of another creature in play, " +
+                "except it belongs to house Logos") {
             val copyId = copyAsEnters(asPlayed = true) ?: return@custom
             val printed = data(copyId) ?: return@custom
             // an Alpha creature copied later than the first play sends the gel back to hand
@@ -316,28 +388,35 @@ internal val wcMoreCards: List<Pair<String, CardDefinition>> = listOf(
             // a copy with deploy may go anywhere in the battleline
             if ("deploy" in c.baseKeywords && c in p.creatures && p.creatures.size > 2) {
                 val current = p.creatures.indexOf(c)
-                val position = choose((0 until p.creatures.size).map { "position $it" }) { listOf(current) }.firstOrNull() ?: current
+                val position =
+                    choose(p.creatures.indices.map { "position $it" }) {
+                        listOf(current) }.firstOrNull() ?: current
                 p.creatures.remove(c)
                 p.creatures.add(position.coerceIn(0, p.creatures.size), c)
             }
             // a copied Omega keyword ends the main phase as the copy enters
             if ("omega" in c.baseKeywords) { g.endPhaseRightNow = true; log("Omega ends the main phase") }
             // keyteki's copy has the copied card's bonus icons when it is played
-            printed.amber?.takeIf { it > 0 }?.let { gain(it) }
+            printed.amber.takeIf { it > 0 }?.let { gain(it) }
             r.library?.scriptFor(copyId)?.onPlay(g, p, c)
         })
         full("Not modelled: the \"Mimic Gel as X\" name, and copies of later-set creatures (gigantic, token)")
     },
     card("auto-legionary") {
         restrictions { selfUsableAsActiveHouse() }
-        action("Put Auto-Legionary on a flank of your battleline. While there, it is a creature with 5 power and belongs to all houses", custom("Becomes a 5-power creature on a flank") {
+        action("Put Auto-Legionary on a flank of your battleline. " +
+                "While there, it is a creature with 5 power and belongs to all houses", custom(
+            "Becomes a 5-power creature on a flank") {
             // keyteki: only its controller's own use moves it (borrowed through Nexus it is merely exhausted).
             if (c.type != CardType.ARTIFACT || c.ownerIndex != p.index) return@custom
             p.artifacts.remove(c)
             c.type = CardType.CREATURE
             c.basePower = 5
             c.power = 5
-            val rightDefault = p.creatures.firstOrNull()?.let { it.worth > (p.creatures.lastOrNull()?.worth ?: 0) } == true
+            val rightDefault =
+                p.creatures
+                    .firstOrNull()
+                    ?.let { it.worth > (p.creatures.lastOrNull()?.worth ?: 0) } == true
             val right = confirm("flank-right", rightDefault)
             p.creatures.add(if (right) p.creatures.size else 0, c)
             log("${c.cardId} becomes a 5-power creature on a flank")
@@ -345,18 +424,21 @@ internal val wcMoreCards: List<Pair<String, CardDefinition>> = listOf(
         full()
     },
     card("sci-officer-morpheus") {
-        on("After you play a creature with a play effect, trigger its play effect an additional time", { _, p, _, e ->
+        on("After you play a creature with a play effect, " +
+                "trigger its play effect an additional time", { _, p, _, e ->
             e is CreatureEnteredPlay && e.played && e.playerIndex == p.index
         }) {
             val ev = g.currentEvent as? CreatureEnteredPlay ?: return@on
             val entered = find(ev.instanceId) ?: return@on
             val script = r.library?.scriptOf(entered) ?: return@on
             // keyteki: any Play ability, whatever else the card does (the PLAY tag leaves out "Play/Reap:" cards)
-            if (entered !== c && (script.hasPlayAbility() || data(entered.cardId)?.tags?.contains(CardTag.PLAY) == true)) script.onPlay(g, p, entered)
+            if (entered !== c &&
+                (script.hasPlayAbility() || data(entered.cardId)?.tags?.contains(CardTag.PLAY) == true))
+                script.onPlay(g, p, entered)
         }
         full()
     }
 )
 
-private fun ctxValue(r: EffectResolver, g: com.aember.analyzer.domain.engine.model.GameState, player: com.aember.analyzer.domain.engine.model.PlayerState, id: String): Int =
+private fun ctxValue(r: EffectResolver, g: GameState, player: PlayerState, id: String): Int =
     Ctx(r, g, player, player.creatures.first()).playValue(id)

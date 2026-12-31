@@ -13,11 +13,13 @@ every ladder, so they are written once as ladder.css / ladder.js next to the pag
 the page references them relatively. Sections: overview + insights, standings
 (sortable, filterable by set/tier/search), charts (score, movement vs the previous
 ladder, win rate vs SOS, tier averages), a deck finder with per-matchup detail,
-and the head-to-head matrix.
+and the head-to-head matrix. A pool with several sets (`all`) also gets their average win rate over the last
+published ladders with the same decks and settings, read from the stamped pages next to the output. Deviations listed in docs/deck-pool/matchup-discounts.json are counted less (with a
+switch to see them in full) and marked.
 
-The previous ladder is auto-detected like tools/ladder-publish.sh does (latest
-completed multi-deck batch with the same pool/config, no failed matches) when not
-given. Head-to-heads read `.simulations/<uuid>/matches.jsonl.gz` (or the legacy
+When not given, the previous ladder is the latest completed multi-deck batch on
+disk with the same pool/config and no failed matches (tools/ladder-publish.sh
+prefers the tracked baseline and passes it in). Head-to-heads read `.simulations/<uuid>/matches.jsonl.gz` (or the legacy
 per-match result.json files) directly
 (NOT pairAggregates, which counts wins by seat on seat-alternated batches).
 """
@@ -31,6 +33,7 @@ import sys
 from collections import defaultdict
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import matchup_discounts  # noqa: E402
 from ratings_io import ROOT, load_batch, load_names, load_ratings, load_sets  # noqa: E402
 from sim_results_io import iter_results  # noqa: E402
 
@@ -43,6 +46,8 @@ TIER_LABELS, load_tiers = _mod.TIER_LABELS, _mod.load_tiers
 TEMPLATE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ladder-html.template.html")
 CSS_BLOCK = re.compile(r"<style>(.*?)</style>", re.S)
 JS_BLOCK = re.compile(r"<script>(.*?)</script>", re.S)
+DATA_BLOCK = re.compile(r'<script id="data" type="application/json">(.*?)</script>', re.S)
+HISTORY_LENGTH = 15
 
 
 def write_if_changed(path, text):
@@ -89,6 +94,44 @@ def detect_prev(batch):
         if best is None or ts > best[0]:
             best = (ts, m["uuid"])
     return best[1] if best else None
+
+
+def set_point(data):
+    """One ladder of the set history: each set's average win rate and Aember Score."""
+    by_set = defaultdict(list)
+    for deck in data["decks"]:
+        if deck.get("set"):
+            by_set[deck["set"]].append(deck)
+    return {"batch": data["batchUuid"], "completedAt": data["completedAt"],
+            "sets": {name: {"decks": len(decks),
+                            "winRate": sum(d["winRate"] for d in decks) / len(decks),
+                            "score": sum(d["score"] for d in decks) / len(decks)}
+                     for name, decks in by_set.items()}}
+
+
+def load_set_history(directory, data, limit=HISTORY_LENGTH):
+    """The last [limit] published ladders up to [data] with the same decks and settings, oldest first.
+
+    Read from the stamped pages: they are tracked, while .simulations/ is per machine and gets cleaned.
+    Empty for a pool of one set, whose average win rate is always 50%.
+    """
+    current = set_point(data)
+    if len(current["sets"]) < 2:
+        return []
+    decks = {d["uuid"] for d in data["decks"]}
+    points = {data["batchUuid"]: current}
+    pages = glob.glob(os.path.join(directory, f"[0-9]*__*-{data['pool']}-ladder.html"))
+    for path in sorted(pages, key=os.path.basename, reverse=True):
+        if len(points) >= limit:
+            break
+        with open(path, encoding="utf-8") as f:
+            block = DATA_BLOCK.search(f.read())
+        old = json.loads(block.group(1)) if block else None
+        if (not old or old["batchUuid"] in points or old["completedAt"] > data["completedAt"]
+                or old.get("config") != data["config"] or {d["uuid"] for d in old["decks"]} != decks):
+            continue
+        points[old["batchUuid"]] = set_point(old)
+    return sorted(points.values(), key=lambda p: p["completedAt"])
 
 
 def load_h2h(batch, order, rank):
@@ -241,6 +284,9 @@ def main():
         "tierValidation": tier_validation,
         "decks": decks,
         "h2h": matrix,
+        "discounts": [{k: e.get(k) for k in ("over", "against", "points", "reason", "date", "gapWhenEntered", "batch")}
+                      for e in matchup_discounts.for_pool(matchup_discounts.load(ROOT), pool)
+                      if e["over"] in rank and e["against"] in rank],
     }
 
     out = args.out or os.path.join(ROOT, "docs", "deck-pool", f"{pool}-ladder.html")
@@ -252,6 +298,8 @@ def main():
             if not re.match(r"\d{8}__\d{2}_\d{2}_\d{2}", base):
                 base = f"{stamp}-{base}"
             out = os.path.join(dirn, base) if dirn else base
+
+    data["setHistory"] = load_set_history(os.path.dirname(out) or ".", data)
 
     html = open(TEMPLATE, encoding="utf-8").read()
     payload = json.dumps(data, ensure_ascii=False).replace("<", "\\u003c")

@@ -97,10 +97,10 @@ function renderOverview() {
   for (const d of DECKS) if (d.tier != null) (byTier[d.tier] = byTier[d.tier] || []).push(d.score);
   const sep = TIER_ORDER.filter(t => byTier[t] && byTier[t].length).map(t => TIER_NAMES[t] + " " + fmt1(byTier[t].reduce((a,b)=>a+b,0)/byTier[t].length));
   items.push("Average Aember Score by tier: " + sep.join(" · ") + (DECKS.some(d => d.tier == null) ? " (unlabelled decks excluded)" : "") + ".");
-  const devsUp = allDeviations(0).filter(x => x.dev > 0 && x.r.rank > x.c.rank).sort((a, b) => b.dev - a.dev);
+  const devsUp = allDeviations(0).filter(x => x.dev >= DEV_THRESHOLD && x.r.rank > x.c.rank).sort((a, b) => b.dev - a.dev);
   if (devsUp.length) {
     const w = devsUp[0];
-    items.push(`Largest upset vs the model: <b>${esc(w.r.name)}</b> (rank ${w.r.rank}${w.r.tier != null ? ", " + TIER_NAMES[w.r.tier] : ""}) beats ${esc(w.c.name)} (rank ${w.c.rank}${w.c.tier != null ? ", " + TIER_NAMES[w.c.tier] : ""}) ${w.cell[0]}-${w.cell[1]} (${fmtPct(w.p)}) where the model expected ${fmtPct(w.exp)}.`);
+    items.push(`${w.disc ? "◆ " : ""}Largest upset vs the model: <b>${esc(w.r.name)}</b> (rank ${w.r.rank}${w.r.tier != null ? ", " + TIER_NAMES[w.r.tier] : ""}) beats ${esc(w.c.name)} (rank ${w.c.rank}${w.c.tier != null ? ", " + TIER_NAMES[w.c.tier] : ""}) ${w.cell[0]}-${w.cell[1]} (${fmtPct(w.p)}) where the model expected ${fmtPct(w.exp)}.`);
   }
   ins.innerHTML = "<ul>" + items.map(i => `<li>${i}</li>`).join("") + "</ul>";
 }
@@ -165,6 +165,7 @@ function renderStandings() {
 }
 
 /* ---------- svg helpers ---------- */
+const DIVERGING_SPAN = 2;   // Aember Score points
 const NS = "http://www.w3.org/2000/svg";
 function svgEl(tag, attrs) {
   const e = document.createElementNS(NS, tag);
@@ -176,12 +177,20 @@ function barChart(container, items, opts) {
   const W = opts.width || 640, bh = opts.barH || 15, gap = 1.5, padL = opts.padL || 170, padR = 46;
   const H = items.length * (bh + gap) + 20;
   const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, width: "100%", style: `max-width:${W}px` });
-  const vmax = Math.max(...items.map(i => Math.abs(i.value)), opts.zero || 0.001);
-  const vmin = Math.min(...items.map(i => i.value), opts.zero || 0);
-  const scale = opts.diverging
-    ? x => x >= 0 ? padL + 30 + x / Math.max(vmax, 0.001) * (W - padL - padR - 30) : padL + 30 + x / Math.max(-vmin, 0.001) * (padL - 20)
-    : x => x / Math.max(vmax, 0.001) * (W - padL - padR);
-  const bx0 = opts.diverging ? padL + 30 : padL;
+  // scale(v) is the signed length of a bar, bx0 where it starts
+  let scale, bx0 = padL;
+  if (opts.diverging) {
+    // one scale for both directions, over at least DIVERGING_SPAN so that small moves stay small bars
+    let lo = Math.min(0, ...items.map(i => i.value)), hi = Math.max(0, ...items.map(i => i.value));
+    const pad = Math.max(0, DIVERGING_SPAN - (hi - lo)) / 2;
+    lo -= pad; hi += pad;
+    const left = padL + 50, perUnit = (W - padR - left) / (hi - lo);   // 50: the value left of a negative bar
+    scale = x => x * perUnit;
+    bx0 = left - lo * perUnit;
+  } else {
+    const vmax = Math.max(...items.map(i => Math.abs(i.value)), 0.001);
+    scale = x => x / vmax * (W - padL - padR);
+  }
   for (const it of items) {
     const y = it.y * (bh + gap);
     if (opts.diverging) {
@@ -206,21 +215,99 @@ function barChart(container, items, opts) {
   container.appendChild(svg);
 }
 
+/* ---------- sets over the last ladders ---------- */
+const SET_COLORS = { CotA: "#338ced", AoA: "#e76624", WC: "#00a888" };  // release order, fixed
+function renderSetHistory() {
+  const box = document.getElementById("setHistory");
+  const history = RAW.setHistory || [];
+  if (!box || history.length < 2) return;   // older pages share this script and have neither
+  box.style.display = "block";
+  const last = history[history.length - 1];
+  const names = [...Object.keys(SET_COLORS).filter(s => last.sets[s]), ...Object.keys(last.sets).filter(s => !SET_COLORS[s])];
+  const color = s => SET_COLORS[s] || "var(--dim)";
+  const faded = s => state.set !== "ALL" && state.set !== s;
+  const value = (p, s) => p.sets[s] ? p.sets[s].winRate * 100 : null;
+  const when = p => p.completedAt.replace("T", " ").slice(0, 16);
+  document.getElementById("setHistoryTitle").textContent = `Average win rate per set, last ${history.length} ladders`;
+  document.getElementById("setHistoryLegend").innerHTML = names.map(s =>
+    `<span><span class="sw" style="background:${color(s)}"></span>${esc(s)} · ${last.sets[s].decks} decks</span>`).join("");
+
+  const W = 1200, H = 250, padL = 40, padR = 92, padT = 10, padB = 22;
+  const all = history.flatMap(p => names.map(s => value(p, s))).filter(v => v != null);
+  const ymin = Math.floor(Math.min(...all, 50) - 0.3), ymax = Math.ceil(Math.max(...all, 50) + 0.3);
+  const X = i => padL + i / (history.length - 1) * (W - padL - padR);
+  const Y = v => H - padB - (v - ymin) / (ymax - ymin) * (H - padT - padB);
+  const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, width: "100%", role: "img",
+    "aria-label": "Average win rate per set over the last ladders; the values are in the table below" });
+  const text = (x, y, anchor, s) => { const t = svgEl("text", { x, y, "text-anchor": anchor }); t.textContent = s; svg.appendChild(t); };
+  const step = ymax - ymin > 8 ? 2 : 1;
+  for (let v = ymin; v <= ymax; v += step) {
+    svg.appendChild(svgEl("line", { x1: padL, x2: W - padR, y1: Y(v), y2: Y(v), stroke: "#232b38" }));
+    text(padL - 6, Y(v) + 3, "end", v + "%");
+  }
+  svg.appendChild(svgEl("line", { x1: padL, x2: W - padR, y1: Y(50), y2: Y(50), stroke: "#4a5568" }));
+  history.forEach((p, i) => {
+    const day = p.completedAt.slice(5, 10);
+    if (i === 0 || day !== history[i - 1].completedAt.slice(5, 10)) text(X(i), H - 6, "middle", day);
+  });
+  const cross = svgEl("line", { y1: padT, y2: H - padB, stroke: "#5c6675", visibility: "hidden" });
+  svg.appendChild(cross);
+  for (const s of names) {
+    const g = svgEl("g", { opacity: faded(s) ? 0.2 : 1 });
+    const pts = history.map((p, i) => [i, value(p, s)]).filter(q => q[1] != null);
+    g.appendChild(svgEl("polyline", { points: pts.map(q => `${X(q[0])},${Y(q[1])}`).join(" "), fill: "none",
+      stroke: color(s), "stroke-width": 2, "stroke-linejoin": "round" }));
+    for (const q of pts) g.appendChild(svgEl("circle", { cx: X(q[0]), cy: Y(q[1]), r: 4, fill: color(s), stroke: "var(--card)", "stroke-width": 2 }));
+    svg.appendChild(g);
+  }
+  // end labels, pushed apart when two lines finish close together
+  let floor = -Infinity;
+  for (const s of [...names].sort((a, b) => value(last, b) - value(last, a))) {
+    const y = Math.max(Y(value(last, s)) + 3, floor + 13);
+    floor = y;
+    text(X(history.length - 1) + 10, y, "start", `${s} ${value(last, s).toFixed(1)}%`);
+  }
+  const column = (W - padL - padR) / (history.length - 1);
+  history.forEach((p, i) => {
+    const hit = svgEl("rect", { x: X(i) - column / 2, y: padT, width: column, height: H - padT - padB, fill: "transparent" });
+    const lines = () => [["t", `${esc(when(p))} · ${esc(p.batch.slice(0, 8))}`],
+      ...names.filter(s => p.sets[s]).sort((a, b) => value(p, b) - value(p, a)).map(s => {
+        const moved = i > 0 && value(history[i - 1], s) != null ? value(p, s) - value(history[i - 1], s) : null;
+        return ["v", `<span style="color:${color(s)}">●</span> ${esc(s)} ${value(p, s).toFixed(1)}%` +
+          (moved == null ? "" : ` (${moved > 0.05 ? "+" : ""}${fmt1(moved)})`) + ` · score ${fmt1(p.sets[s].score)}`];
+      })];
+    hit.addEventListener("mouseenter", e => { cross.setAttribute("x1", X(i)); cross.setAttribute("x2", X(i)); cross.setAttribute("visibility", "visible"); showTip(lines(), e.clientX, e.clientY); });
+    hit.addEventListener("mousemove", e => moveTip(e.clientX, e.clientY));
+    hit.addEventListener("mouseleave", () => { cross.setAttribute("visibility", "hidden"); hideTip(); });
+    svg.appendChild(hit);
+  });
+  const holder = document.getElementById("chartSets");
+  holder.innerHTML = "";
+  holder.appendChild(svg);
+  document.getElementById("setHistoryTable").innerHTML =
+    `<thead><tr><th>ladder</th>${names.map(s => `<th>${esc(s)}</th>`).join("")}</tr></thead><tbody>` +
+    [...history].reverse().map(p => `<tr><td>${esc(when(p))} · ${esc(p.batch.slice(0, 8))}</td>` +
+      names.map(s => `<td>${value(p, s) == null ? "–" : value(p, s).toFixed(1) + "%"}</td>`).join("") + "</tr>").join("") + "</tbody>";
+}
+
 /* ---------- charts ---------- */
 function renderCharts() {
+  renderSetHistory();
   const rows = applyFilters();
   const sorted = [...rows].sort((a, b) => a.score - b.score);
   barChart(document.getElementById("chartScore"),
     sorted.map((d, i) => ({ label: `${d.rank}. ${d.name}`, value: d.score, color: tierColor(d), y: i, tooltip: `${d.name} — score ${fmt1(d.score)} (±${fmt1(d.lo==null?0:(d.hi-d.lo)/2)}), win ${fmtPct(d.winRate)}, SOS ${fmt1(d.sos)}`, show: fmt1(d.score) })),
     { width: 660, padL: 190, barH: 13, labelMax: 34, onClick: it => { const r = DECKS.find(d => `${d.rank}. ${d.name}` === it.label); if (r) selectDeck(r.uuid, false); } });
 
-  const movers = DECKS.filter(d => d.delta != null && Math.abs(d.delta) > 0.001)
+  const movers = DECKS.filter(d => d.delta != null && Math.abs(d.delta) >= 0.05)   // the rest reads as 0.0
     .sort((a, b) => a.delta - b.delta);
   barChart(document.getElementById("chartMove"),
     movers.map((d, i) => ({ label: `${d.rank}. ${d.name}`, value: d.delta, color: d.delta > 0 ? "var(--up)" : "var(--down)", y: i,
       tooltip: `${d.name} — ${fmt1(d.delta)} (rank ${d.prevRank} → ${d.rank})`, show: (d.delta>0?"+":"") + fmt1(d.delta) })),
-    { width: 660, padL: 190, barH: 13, diverging: true, zero: 0, labelMax: 34,
+    { width: 660, padL: 190, barH: 13, diverging: true, labelMax: 34,
       onClick: it => { const d = DECKS.find(x => `${x.rank}. ${x.name}` === it.label); if (d) selectDeck(d.uuid, false); } });
+  if (!movers.length) document.getElementById("chartMove").innerHTML =
+    `<div class="opp-note">${RAW.prev ? "No deck moved by 0.05 points or more." : "No previous ladder to compare with."}</div>`;
 
   // scatter: win rate vs SOS
   const sc = document.getElementById("chartScatter"); sc.innerHTML = "";
@@ -342,7 +429,10 @@ function renderDeckDetail() {
     tr.onclick = () => selectDeck(o.uuid, true);
     const td = (t, c) => { const x = document.createElement("td"); x.textContent = t; if (c) x.className = c; tr.appendChild(x); return x; };
     td(String(o.rank), "num");
-    td(o.name);
+    const name = td(o.name);
+    const played = cell[0] + cell[1];
+    const disc = discountOf(d, o, (played ? cell[0] / played : 0) - btExpected(d, o));
+    if (disc) name.appendChild(discountBadge(disc, "◆"));
     td(o.set || "");
     td(o.tier != null ? TIER_NAMES[o.tier] : "");
     td(`${cell[0]}-${cell[1]}`, "num");
@@ -384,6 +474,39 @@ function renderDeckDetail() {
 
 /* ---------- deviations ---------- */
 const DEV_THRESHOLD = 0.25, DEV_MIN_GAMES = 12;
+/* Hand discounts (docs/deck-pool/matchup-discounts.json), same rule as tools/matchup_discounts.py; pages built
+   before them carry none. */
+const DISCOUNTS = new Map((RAW.discounts || []).map(e => [e.over + "|" + e.against, e]));
+let devDiscounts = true;
+/* The discount on r against c, whose raw deviation is raw: null without one. It only shrinks the over-performer's gap. */
+function discountOf(r, c, raw) {
+  let e = DISCOUNTS.get(r.uuid + "|" + c.uuid), sign = 1;
+  if (!e) { e = DISCOUNTS.get(c.uuid + "|" + r.uuid); sign = -1; }
+  if (!e) return null;
+  const gap = raw * sign;
+  return { e, raw, adj: sign * (gap > 0 ? Math.max(0, gap - e.points / 100) : gap), done: gap < DEV_THRESHOLD,
+           stale: !!e.batch && e.batch !== RAW.batchUuid };
+}
+function countedDev(r, c, raw) {
+  const d = discountOf(r, c, raw);
+  return devDiscounts && d ? d.adj : raw;
+}
+const pp = x => `${x > 0 ? "+" : ""}${fmt1(x * 100)}pp`;
+function discountLines(d) {
+  return [["t", `◆ Discount of ${fmt1(d.e.points)}pp`],
+          ["d", esc(d.e.reason || "") + (d.e.date ? ` (${esc(d.e.date)})` : "")],
+          ["d", `raw Δ <span class="v">${pp(d.raw)}</span> · counted <span class="v">${pp(d.adj)}</span>`]]
+    .concat(d.stale ? [["d", `Stale: measured on ladder ${esc(d.e.batch.slice(0, 8))}. It still counts.`]] : [])
+    .concat(d.done ? [["d", "No longer needed: the raw gap is under the flag limit."]] : []);
+}
+function discountBadge(d, text) {
+  const b = document.createElement("span");
+  b.className = "disc-badge" + (d.stale ? " stale" : "") + (d.done ? " done" : "");
+  b.textContent = text || `◆ −${fmt1(d.e.points)}` + (d.stale ? " stale" : "");
+  b.onmouseenter = e => showTip(discountLines(d), e.clientX, e.clientY);
+  b.onmouseleave = hideTip;
+  return b;
+}
 function btExpected(d, o) {
   const a = d.bradleyTerry, b = o.bradleyTerry;
   return (a == null || b == null) ? 0.5 : a / (a + b);
@@ -393,6 +516,7 @@ let devDir = -1;  // -1 = row deck underperforms (default: one side of each pair
 function allDeviations(direction) {
   const dir = direction == null ? devDir : direction;
   const rows = applyFilters(), out = [];
+  out.under = 0;   // listed for their discount although it takes them under the limit
   for (const r of rows) {
     const ri = DECKS.indexOf(r);
     for (const c of DECKS) {
@@ -401,8 +525,12 @@ function allDeviations(direction) {
       if (!cell) continue;
       const n = cell[0] + cell[1];
       if (n < DEV_MIN_GAMES) continue;
-      const p = cell[0] / n, exp = btExpected(r, c), dev = p - exp;
-      if (Math.abs(dev) >= DEV_THRESHOLD && (dir === 0 || Math.sign(dev) === dir)) out.push({ r, c, cell, n, p, exp, dev });
+      const p = cell[0] / n, exp = btExpected(r, c), raw = p - exp, dev = countedDev(r, c, raw);
+      // A discounted matchup stays listed, marked and with its smaller Δ; without discounts nothing is marked.
+      const disc = devDiscounts ? discountOf(r, c, raw) : null;
+      if (Math.abs(disc ? raw : dev) < DEV_THRESHOLD || (dir !== 0 && Math.sign(raw) !== dir)) continue;
+      out.push({ r, c, cell, n, p, exp, dev, disc });
+      if (Math.abs(dev) < DEV_THRESHOLD) out.under++;
     }
   }
   return out;
@@ -413,6 +541,12 @@ function renderDevChips() {
   for (const [v, label] of opts) {
     const c = chip(label, devDir === v, v === 1 ? "tierchip t4" : v === -1 ? "tierchip t0" : "");
     c.onclick = () => { devDir = v; renderDevChips(); renderDeviations(); };
+    box.appendChild(c);
+  }
+  const gap = document.createElement("span"); gap.style.width = "14px"; box.appendChild(gap);
+  for (const [v, label] of [[true, "◆ with discounts"], [false, "without discounts"]]) {
+    const c = chip(label, devDiscounts === v);
+    c.onclick = () => { devDiscounts = v; renderDevChips(); renderDeviations(); renderMatrix(); renderOverview(); };
     box.appendChild(c);
   }
 }
@@ -463,7 +597,8 @@ function renderDeviations() {
     const f = document.createElement("i"); f.style.width = (x.p * 100).toFixed(0) + "%"; bar.appendChild(f);
     pc.appendChild(bar); pc.appendChild(document.createTextNode(" " + fmtPct(x.p)));
     td(fmtPct(x.exp), "num");
-    td(`${x.dev > 0 ? "+" : ""}${fmt1(x.dev * 100)}pp`, "num delta-" + (x.dev > 0 ? "up" : "down"));
+    const delta = td(pp(x.dev), "num delta-" + (x.dev > 0 ? "up" : "down"));
+    if (x.disc) delta.appendChild(discountBadge(x.disc));
     tbody.appendChild(tr);
   }
   if (!pairs.length) {
@@ -478,7 +613,26 @@ function renderDeviations() {
     `ratings — the same model behind the Aember Score — so a flag means the ranking did not predict this matchup. ` +
     `Default shows the under-performing side only, so every matchup appears once (switch to "all" to see both directions). ` +
     `Threshold: |Δ| ≥ ${Math.round(DEV_THRESHOLD * 100)}pp with ≥ ${DEV_MIN_GAMES} games; at ${RAW.config.matchesPerPairing} games per pairing ` +
-    `noise is roughly ±9pp, so treat flags as strong signals to probe with more games, not proofs.`;
+    `noise is roughly ±9pp, so treat flags as strong signals to probe with more games, not proofs.` +
+    discountNote(pairs.under);
+}
+function discountNote(under) {
+  if (!DISCOUNTS.size) return " No hand discounts in this ladder.";
+  let text = devDiscounts
+    ? ` ◆ marks a hand discount (${DISCOUNTS.size} in this ladder): Δ is counted after it, and ${under} of the matchups ` +
+      `shown ${under === 1 ? "is" : "are"} under the limit because of one (at the bottom when sorted by Δ; click Δ to turn the order round).`
+    : ` Discounts are off: every Δ is shown in full and none is marked (${DISCOUNTS.size} in this ladder).`;
+  const old = [...DISCOUNTS.values()].filter(e => e.batch && e.batch !== RAW.batchUuid).length;
+  if (old) text += ` ${old} stale (measured on an earlier ladder); they still count.`;
+  const done = [];
+  for (const e of DISCOUNTS.values()) {
+    const r = BYID[e.over], c = BYID[e.against];
+    const cell = RAW.h2h[DECKS.indexOf(r)][DECKS.indexOf(c)];
+    const n = cell ? cell[0] + cell[1] : 0;
+    if (n >= DEV_MIN_GAMES && discountOf(r, c, cell[0] / n - btExpected(r, c)).done) done.push(`${r.name} vs ${c.name}`);
+  }
+  if (done.length) text += ` No longer needed: ${done.join("; ")}.`;
+  return text;
 }
 
 /* ---------- floating tooltip (native <title> is slow and often suppressed) ---------- */
@@ -547,10 +701,15 @@ function renderMatrix() {
           const n = cell[0] + cell[1], p = cell[0] / n;
           const exp = btExpected(r, c), dev = p - exp;
           td.textContent = `${cell[0]}-${cell[1]}`;
-          if (n >= DEV_MIN_GAMES && Math.abs(dev) >= DEV_THRESHOLD) {
+          const shown = countedDev(r, c, dev);
+          if (n >= DEV_MIN_GAMES && Math.abs(shown) >= DEV_THRESHOLD) {
             const m = document.createElement("span");
-            m.className = "devm " + (dev > 0 ? "up" : "down");
-            m.textContent = dev > 0 ? "▲" : "▼";
+            m.className = "devm " + (shown > 0 ? "up" : "down");
+            m.textContent = shown > 0 ? "▲" : "▼";
+            td.appendChild(m);
+          }
+          if (discountOf(r, c, dev)) {
+            const m = document.createElement("span"); m.className = "devm disc"; m.textContent = "◆";
             td.appendChild(m);
           }
           td.style.cssText = heat(p, n);
@@ -588,7 +747,9 @@ function renderMatrix() {
         ["d", `this run: <span class="v">${cell[0]}-${cell[1]}</span> (${fmtPct(p)}, ${n} games)`],
       ];
       if (n >= DEV_MIN_GAMES)
-        lines.push(["d", `model expected <span class="v">${fmtPct(exp)}</span> — Δ <span class="v">${dev > 0 ? "+" : ""}${(dev * 100).toFixed(0)}pp</span>${Math.abs(dev) >= DEV_THRESHOLD ? " (flagged)" : ""}`]);
+        lines.push(["d", `model expected <span class="v">${fmtPct(exp)}</span> — Δ <span class="v">${dev > 0 ? "+" : ""}${(dev * 100).toFixed(0)}pp</span>${Math.abs(countedDev(r, c, dev)) >= DEV_THRESHOLD ? " (flagged)" : ""}`]);
+      const disc = discountOf(r, c, dev);
+      if (disc) lines.push(...discountLines(disc));
       showTip(lines, e.clientX, e.clientY);
     } else {
       const d = BYID[col || row];
@@ -620,6 +781,7 @@ function renderMatrix() {
   lg.appendChild(document.createElement("span")).innerHTML =
     '<span class="devm up">▲</span>/<span class="devm down">▼</span> = matchup deviates ≥ '
     + Math.round(DEV_THRESHOLD * 100) + "pp from the rating model (▲ row deck overperforms, ▼ underperforms; see <a href='#deviations'>Matchup deviations</a>)";
+  lg.appendChild(document.createElement("span")).innerHTML = '<span class="devm disc">◆</span> = discounted by hand';
   lg.appendChild(document.createTextNode(" Cells are W-L from the row deck's perspective; columns are opponents by rank. Hover a column to highlight it; click a name/cell to analyse that deck."));
 }
 

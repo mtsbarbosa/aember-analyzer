@@ -3,7 +3,7 @@ package com.aember.analyzer.domain.engine.fidelity
 import java.io.FileNotFoundException
 
 /**
- * Registry of card ids that have a passing parity test against keyteki behaviour.
+ * Registry of card ids that have a passing parity test against keyteki behavior.
  *
  * The list lives in `src/main/resources/fidelity/verified-cards.txt` (one engine card id per
  * line, `#` for comments) so the fidelity report, the ratchet test and the inventory tool can

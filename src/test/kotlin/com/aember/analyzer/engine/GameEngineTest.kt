@@ -6,6 +6,7 @@ import com.aember.analyzer.domain.ai.TacticalAI
 import com.aember.analyzer.domain.engine.CardLibrary
 import com.aember.analyzer.domain.engine.GameEngine
 import com.aember.analyzer.domain.ports.CardCatalogPort
+import com.aember.analyzer.engine.support.CoreCardLibrary
 import com.aember.analyzer.infrastructure.persistence.JsonCardCatalogLoader
 import com.aember.analyzer.infrastructure.rest.MasterVaultDeckParser
 import com.aember.analyzer.domain.model.Deck
@@ -22,7 +23,7 @@ class GameEngineTest {
     private val deckB: Deck
 
     init {
-        val loader = JsonCardCatalogLoader(ObjectMapper(), "/home/mateus/work/keyteki/master-vault-data")
+        val loader = JsonCardCatalogLoader(ObjectMapper(), CoreCardLibrary.keytekiDataPath)
         val cards = loader.loadCoreSet().associateBy { it.id }
         catalog = object : CardCatalogPort {
             override fun loadAll() = cards.values.toList()

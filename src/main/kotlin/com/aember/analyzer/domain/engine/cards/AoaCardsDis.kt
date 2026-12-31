@@ -196,7 +196,9 @@ internal val aoaDisCards: List<Pair<String, CardDefinition>> = listOf(
             val copies = p.discard.filter { it == "ortannu-s-binding" }
             copies.forEach { p.discard.remove(it); p.hand.add(it) }
             repeat(copies.size) {
-                val chosen = theirs.maxByOrNull { t -> (listOf(t) + neighbors(t)).sumOf { if (kills(it, 2)) it.worth + 1 else 1 } }
+                val chosen = theirs.maxByOrNull {
+                    t -> (listOf(t) + neighbors(t))
+                            .sumOf { if (kills(it, 2)) it.worth + 1 else 1 } }
                     ?: mine.cheapestFirst().firstOrNull() ?: return@repeat
                 damage(chosen, 2, splash = 2)
             }
@@ -204,7 +206,9 @@ internal val aoaDisCards: List<Pair<String, CardDefinition>> = listOf(
         full()
     },
     card("skullion") {
-        play(removal("Sacrifice a friendly creature", { _, p -> RemovalSides(false, p.creatures.isNotEmpty()) }) {
+        play(removal(
+            "Sacrifice a friendly creature",
+            { _, p -> RemovalSides(false, p.creatures.isNotEmpty()) }) {
             val chosen = mine.filter { it !== c }.cheapestFirst().firstOrNull() ?: c
             // keyteki destroys it, so its "Destroyed:" abilities resolve.
             destroy(chosen)

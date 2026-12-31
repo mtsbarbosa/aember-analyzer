@@ -80,6 +80,19 @@ class TacticalAI(
     override fun chooseInfurnacePurge(game: GameState, player: PlayerState): Pair<Boolean, List<String>>? =
         context.purge.infurnace(game, player)
 
+    override fun chooseRecover(game: GameState, player: PlayerState, options: List<String>): String? =
+        cardChoices.recover(player, options)
+
+    override fun chooseDamageTarget(game: GameState, player: PlayerState, options: List<InPlayCard>, amount: Int,
+                                    optional: Boolean): InPlayCard? =
+        boardChoices.damageTarget(player, options, amount, optional)
+
+    override fun chooseEnemyTarget(game: GameState, player: PlayerState, options: List<InPlayCard>, purpose: String): InPlayCard? =
+        boardChoices.enemyTarget(options, purpose)
+
+    override fun chooseDiscardArchive(game: GameState, player: PlayerState, options: List<String>): String? =
+        cardChoices.discardArchive(player, options)
+
     override fun chooseDiscardReturn(game: GameState, player: PlayerState, options: List<String>): String? =
         cardChoices.discardReturn(game, player, options)
 
@@ -137,6 +150,11 @@ class TacticalAI(
     override fun choose(game: GameState, actions: List<Action>): Action {
         require(actions.isNotEmpty()) { "No legal actions" }
 
+        // One decision sees a settled board (nothing mutates while scoring), so the key-cost
+        // cache is valid across every read within it: start it fresh in case a mutation happened
+        // since the last decision without a settlement (chooser hooks, effect plays).
+        game.players.forEach { it.keyCostModifierCache = null }
+
         val chooseHouseActions = actions.filterIsInstance<ChooseHouseAction>()
         if (chooseHouseActions.isNotEmpty()) {
             return chooseHouse(game, chooseHouseActions)
@@ -161,7 +179,7 @@ class TacticalAI(
 
     private fun chooseMainPhaseAction(game: GameState, allActions: List<Action>): Action {
         // A creature that may be played as an upgrade is one only when its creature play is not legal (Quixxle Stone, Lifeward,
-        // Grommid ...): the body is worth more than the upgrade text (paired A/B, see AGENTS.md batch 109).
+        // Grommid ...): the body is worth more than the upgrade text (paired A/B, see batch 109 in docs/fidelity/anomaly-fix-log.md).
         val creatureCards = allActions.filterIsInstance<PlayCardAction>().filter { !it.asUpgrade }.map { it.cardId }.toSet()
         val actions = allActions.filterNot {
             it is PlayCardAction && it.asUpgrade && (!settings.cards.playAsUpgrade || it.cardId in creatureCards)

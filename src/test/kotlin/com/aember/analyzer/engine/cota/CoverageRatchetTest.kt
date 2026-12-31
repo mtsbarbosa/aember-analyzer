@@ -12,7 +12,7 @@ import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 
 /**
- * Phase 4 coverage ratchet (PLAN.md):
+ * Phase 4 coverage ratchet (docs/fidelity/phase-history.md):
  *
  * 1. The verified-card count may not change without a deliberate bump of [VERIFIED_MINIMUM]:
  *    dropping below it fails, and growing past it fails too so the bump cannot be forgotten.
@@ -35,7 +35,7 @@ class CoverageRatchetTest {
     private val library = CoreCardLibrary.create()
 
     /** The exact expected verified-card count; bump it when a card gets its parity test. */
-    private val verifiedMinimum = 507
+    private val verifiedMinimum = 508
 
     @Test
     fun `verified card count matches the ratchet`() {

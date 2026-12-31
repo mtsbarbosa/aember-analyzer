@@ -10,7 +10,6 @@ import com.aember.analyzer.domain.engine.effects.NeighborsOfSelfScope
 import com.aember.analyzer.domain.engine.effects.OtherFriendlyCreaturesScope
 import com.aember.analyzer.domain.engine.effects.PayerScope
 import com.aember.analyzer.domain.engine.events.CardDiscarded
-import com.aember.analyzer.domain.engine.events.CreatureReaped
 import com.aember.analyzer.domain.model.CardType
 import com.aember.analyzer.domain.model.House
 
@@ -23,8 +22,8 @@ private fun ambassador(cardId: String, house: House) = card(cardId) {
     full()
 }
 
-private fun destroyByParity(even: Boolean) = wipe("Destroy each creature with ${if (even) "even" else "odd"} power") { g, _ ->
-    g.players.flatMap { it.creatures }.filter { (it.power % 2 == 0) == even }
+private fun destroyEvenByParity() = wipe("Destroy each creature with even power") { g, _ ->
+    g.players.flatMap { it.creatures }.filter { it.power % 2 == 0 }
 }
 
 internal val aoaSanctumCards: List<Pair<String, CardDefinition>> = listOf(
@@ -208,7 +207,7 @@ internal val aoaSanctumCards: List<Pair<String, CardDefinition>> = listOf(
         full()
     },
     card("opal-knight") {
-        play(destroyByParity(even = true))
+        play(destroyEvenByParity())
         full()
     },
     card("prince-derric-unifier") {

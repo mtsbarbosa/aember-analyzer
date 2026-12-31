@@ -29,12 +29,7 @@ class KeyCheatValuation(
             KeyCheat.KEY_CHARGE, KeyCheat.CHOTA_HAZRI -> cost + 1
             KeyCheat.KEY_OF_DARKNESS -> cost + if (game.opponent(player).amber == 0) 2 else 6
             // +9 cost reduced by 1 per card left in hand; its own amber icon pays 1 before the forge.
-            KeyCheat.KEY_ABDUCTION -> {
-                // our Mars creatures return to hand first, so they shrink the cost as well
-                val returned = if (settings.keys.abductionCountsReturned)
-                    player.creatures.count { it.house == House.MARS } else 0
-                (cost + 9 - (player.hand.size - 1).coerceAtLeast(0) - returned - 1).coerceAtLeast(1)
-            }
+            KeyCheat.KEY_ABDUCTION -> abductionNeed(game, player, player.hand.size)
             // Forges at +4A, only when no key was forged this turn (the play rule checks that).
             KeyCheat.NIGHTFORGE -> cost + 4
             // Forges at +10A, reduced by 1A per card in hand (the card itself is already played).
@@ -50,6 +45,22 @@ class KeyCheatValuation(
             KeyCheat.EPIC_QUEST, KeyCheat.MIGHT_MAKES_RIGHT, null -> null
         }
     }
+
+    /** Amber needed for a Key Abduction played from a hand of [handSize] cards, the Abduction among them. */
+    fun abductionNeed(game: GameState, player: PlayerState, handSize: Int): Int {
+        val cost = ForgeRules.keyCost(library, game, player) + player.keyCostNextTurnBonus
+        // our Mars creatures return to hand first, so they shrink the cost as well
+        val returned = if (settings.keys.abductionCountsReturned)
+            player.creatures.count { it.house == House.MARS } else 0
+        // Its own amber icon can pay the whole cost, so nothing on hand is needed (Martian Generosity leaves 0).
+        val floor = if (settings.keys.generosityCombo && holdsAbductionPair(player)) 0 else 1
+        return (cost + 9 - (handSize - 1).coerceAtLeast(0) - returned - 1).coerceAtLeast(floor)
+    }
+
+    /** The deck holds both Key Abduction and Martian Generosity. */
+    fun holdsAbductionPair(player: PlayerState): Boolean =
+        player.deck.cards.any { it.cardId == AbductionCombo.ABDUCTION } &&
+            player.deck.cards.any { it.cardId == AbductionCombo.GENEROSITY }
 
     /** Might Makes Right forges for free by sacrificing creatures with 25 or more total power. */
     fun forgesBySacrifice(cardId: String, player: PlayerState): Boolean =

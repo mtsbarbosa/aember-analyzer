@@ -7,12 +7,15 @@ import com.aember.analyzer.domain.ai.tactical.ScoredAction
 import com.aember.analyzer.domain.ai.tactical.format
 import com.aember.analyzer.domain.ai.tactical.valuation.CardPlayValuation
 import com.aember.analyzer.domain.engine.action.UseArtifactAction
+import com.aember.analyzer.domain.engine.dsl.AllowUseUpToTwoMarsCards
 import com.aember.analyzer.domain.engine.dsl.AnyCreature
 import com.aember.analyzer.domain.engine.dsl.CardsOfHousePlayedThisTurn
 import com.aember.analyzer.domain.engine.dsl.Conditional
 import com.aember.analyzer.domain.engine.dsl.DealDamage
 import com.aember.analyzer.domain.engine.dsl.Effect
+import com.aember.analyzer.domain.engine.dsl.MayUseHouseThisTurn
 import com.aember.analyzer.domain.engine.dsl.Scope
+import com.aember.analyzer.domain.engine.dsl.Sequence
 import com.aember.analyzer.domain.engine.dsl.UseCreature
 import com.aember.analyzer.domain.engine.model.GameState
 import com.aember.analyzer.domain.engine.model.InPlayCard
@@ -40,7 +43,8 @@ class ArtifactScorer(private val context: AiContext, private val cardValue: Card
         val omni = if (artifact != null && action.abilityId == "Omni") context.traits.omniEffect(artifact.cardId) else null
         val badWipe = context.wipeValue.holdsOmniWipe(omni, game)
         val deadOmni = omni != null && settings.wipes.omniConditionGuard && omniCountMissing(omni, player) != null
-        val penalty = if (ownOnly || pointless || badWipe || deadOmni) settings.cards.ownRemovalPenalty else 0.0
+        val noGrantee = settings.cards.mayUseGuard && omni != null && grantsNothing(omni, player, action.instanceId)
+        val penalty = if (ownOnly || pointless || badWipe || deadOmni || noGrantee) settings.cards.ownRemovalPenalty else 0.0
         val base = base(player, beneath, wipesHand)
         val questForge = if (omni != null && artifact?.cardId == "epic-quest" && settings.keys.epicQuestFinish &&
             omniCountMissing(omni, player) == null) settings.keys.keyCheatPlayBonus else 0.0
@@ -53,6 +57,7 @@ class ArtifactScorer(private val context: AiContext, private val cardValue: Card
             if (pointless) append(", pointless")
             if (badWipe) append(", board not worth wiping")
             if (deadOmni) append(", condition not met")
+            if (noGrantee) append(", nothing to make usable")
             if (wipesHand) append(", handWipe with ${player.hand.size} cards in hand")
         }
         return ScoredAction(action, score, rationale)
@@ -62,6 +67,16 @@ class ArtifactScorer(private val context: AiContext, private val cardValue: Card
     private fun omniCountMissing(omni: Effect, player: PlayerState): Int? {
         val condition = (omni as? Conditional)?.condition as? CardsOfHousePlayedThisTurn ?: return null
         return (condition.amount - (player.cardsPlayedThisTurnByHouse[condition.house] ?: 0)).takeIf { it > 0 }
+    }
+
+    /** A "use cards of a house this turn" Omni on a turn of that house, or with no ready card of it to use. */
+    private fun grantsNothing(omni: Effect, player: PlayerState, self: String): Boolean {
+        val parts = (omni as? Sequence)?.effects ?: listOf(omni)
+        val grant = parts.firstOrNull { it is AllowUseUpToTwoMarsCards || it is MayUseHouseThisTurn } ?: return false
+        val house = (grant as? MayUseHouseThisTurn)?.house ?: House.MARS
+        if (player.activeHouse == house) return true
+        val artifacts = if (grant is AllowUseUpToTwoMarsCards) player.artifacts.filter { it.instanceId != self } else emptyList()
+        return (player.creatures + artifacts).none { it.house == house && !it.exhausted }
     }
 
     /** Nepenthe Seed: best card it would return, and whether a better card in hand should be played first. */

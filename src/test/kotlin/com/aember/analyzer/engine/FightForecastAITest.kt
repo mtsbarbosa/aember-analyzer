@@ -119,4 +119,26 @@ class FightForecastAITest {
         }
         assertThat(isFight(best(s.game))).isTrue()
     }
+
+    @Test
+    fun `a Reassembling Automaton with another creature beside it is not attacked as a kill`() {
+        val s = scenario {
+            player1 { house(House.BROBNAR); inPlay("troll"); inPlay("troll"); inPlay("troll"); inPlay("troll") }
+            player2 { house(House.LOGOS); inPlay("reassembling-automaton"); inPlay("dust-pixie", power = 12) }
+        }
+        val aware = AISettings.DEFAULT.withOverrides("rebuildAware=true")
+        assertThat(targetOf(best(s.game, aware), s.game)).isNotEqualTo("reassembling-automaton")
+        assertThat(targetOf(best(s.game, AISettings.DEFAULT.withOverrides("rebuildAware=false")), s.game))
+            .isEqualTo("reassembling-automaton")
+    }
+
+    @Test
+    fun `a lone Reassembling Automaton can be killed`() {
+        val s = scenario {
+            player1 { house(House.BROBNAR); inPlay("troll"); inPlay("troll"); inPlay("troll"); inPlay("troll") }
+            player2 { house(House.LOGOS); inPlay("reassembling-automaton") }
+        }
+        val aware = AISettings.DEFAULT.withOverrides("rebuildAware=true")
+        assertThat(targetOf(best(s.game, aware), s.game)).isEqualTo("reassembling-automaton")
+    }
 }

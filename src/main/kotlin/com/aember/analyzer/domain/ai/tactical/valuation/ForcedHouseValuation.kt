@@ -8,7 +8,7 @@ import com.aember.analyzer.domain.model.CardTag
 import com.aember.analyzer.domain.model.House
 
 /**
- * The house to force on the opponent (Control the Weak): the one they get least out of. Only public information, read
+ * The house to force on the opponent (Control the Weak): the one they get the least out of. Only public information, read
  * as a person would: what the house can do from the table, and a guess at what they hold of it, which is little right
  * after they called it. The discard pile gets a quick look, not a count.
  */

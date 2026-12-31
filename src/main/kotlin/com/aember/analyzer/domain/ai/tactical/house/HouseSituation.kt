@@ -8,6 +8,7 @@ import com.aember.analyzer.domain.ai.tactical.ScoringFormulas
 import com.aember.analyzer.domain.ai.tactical.effectiveHouseOf
 import com.aember.analyzer.domain.ai.tactical.format
 import com.aember.analyzer.domain.ai.tactical.removalPenalty
+import com.aember.analyzer.domain.ai.tactical.valuation.FlowersValuation
 import com.aember.analyzer.domain.engine.ForgeRules
 import com.aember.analyzer.domain.engine.model.GameState
 import com.aember.analyzer.domain.engine.model.PlayerState
@@ -39,7 +40,8 @@ class HouseSituation(private val context: AiContext) {
         if (!settings.houseSituational) return 0.0 to ""
         val turn = turn(game, house)
         val terms = listOfNotNull(
-            keyProximity(turn), race(turn), stealAllBut(turn), forgeAnswer(turn), threat(turn), deadCards(turn)
+            keyProximity(turn), race(turn), stealAllBut(turn), forgeAnswer(turn), flowers(turn),
+            threat(turn), deadCards(turn)
         )
         return terms.fold(0.0) { total, term -> total + term.value } to terms.joinToString(" ") { it.note }
     }
@@ -96,6 +98,15 @@ class HouseSituation(private val context: AiContext) {
         if (stealable <= 0) return null
         val bonus = minOf(settings.houseStealCap, stealable * settings.houseStealWeight)
         return Term(bonus, "steal+${format(bonus)}($stealable)")
+    }
+
+    /** Soldiers to Flowers pays far more than its bonus icon when the discard pile is full. */
+    private fun flowers(turn: Turn): Term? {
+        if (settings.houseFlowersWeight <= 0.0 || turn.hand.none { it.first == "soldiers-to-flowers" }) return null
+        val gain = FlowersValuation.gain(library, turn.player, turn.opponent)
+        if (gain <= 1) return null
+        val bonus = minOf(settings.houseFlowersCap, (gain - 1) * settings.houseFlowersWeight)
+        return Term(bonus, "flowers+${format(bonus)}($gain)")
     }
 
     /** The opponent forges next turn unless we act, and what we hold in this house is enough to stop it. */

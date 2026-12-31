@@ -1,0 +1,44 @@
+ladder comparison: 57fa34e0-3fee-481b-9cfe-bf8599ddd7f5 -> 1a21280e-31c1-48ac-a27b-9b237f25aa86
+generated: 2026-12-26 19:57:20 UTC | old batch completed: 2026-12-26T18:11:50.932711781Z | new batch completed: 2026-12-26T19:55:04.598354201Z
+rank correlation between ladders: 1.000 | pairwise agreement: 99.8%
+
+rank  set tier deck                                          old  new  drk    old    new     dA   win%
+   1  AoA   S+ Bertrand, inventeur de la jungle ardente        1    1    0   60.9   61.1   +0.2   73.6
+   2  AoA   S+ Castipar, Citadel Musician                      2    2    0   59.6   59.7   +0.1   71.5
+   3  AoA    A Swordsman Theodora Sodiumshade                  3    3    0   59.2   59.2   +0.0   70.8
+   4  AoA   S+ F. L. Pan, Vagabondo della Crudeltà             4    4    0   58.7   58.7   +0.0   70.0
+   5  AoA   S+ Chopibro, the Combatant of Gold                 5    5    0   57.8   57.9   +0.2   68.7
+   6  AoA    A She who Furiously Conceives Fashion             6    6    0   56.1   56.2   +0.1   65.9
+   7  AoA    A Pobożna Teresa z Odludzia                       7    7    0   55.8   55.9   +0.1   65.4
+   8  AoA    B Destructive Malinda of the Alleyway             8    8    0   55.5   55.6   +0.1   64.8
+   9  AoA    A Jedediah “The Gold” Heptagiant                  9    9    0   54.5   54.6   +0.1   63.1
+  10  AoA    S Wilhelmina, Władczyni Siedziby                 10   10    0   54.1   54.2   +0.1   62.4
+  11  AoA    B Clyde Finn, Incantatore di Sodiofacile         11   11    0   52.6   52.8   +0.2   59.9
+  12  AoA    S O. U. Trapfold of the Nihilistic Township      12   12    0   51.4   51.4   +0.1   57.5
+  13  AoA    A Dejeeye, the Hierophant Crook                  14   13    1   51.2   51.4   +0.1   57.4
+  14  AoA   S+ Wimmer, the Boar of Penville                   13   14   -1   51.4   51.2   -0.1   57.2
+  15  AoA    S Señor “Rignoche” Griffin                       15   15    0   50.9   51.0   +0.1   56.7
+  16  AoA   S+ Alyx M. Jabaduke, the Eighth                   16   16    0   50.5   50.6   +0.1   56.0
+  17  AoA    S Advisor Kagami                                 17   17    0   50.1   50.2   +0.1   55.3
+  18  AoA    S Zetadrive, the Editor Designer                 18   18    0   50.0   50.0   +0.0   54.9
+  19  AoA    S The Monsieur of Innersea                       19   19    0   49.1   49.2   +0.1   53.4
+  20  AoA    B Katia Crowe, espionne de Beecanyon             20   20    0   46.7   46.7   +0.1   48.9
+  21  AoA    C Purportedly Bitter Macarius                    21   21    0   45.8   45.9   +0.1   47.5
+  22  AoA    B Febe “Piovra” la Gentile                       22   22    0   45.3   45.4   +0.1   46.6
+  23  AoA    C 2de Classe “Ascète” Cao                        23   23    0   45.1   45.2   +0.2   46.3
+  24  AoA    C Juror Golightly                                24   24    0   43.8   43.9   +0.1   43.8
+  25  AoA    A Grimolfr, Armorer of the Unstoppable Rock      25   25    0   43.1   43.3   +0.2   42.8
+  26  AoA    C Brannan of Charnelplain                        26   26    0   42.6   42.7   +0.1   41.8
+  27  AoA    C Heartly, the Watcher of Traffic                27   27    0   40.4   40.7   +0.2   38.2
+  28  AoA    C Xzx. Z. Halfpalm                               28   28    0   39.4   39.5   +0.1   36.3
+  29  AoA    B V. N. Kudo-egg of the Unhinged Mansion         29   29    0   38.9   38.9   +0.0   35.2
+  30  AoA    Z Naomi Smash, Musicista di Cenerebrutta         30   30    0   35.9   36.1   +0.2   30.8
+  31  AoA    B Trzeszczący Nehemiasz z Placówki               31   31    0   34.6   34.8   +0.1   28.7
+  32  AoA    Z Verrückte „Gespenst“ Guldenburg                32   32    0   33.6   34.0   +0.3   27.5
+  33  AoA    Z Orfeo “Gamma” il Vincente                      33   33    0   28.9   29.0   +0.1   20.8
+  34  AoA    Z The Dreadful Arrowsmith of Giantpath           34   34    0   28.3   28.5   +0.1   20.2
+  35  AoA    Z Dr. B. Skinspider                              35   35    0   17.8   18.4   +0.5   10.3
+
+tier validation (old, 35 labelled decks): Spearman 0.79, pairwise agreement 83.8%
+
+tier validation (new, 35 labelled decks): Spearman 0.78, pairwise agreement 83.5%

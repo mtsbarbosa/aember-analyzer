@@ -49,7 +49,11 @@ object EtherSpider : CardScript {
         notes = "Redirects opponent amber gains to captured amber; deals no damage when fighting"
     )
 
-    override fun modifyFightDamage(isAttacker: Boolean, baseDamage: Int, game: GameState?, fightTarget: InPlayCard?): Int = 0
+    override fun modifyFightDamage(
+        isAttacker: Boolean,
+        baseDamage: Int,
+        game: GameState?,
+        fightTarget: InPlayCard?): Int = 0
 
     override fun capturesOpponentAmberGains(): Boolean = true
 }
@@ -69,7 +73,10 @@ object ShadowSelf : CardScript {
         notes = "Deals no damage when fighting; damage to non-Specter neighbors is redirected here"
     )
 
-    override fun modifyFightDamage(isAttacker: Boolean, baseDamage: Int, game: GameState?, fightTarget: InPlayCard?): Int =
+    override fun modifyFightDamage(isAttacker: Boolean,
+                                   baseDamage: Int,
+                                   game: GameState?,
+                                   fightTarget: InPlayCard?): Int =
         if (isAttacker) 0 else baseDamage
 
     override fun redirectsNeighborDamage(): Boolean = true
@@ -93,7 +100,8 @@ object ControlTheWeak : CardScript {
             val reapers = creatures.count { !it.stun }
             return reapers * 1.0 + creatures.sumOf { it.power } * 0.02 +
                 opponent.artifacts.count { it.house == house } * 0.5 +
-                opponent.discard.count { id -> opponent.deck.cards.any { it.cardId == id && it.effectiveHouse == house } } * 0.05
+                opponent.discard.count {
+                    id -> opponent.deck.cards.any { it.cardId == id && it.effectiveHouse == house } } * 0.05
         }
         // The named house is the one the opponent MUST choose: pick the one that helps them least.
         val chosen = game.forcedHouseChooser?.invoke(player)
@@ -190,7 +198,8 @@ object TooMuchToProtect : CardScript {
     override fun onPlay(game: GameState, player: PlayerState, card: InPlayCard) {
         val opponent = game.opponent(player)
         if (opponent.amberCannotBeStolen) {
-            game.log("${opponent.name}'s amber cannot be stolen (${opponent.name}: ${opponent.amber} -> ${opponent.amber})")
+            game.log("${opponent.name}'s amber cannot be stolen " +
+                    "(${opponent.name}: ${opponent.amber} -> ${opponent.amber})")
             return
         }
         val stolen = (opponent.amber - 6).coerceAtLeast(0)
@@ -262,7 +271,8 @@ val keyCheatDslCardOverrides: List<Pair<String, CardDefinition>> = listOf(
     card("key-charge") {
         play(Sequence(listOf(
             LoseAmber(1, SelfPlayer),
-            Conditional(SelfAmberAtLeast(1), ForgeKey(extraCost = 0, discountPerCardInHand = false))
+            Conditional(SelfAmberAtLeast(1),
+                ForgeKey(extraCost = 0, discountPerCardInHand = false))
         )))
         playableIf(SelfAmberAtLeast(7))
         fidelity(FidelityLevel.FULL, "Loses 1 amber, then forges at current cost when affordable")
@@ -270,7 +280,8 @@ val keyCheatDslCardOverrides: List<Pair<String, CardDefinition>> = listOf(
     card("chota-hazri") {
         play(Sequence(listOf(
             LoseAmber(1, SelfPlayer),
-            Conditional(SelfAmberAtLeast(1), ForgeKey(extraCost = 0, discountPerCardInHand = false))
+            Conditional(SelfAmberAtLeast(1),
+                ForgeKey(extraCost = 0, discountPerCardInHand = false))
         )))
         fidelity(FidelityLevel.FULL, "Loses 1 amber, then forges at current cost when affordable")
     },
@@ -291,7 +302,8 @@ val keyCheatDslCardOverrides: List<Pair<String, CardDefinition>> = listOf(
                 ForgeKey(free = true, discountPerCardInHand = false)
             ))
         ))
-        fidelity(FidelityLevel.FULL, "Omni: sacrifices Epic Quest and forges at no cost after 7+ Sanctum cards played this turn")
+        fidelity(FidelityLevel.FULL,
+            "Omni: sacrifices Epic Quest and forges at no cost after 7+ Sanctum cards played this turn")
     }
 )
 
@@ -305,15 +317,18 @@ val marsEngineDslCardOverrides: List<Pair<String, CardDefinition>> = listOf(
             ReturnAllCreaturesOfHouseToHand(House.MARS),
             ForgeKey(extraCost = 9, discountPerCardInHand = true)
         )))
-        fidelity(FidelityLevel.FULL, "Returns all Mars creatures to their owners' hands, then forges a key at +9 cost reduced by 1 per card in hand")
+        fidelity(FidelityLevel.FULL, "Returns all Mars creatures to their owners' hands, " +
+                "then forges a key at +9 cost reduced by 1 per card in hand")
     },
     card("battle-fleet") {
         play(DrawPerCardInHand(House.MARS, SelfPlayer))
         fidelity(FidelityLevel.FULL, "AI reveals all Mars cards in hand and draws one per card")
     },
     card("commpod") {
-        action("Reveal any number of Mars cards from your hand", ReadyCreaturesOfHousePerCardInHand(House.MARS, SelfPlayer))
-        fidelity(FidelityLevel.FULL, "AI reveals all Mars cards in hand; readies that many friendly Mars creatures")
+        action("Reveal any number of Mars cards from your hand",
+            ReadyCreaturesOfHousePerCardInHand(House.MARS, SelfPlayer))
+        fidelity(FidelityLevel.FULL, "AI reveals all Mars cards in hand; " +
+                "readies that many friendly Mars creatures")
     },
     card("phosphorus-stars") {
         play(Sequence(listOf(
@@ -323,14 +338,21 @@ val marsEngineDslCardOverrides: List<Pair<String, CardDefinition>> = listOf(
         fidelity(FidelityLevel.FULL, "Stuns each non-Mars creature and gives 2 chains")
     },
     card("zyzzix-the-many") {
-        reap(Conditional(CreatureInHand, Sequence(listOf(ArchiveCreatureFromHand(1, SelfPlayer), AddPowerCounters(3)))))
-        fight(Conditional(CreatureInHand, Sequence(listOf(ArchiveCreatureFromHand(1, SelfPlayer), AddPowerCounters(3)))))
-        fidelity(FidelityLevel.FULL, "AI archives one creature from hand (if any) and adds three +1 power counters")
+        reap(Conditional(
+            CreatureInHand,
+            Sequence(
+                listOf(ArchiveCreatureFromHand(1, SelfPlayer),AddPowerCounters(3)))))
+        fight(Conditional(CreatureInHand, Sequence(
+            listOf(ArchiveCreatureFromHand(1, SelfPlayer), AddPowerCounters(3)))))
+        fidelity(FidelityLevel.FULL,
+            "AI archives one creature from hand (if any) " +
+                    "and adds three +1 power counters")
     },
     card("john-smyth") {
         reap(Ready(FriendlyCreatureWithHouse(House.MARS, excludeTrait = "agent")))
         fight(Ready(FriendlyCreatureWithHouse(House.MARS, excludeTrait = "agent")))
-        fidelity(FidelityLevel.FULL, "Fight/Reap: ready a non-Agent Mars creature (friendly only; the AI never readies an enemy)")
+        fidelity(FidelityLevel.FULL, "Fight/Reap: ready a non-Agent Mars creature " +
+                "(friendly only; the AI never readies an enemy)")
     }
 )
 

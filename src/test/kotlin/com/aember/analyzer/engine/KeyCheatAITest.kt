@@ -167,7 +167,6 @@ class KeyCheatAITest {
 
     @Test
     fun `steal and capture cards are penalised into an opponent with no amber`() {
-        val ai = TacticalAI(library, settings)
         val broke = gameWith(amber = 0, hand = listOf(), house = House.SHADOWS).opponent().also { it.amber = 0 }
         val rich = gameWith(amber = 0, hand = listOf(), house = House.SHADOWS).opponent().also { it.amber = 3 }
         fun penalty(id: String, opp: com.aember.analyzer.domain.engine.model.PlayerState) =

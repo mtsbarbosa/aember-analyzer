@@ -1,5 +1,6 @@
 package com.aember.analyzer.application
 
+import com.aember.analyzer.application.BatchMatchRequest
 import com.aember.analyzer.domain.ai.AISettings
 import com.aember.analyzer.domain.ai.GreedyAI
 import com.aember.analyzer.domain.ai.TacticalAI
@@ -13,7 +14,10 @@ import com.aember.analyzer.domain.model.Deck
 import com.aember.analyzer.domain.ports.DeckRepository
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.stereotype.Service
+import java.util.concurrent.Callable
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.ExecutionException
+import java.util.concurrent.Executors
 
 @Service
 class SimulationService(
@@ -67,6 +71,63 @@ class SimulationService(
         }
 
         return SimulationOutcome(gameState, fidelityReport, belowThreshold)
+    }
+
+    companion object {
+        /** Matches per batch request; bounds the synchronous HTTP response. */
+        const val MAX_BATCH_MATCHES = 2000
+    }
+
+    /**
+     * Runs the given matches in parallel and returns their summaries in order.
+     *
+     * The measuring tools (ai-ab, probes) drive thousands of matches; per-match HTTP costs more than the
+     * match itself. One batch call runs a whole chunk on the in-process executor, which is both faster and
+     * deterministic: the same seed and AI specs give the same result through `/api/simulate` or a batch.
+     * A failed match fails the whole batch: the tools index results by position, so a hole would silently
+     * corrupt a pairing.
+     */
+    fun simulateBatch(
+        matches: List<BatchMatchRequest>,
+        concurrency: Int? = null
+    ): List<BatchMatchOutcome> {
+        if (matches.isEmpty()) throw IllegalArgumentException("matches must not be empty")
+        if (matches.size > MAX_BATCH_MATCHES) {
+            throw IllegalArgumentException("matches must not exceed $MAX_BATCH_MATCHES per request")
+        }
+        val decksByUuid = ConcurrentHashMap<String, Deck>()
+        matches.forEach {
+            decksByUuid.computeIfAbsent(it.deckA) { uuid -> deck(uuid) }
+            decksByUuid.computeIfAbsent(it.deckB) { uuid -> deck(uuid) }
+        }
+        val executor = Executors.newFixedThreadPool(
+            (concurrency ?: Runtime.getRuntime().availableProcessors()).coerceAtLeast(1),
+            Thread.ofVirtual().name("batch-sim-", 0).factory()
+        )
+        try {
+            return matches.map { match ->
+                executor.submit(Callable {
+                    val outcome = simulate(
+                        decksByUuid.getValue(match.deckA),
+                        decksByUuid.getValue(match.deckB),
+                        match.seed,
+                        match.aiA,
+                        match.aiB
+                    )
+                    val state = outcome.gameState
+                    BatchMatchOutcome(
+                        winnerIndex = state.winnerIndex,
+                        rounds = state.round,
+                        endCause = state.endCause,
+                        statistics = state.players.map { it.statistics }
+                    )
+                })
+            }.map { it.get() }
+        } catch (e: ExecutionException) {
+            throw IllegalArgumentException("Match failed: ${e.cause?.message ?: e.message}")
+        } finally {
+            executor.shutdown()
+        }
     }
 
     private fun createAI(type: String): AIPlayer {

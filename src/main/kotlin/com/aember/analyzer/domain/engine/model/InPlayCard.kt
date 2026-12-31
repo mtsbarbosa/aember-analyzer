@@ -91,6 +91,10 @@ data class InPlayCard(
     }
     /** Into the Fray: "Fight: Ready this creature" for the rest of the turn. */
     var readiesAfterFightThisTurn: Boolean = false
+
+    /** [com.aember.analyzer.domain.engine.CardLibrary.scriptOf]'s last lookup; scripts are asked for constantly. */
+    @get:com.fasterxml.jackson.annotation.JsonIgnore
+    var foundScript: com.aember.analyzer.domain.engine.FoundScript? = null
 }
 
 /** Cannot be dealt damage or destroyed. */
@@ -98,7 +102,9 @@ val InPlayCard.invulnerable: Boolean get() = fightInvulnerable || hasKeyword(Key
 
 fun InPlayCard.hasKeyword(keyword: Keyword): Boolean = keywordValue(keyword) > 0
 
-fun InPlayCard.keywordValue(keyword: Keyword): Int = keywords[keyword.name.lowercase()] ?: 0
+private val keywordNames = Keyword.entries.map { it.name.lowercase() }
+
+fun InPlayCard.keywordValue(keyword: Keyword): Int = keywords[keywordNames[keyword.ordinal]] ?: 0
 
 /** Uses up one ward token. */
 fun InPlayCard.spendWard() {

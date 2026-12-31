@@ -1,13 +1,8 @@
 package com.aember.analyzer.engine.wc
 
-import com.aember.analyzer.domain.engine.TurnPhases
-import com.aember.analyzer.domain.engine.action.ActionGenerator
-import com.aember.analyzer.domain.engine.action.ActionAbilityUse
-import com.aember.analyzer.domain.engine.action.UseCreatureAction
 import com.aember.analyzer.domain.engine.model.InPlayCard
 import com.aember.analyzer.domain.engine.model.PlayerState
 import com.aember.analyzer.domain.model.House
-import com.aember.analyzer.engine.support.CoreCardLibrary
 import com.aember.analyzer.engine.support.Scenario
 import com.aember.analyzer.engine.support.scenario
 import org.assertj.core.api.Assertions.assertThat
@@ -35,18 +30,6 @@ class WcParityBatch16Test {
     private fun Scenario.confirms(vararg answers: Boolean) {
         val left = answers.toMutableList()
         game.confirmChooser = { _, _ -> left.removeFirstOrNull() }
-    }
-
-    /** Answers the card choosers in order; each answer lists card ids to take, in click order. */
-    private fun Scenario.chooses(vararg answers: List<String>): MutableList<List<String>> {
-        val left = answers.toMutableList()
-        val offered = mutableListOf<List<String>>()
-        game.cardChooser = { _, options ->
-            offered += options.toList()
-            val want = left.removeFirstOrNull() ?: emptyList()
-            want.map { options.indexOf(it) }
-        }
-        return offered
     }
 
     // ---- gebuk
@@ -519,7 +502,7 @@ class WcParityBatch16Test {
     }
 
     // ---- ghosthawk
-    private fun hawk(vararg extra: String) = scenario {
+    private fun hawk() = scenario {
         player1 { house(House.UNTAMED); inPlay("troll"); inPlay("dew-faerie"); inPlay("snufflegator"); inPlay("etaromme"); hand("ghosthawk"); deck(*filler) }
         player2 { inPlay("inka-the-spider"); inPlay("seismo-entangler"); hand("little-rapscal", "foggify"); deck(*filler) }
     }.also { it.p1.creature("troll").damage = 4 }

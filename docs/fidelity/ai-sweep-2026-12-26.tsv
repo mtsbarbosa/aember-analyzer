@@ -1,0 +1,295 @@
+group	setting	default	value	decks	paired_games	diff_pct	ci_pct	verdict	seconds
+CoreWeights	reapWeight	1.0	0.5	115	11500	-3.18	1.00	loss	104
+CoreWeights	reapWeight	1.0	2.0	115	80500	+0.01	0.39	no effect beyond margin	104
+CoreWeights	fightWeight	1.0	0.5	115	92000	+0.25	0.32	undecided at full length	106
+CoreWeights	fightWeight	1.0	2.0	115	11500	-3.72	1.05	loss	106
+CoreWeights	actionAbilityWeight	0.8	0.4	112	34608	+0.15	0.32	no effect beyond margin	45
+CoreWeights	actionAbilityWeight	0.8	1.6	112	11536	-1.58	0.76	loss	45
+CoreWeights	playCardWeight	0.7	0.35	115	11500	-4.29	1.14	loss	21
+CoreWeights	playCardWeight	0.7	1.4	115	11500	-2.79	1.09	loss	21
+CoreWeights	discardWeight	0.1	0.05	34	11526	+0.09	0.14	no effect beyond margin	22
+CoreWeights	discardWeight	0.1	0.2	34	11526	+0.05	0.33	no effect beyond margin	22
+CoreWeights	boardControlWeight	0.5	0.25	115	11500	+0.67	0.53	gain	21
+CoreWeights	boardControlWeight	0.5	1.0	115	11500	-0.58	0.44	loss	21
+CoreWeights	threatRemovalWeight	0.6	0.3	115	23000	-0.04	0.43	no effect beyond margin	39
+CoreWeights	threatRemovalWeight	0.6	1.2	115	23000	-0.59	0.45	loss	39
+CoreWeights	amberControlThreatWeight	1.0	0.5	104	23088	-0.19	0.21	no effect beyond margin	51
+CoreWeights	amberControlThreatWeight	1.0	2.0	104	11544	+0.13	0.33	no effect beyond margin	51
+CoreWeights	forgeUrgencyThreshold	5	4	114	46056	+0.23	0.26	no effect beyond margin	67
+CoreWeights	forgeUrgencyThreshold	5	6	114	23028	-0.09	0.33	no effect beyond margin	67
+CoreWeights	forgeUrgencyBonus	2.0	1.0	106	11554	-0.09	0.30	no effect beyond margin	23
+CoreWeights	forgeUrgencyBonus	2.0	4.0	106	11554	-0.08	0.28	no effect beyond margin	23
+CoreWeights	secondKeyUrgencyBonus	1.0	0.5	100	11500	+0.07	0.24	no effect beyond margin	23
+CoreWeights	secondKeyUrgencyBonus	1.0	2.0	100	11500	-0.07	0.23	no effect beyond margin	23
+HouseSettings	houseKeyBonus	1.0	0.5	115	23000	-0.33	0.32	loss	78
+HouseSettings	houseKeyBonus	1.0	2.0	115	57500	-0.22	0.25	no effect beyond margin	78
+HouseSettings	houseAmberWeight	0.15	0.075	112	23072	-0.18	0.22	no effect beyond margin	35
+HouseSettings	houseAmberWeight	0.15	0.3	112	11536	-0.06	0.40	no effect beyond margin	35
+HouseSettings	houseDenialBonus	0.5	0.25	114	34542	-0.18	0.27	no effect beyond margin	72
+HouseSettings	houseDenialBonus	0.5	1.0	114	46056	-0.33	0.30	loss	72
+HouseSettings	houseStealWeight	0.3	0.15	25	11500	-0.47	0.21	loss	22
+HouseSettings	houseStealWeight	0.3	0.6	25	11500	+0.52	0.23	gain	22
+HouseSettings	houseStealCap	3.0	1.5	4	8000	-0.04	0.10	no effect beyond margin	17
+HouseSettings	houseStealCap	3.0	6.0	4	8000	+0.00	0.00	no effect beyond margin	17
+HouseSettings	houseForgeAnswerBonus	3.0	1.5	6	11502	+0.03	0.25	no effect beyond margin	24
+HouseSettings	houseForgeAnswerBonus	3.0	6.0	6	11502	-0.08	0.16	no effect beyond margin	24
+HouseSettings	houseKeyCheatBonus	3.0	1.5	4	8000	-0.40	0.30	loss	17
+HouseSettings	houseKeyCheatBonus	3.0	6.0	4	8000	+0.14	0.14	no effect beyond margin	17
+HouseSettings	houseFlowersWeight	0.3	0.15	2	4000	+0.05	0.20	no effect beyond margin	12
+HouseSettings	houseFlowersWeight	0.3	0.6	2	4000	+0.12	0.26	no effect beyond margin	12
+HouseSettings	houseFlowersCap	3.0	1.5	0	0	+0.00	0.00	changes no game	5
+HouseSettings	houseFlowersCap	3.0	6.0	0	0	+0.00	0.00	changes no game	5
+HouseSettings	houseThreatWeight	0.2	0.1	110	23100	-0.01	0.24	no effect beyond margin	41
+HouseSettings	houseThreatWeight	0.2	0.4	110	23100	-0.01	0.24	no effect beyond margin	41
+HouseSettings	houseThreatCap	0.6	0.3	106	11554	-0.12	0.32	no effect beyond margin	23
+HouseSettings	houseThreatCap	0.6	1.2	106	11554	-0.18	0.24	no effect beyond margin	23
+HouseSettings	houseArtifactFactor	0.5	0.25	109	34662	+0.18	0.24	no effect beyond margin	48
+HouseSettings	houseArtifactFactor	0.5	1.0	109	11554	-0.87	0.61	loss	48
+CombatSettings	engineWorthPerLevel	0.5	0.25	65	11505	-0.07	0.18	no effect beyond margin	23
+CombatSettings	engineWorthPerLevel	0.5	1.0	65	11505	-0.03	0.16	no effect beyond margin	23
+CombatSettings	lockWorthPerLevel	0.5	0.25	80	11520	-0.05	0.25	no effect beyond margin	23
+CombatSettings	lockWorthPerLevel	0.5	1.0	80	11520	-0.06	0.24	no effect beyond margin	23
+CombatSettings	gangKillShare	0.8	0.4	38	11514	+0.03	0.09	no effect beyond margin	23
+CombatSettings	gangKillShare	0.8	1.0	38	11514	-0.09	0.11	no effect beyond margin	23
+CombatSettings	gangKillMinCaptured	3	2	28	11508	+0.05	0.10	no effect beyond margin	23
+CombatSettings	gangKillMinCaptured	3	4	28	11508	+0.02	0.09	no effect beyond margin	23
+CombatSettings	protectorPlacementBonus	0.3	0.15	49	11515	+0.05	0.32	no effect beyond margin	23
+CombatSettings	protectorPlacementBonus	0.3	0.6	49	11515	-0.01	0.30	no effect beyond margin	23
+CombatSettings	neighborPlacementWeight	0.3	0.15	13	11505	-0.05	0.23	no effect beyond margin	35
+CombatSettings	neighborPlacementWeight	0.3	0.6	13	23010	-0.09	0.22	no effect beyond margin	35
+CombatSettings	capturedReapValue	0.3	0.15	5	10000	+0.02	0.08	no effect beyond margin	20
+CombatSettings	capturedReapValue	0.3	0.6	5	10000	+0.01	0.08	no effect beyond margin	20
+CombatSettings	elusivePopShare	0.4	0.2	72	11520	-0.03	0.15	no effect beyond margin	23
+CombatSettings	elusivePopShare	0.4	0.8	72	11520	-0.30	0.23	loss	23
+CombatSettings	reapStealBonus	3.0	1.5	0	0	+0.00	0.00	changes no game	5
+CombatSettings	reapStealBonus	3.0	6.0	0	0	+0.00	0.00	changes no game	5
+CombatSettings	reapStealWastePenalty	1.0	0.5	3	6000	+0.28	0.25	gain	15
+CombatSettings	reapStealWastePenalty	1.0	2.0	3	6000	+0.00	0.00	no effect beyond margin	15
+CombatSettings	fightTimingBonus	2.0	1.0	11	11506	-0.08	0.21	no effect beyond margin	23
+CombatSettings	fightTimingBonus	2.0	4.0	11	11506	+0.08	0.18	no effect beyond margin	23
+CombatSettings	fightTimingWastePenalty	1.0	0.5	14	11508	+0.44	0.32	gain	23
+CombatSettings	fightTimingWastePenalty	1.0	2.0	14	11508	-1.83	0.51	loss	23
+CombatSettings	fightWorthwhile	1.0	0.5	13	11505	+0.16	0.19	no effect beyond margin	24
+CombatSettings	fightWorthwhile	1.0	2.0	13	11505	-0.41	0.30	loss	24
+CombatSettings	actionDenyShare	0.5	0.25	25	11500	-0.04	0.15	no effect beyond margin	23
+CombatSettings	actionDenyShare	0.5	1.0	25	11500	+0.41	0.25	gain	23
+CombatSettings	actionForgeDenyBonus	1.0	0.5	10	11500	-0.34	0.20	loss	23
+CombatSettings	actionForgeDenyBonus	1.0	2.0	10	11500	+0.07	0.12	no effect beyond margin	23
+CombatSettings	offFlankCoverBonus	0.8	0.4	2	4000	+0.00	0.44	no effect beyond margin	16
+CombatSettings	offFlankCoverBonus	0.8	1.6	2	8000	-0.34	0.26	loss	16
+CombatSettings	offFlankFirstBonus	0.3	0.15	2	4000	-0.05	0.27	no effect beyond margin	12
+CombatSettings	offFlankFirstBonus	0.3	0.6	2	4000	+0.05	0.31	no effect beyond margin	12
+CombatSettings	reapDrawBonus	0.5	0.25	9	23004	-0.16	0.28	no effect beyond margin	36
+CombatSettings	reapDrawBonus	0.5	1.0	9	11502	+0.03	0.19	no effect beyond margin	36
+CombatSettings	reapDrawCap	1.0	0.5	0	0	+0.00	0.00	changes no game	6
+CombatSettings	reapDrawCap	1.0	2.0	0	0	+0.00	0.00	changes no game	6
+CombatSettings	deployCenterBonus	0.5	0.25	2	4000	+0.03	0.29	no effect beyond margin	17
+CombatSettings	deployCenterBonus	0.5	1.0	2	8000	-0.20	0.25	no effect beyond margin	17
+CombatSettings	deployFlankPenalty	1.0	0.5	0	0	+0.00	0.00	changes no game	5
+CombatSettings	deployFlankPenalty	1.0	2.0	0	0	+0.00	0.00	changes no game	5
+CombatSettings	deployNeighborBonus	0.3	0.15	17	11509	-0.09	0.39	no effect beyond margin	25
+CombatSettings	deployNeighborBonus	0.3	0.6	17	11509	-0.14	0.29	no effect beyond margin	25
+ChoiceSettings	destroyArtifactWorth	0.6	0.3	10	11500	+0.15	0.34	no effect beyond margin	49
+ChoiceSettings	destroyArtifactWorth	0.6	1.2	10	34500	-0.18	0.24	no effect beyond margin	49
+ChoiceSettings	mimicryMinValue	0.8	0.4	5	20000	+0.46	0.38	gain	30
+ChoiceSettings	mimicryMinValue	0.8	1.6	5	10000	-3.24	0.74	loss	30
+ChoiceSettings	mimicryKeep	0.2	0.1	5	10000	+1.17	0.56	gain	21
+ChoiceSettings	mimicryKeep	0.2	0.4	5	10000	+0.00	0.00	no effect beyond margin	21
+ChoiceSettings	seedMinValue	0.8	0.4	13	11505	+0.02	0.20	no effect beyond margin	46
+ChoiceSettings	seedMinValue	0.8	1.6	13	34515	+0.19	0.30	no effect beyond margin	46
+ChoiceSettings	seedWaitMargin	0.3	0.15	6	11502	+0.09	0.10	no effect beyond margin	24
+ChoiceSettings	seedWaitMargin	0.3	0.6	6	11502	+0.20	0.19	gain	24
+ChoiceSettings	pickValueWeight	0.4	0.2	12	11508	+0.11	0.23	no effect beyond margin	24
+ChoiceSettings	pickValueWeight	0.4	0.8	12	11508	-0.03	0.23	no effect beyond margin	24
+ChoiceSettings	shuffleReplayValue	0.6	0.3	10	11500	-0.19	0.22	no effect beyond margin	23
+ChoiceSettings	shuffleReplayValue	0.6	1.2	10	11500	+0.01	0.33	no effect beyond margin	23
+ChoiceSettings	shuffleEnemyPlayHarm	0.6	0.3	8	11504	+0.03	0.24	no effect beyond margin	23
+ChoiceSettings	shuffleEnemyPlayHarm	0.6	1.2	8	11504	-0.14	0.27	no effect beyond margin	23
+ChoiceSettings	shuffleWeight	0.5	0.25	11	11506	-0.03	0.32	no effect beyond margin	24
+ChoiceSettings	shuffleWeight	0.5	1.0	11	11506	-0.03	0.26	no effect beyond margin	24
+ChoiceSettings	shuffleCap	1.2	0.6	7	11501	+0.05	0.25	no effect beyond margin	23
+ChoiceSettings	shuffleCap	1.2	2.4	7	11501	+0.10	0.14	no effect beyond margin	23
+ChoiceSettings	ariseMinValue	1.2	0.6	9	23004	+0.07	0.33	no effect beyond margin	36
+ChoiceSettings	ariseMinValue	1.2	2.4	9	11502	-1.63	0.59	loss	36
+ChoiceSettings	archiveTaxHandMin	4	3	1	2000	+0.00	0.00	no effect beyond margin	9
+ChoiceSettings	archiveTaxHandMin	4	5	1	2000	+0.00	0.00	no effect beyond margin	9
+ChoiceSettings	archiveTaxMax	6	5	3	6000	-0.62	0.43	loss	16
+ChoiceSettings	archiveTaxMax	6	7	3	6000	+0.12	0.27	no effect beyond margin	16
+ChoiceSettings	ariseWaitPenalty	0.8	0.4	0	0	+0.00	0.00	changes no game	5
+ChoiceSettings	ariseWaitPenalty	0.8	1.6	0	0	+0.00	0.00	changes no game	5
+ChoiceSettings	ariseEmptyPenalty	1.2	0.6	9	11502	-0.91	0.71	loss	23
+ChoiceSettings	ariseEmptyPenalty	1.2	2.4	9	11502	+0.00	0.00	no effect beyond margin	23
+ChoiceSettings	ariseReplayValue	0.8	0.4	34	11526	+0.17	0.23	no effect beyond margin	24
+ChoiceSettings	ariseReplayValue	0.8	1.6	34	11526	+0.04	0.23	no effect beyond margin	24
+ChoiceSettings	ariseOffHouseShare	0.5	0.25	9	46008	-0.29	0.23	loss	60
+ChoiceSettings	ariseOffHouseShare	0.5	1.0	9	11502	-0.93	0.55	loss	60
+ChoiceSettings	bounceBonusIconValue	1.0	0.5	0	0	+0.00	0.00	changes no game	5
+ChoiceSettings	bounceBonusIconValue	1.0	2.0	0	0	+0.00	0.00	changes no game	5
+ChoiceSettings	bounceOffHouseShare	0.3	0.15	2	4000	+0.00	0.09	no effect beyond margin	17
+ChoiceSettings	bounceOffHouseShare	0.3	0.6	2	8000	-0.27	0.27	loss	17
+ChoiceSettings	bounceReadyLoss	1.0	0.5	0	0	+0.00	0.00	changes no game	6
+ChoiceSettings	bounceReadyLoss	1.0	2.0	0	0	+0.00	0.00	changes no game	6
+ChoiceSettings	controlUpgradeBase	1.0	0.5	2	4000	-0.27	0.26	loss	13
+ChoiceSettings	controlUpgradeBase	1.0	2.0	2	4000	+0.12	0.19	no effect beyond margin	13
+ChoiceSettings	controlUpgradeWeight	2.0	1.0	4	8000	-0.01	0.17	no effect beyond margin	19
+ChoiceSettings	controlUpgradeWeight	2.0	4.0	4	8000	+0.00	0.14	no effect beyond margin	19
+ChoiceSettings	pickOffHouseFactor	0.4	0.2	20	11500	+0.31	0.25	gain	22
+ChoiceSettings	pickOffHouseFactor	0.4	0.8	20	11500	-0.39	0.34	loss	22
+ChoiceSettings	pickConditionalStealShare	0.4	0.2	9	11502	-0.01	0.13	no effect beyond margin	22
+ChoiceSettings	pickConditionalStealShare	0.4	0.8	9	11502	-0.06	0.16	no effect beyond margin	22
+ChoiceSettings	upgradeSurvivalWeight	1.0	0.5	61	11529	-0.09	0.23	no effect beyond margin	24
+ChoiceSettings	upgradeSurvivalWeight	1.0	2.0	61	11529	+0.17	0.29	no effect beyond margin	24
+ChoiceSettings	upgradeReadyBonus	0.8	0.4	29	11513	-0.10	0.25	no effect beyond margin	24
+ChoiceSettings	upgradeReadyBonus	0.8	1.6	29	11513	+0.07	0.17	no effect beyond margin	24
+ChoiceSettings	forcedHouseBoardWeight	0.5	0.25	17	23018	+0.02	0.42	no effect beyond margin	37
+ChoiceSettings	forcedHouseBoardWeight	0.5	1.0	17	11509	-0.68	0.60	loss	37
+WipeSettings	wipeSoftFactor	0.5	0.25	41	11521	+0.15	0.31	no effect beyond margin	24
+WipeSettings	wipeSoftFactor	0.5	1.0	41	11521	-0.19	0.30	no effect beyond margin	24
+WipeSettings	stunUseValue	1.0	0.5	7	23002	+0.00	0.28	no effect beyond margin	42
+WipeSettings	stunUseValue	1.0	2.0	7	23002	-0.23	0.24	no effect beyond margin	42
+WipeSettings	stunPowerShare	0.1	0.05	5	10000	+0.02	0.27	no effect beyond margin	22
+WipeSettings	stunPowerShare	0.1	0.2	5	10000	+0.01	0.29	no effect beyond margin	22
+WipeSettings	wipeWastePenalty	0.5	0.25	33	11517	+0.53	0.30	gain	22
+WipeSettings	wipeWastePenalty	0.5	1.0	33	11517	-0.11	0.19	no effect beyond margin	22
+WipeSettings	wipeBodyValue	1.0	0.5	84	11508	+0.10	0.40	no effect beyond margin	23
+WipeSettings	wipeBodyValue	1.0	2.0	84	11508	+0.04	0.37	no effect beyond margin	23
+WipeSettings	wipeKeepValue	0.0	0.3	3	6000	+0.07	0.16	no effect beyond margin	15
+WipeSettings	wipeKeepValue	0.0	1.0	3	6000	+0.07	0.16	no effect beyond margin	15
+WipeSettings	omniWipeMinWorth	2.5	1.25	6	11502	-0.10	0.36	no effect beyond margin	23
+WipeSettings	omniWipeMinWorth	2.5	5.0	6	11502	-0.03	0.44	no effect beyond margin	23
+WipeSettings	wipeFullMinDelta	0.3	0.15	0	0	+0.00	0.00	changes no game	5
+WipeSettings	wipeFullMinDelta	0.3	0.6	0	0	+0.00	0.00	changes no game	5
+WipeSettings	wipeFullMinEnemy	2	1	19	11514	-0.03	0.25	no effect beyond margin	36
+WipeSettings	wipeFullMinEnemy	2	3	19	23028	-0.13	0.25	no effect beyond margin	36
+WipeSettings	wipeCountSlack	1	0	0	0	+0.00	0.00	changes no game	5
+WipeSettings	wipeCountSlack	1	2	0	0	+0.00	0.00	changes no game	5
+WipeSettings	wipeChainUnit	0.4	0.2	37	11507	-0.13	0.27	no effect beyond margin	24
+WipeSettings	wipeChainUnit	0.4	0.8	37	11507	+0.03	0.42	no effect beyond margin	24
+WipeSettings	wipeCapturedWeight	1.0	0.5	50	11500	+0.03	0.22	no effect beyond margin	24
+WipeSettings	wipeCapturedWeight	1.0	2.0	50	11500	+0.12	0.25	no effect beyond margin	24
+WipeSettings	comboWaitPenalty	1.0	0.5	1	6000	-0.20	0.24	no effect beyond margin	13
+WipeSettings	comboWaitPenalty	1.0	2.0	1	2000	+0.00	0.18	no effect beyond margin	13
+WipeSettings	comboPlayBonus	0.4	0.2	3	6000	+0.13	0.21	no effect beyond margin	14
+WipeSettings	comboPlayBonus	0.4	0.8	3	6000	+0.07	0.21	no effect beyond margin	14
+WipeSettings	deadChainWipeDiscard	0.15	0.075	0	0	+0.00	0.00	changes no game	5
+WipeSettings	deadChainWipeDiscard	0.15	0.3	0	0	+0.00	0.00	changes no game	5
+WipeSettings	bounceCapturedWeight	0.4	0.2	10	11500	-0.18	0.18	loss	22
+WipeSettings	bounceCapturedWeight	0.4	0.8	10	11500	-0.03	0.21	no effect beyond margin	22
+WipeSettings	bounceCapturedCap	2.5	1.25	2	4000	+0.10	0.13	no effect beyond margin	12
+WipeSettings	bounceCapturedCap	2.5	5.0	2	4000	-0.03	0.06	no effect beyond margin	12
+WipeSettings	bounceEngineBonus	0.5	0.25	0	0	+0.00	0.00	changes no game	5
+WipeSettings	bounceEngineBonus	0.5	1.0	0	0	+0.00	0.00	changes no game	5
+WipeSettings	replayValue	0.6	0.3	11	11506	+0.05	0.31	no effect beyond margin	35
+WipeSettings	replayValue	0.6	1.2	11	23012	+0.03	0.33	no effect beyond margin	35
+WipeSettings	wipeFavorBonus	0.4	0.2	90	23040	+0.05	0.31	no effect beyond margin	36
+WipeSettings	wipeFavorBonus	0.4	0.8	90	11520	+0.03	0.38	no effect beyond margin	36
+WipeSettings	wipeFavorCap	1.5	0.75	84	11508	-0.43	0.39	loss	24
+WipeSettings	wipeFavorCap	1.5	3.0	84	11508	+0.03	0.28	no effect beyond margin	24
+KeyRaceSettings	bankRestraintWeight	1.0	0.5	0	0	+0.00	0.00	changes no game	6
+KeyRaceSettings	bankRestraintWeight	1.0	2.0	0	0	+0.00	0.00	changes no game	6
+KeyRaceSettings	keyCheatKeepValue	0.3	0.15	0	0	+0.00	0.00	changes no game	6
+KeyRaceSettings	keyCheatKeepValue	0.3	0.6	0	0	+0.00	0.00	changes no game	6
+KeyRaceSettings	keyCheatHoldWindow	4	3	23	11500	+0.77	0.37	gain	24
+KeyRaceSettings	keyCheatHoldWindow	4	5	23	11500	-0.75	0.38	loss	24
+KeyRaceSettings	keyCheatPlayBonus	1.5	0.75	11	11506	+0.02	0.09	no effect beyond margin	22
+KeyRaceSettings	keyCheatPlayBonus	1.5	3.0	11	11506	-0.17	0.13	loss	22
+KeyRaceSettings	flowersGainWeight	0.3	0.15	3	6000	-0.07	0.30	no effect beyond margin	15
+KeyRaceSettings	flowersGainWeight	0.3	0.6	3	6000	+0.08	0.35	no effect beyond margin	15
+KeyRaceSettings	jammerDenyBonus	1.0	0.5	0	0	+0.00	0.00	changes no game	5
+KeyRaceSettings	jammerDenyBonus	1.0	2.0	0	0	+0.00	0.00	changes no game	5
+KeyRaceSettings	jammerEarlyPenalty	0.3	0.15	4	8000	+0.00	0.06	no effect beyond margin	17
+KeyRaceSettings	jammerEarlyPenalty	0.3	0.6	4	8000	-0.64	0.41	loss	17
+KeyRaceSettings	jammerEarlyAmber	3	2	0	0	+0.00	0.00	changes no game	5
+KeyRaceSettings	jammerEarlyAmber	3	4	0	0	+0.00	0.00	changes no game	5
+KeyRaceSettings	doorstepBonusPerPoint	2.0	1.0	1	4000	-0.20	0.25	no effect beyond margin	11
+KeyRaceSettings	doorstepBonusPerPoint	2.0	4.0	1	2000	+0.20	0.25	no effect beyond margin	11
+KeyRaceSettings	doorstepSwingCap	4	3	0	0	+0.00	0.00	changes no game	5
+KeyRaceSettings	doorstepSwingCap	4	5	0	0	+0.00	0.00	changes no game	5
+KeyRaceSettings	halvingMinSwing	2	1	14	11508	+0.68	0.63	gain	24
+KeyRaceSettings	halvingMinSwing	2	3	14	11508	-1.26	0.52	loss	24
+KeyRaceSettings	halvingPenaltyPerPoint	0.5	0.25	14	11508	-1.20	0.73	loss	35
+KeyRaceSettings	halvingPenaltyPerPoint	0.5	1.0	14	23016	-0.39	0.28	loss	35
+KeyRaceSettings	halvingBonusPerPoint	0.3	0.15	13	11505	-0.66	0.30	loss	24
+KeyRaceSettings	halvingBonusPerPoint	0.3	0.6	13	11505	+0.39	0.30	gain	24
+KeyRaceSettings	halvingBonusCap	1.0	0.5	5	10000	-0.06	0.11	no effect beyond margin	21
+KeyRaceSettings	halvingBonusCap	1.0	2.0	5	10000	-0.01	0.04	no effect beyond margin	21
+KeyRaceSettings	drawBeforeCheatBonus	0.8	0.4	1	2000	-0.05	0.13	no effect beyond margin	9
+KeyRaceSettings	drawBeforeCheatBonus	0.8	1.6	1	2000	+0.10	0.31	no effect beyond margin	9
+KeyRaceSettings	selfAmberCostPerAmber	0.3	0.15	1	8000	+0.55	0.53	gain	14
+KeyRaceSettings	selfAmberCostPerAmber	0.3	0.6	1	2000	-2.30	1.52	loss	14
+KeyRaceSettings	selfAmberCostForgePenalty	1.0	0.5	1	10000	+0.04	0.41	no effect beyond margin	17
+KeyRaceSettings	selfAmberCostForgePenalty	1.0	2.0	1	2000	+0.00	0.00	no effect beyond margin	17
+KeyRaceSettings	oppAmberWasteAction	0.5	0.25	77	11550	-0.03	0.24	no effect beyond margin	24
+KeyRaceSettings	oppAmberWasteAction	0.5	1.0	77	11550	+0.18	0.29	no effect beyond margin	24
+KeyRaceSettings	oppAmberWasteBody	0.25	0.125	85	11560	+0.16	0.23	no effect beyond margin	24
+KeyRaceSettings	oppAmberWasteBody	0.25	0.5	85	11560	+0.03	0.29	no effect beyond margin	24
+KeyRaceSettings	conditionalHoldKeep	0.3	0.15	0	0	+0.00	0.00	changes no game	5
+KeyRaceSettings	conditionalHoldKeep	0.3	0.6	0	0	+0.00	0.00	changes no game	5
+KeyRaceSettings	tmtpMinSteal	3	2	0	0	+0.00	0.00	changes no game	5
+KeyRaceSettings	tmtpMinSteal	3	4	0	0	+0.00	0.00	changes no game	5
+KeyRaceSettings	tmtpComboBonus	0.5	0.25	0	0	+0.00	0.00	changes no game	6
+KeyRaceSettings	tmtpComboBonus	0.5	1.0	0	0	+0.00	0.00	changes no game	6
+KeyRaceSettings	burstThreshold	4	3	0	0	+0.00	0.00	changes no game	6
+KeyRaceSettings	burstThreshold	4	5	0	0	+0.00	0.00	changes no game	6
+KeyRaceSettings	epicQuestMinArchivers	2	1	0	0	+0.00	0.00	changes no game	5
+KeyRaceSettings	epicQuestMinArchivers	2	3	0	0	+0.00	0.00	changes no game	5
+KeyRaceSettings	epicQuestStartStock	6	5	2	4000	-0.83	0.67	loss	19
+KeyRaceSettings	epicQuestStartStock	6	7	2	8000	+0.09	0.34	no effect beyond margin	19
+KeyRaceSettings	epicQuestKnightWeight	0.15	0.075	0	0	+0.00	0.00	changes no game	6
+KeyRaceSettings	epicQuestKnightWeight	0.15	0.3	0	0	+0.00	0.00	changes no game	6
+KeyRaceSettings	epicQuestReleaseMin	2.0	1.0	1	8000	-0.12	0.30	no effect beyond margin	17
+KeyRaceSettings	epicQuestReleaseMin	2.0	4.0	1	4000	-0.50	0.48	loss	17
+KeyRaceSettings	epicQuestReleaseBonus	2.0	1.0	2	4000	+0.03	0.21	no effect beyond margin	13
+KeyRaceSettings	epicQuestReleaseBonus	2.0	4.0	2	4000	-0.05	0.22	no effect beyond margin	13
+KeyRaceSettings	epicQuestHouseBonus	3.0	1.5	1	2000	-0.10	0.31	no effect beyond margin	10
+KeyRaceSettings	epicQuestHouseBonus	3.0	6.0	1	2000	+0.05	0.13	no effect beyond margin	10
+KeyRaceSettings	epicQuestPlayBonus	1.0	0.5	2	8000	-0.11	0.37	no effect beyond margin	18
+KeyRaceSettings	epicQuestPlayBonus	1.0	2.0	2	4000	-0.07	0.17	no effect beyond margin	18
+KeyRaceSettings	epicQuestKeep	0.5	0.25	0	0	+0.00	0.00	changes no game	5
+KeyRaceSettings	epicQuestKeep	0.5	1.0	0	0	+0.00	0.00	changes no game	5
+KeyRaceSettings	epicQuestOpponentKeys	2	1	2	8000	-0.68	0.57	loss	26
+KeyRaceSettings	epicQuestOpponentKeys	2	3	2	12000	-0.04	0.36	no effect beyond margin	26
+CardRuleSettings	leaveStealPenalty	1.5	0.75	4	8000	+0.03	0.42	no effect beyond margin	19
+CardRuleSettings	leaveStealPenalty	1.5	3.0	4	8000	+0.00	0.00	no effect beyond margin	19
+CardRuleSettings	leaveStealDiscard	0.2	0.1	0	0	+0.00	0.00	changes no game	5
+CardRuleSettings	leaveStealDiscard	0.2	0.4	0	0	+0.00	0.00	changes no game	5
+CardRuleSettings	alphaFirstBonus	3.0	1.5	20	11500	-0.36	0.28	loss	23
+CardRuleSettings	alphaFirstBonus	3.0	6.0	20	11500	+0.09	0.11	no effect beyond margin	23
+CardRuleSettings	infurnaceDangerMargin	3	2	7	11501	-0.01	0.15	no effect beyond margin	25
+CardRuleSettings	infurnaceDangerMargin	3	4	7	11501	-0.13	0.23	no effect beyond margin	25
+CardRuleSettings	infurnaceDrainMin	3	2	8	11504	-0.12	0.27	no effect beyond margin	26
+CardRuleSettings	infurnaceDrainMin	3	4	8	11504	+0.02	0.11	no effect beyond margin	26
+CardRuleSettings	infurnaceThreatWeight	0.5	0.25	7	11501	+0.25	0.19	gain	26
+CardRuleSettings	infurnaceThreatWeight	0.5	1.0	7	11501	-0.26	0.22	loss	26
+CardRuleSettings	grommidStuckValue	0.2	0.1	2	12000	-0.18	0.23	no effect beyond margin	21
+CardRuleSettings	grommidStuckValue	0.2	0.4	2	4000	+0.00	0.45	no effect beyond margin	21
+CardRuleSettings	grommidPlayLastPenalty	0.3	0.15	2	8000	-0.49	0.39	loss	16
+CardRuleSettings	grommidPlayLastPenalty	0.3	0.6	2	4000	+0.03	0.42	no effect beyond margin	16
+CardRuleSettings	grommidDiscardPenalty	1.0	0.5	2	4000	-0.80	0.70	loss	12
+CardRuleSettings	grommidDiscardPenalty	1.0	2.0	2	4000	+1.07	0.87	gain	12
+CardRuleSettings	grommidMinMars	2	1	2	8000	-0.50	0.40	loss	22
+CardRuleSettings	grommidMinMars	2	3	2	12000	+0.47	0.34	gain	22
+CardRuleSettings	grommidBehindMargin	1.0	0.5	2	4000	+0.05	0.27	no effect beyond margin	15
+CardRuleSettings	grommidBehindMargin	1.0	2.0	2	8000	-0.16	0.24	no effect beyond margin	15
+CardRuleSettings	grommidSquawkerShare	0.5	0.25	1	2000	+0.05	0.33	no effect beyond margin	9
+CardRuleSettings	grommidSquawkerShare	0.5	1.0	1	2000	-0.10	0.31	no effect beyond margin	9
+CardRuleSettings	purgeOwnCreatureValue	2.0	1.0	0	0	+0.00	0.00	changes no game	5
+CardRuleSettings	purgeOwnCreatureValue	2.0	4.0	0	0	+0.00	0.00	changes no game	5
+CardRuleSettings	mulliganMargin	0.25	0.125	92	11500	+0.01	0.26	no effect beyond margin	24
+CardRuleSettings	mulliganMargin	0.25	0.5	92	11500	+0.02	0.31	no effect beyond margin	24
+CardRuleSettings	creatureTriggerBonus	0.3	0.15	20	11500	-0.57	0.38	loss	22
+CardRuleSettings	creatureTriggerBonus	0.3	0.6	20	11500	+0.33	0.25	gain	22
+CardRuleSettings	creatureTriggerBonusCap	1.2	0.6	6	11502	-0.09	0.13	no effect beyond margin	22
+CardRuleSettings	creatureTriggerBonusCap	1.2	2.4	6	11502	+0.00	0.00	no effect beyond margin	22
+CardRuleSettings	ownRemovalPenalty	2.0	1.0	53	23002	-0.48	0.32	loss	35
+CardRuleSettings	ownRemovalPenalty	2.0	4.0	53	11501	+0.00	0.00	no effect beyond margin	35
+CardRuleSettings	mutualCaptureLimit	2	1	5	20000	-0.07	0.29	no effect beyond margin	30
+CardRuleSettings	mutualCaptureLimit	2	3	5	10000	-0.10	0.30	no effect beyond margin	30
+CardRuleSettings	readyCountBonus	2.0	1.0	9	11502	-0.18	0.22	no effect beyond margin	24
+CardRuleSettings	readyCountBonus	2.0	4.0	9	11502	+0.07	0.17	no effect beyond margin	24
+CardRuleSettings	readyCountWastePenalty	1.0	0.5	3	6000	-0.07	0.40	no effect beyond margin	33
+CardRuleSettings	readyCountWastePenalty	1.0	2.0	3	24000	+0.57	0.41	gain	33
+CardRuleSettings	readyCountKeep	0.2	0.1	5	10000	+0.09	0.30	no effect beyond margin	21
+CardRuleSettings	readyCountKeep	0.2	0.4	5	10000	+0.00	0.00	no effect beyond margin	21
+CardRuleSettings	crassosaurusPenalty	3.0	1.5	0	0	+0.00	0.00	changes no game	5
+CardRuleSettings	crassosaurusPenalty	3.0	6.0	0	0	+0.00	0.00	changes no game	5

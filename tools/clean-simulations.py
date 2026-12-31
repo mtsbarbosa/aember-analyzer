@@ -107,9 +107,12 @@ def main():
 
     entries = sorted(
         e for e in os.listdir(args.root)
-        if os.path.isdir(os.path.join(args.root, e)) and e not in ("pools", "ai-trace")
+        if os.path.isdir(os.path.join(args.root, e)) and e not in ("pools", "ai-trace", "positions")
     )
 
+    # Statuses are read before reports are looked for: the app writes a batch's report before marking it completed, so
+    # a batch seen as unfinished here is protected, and one seen as finished has its report below.
+    active = {e for e in entries if read_batch(os.path.join(args.root, e)).get("status") in ("RUNNING", "PENDING")}
     with_report = [e for e in entries if os.path.exists(os.path.join(args.root, e, "fidelity-cards.json"))]
     with_report.sort(key=lambda e: batch_key(os.path.join(args.root, e)), reverse=True)
     # The newest N per ladder pool (deck set), so reruns of one pool never drop another pool's baseline.
@@ -117,7 +120,6 @@ def main():
     pools = current_pools(args.root)
     keep = set()
     kept_per_set = {}
-    active = set()
     for name in with_report:
         key = deck_set(os.path.join(args.root, name))
         # Two-deck runs have no pool; without stored pools nothing can be judged retired.
@@ -125,9 +127,6 @@ def main():
         if not retired and kept_per_set.get(key, 0) < args.keep:
             kept_per_set[key] = kept_per_set.get(key, 0) + 1
             keep.add(name)
-    for name in entries:
-        if read_batch(os.path.join(args.root, name)).get("status") in ("RUNNING", "PENDING"):
-            active.add(name)
 
     delete = [e for e in entries if e not in keep and e not in active]
 

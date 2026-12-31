@@ -1,0 +1,169 @@
+{
+  "about": "Gaps against the rating model that the owner judges reasonable; they change only how the reports count a deviation (tools/matchup_discounts.py). Each entry: over (uuid of the over-performing deck), against (uuid), points (percentage points forgiven), reason, date, gapWhenEntered (points); overName and againstName are optional, for reading; an optional pool keeps an entry to that ladder (used for the luck of one ladder's games), and an optional batch names the ladder the points were measured on: other ladders mark the entry stale.",
+  "discounts": [
+    {
+      "over": "69a158c5-0e3b-4e7b-891f-90aa5a2d77f0",
+      "against": "cce78642-4a89-4f80-ba0f-7760ac85014c",
+      "overName": "The Tyrant that Injures Politics",
+      "againstName": "Pobożna Teresa z Odludzia",
+      "points": 15,
+      "reason": "Judged reasonable by the owner: Axiom of Grisk and Spartasaur against a wide board",
+      "date": "2026-12-30",
+      "gapWhenEntered": 39
+    },
+    {
+      "over": "8118a3a3-285b-42e8-b13d-6b32c5d3d574",
+      "against": "02de1515-35e2-42b1-a14a-49c3287a7480",
+      "overName": "Galilee, o Engenhoso, Traidor da Loja",
+      "againstName": "Chopibro, the Combatant of Gold",
+      "points": 15,
+      "reason": "Luck of the 30 games: 20,000 give +24, part of it Yxilx Dominator",
+      "date": "2026-12-30",
+      "gapWhenEntered": 39,
+      "pool": "all",
+      "batch": "b7b89486-6b57-4c48-be8e-bd06d7f535bd"
+    },
+    {
+      "over": "dfba7439-5cfd-495c-9260-c99316c006ef",
+      "against": "20731362-5cf7-4717-9c18-ddce10407841",
+      "overName": "Fast Benedora of the Acropolis",
+      "againstName": "Giulia, Xamã do Monumento Vítreo",
+      "points": 13,
+      "reason": "Luck of the 30 games: 20,000 give +22, part of it Key Abduction",
+      "date": "2026-12-30",
+      "gapWhenEntered": 35,
+      "pool": "all",
+      "batch": "b7b89486-6b57-4c48-be8e-bd06d7f535bd"
+    },
+    {
+      "over": "b66e669d-7e08-48d4-a8b2-22c6e641416f",
+      "against": "5582bee9-6bff-4872-865a-e89c9e5208b6",
+      "overName": "González the Swiftly Secret",
+      "againstName": "Spiderbia Chapman-Vitor, Announcer",
+      "points": 31,
+      "reason": "Luck of the 30 games: 20,000 give +7",
+      "date": "2026-12-30",
+      "gapWhenEntered": 38,
+      "pool": "all",
+      "batch": "b7b89486-6b57-4c48-be8e-bd06d7f535bd"
+    },
+    {
+      "over": "aaf26a1d-4271-4586-ae87-f55c30342f40",
+      "against": "dc5f0488-8b15-4f56-a190-3ec32b74fcfb",
+      "overName": "Luminous Alaire of the Residence",
+      "againstName": "Teeth Zaos Gigantotonitrus",
+      "points": 29,
+      "reason": "Luck of the 30 games: 20,000 give +8",
+      "date": "2026-12-30",
+      "gapWhenEntered": 37,
+      "pool": "all",
+      "batch": "b7b89486-6b57-4c48-be8e-bd06d7f535bd"
+    },
+    {
+      "over": "0d6928b2-d0fd-4025-9a02-22752f4084ad",
+      "against": "69a158c5-0e3b-4e7b-891f-90aa5a2d77f0",
+      "overName": "Rivero, the Jeweler of Stars",
+      "againstName": "The Tyrant that Injures Politics",
+      "points": 14,
+      "reason": "Luck of the 30 games: 20,000 give +14",
+      "date": "2026-12-30",
+      "gapWhenEntered": 28,
+      "pool": "all",
+      "batch": "b7b89486-6b57-4c48-be8e-bd06d7f535bd"
+    },
+    {
+      "over": "ae624611-cafe-4f40-92c4-95897e69dced",
+      "against": "02de1515-35e2-42b1-a14a-49c3287a7480",
+      "overName": "Candleholder of Westworth",
+      "againstName": "Chopibro, the Combatant of Gold",
+      "points": 23,
+      "reason": "Luck of the 30 games: 20,000 give +13",
+      "date": "2026-12-30",
+      "gapWhenEntered": 36,
+      "pool": "all",
+      "batch": "b7b89486-6b57-4c48-be8e-bd06d7f535bd"
+    },
+    {
+      "over": "01a3772e-c268-4cc6-97f2-2f54f00a8e95",
+      "against": "20731362-5cf7-4717-9c18-ddce10407841",
+      "overName": "Clark, Fattucchiere Isolato",
+      "againstName": "Giulia, Xamã do Monumento Vítreo",
+      "points": 26,
+      "reason": "Luck of the 30 games: 20,000 give +11",
+      "date": "2026-12-30",
+      "gapWhenEntered": 36,
+      "pool": "all",
+      "batch": "b7b89486-6b57-4c48-be8e-bd06d7f535bd"
+    },
+    {
+      "over": "5786b4d9-ca92-4f10-b08d-2c6a442dc162",
+      "against": "cce78642-4a89-4f80-ba0f-7760ac85014c",
+      "overName": "“Meteora”, Guaritrice di Gioiellotenace",
+      "againstName": "Pobożna Teresa z Odludzia",
+      "points": 22,
+      "reason": "Luck of the 30 games: 20,000 give +14",
+      "date": "2026-12-30",
+      "gapWhenEntered": 36,
+      "pool": "all",
+      "batch": "b7b89486-6b57-4c48-be8e-bd06d7f535bd"
+    },
+    {
+      "over": "08201ef0-1fa6-4ad4-9e14-1da7672d8428",
+      "against": "abd95ef2-25ba-439f-9f03-b0553e8a6310",
+      "overName": "The Braggart that Mortifies Carnivals",
+      "againstName": "V. N. Kudo-egg of the Unhinged Mansion",
+      "points": 24,
+      "reason": "Luck of the 30 games: 20,000 give +11",
+      "date": "2026-12-30",
+      "gapWhenEntered": 36,
+      "pool": "all",
+      "batch": "b7b89486-6b57-4c48-be8e-bd06d7f535bd"
+    },
+    {
+      "over": "dc5f0488-8b15-4f56-a190-3ec32b74fcfb",
+      "against": "33d8fa51-ef39-4809-9fd4-b376564dc90e",
+      "overName": "Teeth Zaos Gigantotonitrus",
+      "againstName": "Jedediah “The Gold” Heptagiant",
+      "points": 24,
+      "reason": "Luck of the 30 games: 20,000 give +12",
+      "date": "2026-12-30",
+      "gapWhenEntered": 35,
+      "pool": "all",
+      "batch": "b7b89486-6b57-4c48-be8e-bd06d7f535bd"
+    },
+    {
+      "over": "0d6928b2-d0fd-4025-9a02-22752f4084ad",
+      "against": "df2dc522-2888-4d9a-9c43-43af3e983790",
+      "overName": "Rivero, the Jeweler of Stars",
+      "againstName": "Mustabos, Spawn of Bestispike",
+      "points": 13,
+      "reason": "Luck of the 30 games: 20,000 give +12",
+      "date": "2026-12-30",
+      "gapWhenEntered": 25,
+      "pool": "all",
+      "batch": "b7b89486-6b57-4c48-be8e-bd06d7f535bd"
+    },
+    {
+      "over": "069881f5-5a09-4003-a9e4-763e4880cbfa",
+      "against": "0c09d5e9-b16e-44e7-99c5-f39b9d482907",
+      "overName": "K. A. Queen, Diablotin de l'Incision",
+      "againstName": "Pelifiel, the Representative Expert",
+      "points": 19,
+      "reason": "Luck of the 30 games: 20,000 give +15",
+      "date": "2026-12-30",
+      "gapWhenEntered": 34,
+      "pool": "all",
+      "batch": "b7b89486-6b57-4c48-be8e-bd06d7f535bd"
+    },
+    {
+      "over": "abd95ef2-25ba-439f-9f03-b0553e8a6310",
+      "against": "4b165a22-d4d5-4ad7-8eca-8a235c370488",
+      "overName": "V. N. Kudo-egg of the Unhinged Mansion",
+      "againstName": "Gideon \"Dreaded Hellfire\" de La Mare",
+      "points": 32,
+      "reason": "Judged real by the owner after 3 games by hand (Gideon forged no key); 12,000 replayed games give +31",
+      "date": "2026-12-31",
+      "gapWhenEntered": 37
+    }
+  ]
+}

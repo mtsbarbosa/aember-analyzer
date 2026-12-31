@@ -11,6 +11,7 @@ import com.aember.analyzer.domain.engine.model.Zone
 import com.aember.analyzer.domain.engine.model.randomWith
 import com.aember.analyzer.domain.model.CardType
 import com.aember.analyzer.domain.model.House
+import kotlin.math.roundToInt
 
 /** Card/zone movement: draw, discard, return, archive, purge, deck reshuffles. */
 internal fun EffectResolver.registerCardEffects() {
@@ -94,7 +95,7 @@ internal fun EffectResolver.registerCardEffects() {
             returned++
         }
     }
-    register<ArchiveFriendlyCreatureOrArtifact> { game, player, sourceCard, _ ->
+    register<ArchiveFriendlyCreatureOrArtifact> { game, player, _, _ ->
         val candidates = player.creatures + player.artifacts
         if (candidates.isEmpty()) {
             game.log("${player.name} has nothing to archive from play")
@@ -127,7 +128,7 @@ internal fun EffectResolver.registerCardEffects() {
         // only knows the decklist and what is visible (discard pile, board, purged): the house with the most creatures
         // not yet seen is the likeliest to sit in hand, compared with a coarse margin (a glance at the discard pile,
         // not an exact count), ties going to the house with more creatures in the deck.
-        val chosen = deepProbeHouse(game, opponent)
+        val chosen = deepProbeHouse(opponent)
         if (chosen == null) {
             game.log("${player.name} reveals no creatures in ${opponent.name}'s hand")
             return@register
@@ -325,7 +326,14 @@ internal fun EffectResolver.registerCardEffects() {
     }
     register<AbductEnemyCreatures> { game, player, _, effect ->
         val n = effect.count(game, player)
-        abduct(game, player, game.opponent(player).creatures.sortedByDescending { it.power }.take(n))
+        val left = game.opponent(player).creatures.sortedByDescending { it.power }.toMutableList()
+        val chosen = mutableListOf<InPlayCard>()
+        while (chosen.size < n && left.isNotEmpty()) {
+            val pick = game.enemyTargetChooser?.invoke(player, left, "abduct")?.takeIf { it in left } ?: left.first()
+            left.remove(pick)
+            chosen.add(pick)
+        }
+        abduct(game, player, chosen)
     }
     register<PurgeFriendlyHouseCreaturesAndSteal> { game, player, _, effect ->
         val victims = player.creatures.filter { it.house == effect.house }
@@ -819,7 +827,7 @@ internal fun EffectResolver.putSelfOnTopOfDeck(game: GameState, sourceCard: InPl
 internal fun EffectResolver.playTopCard(game: GameState, player: PlayerState) {
     val bridge = (game.playBridge ?: playBridge) ?: return approximatedPlayTopCard(game, player)
     val cardId = player.library.firstOrNull() ?: return
-    val isUpgrade = library?.cardData(cardId)?.type == com.aember.analyzer.domain.model.CardType.UPGRADE
+    val isUpgrade = library?.cardData(cardId)?.type == CardType.UPGRADE
     val host = if (isUpgrade) player.creatures.maxByOrNull { it.power } else null
     if (isUpgrade && host == null) {
         game.log("${player.name} cannot play ${cardName(cardId)} from the top of their deck (no creature to attach to)")
@@ -839,7 +847,7 @@ private fun approximatedPlayTopCard(game: GameState, player: PlayerState) {
     val cardId = player.library.removeFirstOrNull() ?: return
     player.creatures.add(
         InPlayCard(
-            instanceId = java.util.UUID.randomUUID().toString(),
+            instanceId = game.newInstanceId(),
             cardId = cardId,
             ownerIndex = player.index,
             controllerIndex = player.index,
@@ -876,6 +884,8 @@ internal enum class LeaveDestination { DISCARD, SHUFFLE_INTO_DECK, TOP_OF_DECK, 
 /** Tells a card that has left play (its own "Leaves Play:" abilities), and everything listening. */
 internal fun EffectResolver.announceLeftPlay(game: GameState, card: InPlayCard) {
     val cards = library ?: return
+    // A card left play: auras and key-cost modifiers it projected are gone.
+    game.players.forEach { it.keyCostModifierCache = null }
     val event = CardLeftPlay(card.instanceId, card.cardId, card.ownerIndex, card.controllerIndex)
     EventBus.deliver(cards, game, game.player(card.controllerIndex), card, event)
     EventBus.emit(cards, game, event)
@@ -949,7 +959,7 @@ internal fun EffectResolver.purgeReplacementActive(game: GameState): Boolean {
 }
 
 /**
- * Sacrificing is destroying (keyteki `DestroyAction`). Returns false when the card is still in play afterwards
+ * Sacrificing is destroying (keyteki `DestroyAction`). Returns false when the card is still in play afterward
  * (Armageddon Cloak). Artifacts have no destroy abilities, so they just leave play.
  */
 internal fun EffectResolver.sacrificeCreature(game: GameState, card: InPlayCard): Boolean {
@@ -1027,29 +1037,29 @@ private val DISCARD_PICK_PRIORITY = setOf("key-charge", "chota-hazri", "key-abdu
  * Deep Probe's house guess from public information: unseen creatures per house (decklist minus discard pile, board and
  * purged cards), bucketed in steps of two so that near-equal houses count as equal; the bigger deck share breaks ties.
  */
-internal fun EffectResolver.deepProbeHouse(game: GameState, opponent: PlayerState): com.aember.analyzer.domain.model.House? {
+internal fun EffectResolver.deepProbeHouse(opponent: PlayerState): House? {
     val lib = library ?: return null
-    val total = mutableMapOf<com.aember.analyzer.domain.model.House, Int>()
+    val total = mutableMapOf<House, Int>()
     opponent.deck.cards.forEach { dc ->
         val data = lib.cardData(dc.cardId) ?: return@forEach
         if (data.type == CardType.CREATURE) total.merge(dc.effectiveHouse, dc.count, Int::plus)
     }
     if (total.isEmpty()) return null
-    val seen = mutableMapOf<com.aember.analyzer.domain.model.House, Int>()
+    val seen = mutableMapOf<House, Int>()
     (opponent.discard + opponent.purged).forEach { id ->
         val data = lib.cardData(id, opponent.deck)
         if (data?.type == CardType.CREATURE) seen.merge(data.house, 1, Int::plus)
     }
     opponent.creatures.forEach { seen.merge(it.house, 1, Int::plus) }
     return total.keys.maxWithOrNull(
-        compareBy<com.aember.analyzer.domain.model.House> { Math.round(((total[it] ?: 0) - (seen[it] ?: 0)) / 2.0) }
+        compareBy<House> { (((total[it] ?: 0) - (seen[it] ?: 0)) / 2.0).roundToInt() }
             .thenBy { total[it] ?: 0 }
     )
 }
 
 /** Without an AI choice: the most damaged creature (strongest first), else the biggest, else an artifact. */
-fun defaultArchiveFromPlay(candidates: List<com.aember.analyzer.domain.engine.model.InPlayCard>): com.aember.analyzer.domain.engine.model.InPlayCard? {
-    val creatures = candidates.filter { it.type != com.aember.analyzer.domain.model.CardType.ARTIFACT }
+fun defaultArchiveFromPlay(candidates: List<InPlayCard>): InPlayCard? {
+    val creatures = candidates.filter { it.type != CardType.ARTIFACT }
     return creatures.filter { it.damage > 0 }.maxByOrNull { it.power }
         ?: creatures.maxByOrNull { it.damage + it.power }
         ?: candidates.firstOrNull()

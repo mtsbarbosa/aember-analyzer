@@ -54,6 +54,18 @@ tasks.withType<Test> {
     useJUnitPlatform()
 }
 
+// The Python tests of tools/ run with `./gradlew test` (and so with `build`), also when a Kotlin test fails.
+val toolTests by tasks.registering(Exec::class) {
+    group = "verification"
+    description = "Runs the Python tests of the tools/ scripts (tools/tests)."
+    environment("PYTHONDONTWRITEBYTECODE", "1")
+    commandLine("python3", "-m", "unittest", "discover", "-b", "-s", "tools/tests")
+}
+
+tasks.named<Test>("test") {
+    finalizedBy(toolTests)
+}
+
 // bootRun's default "optimized launch" adds -XX:TieredStopAtLevel=1, which turns off the C2 compiler. The app
 // runs long simulation batches (ladders, A/Bs, probes), so a fast start is not worth half the throughput.
 tasks.withType<org.springframework.boot.gradle.tasks.run.BootRun> {

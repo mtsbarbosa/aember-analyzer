@@ -231,6 +231,8 @@ internal object TurnPhases {
             game.keyDiscount = 0
             game.keyDiscountOwnerTurnStarted = false
         }
+        // The key-cost modifier cache died with the reset above and any other per-turn change.
+        game.players.forEach { it.keyCostModifierCache = null }
         player.cannotFightNextTurn = false
         player.cannotUseCardsNextTurn = false
         player.playsHousesInPlayThisTurn = false
@@ -248,7 +250,12 @@ internal object TurnPhases {
     fun finishTurn(game: GameState, library: CardLibrary): Boolean {
         if (!game.skipReadyAndDraw) {
             readyPhase(game)
-            game.activePlayer().creatures.toList().forEach { library.scriptOf(it).onReadyStepEnd(game, game.activePlayer(), it) }
+            game.activePlayer()
+                .creatures.toList()
+                .forEach {
+                    library
+                        .scriptOf(it)
+                        .onReadyStepEnd(game, game.activePlayer(), it) }
             drawPhase(game, library)
         }
         game.skipReadyAndDraw = false
@@ -261,7 +268,8 @@ internal object TurnPhases {
         val iterator = game.temporaryControllers.iterator()
         while (iterator.hasNext()) {
             val (instanceId, originalControllerIndex) = iterator.next()
-            val currentOwner = game.players.find { p -> p.creatures.any { it.instanceId == instanceId } }
+            val currentOwner =
+                game.players.find { p -> p.creatures.any { it.instanceId == instanceId } }
             val creature = currentOwner?.creatures?.find { it.instanceId == instanceId }
             if (creature != null) {
                 if (currentOwner.index != originalControllerIndex) {

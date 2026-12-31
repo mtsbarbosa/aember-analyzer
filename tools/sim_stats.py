@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parent.parent
 STATE = ROOT / "docs/statistics.json"
 REPORT = ROOT / "docs/statistics.md"
 KINDS = {"ladder": "Ladders", "ab": "Paired A/B tests", "probe": "Deck probes", "audit": "Play-order audits",
-         "board": "Board-presence runs", "trace": "AI trace replays"}
+         "board": "Board-presence runs", "trace": "AI trace replays", "positions": "Position rollouts"}
 DEFAULT = {
     "estimated": {"as_of": "2026-12-16", "items": [
         ["Ladders, size known (155 batches)", 5_478_390],

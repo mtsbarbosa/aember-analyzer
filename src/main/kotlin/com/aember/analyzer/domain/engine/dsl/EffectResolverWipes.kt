@@ -54,7 +54,7 @@ internal fun markDestroyed(game: GameState, source: PlayerState, target: InPlayC
     game.log("${source.name} destroys ${target.cardId}")
 }
 
-internal fun EffectResolver.destroyEach(game: GameState, player: PlayerState, effect: DestroyEach) {
+internal fun destroyEach(game: GameState, player: PlayerState, effect: DestroyEach) {
     val targets = game.players.flatMap { it.creatures }.filter { matches(effect.filter, it) }
     if (effect.onlyIfFavorable || effect.elseGainAmber > 0) {
         val enemy = targets.filter { it.controllerIndex != player.index }.sumOf { it.power }

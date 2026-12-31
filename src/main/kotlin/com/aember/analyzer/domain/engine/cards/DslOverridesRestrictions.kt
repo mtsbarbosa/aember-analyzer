@@ -14,7 +14,8 @@ val dslCardOverridesRestrictions: List<Pair<String, CardDefinition>> = listOf(
     restrictions {
         opponentPlayLimit(2)
     }
-    fidelity(FidelityLevel.FULL, "Opponent cannot play more than 2 cards each turn (enforced on the opponent's own play count)")
+    fidelity(FidelityLevel.FULL,
+        "Opponent cannot play more than 2 cards each turn (enforced on the opponent's own play count)")
 
     },
     card("grommid") {
@@ -33,7 +34,9 @@ val dslCardOverridesRestrictions: List<Pair<String, CardDefinition>> = listOf(
                     event.attackerDestroyed && !event.defenderDestroyed)
             )
     }
-    fidelity(FidelityLevel.FULL, "Controller cannot play creatures; after an enemy creature is destroyed fighting Grommid, your opponent loses 1 amber")
+    fidelity(FidelityLevel.FULL,
+        "Controller cannot play creatures; " +
+                "after an enemy creature is destroyed fighting Grommid, your opponent loses 1 amber")
 
     },
     card("pitlord") {
@@ -42,7 +45,8 @@ val dslCardOverridesRestrictions: List<Pair<String, CardDefinition>> = listOf(
     restrictions {
         forcedHouse(House.DIS)
     }
-    fidelity(FidelityLevel.FULL, "While Pitlord is in play, its controller must choose Dis as active house")
+    fidelity(FidelityLevel.FULL,
+        "While Pitlord is in play, its controller must choose Dis as active house")
 
     },
     card("the-vaultkeeper") {
@@ -62,7 +66,9 @@ val dslCardOverridesRestrictions: List<Pair<String, CardDefinition>> = listOf(
         selfUsableAsActiveHouse()
         selfDestructIf { game, player, _ -> game.opponent(player).creatures.isEmpty() }
     }
-    fidelity(FidelityLevel.FULL, "Cannot reap; usable as if it belonged to the active house; destroyed while the opponent has no creatures in play")
+    fidelity(FidelityLevel.FULL,
+        "Cannot reap; usable as if it belonged to the active house; " +
+                "destroyed while the opponent has no creatures in play")
 
     },
     card("witch-of-the-wilds") {
@@ -71,7 +77,8 @@ val dslCardOverridesRestrictions: List<Pair<String, CardDefinition>> = listOf(
     restrictions {
         mayPlayHouse(House.UNTAMED, perTurn = 1)
     }
-    fidelity(FidelityLevel.FULL, "During each turn in which Untamed is not the active house, the controller may play one Untamed card")
+    fidelity(FidelityLevel.FULL,
+        "During each turn in which Untamed is not the active house, the controller may play one Untamed card")
 
     },
     card("tentacus") {

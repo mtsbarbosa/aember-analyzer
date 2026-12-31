@@ -23,7 +23,7 @@ import argparse, collections, json, os, re, sys, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
 BASE = os.environ.get("BASE_URL", "http://localhost:8080")
-import sim_stats; sim_stats.track("board")  # counted in docs/statistics.md
+import sim_stats
 
 
 def get(path, debug=False):
@@ -205,4 +205,6 @@ def main():
                                              for m in ("ratio", "diff", "pdiff", "lead", "life_mean", "rem", "lost_opp", "dead0")})
 
 
-main()
+if __name__ == "__main__":
+    sim_stats.track("board")  # counted in docs/statistics.md
+    main()

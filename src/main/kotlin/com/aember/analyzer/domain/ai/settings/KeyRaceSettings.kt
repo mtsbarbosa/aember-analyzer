@@ -18,6 +18,16 @@ data class KeyRaceSettings(
     val abductionCountsReturned: Boolean = true,
     /** Battle Fleet (BEFORE_KEY_CHEAT) is played before a Key Abduction that cannot forge yet; Abduction waits for it. */
     val drawBeforeCheat: Boolean = true,
+    /**
+     * Martian Generosity into Key Abduction (owner, Wimmer), in decks holding both: Generosity goes first when it makes
+     * the Abduction forge, the Abduction and the non-creature cards wait, and an Abduction that needs no amber on hand
+     * is seen to forge.
+     */
+    val generosityCombo: Boolean = true,
+    /** In those decks the archives are left to grow until taking them makes a Key Abduction forge. */
+    val comboArchiveHold: Boolean = true,
+    /** Soldiers to Flowers is worth this much per amber it nets above 1, so it waits for a fuller discard pile. */
+    val flowersGainWeight: Double = 0.3,
     /** Effervescent Principle only pays when the opponent loses clearly more amber than we do (human logs: 7/7 plays at +3 or more). */
     val halvingGate: Boolean = true,
     /** Jammer Pack (+2 key cost) is a timing card: best when the opponent is at the door of a forge (human logs: 6-7 amber vs cost 8). */
@@ -34,14 +44,14 @@ data class KeyRaceSettings(
     val doorstepSwingCap: Int = 4,
     val halvingMinSwing: Int = 2,
     val halvingPenaltyPerPoint: Double = 0.5,
-    val halvingBonusPerPoint: Double = 0.3,
+    val halvingBonusPerPoint: Double = 0.6,
     val halvingBonusCap: Double = 1.0,
     val drawBeforeCheatBonus: Double = 0.8,
     /** Masterplan tucks a key cheat and its Omni waits until the cheat forges (human Torsen games). */
     val masterplanKeyCheat: Boolean = true,
     /** Cards whose play costs our own amber (Truebaru) are charged for it. */
     val selfAmberCost: Boolean = true,
-    val selfAmberCostPerAmber: Double = 0.3,
+    val selfAmberCostPerAmber: Double = 0.15,
     val selfAmberCostForgePenalty: Double = 1.0,
     // Play-score penalty for a steal/capture/"opponent loses" card played into an opponent with 0 amber:
     // actions are wasted (but for their pip), bodies and artifacts keep their board value.

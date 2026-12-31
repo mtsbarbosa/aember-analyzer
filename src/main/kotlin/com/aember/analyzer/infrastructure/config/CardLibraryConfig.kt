@@ -110,13 +110,13 @@ fun buildCoreCardLibrary(catalog: Map<String, CatalogCard>, targetChooser: Targe
     library.register("safe-place", SafePlace)
     library.register("restringuntus", Restringuntus)
 
-    // Age of Ascension: hand-written from the keyteki card files. Reprints keep their Core script.
+    // Age of Ascension: handwritten from the keyteki card files. Reprints keep their Core script.
     aoaCards.forEach { (id, definition) ->
         check(id !in library.registeredIds()) { "AoA card $id is already implemented by an earlier set" }
         library.register(id, DslCardScript(definition, resolver))
     }
 
-    // Worlds Collide: hand-written from the keyteki card files. Reprints keep their Core or AoA script.
+    // Worlds Collide: handwritten from the keyteki card files. Reprints keep their Core or AoA script.
     wcCards.forEach { (id, definition) ->
         check(id !in library.registeredIds()) { "WC card $id is already implemented by an earlier set" }
         library.register(id, DslCardScript(definition, resolver))

@@ -13,6 +13,7 @@ import com.aember.analyzer.domain.model.House
 import com.aember.analyzer.domain.model.MassSimulationBatch
 import com.aember.analyzer.domain.model.MassSimulationMatchLog
 import com.aember.analyzer.domain.model.MassSimulationMatchResult
+import com.aember.analyzer.domain.model.MassSimulationRequest
 import com.aember.analyzer.domain.model.MultiDeckSimulationRequest
 import com.aember.analyzer.domain.model.MassSimulationStatus
 import com.aember.analyzer.domain.rating.DeckRating
@@ -88,6 +89,30 @@ class MassSimulationServiceProgressTest {
         assertThat(completed.failedCount).isEqualTo(0)
     }
 
+    /** `cleanSimulations` keeps a finished batch only if it has its report, so the report must come first. */
+    @Test
+    fun `a batch is marked COMPLETED only after its report files are written`() {
+        val simulationService = Mockito.mock(
+            SimulationService::class.java,
+            Mockito.withSettings().defaultAnswer { fakeOutcome(winnerIndex = 0) }
+        )
+        fun writes(run: (MassSimulationService) -> Unit): List<String> {
+            val repository = InMemoryMassSimulationRepository()
+            val runner = object : MassSimulationRunner {
+                override fun runAsync(task: Runnable) = task.run()
+            }
+            run(MassSimulationService(FakeDeckRepository(), repository, runner, simulationService))
+            return repository.writes
+        }
+
+        assertThat(writes { it.runMultiDeckSimulation(MultiDeckSimulationRequest(listOf("deck-a", "deck-b"), 2), recordLogs = false) })
+            .containsSubsequence("ratings", "card fidelity", "COMPLETED")
+            .endsWith("COMPLETED")
+        assertThat(writes { it.runMassSimulation(MassSimulationRequest("deck-a", "deck-b", matchCount = 2)) })
+            .containsSubsequence("card fidelity", "COMPLETED")
+            .endsWith("COMPLETED")
+    }
+
     private fun awaitUntil(
         timeoutMs: Long = 5000,
         predicate: () -> Boolean
@@ -145,9 +170,11 @@ class MassSimulationServiceProgressTest {
     private class InMemoryMassSimulationRepository : MassSimulationRepository {
         val batches = java.util.concurrent.ConcurrentHashMap<String, MassSimulationBatch>()
         val results = java.util.concurrent.CopyOnWriteArrayList<MassSimulationMatchResult>()
+        val writes = java.util.concurrent.CopyOnWriteArrayList<String>()
 
         override fun save(batch: MassSimulationBatch) {
             batches[batch.uuid] = batch
+            writes += batch.status.name
         }
 
         override fun findByUuid(uuid: String): MassSimulationBatch? = batches[uuid]
@@ -165,11 +192,15 @@ class MassSimulationServiceProgressTest {
 
         override fun findLog(batchUuid: String, matchResultId: Int): MassSimulationMatchLog? = null
 
-        override fun saveRatings(batchUuid: String, ratings: List<DeckRating>) = Unit
+        override fun saveRatings(batchUuid: String, ratings: List<DeckRating>) {
+            writes += "ratings"
+        }
 
         override fun findRatings(batchUuid: String): List<DeckRating>? = null
 
-        override fun saveCardFidelity(batchUuid: String, stats: List<CardFidelityStats>) = Unit
+        override fun saveCardFidelity(batchUuid: String, stats: List<CardFidelityStats>) {
+            writes += "card fidelity"
+        }
 
         override fun findCardFidelity(batchUuid: String): List<CardFidelityStats>? = null
 

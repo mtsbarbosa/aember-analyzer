@@ -98,7 +98,7 @@ private fun DeckPool.toDto() = DeckPoolDto(
     key = key,
     deckCount = deckUuids.size,
     deckUuids = deckUuids,
-    updatedAt = updatedAt?.toString()
+    updatedAt = updatedAt.toString()
 )
 
 data class PoolDeckRatingDto(

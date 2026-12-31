@@ -6,7 +6,6 @@ sealed interface DamageComboTag {
     data class Spread(val scope: String, val damage: Int, val triggers: String) : DamageComboTag {
         val onPlay get() = 'P' in triggers
         val onReap get() = 'R' in triggers
-        val hitsItself get() = scope == "ALL"
     }
     /** Destroys each damaged creature. */
     data object PayoffEach : DamageComboTag

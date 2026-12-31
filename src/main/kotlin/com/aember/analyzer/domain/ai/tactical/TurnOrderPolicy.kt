@@ -9,7 +9,7 @@ import com.aember.analyzer.domain.engine.dsl.StealAmber
 import com.aember.analyzer.domain.engine.model.GameState
 
 /** Alpha and Omega: which play has to go first, and which has to wait. */
-class TurnOrderPolicy(private val context: AiContext) {
+class TurnOrderPolicy(context: AiContext) {
     private val library = context.library
     private val traits = context.traits
     private val settings = context.settings
