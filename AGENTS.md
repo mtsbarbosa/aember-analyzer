@@ -6,7 +6,7 @@ Last updated: 2026-12-31
 
 Read this section first. The rest of the file is reference and history; where they disagree, this section wins.
 
-### State (2026-12-31, after batch 157)
+### State (2026-12-31, after batch 158)
 
 - Branch `feature/fidelity-deck-audits`. Check `git status` for uncommitted work.
 - Sets: CotA, Age of Ascension and Worlds Collide (with its anomalies). All cards of those sets have a script; 508
@@ -15,15 +15,16 @@ Read this section first. The rest of the file is reference and history; where th
 - Pools: `cota` (52 decks), `aoa` (35), `wc` (28) and `all`, their union (115). Seed lists `<pool>-pool.txt`, hand
   tiers `docs/deck-pool/<pool>-tiers.json`, trackers `docs/deck-pool/<pool>.md`; the live pools are in
   `.simulations/pools/` (gitignored).
-- Current ladders (batch 157 — speed only, identical to the batch 156 ones; seed 12345, 30 matches per pairing),
+- Current ladders (batch 158 for `cota` and `all`; `aoa` and `wc` are the batch 157 ones, which the CotA-only change of
+  158 does not touch; seed 12345, 30 matches per pairing),
   published as `docs/deck-pool/<pool>-ladder.md` and `.html`:
 
   | Pool   | Batch                                  | Tier Spearman |
   |--------|----------------------------------------|---------------|
-  | `cota` | `6dd367e8-7c43-49a8-a505-df137cc8fd3a` | 0.780         |
+  | `cota` | `266a0e67-dc0d-427b-8b0c-614daeba4415` | 0.783         |
   | `aoa`  | `46966def-2639-4647-8ad7-79e625e7ea09` | 0.781         |
   | `wc`   | `eeb2edf7-a100-497d-8850-d1b020f93e5c` | 0.864         |
-  | `all`  | `3136aa6a-e877-4b69-a944-6b3126be3704` | 0.790         |
+  | `all`  | `2ad21af3-8ac2-4bb7-8ed6-31dcdb83727d` | 0.790         |
 
   The last published ladder of each pool is tracked in `baselines/<pool>/`, so any machine has a previous one to
   compare with (`.simulations/` is per machine).
@@ -44,10 +45,10 @@ Read this section first. The rest of the file is reference and history; where th
    the Leader and the like are thrown away although a fight follows), and every value that wins much more does so by
    fighting less than people do.
 3. **Matchup deviations (owner-driven, batch 155).** The top 20 of the `all` ladder were audited and tagged
-   (`docs/fidelity/deviation-audit-2026-12-30.md`); the owner plays the tagged ones by hand. A gap the owner judges
+   (`docs/fidelity/deviation-audit-2026-12-30.md`, now only in git history); the owner plays the tagged ones by hand. A gap the owner judges
    real goes into `docs/deck-pool/matchup-discounts.json` (deck uuids, points forgiven, reason): the page counts it
    less, with a switch and a ◆ mark, and `<pool>-ladder.md` lists it. Ratings never change. Add entries only when the
-   owner says so, and not for a known AI fault. Fourteen are in (thirteen 2026-12-30; Kudo-egg against Gideon 2026-12-31, after hand games).
+   owner says so, and not for a known AI fault. Fifteen are in (thirteen 2026-12-30; Kudo-egg against Gideon and Galilee o Engenhoso against Castipar 2026-12-31, after hand games).
    **Stale discounts:** entries that only remove the luck of one ladder's 30 games carry `"pool": "all"` and the `batch`
    they were measured on. Every other ladder marks them `stale` by itself (page and `.md`), including a rerun with
    identical results. Nothing has to be done: a stale discount still counts, and publishing never waits for it. Recheck
@@ -115,8 +116,8 @@ AI and matchups:
 - Standardized Testing (batch 80) is discarded 2% of the time; the owner discards it often in real play. Unexplained.
 - Not Finished with You (batch 78): the house choice counts it like any card, whatever the discard pile holds.
 - The house-ban weights (batch 77) are untuned judgement; human bans would check them.
-- Drumble and Shatter Storm are often played into nothing (batch 82: Drumble captures nothing in 63% of plays, Shatter
-  Storm is played with 0 own amber in 12%). Not tried; it would be a hold.
+- Drumble is often played into nothing (captures nothing in 63% of plays, batch 82). Holding it for 7+ amber loses
+  (-7.4%, batch 158). Shatter Storm is held until it takes 3 (batch 158).
 - Control the Weak (batch 81) still names a house with unplayed burst: locked into Untamed, Heartly makes 3.1 amber on
   the turn (Full Moon, Dharna).
 - Weird matchups of the `all` ladder, audited in batches 81 to 86 (Galilee o Engenhoso vs Heartly, Mustabos vs Heartly,

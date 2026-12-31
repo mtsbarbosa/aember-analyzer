@@ -16,11 +16,19 @@ class ControlCardValuation(
 ) {
 
     /** Condition state of a card whose effect is wasted unless the board/amber situation fits. */
-    data class ConditionalCard(val useful: Boolean, val worthHolding: Boolean, val note: String, val playBonus: Double = 0.0)
+    data class ConditionalCard(
+        val useful: Boolean,
+        val worthHolding: Boolean,
+        val note: String,
+        val playBonus: Double = 0.0,
+        /** Held by its own switch; the other cards are held only with `conditionalHold`. */
+        val ownSwitch: Boolean = false
+    )
 
     /**
      * Too Much to Protect needs `tmtpMinSteal` stealable amber (default 3: opponent 9+), Fogbank needs an enemy board that
-     * would fight us. (Lash of Broken Dreams is a reusable artifact, so it is fine to play at any time.)
+     * would fight us, Shatter Storm needs `shatterStormMinTaken` amber to take. (Lash of Broken Dreams is a reusable
+     * artifact, so it is fine to play at any time.)
      * Null for cards without a situational condition.
      */
     fun conditionalCard(cardId: String, game: GameState, player: PlayerState): ConditionalCard? {
@@ -42,6 +50,15 @@ class ControlCardValuation(
                 worthHolding = opp.creatures.isNotEmpty() || player.creatures.isNotEmpty(),
                 note = "creatures own ${player.creatures.size} enemy ${opp.creatures.size}"
             )
+            "shatter-storm" -> if (!settings.keys.shatterStormHold) null else {
+                val taken = minOf(opp.amber, 3 * player.amber)
+                ConditionalCard(
+                    useful = taken >= settings.keys.shatterStormMinTaken,
+                    worthHolding = true,
+                    note = "own amber ${player.amber}, opp amber ${opp.amber}, takes $taken",
+                    ownSwitch = true
+                )
+            }
             else -> null
         }
     }

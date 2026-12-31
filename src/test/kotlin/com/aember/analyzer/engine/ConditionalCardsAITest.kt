@@ -13,7 +13,7 @@ import com.aember.analyzer.domain.model.House
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 
-/** Too Much to Protect / Lash of Broken Dreams / Fogbank are held until their condition fits. */
+/** Too Much to Protect / Fogbank / Shatter Storm are held until their condition fits. */
 class ConditionalCardsAITest {
     private val library = com.aember.analyzer.engine.support.CoreCardLibrary.create()
 
@@ -55,6 +55,19 @@ class ConditionalCardsAITest {
         busy.opponent().creatures.add(EngineTestHelper.creature("enemy-0", 0, owner = 1, power = 3))
         busy.opponent().creatures.add(EngineTestHelper.creature("enemy-1", 1, owner = 1, power = 3))
         assertThat(best(busy)).isEqualTo(PlayCardAction("fogbank"))
+    }
+
+    @Test
+    fun `Shatter Storm is kept in hand while it would take little, with the default settings`() {
+        val ai = TacticalAI(library, AISettings.DEFAULT)
+        fun choice(own: Int, opp: Int): Action {
+            val g = game("shatter-storm", House.MARS, ownAmber = own, oppAmber = opp)
+            return ai.choose(g, ActionGenerator(library).generate(g))
+        }
+        // Neither played nor discarded: the turn ends with it in hand.
+        assertThat(choice(own = 0, opp = 10)).isEqualTo(EndTurnAction)
+        assertThat(choice(own = 2, opp = 2)).isEqualTo(EndTurnAction)
+        assertThat(choice(own = 2, opp = 10)).isEqualTo(PlayCardAction("shatter-storm"))
     }
 
     private fun comboAi() =
