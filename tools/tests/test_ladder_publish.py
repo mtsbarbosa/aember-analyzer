@@ -44,18 +44,36 @@ class LadderPublishTest(unittest.TestCase):
                                         "cota-ladder.md", "ladder.css", "ladder.js"])
         self.assertEqual(len(glob.glob(os.path.join(self.fx.root, "docs", "fidelity", "*-vs-older.txt"))), 1)
 
-    def test_publishing_rotates_old_files_out(self):
-        for day in range(1, 18):
-            with open(os.path.join(self.fx.deck_pool, f"202501{day:02d}__00_00_00-aoa-ladder.html"), "w") as f:
-                f.write("an old page without data")
+    def test_the_first_publish_of_a_fresh_repository(self):
+        shutil.rmtree(os.path.join(self.fx.root, "docs"))  # nothing published yet, not even the folders
         self.ladder("only", 1)
         done = self.publish("only")
         self.assertEqual(done.returncode, 0, done.stderr)
-        self.assertIn("deleted 2 old ladder pages", done.stdout)
-        stamped = [name for name in self.pages() if name.startswith("2025")]
-        self.assertEqual(len(stamped), 15)  # the cota publish rotates aoa too
-        self.assertEqual(stamped[0], "20250103__00_00_00-aoa-ladder.html")
+        self.assertIn("deleted 0 old ladder pages and 0 old comparison tables", done.stdout)
         self.assertIn("20260101__00_00_00-cota-ladder.html", self.pages())
+
+    def test_publishing_rotates_everything_over_the_limit(self):
+        fidelity = os.path.join(self.fx.root, "docs", "fidelity")
+        os.makedirs(fidelity)
+        for day in range(1, 31):
+            for path in (os.path.join(self.fx.deck_pool, f"202501{day:02d}__00_00_00-aoa-ladder.html"),
+                         os.path.join(fidelity, f"202501{day:02d}__00_00_00-ladder-aoa-vs-abc.txt")):
+                with open(path, "w") as f:
+                    f.write("an old file without data")
+        self.ladder("previous", 1)
+        self.ladder("new", 2)
+        done = self.publish("new", "", "aoa")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        # 30 old and this one: the 16 oldest go, not only one
+        self.assertIn("deleted 16 old ladder pages and 16 old comparison tables", done.stdout)
+        stamped = [name for name in self.pages() if name.startswith("20")]
+        self.assertEqual(len(stamped), 15)
+        self.assertEqual((stamped[0], stamped[-1]),
+                         ("20250117__00_00_00-aoa-ladder.html", "20260102__00_00_00-aoa-ladder.html"))
+        comparisons = sorted(os.listdir(fidelity))
+        self.assertEqual(len(comparisons), 15)
+        self.assertEqual((comparisons[0], comparisons[-1]),
+                         ("20250117__00_00_00-ladder-aoa-vs-abc.txt", "20260102__00_00_00-ladder-aoa-vs-previous.txt"))
 
     def test_finds_the_previous_ladder_of_the_same_setup(self):
         self.ladder("same", 1)

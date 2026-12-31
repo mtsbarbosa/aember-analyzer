@@ -187,7 +187,7 @@ def main():
         ts = batch_timestamps(args.new_batch)
         dirn, base = os.path.split(args.out)
         if ts and ts[1] and not re.match(r"\d{8}__\d{2}_\d{2}_\d{2}", base):
-            completed = ts[1].split(".")[0].replace("-", "").replace("T", "__").replace(":", "_")
+            completed = ts[1].split(".")[0].rstrip("Z").replace("-", "").replace("T", "__").replace(":", "_")
             base = f"{completed}-{base}"
         args.out = os.path.join(dirn, base) if dirn else base
         os.makedirs(os.path.dirname(args.out) or ".", exist_ok=True)

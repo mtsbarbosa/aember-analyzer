@@ -1,11 +1,15 @@
+import datetime
 import os
+import shutil
 import unittest
 
 from support import ToolTestCase, load_tool, output_of, run_tool
 
 
 def stamp(day):
-    return f"202601{day:02d}__10_00_00"
+    """The file-name stamp of the [day]th day of 2026."""
+    date = datetime.date(2026, 1, 1) + datetime.timedelta(days=day - 1)
+    return f"{date:%Y%m%d}__10_00_00"
 
 
 class LadderRotateTest(ToolTestCase):
@@ -35,6 +39,37 @@ class LadderRotateTest(ToolTestCase):
 
     def run_rotate(self, *args):
         return output_of(run_tool, self.rotate, *args)
+
+    def publish_history(self, count, pool="cota"):
+        for day in range(1, count + 1):
+            self.page(day, pool)
+            self.comparison(day, f"{pool}-vs-abc")
+
+    def test_with_nothing_published_there_is_nothing_to_do(self):
+        shutil.rmtree(os.path.join(self.fx.root, "docs"))  # not even the folders
+        printed = self.run_rotate()
+        self.assertIn("deleted 0 old ladder pages and 0 old comparison tables", printed)
+        self.assertFalse(os.path.exists(os.path.join(self.fx.root, "docs")))
+
+    def test_up_to_the_limit_nothing_is_deleted(self):
+        for count in (1, self.rotate.KEEP - 1, self.rotate.KEEP):
+            with self.subTest(count=count):
+                self.publish_history(count)
+                printed = self.run_rotate()
+                self.assertIn("deleted 0 old ladder pages and 0 old comparison tables", printed)
+                self.assertEqual((len(self.pages()), len(self.comparisons())), (count, count))
+
+    def test_everything_over_the_limit_goes_at_once(self):
+        keep = self.rotate.KEEP
+        for count in (keep + 1, 2 * keep, 2 * keep + 10):
+            with self.subTest(count=count):
+                self.publish_history(count)
+                printed = self.run_rotate()
+                self.assertIn(f"deleted {count - keep} old ladder pages and {count - keep} old comparison tables",
+                              printed)
+                newest = range(count - keep + 1, count + 1)
+                self.assertEqual(self.pages(), [f"{stamp(d)}-cota-ladder.html" for d in newest])
+                self.assertEqual(self.comparisons(), [f"{stamp(d)}-ladder-cota-vs-abc.txt" for d in newest])
 
     def test_keeps_the_newest_of_each_pool(self):
         for day in (3, 1, 2):

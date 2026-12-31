@@ -26,6 +26,13 @@ class LadderCompareTest(ToolTestCase):
         self.assertIn("+10.0", first)
         self.assertIn("tier validation (new, 4 labelled decks)", report)
 
+    def test_the_file_name_of_a_whole_second_has_no_zone_letter(self):
+        for uuid in ("old", "new"):
+            self.fx.batch(uuid, ratings=[(u, 50.0, 1) for u in UUIDS], completed="2026-01-02T03:04:05Z")
+        folder = os.path.join(self.fx.root, "docs", "fidelity")
+        run_tool(self.compare, "old", "new", "--out", os.path.join(folder, "ladder.txt"))
+        self.assertEqual(os.listdir(folder), ["20260102__03_04_05-ladder.txt"])
+
     def test_agreement_skips_pairs_the_reference_does_not_order(self):
         self.assertEqual(self.compare.pairwise_agreement({"a": 1, "b": 2, "c": 3}, {"a": 1, "b": 1, "c": 2}), 1.0)
         self.assertEqual(self.compare.pairwise_agreement({"a": 1, "b": 1}, {"a": 1, "b": 2}), 0.5)
