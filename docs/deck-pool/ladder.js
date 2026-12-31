@@ -97,7 +97,7 @@ function renderOverview() {
   for (const d of DECKS) if (d.tier != null) (byTier[d.tier] = byTier[d.tier] || []).push(d.score);
   const sep = TIER_ORDER.filter(t => byTier[t] && byTier[t].length).map(t => TIER_NAMES[t] + " " + fmt1(byTier[t].reduce((a,b)=>a+b,0)/byTier[t].length));
   items.push("Average Aember Score by tier: " + sep.join(" · ") + (DECKS.some(d => d.tier == null) ? " (unlabelled decks excluded)" : "") + ".");
-  const devsUp = allDeviations(0).filter(x => x.dev > 0 && x.r.rank > x.c.rank).sort((a, b) => b.dev - a.dev);
+  const devsUp = allDeviations(0).filter(x => x.dev >= DEV_THRESHOLD && x.r.rank > x.c.rank).sort((a, b) => b.dev - a.dev);
   if (devsUp.length) {
     const w = devsUp[0];
     items.push(`${w.disc ? "◆ " : ""}Largest upset vs the model: <b>${esc(w.r.name)}</b> (rank ${w.r.rank}${w.r.tier != null ? ", " + TIER_NAMES[w.r.tier] : ""}) beats ${esc(w.c.name)} (rank ${w.c.rank}${w.c.tier != null ? ", " + TIER_NAMES[w.c.tier] : ""}) ${w.cell[0]}-${w.cell[1]} (${fmtPct(w.p)}) where the model expected ${fmtPct(w.exp)}.`);
@@ -429,7 +429,7 @@ let devDir = -1;  // -1 = row deck underperforms (default: one side of each pair
 function allDeviations(direction) {
   const dir = direction == null ? devDir : direction;
   const rows = applyFilters(), out = [];
-  out.hidden = 0;   // flagged without discounts, not with them
+  out.under = 0;   // listed for their discount although it takes them under the limit
   for (const r of rows) {
     const ri = DECKS.indexOf(r);
     for (const c of DECKS) {
@@ -439,9 +439,11 @@ function allDeviations(direction) {
       const n = cell[0] + cell[1];
       if (n < DEV_MIN_GAMES) continue;
       const p = cell[0] / n, exp = btExpected(r, c), raw = p - exp, dev = countedDev(r, c, raw);
-      const flagged = x => Math.abs(x) >= DEV_THRESHOLD && (dir === 0 || Math.sign(x) === dir);
-      if (flagged(dev)) out.push({ r, c, cell, n, p, exp, dev, disc: discountOf(r, c, raw) });
-      else if (flagged(raw)) out.hidden++;
+      // A discounted matchup stays listed, marked and with its smaller Δ; without discounts nothing is marked.
+      const disc = devDiscounts ? discountOf(r, c, raw) : null;
+      if (Math.abs(disc ? raw : dev) < DEV_THRESHOLD || (dir !== 0 && Math.sign(raw) !== dir)) continue;
+      out.push({ r, c, cell, n, p, exp, dev, disc });
+      if (Math.abs(dev) < DEV_THRESHOLD) out.under++;
     }
   }
   return out;
@@ -525,13 +527,14 @@ function renderDeviations() {
     `Default shows the under-performing side only, so every matchup appears once (switch to "all" to see both directions). ` +
     `Threshold: |Δ| ≥ ${Math.round(DEV_THRESHOLD * 100)}pp with ≥ ${DEV_MIN_GAMES} games; at ${RAW.config.matchesPerPairing} games per pairing ` +
     `noise is roughly ±9pp, so treat flags as strong signals to probe with more games, not proofs.` +
-    discountNote(pairs.hidden);
+    discountNote(pairs.under);
 }
-function discountNote(hidden) {
+function discountNote(under) {
   if (!DISCOUNTS.size) return " No hand discounts in this ladder.";
-  let text = ` ◆ marks a hand discount (${DISCOUNTS.size} in this ladder); ` + (devDiscounts
-    ? `Δ is counted after it, and ${hidden} matchup${hidden === 1 ? "" : "s"} dropped off the list because of one.`
-    : "Δ is shown in full here.");
+  let text = devDiscounts
+    ? ` ◆ marks a hand discount (${DISCOUNTS.size} in this ladder): Δ is counted after it, and ${under} of the matchups ` +
+      `shown ${under === 1 ? "is" : "are"} under the limit because of one (at the bottom when sorted by Δ; click Δ to turn the order round).`
+    : ` Discounts are off: every Δ is shown in full and none is marked (${DISCOUNTS.size} in this ladder).`;
   const old = [...DISCOUNTS.values()].filter(e => e.batch && e.batch !== RAW.batchUuid).length;
   if (old) text += ` ${old} stale (measured on an earlier ladder); they still count.`;
   const done = [];
