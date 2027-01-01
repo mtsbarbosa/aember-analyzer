@@ -76,6 +76,8 @@ data class ChoiceSettings(
     val controlUpgrade: Boolean = true,
     val controlUpgradeBase: Double = 1.0,
     val controlUpgradeWeight: Double = 2.0,
+    /** An upgrade that harms its wearer goes on the enemy creature it hurts most, never on our own. */
+    val harmfulUpgradeTargeting: Boolean = true,
     /** Discard-pick value of a card outside the active house (batch 51: Seed returned off-house Whispers 56% of the time) and of a steal that only follows a condition. */
     val pickOffHouseFactor: Double = 0.4,
     val pickConditionalStealShare: Double = 0.4,

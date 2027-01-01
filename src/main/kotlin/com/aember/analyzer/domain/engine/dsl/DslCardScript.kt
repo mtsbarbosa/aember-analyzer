@@ -182,6 +182,8 @@ class DslCardScript(
 
     override fun targetsEnemyCreatures(): Boolean = hooks.targetsEnemyCreatures
 
+    override fun targetsAnyCreature(): Boolean = hooks.targetsAnyCreature
+
     override fun hostRestrictions() = hooks.hostRestrictions
     override fun readiesEntering(source: InPlayCard, controller: PlayerState, house: com.aember.analyzer.domain.model.House): Boolean =
         hooks.readiesEntering?.invoke(source, controller, house) ?: false

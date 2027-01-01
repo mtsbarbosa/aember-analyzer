@@ -316,8 +316,14 @@ class ActionGenerator(
             CardType.ARTIFACT -> listOf(PlayCardAction(cardId))
             CardType.ACTION -> listOf(PlayCardAction(cardId))
             CardType.UPGRADE -> {
-                // Friendly creatures; harmful upgrades go on enemy creatures.
-                (if (library.scriptFor(cardId).targetsEnemyCreatures()) game.opponent(player).creatures else player.creatures).map { PlayCardAction(cardId, it.instanceId) }
+                // Friendly creatures; harmful upgrades go on enemy creatures, and a few may go on either.
+                val script = library.scriptFor(cardId)
+                val hosts = when {
+                    script.targetsAnyCreature() -> player.creatures + game.opponent(player).creatures
+                    script.targetsEnemyCreatures() -> game.opponent(player).creatures
+                    else -> player.creatures
+                }
+                hosts.map { PlayCardAction(cardId, it.instanceId) }
             }
             else -> emptyList()
         }

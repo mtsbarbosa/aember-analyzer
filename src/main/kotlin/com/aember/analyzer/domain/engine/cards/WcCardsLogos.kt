@@ -199,10 +199,9 @@ internal val wcLogosCards: List<Pair<String, CardDefinition>> = listOf(
     },
     card("groupthink-tank") {
         action("Deal 4D to each creature that shares a house with at least 1 of its neighbors",
-            custom("Deal 4D to each creature that shares a house with a neighbor") {
-            val victims = (p.creatures + opp.creatures).filter { groupthinkVictims(g, it) }
-            victims.forEach { damage(it, 4) }
-        })
+            areaDamage("Deal 4D to each creature that shares a house with a neighbor", 4) { g, p ->
+                (p.creatures + g.opponent(p).creatures).filter { groupthinkVictims(g, it) }
+            })
         full()
     },
     card("reassembling-automaton") { rebuilds(false); full() },

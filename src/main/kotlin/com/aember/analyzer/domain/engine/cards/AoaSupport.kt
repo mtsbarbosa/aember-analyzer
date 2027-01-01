@@ -244,6 +244,13 @@ internal fun InPlayCard.has(trait: String) = trait in traits
 internal fun stealing(notes: String, steals: (GameState, PlayerState) -> Int, run: Ctx.() -> Unit): Effect =
     CustomEffect(notes, steals = steals) { r, g, p, c -> Ctx(r, g, p, c).run() }
 
+/** The same damage to several creatures; [targets] also tells the AI who would take it now. */
+internal fun areaDamage(notes: String, amount: Int, targets: (GameState, PlayerState) -> List<InPlayCard>): Effect =
+    CustomEffect(notes, hits = { g, p -> AreaHit(amount, targets(g, p)) }) { r, g, p, c ->
+        val ctx = Ctx(r, g, p, c)
+        targets(g, p).forEach { ctx.damage(it, amount) }
+    }
+
 /** A card-specific ability written directly against the game state. */
 internal fun custom(notes: String, run: Ctx.() -> Unit): Effect =
     CustomEffect(notes) { r, g, p, c -> Ctx(r, g, p, c).run() }

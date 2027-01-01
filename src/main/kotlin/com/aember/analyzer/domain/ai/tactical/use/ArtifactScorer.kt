@@ -5,6 +5,7 @@ import com.aember.analyzer.domain.ai.RemovalTargets
 import com.aember.analyzer.domain.ai.tactical.AiContext
 import com.aember.analyzer.domain.ai.tactical.ScoredAction
 import com.aember.analyzer.domain.ai.tactical.format
+import com.aember.analyzer.domain.ai.tactical.blocksOwnForge
 import com.aember.analyzer.domain.ai.tactical.mostIconsToRepeat
 import com.aember.analyzer.domain.ai.tactical.valuation.CardPlayValuation
 import com.aember.analyzer.domain.engine.action.UseArtifactAction
@@ -52,7 +53,12 @@ class ArtifactScorer(private val context: AiContext, private val cardValue: Card
         // Goes just before the card whose icons it doubles; with none to double it waits.
         val icons = if (settings.cards.iconRepeatTiming && tags != null && CardTag.REPEATS_ICONS in tags)
             mostIconsToRepeat(context.library, player) else null
+        // The Sting goes when it stops a forge of ours and stays, collecting theirs, until then.
+        val stops = if (settings.cards.forgeSkipTiming && tags != null && CardTag.SKIPS_OWN_FORGE in tags &&
+            player.artifacts.any { it.instanceId == action.instanceId }) context.blocksOwnForge(game, player) else null
         val timed = when {
+            stops == true -> 2.0
+            stops == false -> -1.0
             icons == null -> base
             icons == 0 -> -1.0
             else -> 1.8 + 0.3 * icons

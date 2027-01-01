@@ -37,5 +37,10 @@ data class HouseSettings(
     val houseReadyCreatureFactor: Double = 0.3,
     // While the opponent's amber cannot be stolen (Odoac the Patrician, Discombobulator, The Vaultkeeper), a card
     // that only steals denies nothing: it is no reason to choose its house.
-    val blockedStealHouse: Boolean = true
+    val blockedStealHouse: Boolean = true,
+    // A ready artifact of this house stops our forge and we can pay for a key (The Sting): choose it to destroy it. 0 = off.
+    val houseForgeSkipBonus: Double = 3.0,
+    // Per enemy creature wearing an upgrade of this house that destroys it when the house is chosen (Painmail), times
+    // one plus its worth; our own wearers count against. 0 = off.
+    val houseHarmUpgradeWeight: Double = 0.3
 )

@@ -236,7 +236,10 @@ internal val mmRuleCards: List<Pair<String, CardDefinition>> = listOf(
         full()
     },
     card("mole") {
-        hooks { staticBehaviors = listOf(OpponentMaySpendHostAmber) }
+        hooks {
+            staticBehaviors = listOf(OpponentMaySpendHostAmber)
+            targetsAnyCreature = true
+        }
         full()
     },
     // Saurian

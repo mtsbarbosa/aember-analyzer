@@ -239,6 +239,9 @@ data class PurgeFriendlyHouseCreaturesAndSteal(val house: House) : Effect
 /** Puts the strongest enemy creatures (up to [count]) into the player's archives; they return to their owner's hand when leaving. */
 data class AbductEnemyCreatures(val count: (GameState, PlayerState) -> Int) : Effect
 
+/** [damage] dealt to each of [creatures]. */
+data class AreaHit(val damage: Int, val creatures: List<InPlayCard>)
+
 /** Escape hatch for one-off card logic (greedy AI choices inline). */
 data class CustomEffect(
     val notes: String,
@@ -248,6 +251,8 @@ data class CustomEffect(
     val victims: ((GameState, PlayerState) -> List<InPlayCard>)? = null,
     /** For conditional steals: the amber that would be stolen if this resolved now (read by the AI). */
     val steals: ((GameState, PlayerState) -> Int)? = null,
+    /** For damage to several creatures at once: the amount and who would take it now (read by the AI). */
+    val hits: ((GameState, PlayerState) -> AreaHit)? = null,
     // Last, so callers can pass it as a trailing lambda.
     val run: (EffectResolver, GameState, PlayerState, InPlayCard) -> Unit
 ) : Effect

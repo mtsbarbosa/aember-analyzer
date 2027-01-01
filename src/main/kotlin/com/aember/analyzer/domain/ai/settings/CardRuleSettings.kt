@@ -119,4 +119,9 @@ data class CardRuleSettings(
      * Exile: what giving away a creature costs, as a multiple of one plus the worth of the cheapest; not counted when
      * the card's amber completes a key. 0 = ignored.
      */
-    val giveAwayCost: Double = 1.5)
+    val giveAwayCost: Double = 1.5,
+    /**
+     * A card that stops its controller forging (The Sting) is not played while they can pay for a key, and is destroyed
+     * once they can.
+     */
+    val forgeSkipTiming: Boolean = true)

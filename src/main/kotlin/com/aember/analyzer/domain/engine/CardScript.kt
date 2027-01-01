@@ -284,6 +284,9 @@ interface CardScript {
     /** Harmful upgrades, attached to an enemy creature. */
     fun targetsEnemyCreatures(): Boolean = false
 
+    /** An upgrade offered on creatures of both sides (keyteki allows any; most are only offered where they help). */
+    fun targetsAnyCreature(): Boolean = false
+
     /**
      * The script this creature card runs while it is in play as an upgrade, for a card that "may be played as an upgrade instead of a
      * creature, with the text ..." (keyteki `canPlayAsUpgrade`); null for every other card.

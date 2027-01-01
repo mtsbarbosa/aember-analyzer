@@ -157,6 +157,7 @@ internal val mmDisCards: List<Pair<String, CardDefinition>> = listOf(
         full()
     },
     card("painmail") {
+        hooks { targetsAnyCreature = true }
         on("After any player chooses Dis, put Painmail into its owner's archives and destroy this creature",
             { _, _, card, e -> e is HouseChosen && e.house == House.DIS && card.hostId != null }) {
             val wearer = host ?: return@on

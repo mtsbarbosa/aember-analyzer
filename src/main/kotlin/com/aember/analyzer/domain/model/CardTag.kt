@@ -23,6 +23,12 @@ enum class CardTag {
     REPEATS_ICONS,
     /** "Give control of a friendly creature to your opponent" (Exile): it costs the creature. */
     GIVES_CREATURE,
+    /** An upgrade that destroys or cripples its wearer (Painmail): for enemy creatures. */
+    HARMS_HOST,
+    /** An upgrade that lets the wearer's opponent forge with the amber on it (Mole). */
+    LENDS_HOST_AMBER,
+    /** Its controller does not forge while it is in play (The Sting). */
+    SKIPS_OWN_FORGE,
 
     // Placement (Deploy lets a creature go inside the battleline). Set by hand.
     /** Destroyed while on a flank (Weasand): it needs a creature on each side. */

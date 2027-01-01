@@ -35,6 +35,7 @@ class ScriptHooks {
     var selfWouldBeDestroyed: ((EffectResolver, GameState, PlayerState, InPlayCard) -> Boolean)? = null
     var entersReadyIf: ((GameState, PlayerState) -> Boolean)? = null
     var targetsEnemyCreatures = false
+    var targetsAnyCreature = false
     var readiesEntering: ((InPlayCard, PlayerState, House) -> Boolean)? = null
     var returnsFromDiscardOnHouse: House? = null
     var blanksArtifacts = false
@@ -67,7 +68,7 @@ class ScriptHooks {
             forbidsForge, hostWouldBeDestroyed, hostDestroyed, neighborDestroyed, hostFight, armorPrevented,
             poisonWhenAttacking, grantsEntersReady, refillPenalty, fightDamage, playable, entersReadyIf, refillBonusIf, selfWouldBeDestroyed, grantsActions, interceptsForge, onReadyStepEnd,
             bonusIconReplacement, immuneToDamageFrom, grantedDestroyed, forbidsPlaying, readiesEntering, returnsFromDiscardOnHouse
-        ).any { it != null } || targetsEnemyCreatures || paysFromSupply || entersReady || capturesOpponentAmberGains || stealsBecomeCaptures ||
+        ).any { it != null } || targetsEnemyCreatures || targetsAnyCreature || paysFromSupply || entersReady || capturesOpponentAmberGains || stealsBecomeCaptures ||
             capturesOpponentReapGains || invulnerableWhileFighting || playAbilitiesAddReap || onPutIntoPlay != null ||
             redirectsNeighborDamage || protectsNeighbors || purgesDestroyedCreatures || staticBehaviors.isNotEmpty() ||
             blocksOpponentBonusIcons || takesCopiedBonusIcons || hostRestrictions.isNotEmpty() || stealsInsteadOfDamage ||

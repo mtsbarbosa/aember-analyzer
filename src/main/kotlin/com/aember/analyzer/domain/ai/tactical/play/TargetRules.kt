@@ -1,5 +1,6 @@
 package com.aember.analyzer.domain.ai.tactical.play
 
+import com.aember.analyzer.domain.ai.tactical.blocksOwnForge
 import com.aember.analyzer.domain.model.CardTag
 import com.aember.analyzer.domain.ai.RemovalTargets
 import com.aember.analyzer.domain.ai.tactical.ScoringFormulas
@@ -11,6 +12,9 @@ import com.aember.analyzer.domain.model.CardType
 
 /** What a play would hit, and cards that have to be rationed or are switched off. */
 internal object TargetRules {
+    private const val NEVER = -20.0
+    private const val FORGE_BLOCK = 2.0
+    private const val TAKES_FORGE = 1.0
 
     /** Removal cards that lack enough targets. */
     val removalWithoutTargets = PlayRule { play ->
@@ -39,6 +43,20 @@ internal object TargetRules {
             ?: return@PlayRule null
         val penalty = cost * (1.0 + cheapest)
         Adjustment(-penalty, "givesCreature -${format(penalty)}")
+    }
+
+    /**
+     * The Sting stops our own forge: not while one is close (`cards.forgeSkipTiming`). Wanted when the opponent is
+     * about to pay for theirs, which then comes to us.
+     */
+    val skipsOwnForge = PlayRule { play ->
+        if (!play.settings.cards.forgeSkipTiming || CardTag.SKIPS_OWN_FORGE !in play.catalog.tags) return@PlayRule null
+        if (play.context.blocksOwnForge(play.game, play.player, play.catalog.amber)) {
+            return@PlayRule Adjustment(-FORGE_BLOCK, "blocksOwnForge -${format(FORGE_BLOCK)}", wastesCard = true)
+        }
+        val opponent = play.game.opponent()
+        val theyForge = opponent.amber >= ForgeRules.keyCost(play.context.library, play.game, opponent)
+        if (theyForge) Adjustment(TAKES_FORGE, "takesTheirForge ${format(TAKES_FORGE)}") else null
     }
 
     /**
@@ -72,6 +90,7 @@ internal object TargetRules {
     private fun upgradeValue(play: PlayContext): Double {
         val creatures = play.player.creatures
         if (CardTag.CONTROL_UPGRADE in play.catalog.tags) return controlValue(play)
+        harmfulValue(play)?.let { return it }
         val target = creatures.firstOrNull { it.instanceId == play.action.targetCreatureId } ?: return 0.0
         val reapUpgrade = CardTag.GRANTS_REAP in play.catalog.tags
         fun score(c: InPlayCard) = ScoringFormulas.upgradeHostScore(c, reapUpgrade, play.settings.picks)
@@ -85,6 +104,21 @@ internal object TargetRules {
             ?: return -play.settings.picks.controlUpgradeBase
         val picks = play.settings.picks
         return picks.controlUpgradeBase + picks.controlUpgradeWeight * play.context.creatureValue.creatureWorth(target)
+    }
+
+    /** Null for a helpful upgrade. With the switch off the enemy's creatures are not considered. */
+    private fun harmfulValue(play: PlayContext): Double? {
+        val tags = play.catalog.tags
+        val harms = CardTag.HARMS_HOST in tags
+        if (!harms && CardTag.LENDS_HOST_AMBER !in tags) return null
+        val target = play.game.opponent().creatures.firstOrNull { it.instanceId == play.action.targetCreatureId }
+        if (!play.settings.picks.harmfulUpgradeTargeting) return if (target == null) null else NEVER
+        if (target == null) {
+            val own = play.player.creatures.firstOrNull { it.instanceId == play.action.targetCreatureId }
+            return if (harms && own != null) -(1.0 + play.context.creatureValue.creatureWorth(own)) else -0.5
+        }
+        return if (harms) 0.5 + play.context.creatureValue.creatureWorth(target)
+        else 0.3 + 0.5 * target.capturedAmber
     }
 
     private fun purgeRuleApplies(play: PlayContext): Boolean {

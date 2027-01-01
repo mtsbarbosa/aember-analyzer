@@ -42,7 +42,7 @@ class HouseSituation(private val context: AiContext) {
         val turn = turn(game, house)
         val terms = listOfNotNull(
             keyProximity(turn), race(turn), stealAllBut(turn), forgeAnswer(turn), flowers(turn),
-            threat(turn), deadCards(turn)
+            threat(turn), deadCards(turn), forgeSkip(turn), harmfulUpgrades(turn)
         )
         return terms.fold(0.0) { total, term -> total + term.value } to terms.joinToString(" ") { it.note }
     }
@@ -54,6 +54,29 @@ class HouseSituation(private val context: AiContext) {
             if (player.effectiveHouseOf(id) == house && card != null) id to card else null
         }
         return Turn(game, house, player, game.opponent(), ForgeRules.keyCost(library, game, player), hand)
+    }
+
+    private fun forgeSkip(turn: Turn): Term? {
+        val bonus = settings.houseForgeSkipBonus
+        if (bonus <= 0.0 || turn.player.amber < turn.keyCost) return null
+        val stuck = turn.player.artifacts.any {
+            !it.exhausted && it.house == turn.house &&
+                library.cardData(it.cardId)?.tags?.contains(CardTag.SKIPS_OWN_FORGE) == true
+        }
+        return if (stuck) Term(bonus, "freeForge+${format(bonus)}") else null
+    }
+
+    private fun harmfulUpgrades(turn: Turn): Term? {
+        val weight = settings.houseHarmUpgradeWeight
+        if (weight <= 0.0) return null
+        fun worn(player: PlayerState) = player.creatures.filter { creature ->
+            creature.upgrades.any {
+                val card = library.cardData(it.cardId)
+                card != null && card.house == turn.house && CardTag.HARMS_HOST in card.tags
+            }
+        }.sumOf { 1.0 + context.creatureValue.creatureWorth(it) }
+        val value = (worn(turn.opponent) - worn(turn.player)) * weight
+        return if (value != 0.0) Term(value, "harmUpgrade${if (value > 0) "+" else ""}${format(value)}") else null
     }
 
     /** Ready reapers + amber icons that can fund a key. */

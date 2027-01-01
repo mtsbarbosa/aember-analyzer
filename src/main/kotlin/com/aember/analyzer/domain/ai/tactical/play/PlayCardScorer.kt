@@ -61,7 +61,7 @@ class PlayCardScorer(
         KeyCheatRules.holdChota,
         BonusIconRules.repeatFirst,
         BonusIconRules.repeatedCard,
-        TargetRules.givesCreature,
+        TargetRules.givesCreature, TargetRules.skipsOwnForge,
         synergy.beforeCreatures,
         KeyCheatRules.drawBeforeCheat,
         KeyCheatRules.abductionWaitsForDraw,

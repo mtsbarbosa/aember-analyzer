@@ -2,6 +2,8 @@ package com.aember.analyzer.engine.mm
 
 import com.aember.analyzer.domain.ai.AISettings
 import com.aember.analyzer.domain.ai.TacticalAI
+import com.aember.analyzer.domain.ai.tactical.AiContext
+import com.aember.analyzer.domain.ai.tactical.house.HouseScorer
 import com.aember.analyzer.domain.engine.action.Action
 import com.aember.analyzer.domain.engine.action.ActionAbilityUse
 import com.aember.analyzer.domain.engine.action.ActionGenerator
@@ -15,7 +17,7 @@ import com.aember.analyzer.engine.support.scenario
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 
-/** The AI's handling of the cards found in the Xuxa review (batch 163). */
+/** The AI's handling of the cards found in the Xuxa (batch 163) and Windvision (batch 164) reviews. */
 class MmComboAITest {
 
     private val library = CoreCardLibrary.create()
@@ -67,5 +69,55 @@ class MmComboAITest {
             player1 { house(House.SAURIAN); amber = 5; inPlay("galeatops", exhausted = true); hand("exile") }
         }
         assertThat(best(forging.game, House.SAURIAN)).isInstanceOf(PlayCardAction::class.java)
+    }
+
+    @Test
+    fun `painmail goes on the enemy creature, not our own`() {
+        val s = scenario {
+            player1 { house(House.DIS); inPlay("shooler"); hand("painmail") }
+            player2 { inPlay("troll") }
+        }
+        val action = best(s.game, House.DIS)
+        val plays = ActionGenerator(library).generate(s.game).filterIsInstance<PlayCardAction>()
+        assertThat(plays.map { it.targetCreatureId }).containsExactlyInAnyOrder(
+            s.p1.creatures.single().instanceId, s.p2.creatures.single().instanceId
+        )
+        assertThat((action as PlayCardAction).targetCreatureId).isEqualTo(s.p2.creatures.single().instanceId)
+    }
+
+    @Test
+    fun `the sting is kept out while we can forge and destroyed once we can`() {
+        val poor = scenario { player1 { house(House.SHADOWS); artifact("the-sting") }; player2 { amber = 2 } }
+        assertThat(best(poor.game, House.SHADOWS)).isNotInstanceOf(UseArtifactAction::class.java)
+
+        val rich = scenario { player1 { house(House.SHADOWS); amber = 6; artifact("the-sting") } }
+        assertThat(best(rich.game, House.SHADOWS)).isInstanceOf(UseArtifactAction::class.java)
+
+        // 6 of the 12 pay for a key as the turn starts.
+        val holding = scenario { player1 { house(House.SHADOWS); amber = 12; hand("the-sting") } }
+        assertThat(best(holding.game, House.SHADOWS)).isNotInstanceOf(PlayCardAction::class.java)
+    }
+
+    @Test
+    fun `groupthink tank fires when it kills only their creatures`() {
+        val s = scenario {
+            player1 { house(House.LOGOS); inPlay("groupthink-tank") }
+            player2 { inPlay("troll", damage = 5); inPlay("krump", damage = 3) }
+        }
+        assertThat(usesAction(best(s.game, House.LOGOS))).isTrue()
+        assertThat(usesAction(best(s.game, House.LOGOS, AISettings.DEFAULT.withOverrides("areaActionByKills=false")))).isFalse()
+    }
+
+    @Test
+    fun `a house is credited for freeing our forge and for setting off painmail`() {
+        val s = scenario {
+            player1 { house(House.SHADOWS); amber = 6; artifact("the-sting"); inPlay("shooler"); hand("painmail") }
+            player2 { inPlay("troll") }
+        }
+        val scorer = HouseScorer(AiContext(library, AISettings.DEFAULT))
+        assertThat(scorer.score(s.game, House.SHADOWS).situation).contains("freeForge")
+
+        s.p2.creatures.single().upgrades.add(s.p2.creatures.single().copy(instanceId = "mail", cardId = "painmail"))
+        assertThat(scorer.score(s.game, House.DIS).situation).contains("harmUpgrade+")
     }
 }

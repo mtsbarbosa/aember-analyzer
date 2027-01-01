@@ -1,6 +1,6 @@
 # Mass Mutation: what is in, what is pending
 
-State on 2027-01-01 (batch 163), keyteki `695400f37`.
+State on 2027-01-01 (batch 164), keyteki `695400f37`.
 
 ## Coverage
 
@@ -88,6 +88,11 @@ Found in earlier sets while running their waiting cases, **not changed**:
 - Fission Bloom and Wild Bounty (`REPEATS_ICONS`) go just before the card whose icons they double
   (`cards.iconRepeatTiming`).
 - Exile (`GIVES_CREATURE`) costs the creature given away unless its amber completes a key (`cards.giveAwayCost`).
+- Painmail (`HARMS_HOST`) and Mole (`LENDS_HOST_AMBER`) may go on either side, as in keyteki; the AI puts them on
+  enemy creatures (`picks.harmfulUpgradeTargeting`) and leans to Dis while enemies wear Painmail
+  (`house.houseHarmUpgradeWeight`). Other upgrades are still offered on one side only.
+- The Sting (`SKIPS_OWN_FORGE`, a reprint) is not played while a key is payable and is destroyed once it is
+  (`cards.forgeSkipTiming`, `house.houseForgeSkipBonus`).
 
 Still open: Amphora Captura never turns an amber icon into a capture to stop a forge; "you may exalt" and other new "may" choices take the script's default; archives are taken all or none;
 no damage-combo or play-timing tags for MM cards (`DamageComboTagsTest` exempts dark-minion, hystricog, dark-wave,
