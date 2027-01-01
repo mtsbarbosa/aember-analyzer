@@ -6,7 +6,7 @@ Last updated: 2026-12-31
 
 Read this section first. The rest of the file is reference and history; where they disagree, this section wins.
 
-### State (2027-01-01, after batch 169)
+### State (2027-01-01, after batch 170)
 
 - Branch `feature/mass-mutation` (batch 161 and later are not on `feature/fidelity-deck-audits`). Check `git status` for
   uncommitted work.
@@ -48,7 +48,7 @@ Read this section first. The rest of the file is reference and history; where th
    (`docs/fidelity/deviation-audit-2026-12-30.md`, now only in git history); the owner plays the tagged ones by hand. A gap the owner judges
    real goes into `docs/deck-pool/matchup-discounts.json` (deck uuids, points forgiven, reason): the page counts it
    less, with a switch and a ◆ mark, and `<pool>-ladder.md` lists it. Ratings never change. Add entries only when the
-   owner says so, and not for a known AI fault. Seventeen are in (thirteen 2026-12-30; Kudo-egg against Gideon and Galilee o Engenhoso against Castipar 2026-12-31, after hand games; Drifter against Giulia 2026-12-31, no hand games yet; Hoketil against Galilee o Engenhoso 2027-01-01, after hand games).
+   owner says so, and not for a known AI fault. Eighteen are in (thirteen 2026-12-30; Kudo-egg against Gideon and Galilee o Engenhoso against Castipar 2026-12-31, after hand games; Drifter against Giulia 2026-12-31, no hand games yet; Hoketil against Galilee o Engenhoso and Chesswick against Furiously 2027-01-01, after hand games).
    **Stale discounts:** entries that only remove the luck of one ladder's 30 games carry `"pool": "all"` and the `batch`
    they were measured on. Every other ladder marks them `stale` by itself (page and `.md`), including a rerun with
    identical results. Nothing has to be done: a stale discount still counts, and publishing never waits for it. Recheck
