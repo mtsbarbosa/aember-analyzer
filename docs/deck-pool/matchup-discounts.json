@@ -184,6 +184,16 @@
       "reason": "Judged reasonable by the owner, no games by hand yet: two Odoac the Patrician and Discombobulator block Giulia's steals; 20,000 replayed games give 63% where 28% is expected",
       "date": "2026-12-31",
       "gapWhenEntered": 42
+    },
+    {
+      "over": "c81e415f-82ab-47b3-aef4-dc746d5b9817",
+      "against": "8118a3a3-285b-42e8-b13d-6b32c5d3d574",
+      "overName": "Terrifying “Mammal” Hoketil",
+      "againstName": "Galilee, o Engenhoso, Traidor da Loja",
+      "points": 35,
+      "reason": "Judged real by the owner after games by hand (Hoketil won all 4 logged, each player twice on each deck); 20,000 replayed games give 76% where 40% is expected",
+      "date": "2027-01-01",
+      "gapWhenEntered": 36
     }
   ]
 }
