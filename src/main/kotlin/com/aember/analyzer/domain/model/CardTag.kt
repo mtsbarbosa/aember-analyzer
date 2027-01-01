@@ -39,6 +39,8 @@ enum class CardTag {
     WANTS_NEIGHBORS,
     /** "Play: Archive each neighboring creature" (Code Monkey). */
     ARCHIVES_NEIGHBORS,
+    /** Does something "in the center of your battleline" (Captain Val Jericho): creatures are placed around it. */
+    WANTS_CENTER,
 
     // Abilities the card has or grants
     /** A "Play:" ability on its own, not "Play/Fight:" and the like. */

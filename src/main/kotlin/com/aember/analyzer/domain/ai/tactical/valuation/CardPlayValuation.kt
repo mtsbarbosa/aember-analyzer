@@ -41,6 +41,9 @@ class CardPlayValuation(private val context: AiContext, private val arise: Arise
         return actionValue(card, game, me)
     }
 
+    /** What a creature's "Play:" or "Play/Reap:" effect does now, from its tags. */
+    fun triggerValue(card: CatalogCard, game: GameState, me: PlayerState): Double = actionValue(card, game, me)
+
     /** Terms are added in this order: the floating-point total depends on it. */
     private fun actionValue(card: CatalogCard, game: GameState, me: PlayerState): Double {
         val opp = game.opponent(me)

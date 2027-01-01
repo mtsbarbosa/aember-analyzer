@@ -248,6 +248,10 @@ internal fun stealing(notes: String, steals: (GameState, PlayerState) -> Int, ru
 internal fun unlocking(notes: String, unlocked: (GameState, PlayerState) -> List<InPlayCard>, run: Ctx.() -> Unit): Effect =
     CustomEffect(notes, unlocks = unlocked) { r, g, p, c -> Ctx(r, g, p, c).run() }
 
+/** An effect returning one of [candidates] to hand; they also tell the AI what it could take back. */
+internal fun returning(notes: String, candidates: (GameState, PlayerState) -> List<InPlayCard>, run: Ctx.() -> Unit): Effect =
+    CustomEffect(notes, returns = candidates) { r, g, p, c -> Ctx(r, g, p, c).run() }
+
 /** The same damage to several creatures; [targets] also tells the AI who would take it now. */
 internal fun areaDamage(notes: String, amount: Int, targets: (GameState, PlayerState) -> List<InPlayCard>): Effect =
     CustomEffect(notes, hits = { g, p -> AreaHit(amount, targets(g, p)) }) { r, g, p, c ->

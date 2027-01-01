@@ -31,6 +31,16 @@ class EffectAndTriggerTest {
     }
 
     @Test
+    fun `a granted fight is skipped when the attacker has left play`() {
+        val enemy = creature("enemy", 2, power = 4).apply { controllerIndex = 1 }
+        val game = makeGame(player1Creatures = listOf(enemy))
+        val executor = ActionExecutor(makeLibrary(), idGenerator)
+
+        assertThat(executor.fightWith(game, game.players[0], "gone", enemy.instanceId)).isFalse()
+        assertThat(enemy.damage).isEqualTo(0)
+    }
+
+    @Test
     fun `destroy most powerful destroys the highest power creature`() {
         val weak = creature("weak", 1, power = 1)
         val strong = creature("strong", 2, power = 6)

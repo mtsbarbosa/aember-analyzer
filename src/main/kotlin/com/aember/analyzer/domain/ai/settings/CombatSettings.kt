@@ -57,6 +57,9 @@ data class CombatSettings(
     val areaActionByKills: Boolean = true,
     /** An Omni that only makes creatures usable (Mutagenic Serum) waits until it unlocks one. */
     val unlockNeedsTarget: Boolean = true,
+    /** A creature takes the flank that keeps a "while in the center" creature (Captain Val Jericho) in the middle. */
+    val centerPlacement: Boolean = true,
+    val centerPlacementBonus: Double = 0.4,
     /** Value of each amber the action takes from the opponent, on top of what we gain. */
     val actionDenyShare: Double = 1.0,
     /** Extra value when taking that amber stops the opponent's next forge. */

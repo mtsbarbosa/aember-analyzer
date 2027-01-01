@@ -97,6 +97,10 @@ Found in earlier sets while running their waiting cases, **not changed**:
   (`picks.bonusCaptureDenial`). Mutagenic Serum waits for a Mutant it would unlock (`combat.unlockNeedsTarget`).
 - Chant of Hubris (a reprint) moves our amber onto their creatures (`picks.amberMoveTargets`), [REDACTED] pulls the
   house choice as its counters grow (`house.houseChargeKeyWeight`).
+- Transporter Platform (a reprint) is used only when returning a creature and playing it again pays, and takes that
+  creature (`picks.returnByWorth`): the amber on it goes to the opponent.
+- A new creature takes the flank that keeps a "while in the center" creature in the middle (`WANTS_CENTER`,
+  `combat.centerPlacement`).
 
 Still open: "you may exalt" and other new "may" choices take the script's default; archives are taken all or none;
 no damage-combo or play-timing tags for MM cards (`DamageComboTagsTest` exempts dark-minion, hystricog, dark-wave,

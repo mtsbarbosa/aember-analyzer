@@ -151,6 +151,8 @@ class ActionExecutor(
         targetInstanceId: String
     ): Boolean {
         val target = game.opponent(player).creatures.find { it.instanceId == targetInstanceId } ?: return false
+        // Scout fights one at a time: the second attacker may have left play in the first fight (keyteki skips it).
+        if (player.creatures.none { it.instanceId == attackerInstanceId }) return false
         execute(game, UseCreatureAction(attackerInstanceId, FightUse(target.instanceId)))
         return true
     }

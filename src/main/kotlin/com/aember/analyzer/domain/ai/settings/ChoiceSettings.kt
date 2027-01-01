@@ -70,6 +70,13 @@ data class ChoiceSettings(
     val bounceOffHouseShare: Double = 0.3,
     val bounceReadyLoss: Double = 1.0,
     /**
+     * Transporter Platform (batch 166): used only when returning a creature and playing it again is worth more than
+     * [returnMinValue] after the amber on it goes to the opponent, and on that creature. Off, it returned any creature
+     * every time.
+     */
+    val returnByWorth: Boolean = true,
+    val returnMinValue: Double = 0.0,
+    /**
      * Collar of Subordination (batch 135): the upgrade goes on the enemy creature worth most to take, valued as
      * [controlUpgradeBase] plus [controlUpgradeWeight] times its worth (the body leaves their board and joins ours).
      */

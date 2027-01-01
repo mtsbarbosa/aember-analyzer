@@ -9,6 +9,7 @@ import com.aember.analyzer.domain.ai.tactical.choices.*
 import com.aember.analyzer.domain.ai.tactical.house.*
 import com.aember.analyzer.domain.ai.tactical.play.*
 import com.aember.analyzer.domain.ai.tactical.use.*
+import com.aember.analyzer.domain.ai.tactical.valuation.ReturnValuation
 import com.aember.analyzer.domain.ai.tactical.valuation.ForcedHouseValuation
 import com.aember.analyzer.domain.ai.tactical.valuation.HouseBanValuation
 import com.aember.analyzer.domain.ai.tactical.valuation.*
@@ -53,7 +54,8 @@ class TacticalAI(
     private val fights = FightScorer(context)
     private val reaps = ReapScorer(context, combo)
     private val creatureActions = CreatureActionScorer(context, reaps)
-    private val artifacts = ArtifactScorer(context, cardValue)
+    private val returnValue = ReturnValuation(context, cardValue)
+    private val artifacts = ArtifactScorer(context, cardValue, returnValue)
     private val houses = HouseScorer(context)
     private val discards = DiscardScorer(context, combo)
     private val turnOrder = TurnOrderPolicy(context)
@@ -112,7 +114,12 @@ class TacticalAI(
         boardChoices.bounce(game, player, candidates)
 
     override fun chooseCreature(game: GameState, player: PlayerState, purpose: String, candidates: List<InPlayCard>): InPlayCard? =
-        if (!settings.picks.amberMoveTargets) null else amberMoves.choose(game, player, purpose, candidates)
+        when {
+            purpose == "transporter-platform" ->
+                if (settings.picks.returnByWorth) returnValue.best(game, player, candidates)?.first else null
+            settings.picks.amberMoveTargets -> amberMoves.choose(game, player, purpose, candidates)
+            else -> null
+        }
 
     override fun chooseBonusIcon(game: GameState, player: PlayerState, current: BonusIcon, options: List<BonusIcon>): BonusIcon? {
         if (!settings.picks.bonusCaptureDenial || BonusIcon.CAPTURE !in options || player.creatures.isEmpty()) return null

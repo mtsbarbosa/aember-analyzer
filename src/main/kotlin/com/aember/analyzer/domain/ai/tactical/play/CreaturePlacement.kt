@@ -12,6 +12,7 @@ import com.aember.analyzer.domain.engine.model.hasKeyword
 import com.aember.analyzer.domain.model.CardTag
 import com.aember.analyzer.domain.model.CardType
 import com.aember.analyzer.domain.model.CatalogCard
+import kotlin.math.abs
 
 /** Which flank a creature takes: valuable creatures next to protectors (taunt / Shadow Self) live longer. */
 internal object CreaturePlacement {
@@ -30,7 +31,25 @@ internal object CreaturePlacement {
         // The flank rules below do not apply to a position inside the line.
         if (deploying && action.placementIndex > 0 && action.placementIndex < player.creatures.size) return deploy
         val combo = if (context.settings.combat.neighborPlacement) NeighborCombo.score(context, action, catalog, player) else 0.0
-        return deploy + combo + protection(context, action, catalog, player) + offFlank(context, action, player)
+        return deploy + combo + protection(context, action, catalog, player) + offFlank(context, action, player) +
+            centering(context, action, player)
+    }
+
+    /** The flank that leaves a creature that wants the center nearer to it than the other flank would. */
+    private fun centering(context: AiContext, action: PlayCardAction, player: PlayerState): Double {
+        val combat = context.settings.combat
+        if (!combat.centerPlacement) return 0.0
+        val size = player.creatures.size
+        var bonus = 0.0
+        player.creatures.forEachIndexed { index, creature ->
+            if (context.library.cardData(creature.cardId)?.tags?.contains(CardTag.WANTS_CENTER) != true) return@forEachIndexed
+            // Twice the distance from the middle of the line of size + 1, with the new card to its left or to its right.
+            val before = abs(2 * (index + 1) - size)
+            val after = abs(2 * index - size)
+            val isBefore = action.placementIndex <= index
+            if ((if (isBefore) before else after) < (if (isBefore) after else before)) bonus += combat.centerPlacementBonus
+        }
+        return bonus
     }
 
     /** What the creatures on either side of a Deploy position are worth to the card. */

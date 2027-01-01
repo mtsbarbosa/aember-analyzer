@@ -112,9 +112,9 @@ internal val wcStarAllianceCards: List<Pair<String, CardDefinition>> = listOf(
     card("lieutenant-khrkhar") { full() },
     card("transporter-platform") {
         action("Return a friendly creature and each upgrade attached to it to your hand",
-            custom("Return a friendly creature and its upgrades to hand") {
+            returning("Return a friendly creature and its upgrades to hand", { _, p -> p.creatures.toList() }) {
             val target = pick("transporter-platform", mine) {
-                mine.maxByOrNull { it.damage * 10 + it.upgrades.size } } ?: return@custom
+                mine.maxByOrNull { it.damage * 10 + it.upgrades.size } } ?: return@returning
             // keyteki returns the upgrades with the creature, each to its owner's hand, and a ward only saves the creature.
             val upgrades = target.upgrades.toList()
             target.upgrades.clear()

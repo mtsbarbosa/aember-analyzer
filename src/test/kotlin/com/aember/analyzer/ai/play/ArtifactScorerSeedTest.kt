@@ -5,6 +5,7 @@ import com.aember.analyzer.ai.valuation.context
 import com.aember.analyzer.domain.ai.tactical.use.ArtifactScorer
 import com.aember.analyzer.domain.ai.tactical.valuation.AriseValuation
 import com.aember.analyzer.domain.ai.tactical.valuation.CardPlayValuation
+import com.aember.analyzer.domain.ai.tactical.valuation.ReturnValuation
 import com.aember.analyzer.domain.engine.action.UseArtifactAction
 import com.aember.analyzer.domain.model.House
 import org.assertj.core.api.Assertions.assertThat
@@ -14,7 +15,8 @@ import org.junit.jupiter.api.Test
 class ArtifactScorerSeedTest {
 
     private val context = context()
-    private val artifacts = ArtifactScorer(context, CardPlayValuation(context, AriseValuation(context)))
+    private val cardValue = CardPlayValuation(context, AriseValuation(context))
+    private val artifacts = ArtifactScorer(context, cardValue, ReturnValuation(context, cardValue))
     private val weight = context.settings.core.actionAbilityWeight
 
     private fun seed(vararg discard: String): Double {

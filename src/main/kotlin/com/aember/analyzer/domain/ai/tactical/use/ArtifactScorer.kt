@@ -8,6 +8,7 @@ import com.aember.analyzer.domain.ai.tactical.format
 import com.aember.analyzer.domain.ai.tactical.blocksOwnForge
 import com.aember.analyzer.domain.ai.tactical.mostIconsToRepeat
 import com.aember.analyzer.domain.ai.tactical.valuation.CardPlayValuation
+import com.aember.analyzer.domain.ai.tactical.valuation.ReturnValuation
 import com.aember.analyzer.domain.engine.action.UseArtifactAction
 import com.aember.analyzer.domain.engine.dsl.AllowUseUpToTwoMarsCards
 import com.aember.analyzer.domain.engine.dsl.AnyCreature
@@ -26,7 +27,11 @@ import com.aember.analyzer.domain.engine.model.PlayerState
 import com.aember.analyzer.domain.model.CardType
 import com.aember.analyzer.domain.model.House
 
-class ArtifactScorer(private val context: AiContext, private val cardValue: CardPlayValuation) {
+class ArtifactScorer(
+    private val context: AiContext,
+    private val cardValue: CardPlayValuation,
+    private val returnValue: ReturnValuation
+) {
     private val settings = context.settings
 
     /** Masterplan's tucked key cheat and the amber it needs. */
@@ -59,7 +64,10 @@ class ArtifactScorer(private val context: AiContext, private val cardValue: Card
             player.artifacts.any { it.instanceId == action.instanceId }) context.blocksOwnForge(game, player) else null
         // Makes creatures usable and is destroyed doing it: only with someone to use.
         val unlocked = if (settings.combat.unlockNeedsTarget) (omni as? CustomEffect)?.unlocks?.invoke(game, player) else null
+        val returns = if (settings.picks.returnByWorth) (effect as? CustomEffect)?.returns else null
+        val back = returns?.let { returnValue.best(game, player, it(game, player)) }
         val timed = when {
+            returns != null -> if (back != null && back.second > settings.picks.returnMinValue) 1.0 else -1.0
             unlocked != null -> if (unlocked.isEmpty()) -1.0 else 1.0 + 0.5 * unlocked.size
             stops == true -> 2.0
             stops == false -> -1.0
@@ -77,6 +85,7 @@ class ArtifactScorer(private val context: AiContext, private val cardValue: Card
             if (badWipe) append(", board not worth wiping")
             if (deadOmni) append(", condition not met")
             if (noGrantee) append(", nothing to make usable")
+            if (back != null) append(", best return ${back.first.cardId} ${format(back.second)}")
             if (wipesHand) append(", handWipe with ${player.hand.size} cards in hand")
         }
         return ScoredAction(action, score, rationale)

@@ -18,7 +18,7 @@ import com.aember.analyzer.engine.support.scenario
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 
-/** The AI's handling of the cards found in the Xuxa (batch 163) and Windvision (batch 164) reviews. */
+/** The AI's handling of the cards found in the Mass Mutation deck reviews (batches 163 to 166). */
 class MmComboAITest {
 
     private val library = CoreCardLibrary.create()
@@ -167,5 +167,62 @@ class MmComboAITest {
 
         val one = scenario { player1 { house(House.STAR_ALLIANCE); artifact("mutagenic-serum"); inPlay("chronus") } }
         assertThat(best(one.game, House.STAR_ALLIANCE)).isInstanceOf(UseArtifactAction::class.java)
+    }
+
+    private fun platform(opponentAmber: Int, creature: String, capturedAmber: Int = 0) = scenario {
+        player1 {
+            house(House.STAR_ALLIANCE); artifact("transporter-platform")
+            inPlay(creature, exhausted = true, capturedAmber = capturedAmber)
+        }
+        player2 { amber = opponentAmber }
+    }
+
+    @Test
+    fun `transporter platform returns a creature only when playing it again pays`() {
+        // No Play: effect, nothing to heal
+        assertThat(best(platform(0, "umbra-alien").game, House.STAR_ALLIANCE)).isNotInstanceOf(UseArtifactAction::class.java)
+        // Keys cost 2 more again puts their key out of reach
+        assertThat(best(platform(6, "sensor-chief-garcia").game, House.STAR_ALLIANCE)).isInstanceOf(UseArtifactAction::class.java)
+        assertThat(best(platform(0, "sensor-chief-garcia").game, House.STAR_ALLIANCE))
+            .isNotInstanceOf(UseArtifactAction::class.java)
+        // The amber on it would go to them, and that is not worth one steal
+        assertThat(best(platform(4, "citizen-shrix", capturedAmber = 3).game, House.STAR_ALLIANCE))
+            .isNotInstanceOf(UseArtifactAction::class.java)
+
+        val before = AISettings.DEFAULT.withOverrides("returnByWorth=false")
+        assertThat(best(platform(0, "umbra-alien").game, House.STAR_ALLIANCE, before)).isInstanceOf(UseArtifactAction::class.java)
+    }
+
+    @Test
+    fun `transporter platform takes back the creature worth playing again`() {
+        val s = scenario {
+            player1 {
+                house(House.STAR_ALLIANCE); artifact("transporter-platform")
+                inPlay("umbra-alien", exhausted = true); inPlay("sensor-chief-garcia", exhausted = true)
+            }
+            player2 { amber = 6 }
+        }
+        s.p1.activeHouse = House.STAR_ALLIANCE
+        val ai = TacticalAI(library, AISettings.DEFAULT)
+        assertThat(ai.chooseCreature(s.game, s.p1, "transporter-platform", s.p1.creatures.toList())?.cardId)
+            .isEqualTo("sensor-chief-garcia")
+    }
+
+    @Test
+    fun `a creature takes the flank that puts captain val jericho in the center`() {
+        fun placement(jerichoFirst: Boolean): Int {
+            val s = scenario {
+                player1 {
+                    house(House.UNTAMED)
+                    if (jerichoFirst) inPlay("captain-val-jericho", exhausted = true)
+                    inPlay("umbra-alien", exhausted = true)
+                    if (!jerichoFirst) inPlay("captain-val-jericho", exhausted = true)
+                    hand("niffle-ape")
+                }
+            }
+            return (best(s.game, House.UNTAMED) as PlayCardAction).placementIndex
+        }
+        assertThat(placement(jerichoFirst = true)).isEqualTo(0)
+        assertThat(placement(jerichoFirst = false)).isEqualTo(2)
     }
 }

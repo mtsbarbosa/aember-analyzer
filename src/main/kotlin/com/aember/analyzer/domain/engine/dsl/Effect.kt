@@ -255,6 +255,8 @@ data class CustomEffect(
     val hits: ((GameState, PlayerState) -> AreaHit)? = null,
     /** For "you may use these this turn": who it would let us use now that we otherwise could not (read by the AI). */
     val unlocks: ((GameState, PlayerState) -> List<InPlayCard>)? = null,
+    /** For "return a friendly creature to hand": who could be returned (read by the AI). */
+    val returns: ((GameState, PlayerState) -> List<InPlayCard>)? = null,
     // Last, so callers can pass it as a trailing lambda.
     val run: (EffectResolver, GameState, PlayerState, InPlayCard) -> Unit
 ) : Effect
