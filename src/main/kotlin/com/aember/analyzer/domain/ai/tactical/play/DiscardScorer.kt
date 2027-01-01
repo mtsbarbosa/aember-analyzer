@@ -31,7 +31,8 @@ class DiscardScorer(private val context: AiContext, private val combo: DamageCom
         val id = CardKey.id(action.cardId)
         val cheatNeed = context.keyCheats.keyCheatNeed(id, game, me)
         val cheatHold = keyCheatHold(me, cheatNeed)
-        val conditional = if (!settings.keys.conditionalHold) null else context.controlCards.conditionalCard(id, game, me)
+        val conditional = context.controlCards.conditionalCard(id, game, me)
+            ?.takeIf { settings.keys.conditionalHold || it.ownSwitch }
 
         // Added in this order: the floating-point total depends on it.
         var keep = wipeHeld(me, id)

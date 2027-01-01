@@ -74,11 +74,19 @@ class HouseSituation(private val context: AiContext) {
         val threatensKey = opponent.amber >= turn.keyCost - 2
         val behind = opponent.keys > turn.player.keys || opponent.amber > turn.player.amber + 2
         if (!(threatensKey || behind) || opponent.amber <= 0) return null
-        val denial = turn.hand.count { (_, card) -> isDenial(card) }
+        val blocked = stealsBlocked(opponent)
+        val denial = turn.hand.count { (_, card) -> isDenial(card) && !(blocked && onlySteals(card)) }
         if (denial <= 0) return null
         val bonus = denial * settings.houseDenialBonus * (if (threatensKey) 1.0 else 0.5)
         return Term(bonus, "deny+${format(bonus)}($denial)")
     }
+
+    private fun stealsBlocked(opponent: PlayerState): Boolean =
+        settings.blockedStealHouse && opponent.amberCannotBeStolen
+
+    /** Takes amber by stealing and by nothing else (capture, drain and lockout still work while steals are blocked). */
+    private fun onlySteals(card: CatalogCard): Boolean = CardTag.STEALS in card.tags &&
+        CardTag.CAPTURES !in card.tags && CardTag.DRAINS_OPPONENT !in card.tags && CardTag.LOCKOUT !in card.tags
 
     private fun isDenial(card: CatalogCard): Boolean {
         return context.creatureValue.amberControlThreat(card) > 0 ||
@@ -91,7 +99,7 @@ class HouseSituation(private val context: AiContext) {
      * opponent keep a 10+ bank while the card sits in hand is a missed turn.
      */
     private fun stealAllBut(turn: Turn): Term? {
-        if (!settings.houseStealAware) return null
+        if (!settings.houseStealAware || stealsBlocked(turn.opponent)) return null
         val stealable = turn.hand.sumOf { (_, card) ->
             val keep = card.tags.amount(CardTag.STEAL_ALL_BUT)
             if (keep == null) 0 else (turn.opponent.amber - keep).coerceAtLeast(0)

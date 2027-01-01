@@ -42,6 +42,22 @@ class ControlCardValuationTest {
     }
 
     @Test
+    fun `shatter storm is useful once it takes three amber`() {
+        fun storm(own: Int, opponent: Int, overrides: String = ""): ConditionalCard? {
+            val s = board(House.MARS, me = { hand("shatter-storm") })
+            s.p1.amber = own
+            s.p2.amber = opponent
+            return context(overrides).controlCards.conditionalCard("shatter-storm", s.game, s.p1)
+        }
+        assertThat(storm(0, 10)!!.useful).isFalse()
+        assertThat(storm(4, 2)!!.useful).isFalse()
+        assertThat(storm(1, 3)!!.useful).isTrue()
+        assertThat(storm(1, 3, "shatterStormMinTaken=4")!!.useful).isFalse()
+        assertThat(storm(0, 10)!!.ownSwitch).isTrue()
+        assertThat(storm(0, 10, "shatterStormHold=false")).isNull()
+    }
+
+    @Test
     fun `cards without a condition are not judged`() {
         val s = board(me = { hand("urchin") })
         assertThat(context().controlCards.conditionalCard("urchin", s.game, s.p1)).isNull()
