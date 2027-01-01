@@ -6,7 +6,7 @@ Last updated: 2026-12-31
 
 Read this section first. The rest of the file is reference and history; where they disagree, this section wins.
 
-### State (2026-12-31, after batch 160)
+### State (2027-01-01, after batch 161)
 
 - Branch `feature/fidelity-deck-audits`. Check `git status` for uncommitted work.
 - Sets: CotA, Age of Ascension and Worlds Collide (with its anomalies). All cards of those sets have a script; 508
@@ -15,15 +15,15 @@ Read this section first. The rest of the file is reference and history; where th
 - Pools: `cota` (52 decks), `aoa` (35), `wc` (38) and `all`, their union (125). Seed lists `<pool>-pool.txt`, hand
   tiers `docs/deck-pool/<pool>-tiers.json`, trackers `docs/deck-pool/<pool>.md`; the live pools are in
   `.simulations/pools/` (gitignored).
-- Current ladders (batch 160, all four pools; seed 12345, 30 matches per pairing),
+- Current ladders (batch 161, all four pools; seed 12345, 30 matches per pairing),
   published as `docs/deck-pool/<pool>-ladder.md` and `.html`:
 
   | Pool   | Batch                                  | Tier Spearman |
   |--------|----------------------------------------|---------------|
-  | `cota` | `c4079ea3-0480-4583-a4c1-f8e945ef9897` | 0.784         |
-  | `aoa`  | `17d8e69e-1220-409f-8f52-470314bcc06b` | 0.782         |
-  | `wc`   | `2ecf7ebc-4c74-4ddb-9f24-719e39e77720` | 0.786         |
-  | `all`  | `1a77883c-e6df-4e73-9041-d3a08d3fe2b0` | 0.783         |
+  | `cota` | `040360e3-c310-4fd0-8079-67227b518031` | 0.776         |
+  | `aoa`  | `e8002323-b43a-4c03-a45c-e5a6c73a8571` | 0.785         |
+  | `wc`   | `252d2b5d-8b54-4ad5-994e-40bad2126396` | 0.788         |
+  | `all`  | `32c8abf4-ceba-430e-9f14-fc87c802aa3d` | 0.779         |
 
   The last published ladder of each pool is tracked in `baselines/<pool>/`, so any machine has a previous one to
   compare with (`.simulations/` is per machine).
@@ -56,7 +56,7 @@ Read this section first. The rest of the file is reference and history; where th
    25), and update `batch` and `gapWhenEntered`. The pages pick up a new entry on the next publish, or by running
    `tools/ladder-html.py` again on the published batch.
 4. **Mass Mutation** is in the engine (2027-01-01): 260 of 261 new cards, with enhancements, bonus icons and
-   gigantic creatures; Lady Loreena waits for the taunt rule. No pool, ladder or AI work yet (Phases D and E of
+   gigantic creatures; Lady Loreena is left (its taunt rule is in since batch 161). No pool, ladder or AI work yet (Phases D and E of
    `MM_PLAN.md`); do not rate an MM deck. See `docs/fidelity/mm-mechanics.md`.
 
 ### How the owner wants the work done
@@ -815,8 +815,7 @@ Keyword interactions to verify:
 - **Elusive**: first fight against an elusive creature in a turn should log `<creature> uses elusive` and deal no damage.
 - **Skirmish**: attacker should not take damage.
 - **Hazardous/Assault**: damage is logged before normal fight damage.
-- **Taunt**: non-taunt attackers cannot target non-taunt defenders if a taunt creature is present (stricter than the
-  rule, see "Known Gaps").
+- **Taunt**: a creature without taunt that is a neighbor of a taunt creature cannot be attacked.
 - **Alpha**: must be the first action of the main phase.
 - **Omega**: ends the main phase immediately after resolution.
 
@@ -886,8 +885,6 @@ Structural gaps; smaller ones are under "Open items".
    and return effects still use the default.
 3. **Omni / Action timing**: cross-house Action abilities on non-Omni cards are not supported.
 4. **Mass Mutation** has no pool, ladder or AI coverage yet. Later sets are not seeded.
-5. **Taunt** is stricter than the rule: any taunt creature shields its whole line from non-taunt attackers, keyteki
-   protects only its neighbors.
 
 ## Importing Cards from a New Set (keyteki → engine)
 

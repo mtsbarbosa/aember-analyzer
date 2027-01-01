@@ -10,7 +10,6 @@ import com.aember.analyzer.domain.engine.effects.SelfRestriction
 import com.aember.analyzer.domain.engine.effects.UseRestriction
 import com.aember.analyzer.domain.engine.model.GameState
 import com.aember.analyzer.domain.engine.model.InPlayCard
-import com.aember.analyzer.domain.engine.model.Keyword
 import com.aember.analyzer.domain.engine.model.PlayerState
 import com.aember.analyzer.domain.engine.model.hasKeyword
 import com.aember.analyzer.domain.model.CardType
@@ -23,6 +22,7 @@ import com.aember.analyzer.domain.model.House
 class ActionGenerator(
     private val library: CardLibrary
 ) {
+    private val fightRules = FightRules(library)
 
     fun generate(game: GameState): List<Action> {
         val player = game.activePlayer()
@@ -351,15 +351,13 @@ class ActionGenerator(
         val fightsBlocked = game.noNonShadowsFightUntilTurnOf != null && creature.house != House.SHADOWS ||
             restricted.any { it is SelfRestriction.CannotFight }
         if (opponentCreatures.isNotEmpty() && !fightsBlocked) {
-            val tauntCreatures = opponentCreatures.filter { it.hasKeyword(Keyword.TAUNT) }
             val ignoresTaunt = script.ignoresTauntAndElusiveWhenAttacking()
             val stunnedFilter: (InPlayCard) -> Boolean =
                 if (onlyStunnedTargets) { target -> target.stun } else { _ -> true }
             val onlyFlankTargets = script.selfRestrictions().any { it is SelfRestriction.OnlyFightFlank }
             val attackerOnFlank = EffectRegistry.isFlank(game, creature)
-            val legalTargets = when {
-                tauntCreatures.isNotEmpty() && !creature.hasKeyword(Keyword.TAUNT) && !ignoresTaunt -> tauntCreatures
-                else -> opponentCreatures
+            val legalTargets = opponentCreatures.filter {
+                ignoresTaunt || !fightRules.shieldedByTaunt(opponentCreatures, it)
             }.filter(stunnedFilter).filter { target ->
                 (!onlyFlankTargets || EffectRegistry.isFlank(game, target)) &&
                     (attackerOnFlank || target.upgrades.none { up ->

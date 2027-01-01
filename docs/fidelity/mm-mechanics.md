@@ -10,10 +10,8 @@ State on 2027-01-01, keyteki `695400f37`. No AI setting was changed and no ladde
   changes what it does).
 - Card files: `domain/engine/cards/Mm*.kt`. Tests: `engine/mm/`.
 
-**Pending: lady-loreena** ("taunt also protects neighbors' neighbors"). keyteki's taunt protects only the taunt
-creature's neighbors; the sim lets one taunt creature shield the whole enemy line from non-taunt attackers. The card
-cannot be done faithfully on that rule, and fixing the rule changes games of every set, so it needs its own batch with
-ladders.
+**Pending: lady-loreena** ("taunt also protects neighbors' neighbors"). The taunt rule it builds on is in since batch 161
+(`FightRules.shieldedByTaunt`); the card itself is not written yet.
 
 Do not rate an MM deck yet: there is no `mm` pool and the AI has not been taught the new mechanics (Phase D).
 
@@ -84,7 +82,7 @@ Found in earlier sets while running their waiting cases, **not changed**:
 
 ## Left of the plan
 
-Lady Loreena (the taunt rule), Phase 0's "ladders identical after import" gate (no ladders were run), Phase D (AI) and
+Lady Loreena, Phase 0's "ladders identical after import" gate (no ladders were run), Phase D (AI) and
 Phase E (pool, ladders, rating).
 
 For Phase D:

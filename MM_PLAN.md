@@ -8,7 +8,8 @@ checkout (`695400f37`).
 On branch `feature/mass-mutation`. No AI setting changed, no ladder run.
 
 - 2026-12-31: Phase A done (catalog, import, fixtures, tooling); 215 of the 261 new cards.
-- 2027-01-01: B1 to B4 done; 260 of 261 new cards, 259 verified. Lady Loreena waits for keyteki's taunt rule.
+- 2027-01-01: B1 to B4 done; 260 of 261 new cards, 259 verified. Lady Loreena is left; the taunt rule it needs is in
+  (batch 161).
 - The regression check was made with `tools/ai-trace.py` against the build before the engine work, not with ladders.
 - Not started: D, E. Phase 0's "identical ladders after import" gate is not checked.
 

@@ -6,8 +6,7 @@
 # logos
 
 # sanctum
-# Blocked: "taunt extends to neighbors' neighbors" needs keyteki's taunt rule (taunt protects the neighbors only); the
-# sim lets a taunt creature shield the whole line, and changing that changes earlier-set games.
+# Not written yet: "taunt extends to neighbors' neighbors" (FightRules.shieldedByTaunt, batch 161).
 lady-loreena
 
 # saurian

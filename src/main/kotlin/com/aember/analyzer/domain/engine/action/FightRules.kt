@@ -62,6 +62,16 @@ class FightRules(private val library: CardLibrary) {
         return DamageHit(effective, prevented = total - effective)
     }
 
+    /**
+     * Taunt protects the neighbors of a taunt creature that have no taunt themselves (keyteki `attackDueToTaunt`).
+     * The rest of its line stays open, and the attacker's own taunt changes nothing.
+     */
+    fun shieldedByTaunt(line: List<InPlayCard>, target: InPlayCard): Boolean {
+        if (target.hasKeyword(Keyword.TAUNT)) return false
+        val at = line.indexOfFirst { it.instanceId == target.instanceId }
+        return at >= 0 && listOfNotNull(line.getOrNull(at - 1), line.getOrNull(at + 1)).any { it.hasKeyword(Keyword.TAUNT) }
+    }
+
     /** The first attack on an elusive creature each turn deals no fight damage either way. */
     fun isElusive(attacker: InPlayCard, defender: InPlayCard): Boolean =
         defender.hasKeyword(Keyword.ELUSIVE) && !defender.elusiveUsed &&
