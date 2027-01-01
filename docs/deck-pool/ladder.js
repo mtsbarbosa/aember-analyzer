@@ -582,9 +582,12 @@ function renderDeviations() {
   pairs.sort((a, b) => (val(a, devSort.key) < val(b, devSort.key) ? -1 : val(a, devSort.key) > val(b, devSort.key) ? 1 : 0) * devSort.dir);
   for (const x of pairs) {
     const tr = document.createElement("tr");
-    tr.onclick = () => selectDeck(x.r.uuid, true);
     const td = (t, c) => { const d = document.createElement("td"); d.textContent = t; if (c) d.className = c; tr.appendChild(d); return d; };
-    td(`${x.r.rank}. ${x.r.name}`);
+    const name = td(`${x.r.rank}. ${x.r.name}`);
+    const go = document.createElement("button"); go.type = "button"; go.className = "goto"; go.textContent = "↗";
+    go.title = "Open in deck analysis"; go.setAttribute("aria-label", `Open ${x.r.name} in deck analysis`);
+    go.onclick = () => selectDeck(x.r.uuid, true);
+    name.appendChild(go);
     td(x.r.set || "");
     td(x.r.tier != null ? TIER_NAMES[x.r.tier] : "");
     td(String(x.c.rank), "num");

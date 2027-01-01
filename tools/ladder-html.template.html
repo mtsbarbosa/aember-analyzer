@@ -124,6 +124,10 @@ svg .hoverable { cursor: pointer; }
 .opptable tbody tr { border-bottom: 1px solid #1d2430; cursor: pointer; }
 .opptable tbody tr:hover { background: var(--card2); }
 .opptable .best td { color: var(--up); } .opptable .worst td { color: var(--down); }
+/* deviation rows are not clickable, so names can be selected; the icon opens the deck */
+#devTable tbody tr { cursor: auto; }
+.goto { background: none; border: 0; padding: 0 4px; margin-left: 4px; color: var(--faint); font: inherit; cursor: pointer; user-select: none; }
+.goto:hover, .goto:focus-visible { color: var(--text); }
 .dd-box { background: var(--card2); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; }
 /* matrix */
 .matrixwrap { overflow: auto; max-height: 70vh; border: 1px solid var(--border); border-radius: 10px; }
@@ -821,9 +825,12 @@ function renderDeviations() {
   pairs.sort((a, b) => (val(a, devSort.key) < val(b, devSort.key) ? -1 : val(a, devSort.key) > val(b, devSort.key) ? 1 : 0) * devSort.dir);
   for (const x of pairs) {
     const tr = document.createElement("tr");
-    tr.onclick = () => selectDeck(x.r.uuid, true);
     const td = (t, c) => { const d = document.createElement("td"); d.textContent = t; if (c) d.className = c; tr.appendChild(d); return d; };
-    td(`${x.r.rank}. ${x.r.name}`);
+    const name = td(`${x.r.rank}. ${x.r.name}`);
+    const go = document.createElement("button"); go.type = "button"; go.className = "goto"; go.textContent = "↗";
+    go.title = "Open in deck analysis"; go.setAttribute("aria-label", `Open ${x.r.name} in deck analysis`);
+    go.onclick = () => selectDeck(x.r.uuid, true);
+    name.appendChild(go);
     td(x.r.set || "");
     td(x.r.tier != null ? TIER_NAMES[x.r.tier] : "");
     td(String(x.c.rank), "num");
