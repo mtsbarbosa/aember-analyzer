@@ -225,4 +225,49 @@ class MmComboAITest {
         assertThat(placement(jerichoFirst = true)).isEqualTo(0)
         assertThat(placement(jerichoFirst = false)).isEqualTo(2)
     }
+
+    private val anySides = AISettings.DEFAULT.withOverrides("ownTargetsByCandidates=false")
+
+    @Test
+    fun `fangs of gizelhart waits while our creature is the most powerful`() {
+        val ours = scenario {
+            player1 { house(House.SANCTUM); inPlay("general-xalvador", exhausted = true); hand("fangs-of-gizelhart") }
+            player2 { inPlay("dust-imp") }
+        }
+        assertThat(best(ours.game, House.SANCTUM)).isNotInstanceOf(PlayCardAction::class.java)
+        assertThat(best(ours.game, House.SANCTUM, anySides)).isInstanceOf(PlayCardAction::class.java)
+
+        val theirs = scenario {
+            player1 { house(House.SANCTUM); inPlay("general-xalvador", exhausted = true); hand("fangs-of-gizelhart") }
+            player2 { inPlay("troll") }
+        }
+        assertThat(best(theirs.game, House.SANCTUM)).isInstanceOf(PlayCardAction::class.java)
+    }
+
+    @Test
+    fun `beware the ides waits while only our creature is in a center`() {
+        val ours = scenario {
+            player1 { house(House.SAURIAN); inPlay("galeatops", exhausted = true); hand("beware-the-ides") }
+            player2 { inPlay("dust-imp"); inPlay("troll") }
+        }
+        assertThat(best(ours.game, House.SAURIAN)).isNotInstanceOf(PlayCardAction::class.java)
+
+        val theirs = scenario {
+            player1 { house(House.SAURIAN); inPlay("galeatops", exhausted = true); hand("beware-the-ides") }
+            player2 { inPlay("troll") }
+        }
+        assertThat(best(theirs.game, House.SAURIAN)).isInstanceOf(PlayCardAction::class.java)
+    }
+
+    @Test
+    fun `soul fiddle is not used to enrage our own creature`() {
+        val none = scenario { player1 { house(House.DIS); artifact("soul-fiddle"); inPlay("shooler", exhausted = true) } }
+        assertThat(best(none.game, House.DIS)).isNotInstanceOf(UseArtifactAction::class.java)
+
+        val one = scenario {
+            player1 { house(House.DIS); artifact("soul-fiddle") }
+            player2 { inPlay("troll") }
+        }
+        assertThat(best(one.game, House.DIS)).isInstanceOf(UseArtifactAction::class.java)
+    }
 }

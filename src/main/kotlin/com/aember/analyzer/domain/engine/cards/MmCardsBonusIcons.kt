@@ -136,7 +136,8 @@ internal val mmBonusIconCards: List<Pair<String, CardDefinition>> = listOf(
         full()
     },
     card("wail-of-the-damned") {
-        play(removal("Destroy a creature with no bonus icons", anyCreatureSides) {
+        play(removal("Destroy a creature with no bonus icons", anyCreatureSides,
+            targets = { library, g, _ -> standing(g).filter { library.bonusIcons(it.copiedKey ?: it.key).isEmpty() } }) {
             val options = all.filter { it.type == CardType.CREATURE && icons(it).isEmpty() }
             val target = pick("wail-of-the-damned", options) {
                 options.filter { it.controllerIndex == opp.index }.maxByOrNull { it.worth }

@@ -226,7 +226,9 @@ internal fun EffectResolver.registerCombatEffects() {
         game.log("Each creature loses elusive for the remainder of the turn")
     }
     register<GrantSkirmishAndFight> { game, player, _, effect ->
-        val granted = player.creatures.sortedByDescending { it.power }.take(effect.count)
+        // Those that can act first: an exhausted creature does not fight.
+        val granted = player.creatures.sortedWith(compareBy<InPlayCard> { it.exhausted && !it.stun }.thenByDescending { it.power })
+            .take(effect.count)
         granted.forEach { creature ->
             creature.grantedKeywordsThisTurn["skirmish"] = 1
             creature.keywords += ("skirmish" to 1)
@@ -236,7 +238,8 @@ internal fun EffectResolver.registerCombatEffects() {
         }
         val bridge = (game.playBridge ?: playBridge)
         granted.forEach { creature ->
-            val enemy = game.opponent(player).creatures.maxByOrNull { it.power } ?: return@forEach
+            val enemies = if (bridge != null) bridge.fightTargets(game, player, creature.instanceId) else game.opponent(player).creatures
+            val enemy = enemies.maxByOrNull { it.power } ?: return@forEach
             if (bridge != null) {
                 bridge.fightWith(game, player, creature.instanceId, enemy.instanceId)
             } else {

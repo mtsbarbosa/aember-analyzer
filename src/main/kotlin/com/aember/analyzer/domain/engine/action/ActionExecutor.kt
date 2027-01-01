@@ -143,18 +143,36 @@ class ActionExecutor(
         game.splitGigantics()
     }
 
-    /** Scout: fight through the real fight resolution (keywords, triggers, events). */
+    /**
+     * Scout, One Stood Against Many: fight through the real fight resolution (keywords, triggers, events). As keyteki's
+     * fight action: an exhausted creature does not fight, a stunned one loses the stun instead, taunt protects.
+     */
     override fun fightWith(
         game: GameState,
         player: PlayerState,
         attackerInstanceId: String,
         targetInstanceId: String
     ): Boolean {
-        val target = game.opponent(player).creatures.find { it.instanceId == targetInstanceId } ?: return false
         // Scout fights one at a time: the second attacker may have left play in the first fight (keyteki skips it).
-        if (player.creatures.none { it.instanceId == attackerInstanceId }) return false
-        execute(game, UseCreatureAction(attackerInstanceId, FightUse(target.instanceId)))
+        val attacker = player.creatures.find { it.instanceId == attackerInstanceId } ?: return false
+        if (game.opponent(player).creatures.none { it.instanceId == targetInstanceId }) return false
+        if (attacker.stun) {
+            execute(game, UseCreatureAction(attacker.instanceId, RemoveStunUse))
+            return true
+        }
+        val fight = effectUseOptions(game, player, attacker, fightOnly = true).map { it.first }
+            .firstOrNull { (it.useType as? FightUse)?.targetInstanceId == targetInstanceId } ?: return false
+        execute(game, fight)
         return true
+    }
+
+    override fun fightTargets(game: GameState, player: PlayerState, attackerInstanceId: String): List<InPlayCard> {
+        val attacker = player.creatures.find { it.instanceId == attackerInstanceId } ?: return emptyList()
+        val enemies = game.opponent(player).creatures
+        if (attacker.stun) return enemies.toList()
+        val legal = effectUseOptions(game, player, attacker, fightOnly = true)
+            .mapNotNull { (it.first.useType as? FightUse)?.targetInstanceId }.toSet()
+        return enemies.filter { it.instanceId in legal }
     }
 
 

@@ -329,8 +329,8 @@ class Phase3BatchETest {
             player1 {
                 house(House.UNTAMED)
                 hand("scout")
-                inPlay("snufflegator", power = 4, exhausted = true)
-                inPlay("dust-imp", power = 2, exhausted = true)
+                inPlay("snufflegator", power = 4)
+                inPlay("dust-imp", power = 2)
             }
             player2 {
                 inPlay("doc-bookton", power = 9)

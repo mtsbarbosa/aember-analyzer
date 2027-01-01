@@ -79,7 +79,8 @@ private fun Ctx.copyAsEnters(asPlayed: Boolean): Pair<String, String>? {
 
 internal val wcMoreCards: List<Pair<String, CardDefinition>> = listOf(
     card("draining-touch") {
-        play(removal("Destroy a creature with no A on it", anyCreatureSides) {
+        play(removal("Destroy a creature with no A on it", anyCreatureSides,
+            targets = { _, g, _ -> standing(g).filter { it.capturedAmber == 0 } }) {
             val pool = (mine + theirs).filter { it.capturedAmber == 0 }
             pick("draining-touch", pool) {
                 pool
@@ -90,9 +91,11 @@ internal val wcMoreCards: List<Pair<String, CardDefinition>> = listOf(
         })
         full()
     },
-    card("giants--bane") { play(removal("Destroy a Giant creature", anyCreatureSides) {
+    card("giants--bane") { play(removal("Destroy a Giant creature", anyCreatureSides,
+        targets = { _, g, _ -> standing(g).filter { it.has("giant") } }) {
         bane("giant") }); full() },
-    card("humans--bane") { play(removal("Destroy a Human creature", anyCreatureSides) {
+    card("humans--bane") { play(removal("Destroy a Human creature", anyCreatureSides,
+        targets = { _, g, _ -> standing(g).filter { it.has("human") } }) {
         bane("human") }); full() },
     card("greater-oxtet") {
         hooks {

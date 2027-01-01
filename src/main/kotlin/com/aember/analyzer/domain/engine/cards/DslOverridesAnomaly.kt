@@ -348,12 +348,18 @@ val dslCardOverridesAnomaly: List<Pair<String, CardDefinition>> = listOf(
             val fought = mutableSetOf<String>()
             repeat(3) {
                 if (attacker !in p.creatures || attacker.damage >= attacker.power) return@repeat
-                val options = g.opponent(p).creatures.filter { it.instanceId !in fought && !it.dying() }
+                // Readied first; a stunned creature spends the fight on the stun, and that counts against no enemy.
+                attacker.exhausted = false
+                if (attacker.stun) {
+                    g.opponent(p).creatures.firstOrNull()?.let { bridge.fightWith(g, p, attacker.instanceId, it.instanceId) }
+                    return@repeat
+                }
+                val options = bridge.fightTargets(g, p, attacker.instanceId)
+                    .filter { it.instanceId !in fought && !it.dying() }
                 val target = options.filter {
                     it.power - it.damage <= attacker.power
                             && it.power < attacker.power - attacker.damage + attacker.armorLeft }
                     .maxByOrNull { it.power } ?: options.minByOrNull { it.power } ?: return@repeat
-                attacker.exhausted = false
                 fought.add(target.instanceId)
                 bridge.fightWith(
                     g,

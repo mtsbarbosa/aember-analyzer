@@ -101,6 +101,8 @@ Found in earlier sets while running their waiting cases, **not changed**:
   creature (`picks.returnByWorth`): the amber on it goes to the opponent.
 - A new creature takes the flank that keeps a "while in the center" creature in the middle (`WANTS_CENTER`,
   `combat.centerPlacement`).
+- A removal only some creatures are open to (Beware the Ides, Fangs of Gizelhart, Wail of the Damned and the like) and
+  Soul Fiddle declare whom they can hit, and are not used when that is only ours (`cards.ownTargetsByCandidates`).
 
 Still open: "you may exalt" and other new "may" choices take the script's default; archives are taken all or none;
 no damage-combo or play-timing tags for MM cards (`DamageComboTagsTest` exempts dark-minion, hystricog, dark-wave,

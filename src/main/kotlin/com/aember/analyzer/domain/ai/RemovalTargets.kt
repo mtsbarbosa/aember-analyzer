@@ -1,5 +1,6 @@
 package com.aember.analyzer.domain.ai
 
+import com.aember.analyzer.domain.engine.CardLibrary
 import com.aember.analyzer.domain.engine.dsl.AnyCreature
 import com.aember.analyzer.domain.engine.dsl.CustomEffect
 import com.aember.analyzer.domain.engine.dsl.DamagedCreature
@@ -30,7 +31,12 @@ object RemovalTargets {
      * for the enemy (a single "destroy a creature" style target) and no enemy creature is a legal target.
      * Without [sacrificeJudged], any card that would cost us a sacrifice counts as hitting only our own.
      */
-    fun onlyOwn(effect: Effect, game: GameState, player: PlayerState, sacrificeJudged: Boolean = true): Boolean {
+    fun onlyOwn(
+        effect: Effect, game: GameState, player: PlayerState, sacrificeJudged: Boolean = true, library: CardLibrary? = null
+    ): Boolean {
+        // With [library], a removal that names whom it can hit is judged by those, not by which sides have creatures.
+        val open = library?.let { (effect as? CustomEffect)?.targets?.invoke(it, game, player) }
+        if (open != null) return open.isNotEmpty() && open.all { it.controllerIndex == player.index }
         val sides = sides(effect, game, player) ?: return false
         return !sacrificeJudged && sides.ownCost || sides.own && !sides.enemy
     }

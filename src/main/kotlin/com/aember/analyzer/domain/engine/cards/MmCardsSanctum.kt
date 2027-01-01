@@ -161,7 +161,7 @@ internal val mmSanctumCards: List<Pair<String, CardDefinition>> = listOf(
         full()
     },
     card("fangs-of-gizelhart") {
-        play(removal("Purge the most powerful creature", anyCreatureSides) {
+        play(removal("Purge the most powerful creature", anyCreatureSides, targets = { _, g, _ -> mostPowerful(g) }) {
             val top = all.maxOfOrNull { it.power } ?: return@removal
             val tied = all.filter { it.power == top }
             pick("fangs-of-gizelhart", tied) {

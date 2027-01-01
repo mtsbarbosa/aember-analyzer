@@ -1,5 +1,6 @@
 package com.aember.analyzer.domain.engine.cards
 
+import com.aember.analyzer.domain.engine.model.GameState
 import com.aember.analyzer.domain.model.CardKey
 import com.aember.analyzer.domain.model.holdsCard
 import com.aember.analyzer.domain.ai.RemovalSides
@@ -67,6 +68,11 @@ private fun Ctx.moveAmber(from: InPlayCard, to: InPlayCard, amount: Int = 1) {
  * "Move 1A from a creature to another creature", restricted to [pool]. Amber on a creature goes to its opponent when
  * it dies, so by default it moves from ours to their weakest.
  */
+private fun inCenter(g: GameState): List<InPlayCard> = standing(g).filter {
+    val line = g.player(it.controllerIndex).creatures
+    line.size % 2 == 1 && line[line.size / 2] === it
+}
+
 private fun Ctx.moveOneAmber(purpose: String, pool: List<InPlayCard>) {
     if (pool.size < 2) return
     val holders = pool.filter { it.capturedAmber > 0 }
@@ -85,11 +91,9 @@ private fun Ctx.moveOneAmber(purpose: String, pool: List<InPlayCard>) {
 
 internal val mmSaurianCards: List<Pair<String, CardDefinition>> = listOf(
     card("beware-the-ides") {
-        play(removal("Deal 23D to a creature in the center of its controller's battleline", anyCreatureSides) {
-            val centered = all.filter {
-                val line = g.player(it.controllerIndex).creatures
-                line.size % 2 == 1 && line[line.size / 2] === it
-            }
+        play(removal("Deal 23D to a creature in the center of its controller's battleline", anyCreatureSides,
+            targets = { _, g, _ -> inCenter(g) }) {
+            val centered = inCenter(g)
             pick("beware-the-ides", centered) { damageTarget(23) { it in centered } }?.let { damage(it, 23) }
         })
         full()

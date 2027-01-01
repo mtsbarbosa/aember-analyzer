@@ -1,5 +1,6 @@
 package com.aember.analyzer.domain.engine.cards
 
+import com.aember.analyzer.domain.engine.CardLibrary
 import com.aember.analyzer.domain.model.CardTag
 import com.aember.analyzer.domain.ai.RemovalSides
 import com.aember.analyzer.domain.engine.dsl.*
@@ -271,8 +272,20 @@ internal fun removal(
     notes: String,
     sides: (GameState, PlayerState) -> RemovalSides,
     victims: ((GameState, PlayerState) -> List<InPlayCard>)? = null,
+    targets: ((CardLibrary, GameState, PlayerState) -> List<InPlayCard>)? = null,
     run: Ctx.() -> Unit
-): Effect = CustomEffect(notes, sides, victims) { r, g, p, c -> Ctx(r, g, p, c).run() }
+): Effect = CustomEffect(notes, sides, victims, targets = targets) { r, g, p, c -> Ctx(r, g, p, c).run() }
+
+/** A mandatory harmful effect on one creature: [targets] tells the AI whom it could be pointed at. */
+internal fun aimed(notes: String, targets: (CardLibrary, GameState, PlayerState) -> List<InPlayCard>, run: Ctx.() -> Unit): Effect =
+    CustomEffect(notes, targets = targets) { r, g, p, c -> Ctx(r, g, p, c).run() }
+
+/** Every creature still standing, for `targets`. */
+internal fun standing(g: GameState): List<InPlayCard> = g.players.flatMap { it.creatures }.filter { it.damage < it.power }
+
+/** keyteki `mostStat`: every creature tied for the highest power. */
+internal fun mostPowerful(g: GameState): List<InPlayCard> =
+    standing(g).let { all -> all.filter { it.power == all.maxOf { c -> c.power } } }
 
 /** A board wipe defined by its victims: they are destroyed, and the AI can weigh both sides' losses. */
 internal fun wipe(notes: String, victims: (GameState, PlayerState) -> List<InPlayCard>): Effect = CustomEffect(

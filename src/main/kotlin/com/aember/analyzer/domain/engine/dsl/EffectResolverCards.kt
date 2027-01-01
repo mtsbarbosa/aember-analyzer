@@ -511,6 +511,9 @@ internal interface CardPlayBridge {
     /** Real keyword-aware fight (Scout's granted fights). */
     fun fightWith(game: GameState, player: PlayerState, attackerInstanceId: String, targetInstanceId: String): Boolean = false
 
+    /** The enemy creatures [fightWith] would accept from this attacker (ready or stunned). */
+    fun fightTargets(game: GameState, player: PlayerState, attackerInstanceId: String): List<InPlayCard> = emptyList()
+
     /**
      * Value of the best real use (reap / fight / action ability, or removing stun) of a ready friendly
      * creature when an effect lets it be used regardless of house (keyteki `use()`); null when it cannot be used.

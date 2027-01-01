@@ -1,5 +1,6 @@
 package com.aember.analyzer.domain.engine.dsl
 
+import com.aember.analyzer.domain.engine.CardLibrary
 import com.aember.analyzer.domain.engine.model.GameState
 import com.aember.analyzer.domain.engine.model.InPlayCard
 import com.aember.analyzer.domain.engine.model.PlayerState
@@ -257,6 +258,8 @@ data class CustomEffect(
     val unlocks: ((GameState, PlayerState) -> List<InPlayCard>)? = null,
     /** For "return a friendly creature to hand": who could be returned (read by the AI). */
     val returns: ((GameState, PlayerState) -> List<InPlayCard>)? = null,
+    /** For a removal only some creatures are open to: which could be chosen now (read by the AI). */
+    val targets: ((CardLibrary, GameState, PlayerState) -> List<InPlayCard>)? = null,
     // Last, so callers can pass it as a trailing lambda.
     val run: (EffectResolver, GameState, PlayerState, InPlayCard) -> Unit
 ) : Effect

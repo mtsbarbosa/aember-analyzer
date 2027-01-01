@@ -64,6 +64,11 @@ data class CardRuleSettings(
     val ownRemovalGuard: Boolean = true,
     val ownRemovalPenalty: Double = 2.0,
     /**
+     * A removal only some creatures are open to (Beware the Ides, Fangs of Gizelhart) and Soul Fiddle are judged by those
+     * creatures: all ours means the same as above. Off, any enemy creature made them look safe.
+     */
+    val ownTargetsByCandidates: Boolean = true,
+    /**
      * A sacrifice is weighed on what it gets: Life for a Life is judged as a soft wipe (the creature given up
      * against the one 6D kills) and Skullion is only refused when it would destroy itself.
      */

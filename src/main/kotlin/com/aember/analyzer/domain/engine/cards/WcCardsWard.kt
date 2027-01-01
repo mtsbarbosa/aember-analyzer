@@ -129,7 +129,8 @@ internal val wcWardEnrageCards: List<Pair<String, CardDefinition>> = listOf(
         full()
     },
     card("soul-fiddle") {
-        action("Enrage a creature", custom("Enrage a creature") {
+        action("Enrage a creature", aimed("Enrage a creature",
+            targets = { _, g, _ -> standing(g).filter { !it.enraged } }) {
             enrageCandidate()?.let { enrage(it) } })
         full()
     },

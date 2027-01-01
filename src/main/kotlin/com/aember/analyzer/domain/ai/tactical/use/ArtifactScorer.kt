@@ -44,7 +44,8 @@ class ArtifactScorer(
         val wipesHand = tags != null && CardTag.SHUFFLES_OWN_HAND in tags
         val beneath = beneathCheat(game, player, artifact)
         val effect = artifact?.let { context.traits.actionEffect(it.cardId, action.abilityId) }
-        val ownOnly = settings.cards.ownRemovalGuard && effect != null && RemovalTargets.onlyOwn(effect, game, player)
+        val ownOnly = settings.cards.ownRemovalGuard && effect != null && RemovalTargets.onlyOwn(effect, game, player,
+            library = context.library.takeIf { settings.cards.ownTargetsByCandidates })
         val seed = if (!settings.picks.seedTiming || artifact?.cardId != "nepenthe-seed") null else
             seedValue(game, player)
         val pointless = settings.cards.ownRemovalGuard && artifact != null && isPointless(game, player, artifact.cardId, effect)
