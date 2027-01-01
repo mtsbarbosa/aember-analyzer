@@ -103,6 +103,9 @@ Found in earlier sets while running their waiting cases, **not changed**:
   `combat.centerPlacement`).
 - A removal only some creatures are open to (Beware the Ides, Fangs of Gizelhart, Wail of the Damned and the like) and
   Soul Fiddle declare whom they can hit, and are not used when that is only ours (`cards.ownTargetsByCandidates`).
+- Tag `DEATH_PAYS=n` (all sets): the amber a creature's owner is up when it is destroyed (the Fiends, Brabble, Rad
+  Penny coming back to steal). Fight scoring counts it against a kill (`combat.deathPaysWeight`). Removal and damage
+  choices do not yet.
 
 Still open: "you may exalt" and other new "may" choices take the script's default; archives are taken all or none;
 no damage-combo or play-timing tags for MM cards (`DamageComboTagsTest` exempts dark-minion, hystricog, dark-wave,

@@ -53,6 +53,14 @@ class AiAbRunTest(unittest.TestCase):
         self.assertIn("A 50.0%  B 100.0%  diff +50.0%", out)
         self.assertIn("all 1 decks, 4 paired games: B - A = +50.00%", out)
 
+    def test_vs_tag_plays_every_other_deck_against_the_holders(self):
+        # only Anger (Alpha) carries READY in card-tags.txt
+        out = self.run_ab("--vs-tag", "READY", "--b", "tactical:better=true", "--games", "2")
+        self.assertIn("against holders of READY : 1 decks", out)
+        posted = [m for body in self.api.post_bodies for m in body["matches"]]
+        self.assertTrue(all("a" in (m["deckA"], m["deckB"]) for m in posted))
+        self.assertEqual({m["deckA"] for m in posted} | {m["deckB"] for m in posted}, {"a", "b", "c"})
+
     def test_both_variants_play_the_same_seats_and_seeds(self):
         self.run_ab("--decks", "Alpha", "--b", "tactical:better=true", "--games", "4", "--seed", "70")
         posted = [m for body in self.api.post_bodies for m in body["matches"]]

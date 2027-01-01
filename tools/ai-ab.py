@@ -12,7 +12,7 @@ reads, for cards of the file; the engine and the other side keep the file's tags
 attacking (LOCKS_OPPONENT, AMBER_ENGINE) is read by the deck facing the card, so --vs-card CARD makes every other
 pool deck play the variant against each pool deck that holds CARD (the usual mode); a tag about the holder's own hand
 (SCALING_CONTROL, GREAT_CONTROL: which card to take, archive or discard) is read by the holder: use --decks with the
-holders, or --holders-of CARD for all of them.
+holders, or --holders-of CARD for all of them. --vs-tag TAG is --vs-card for every card with the tag.
 
 --stop MARGIN ends a variant as soon as its result is clear (see LOOKS below); a variant that runs to the end has a
 slightly wider interval than without it, so leave it out for the confirmation run on fresh seeds.
@@ -159,6 +159,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--decks", help="comma-separated name substrings")
     ap.add_argument("--vs-card", help="attackers mode: every other pool deck plays the variant against each deck holding this card")
+    ap.add_argument("--vs-tag", help="like --vs-card, against each deck holding any card with this tag")
     ap.add_argument("--holders-of", help="the decks of the pool that hold this card are the targets")
     ap.add_argument("--holders-tag", help="the decks of the pool that hold any card with this tag in card-tags.txt are the targets")
     ap.add_argument("--top-burst", type=int, help="the N pool decks with the highest burst score")
@@ -179,6 +180,14 @@ def main():
     pdecks = [d for d in decks if d["uuid"] in pool]
     holds = lambda card: [d for d in pdecks if any(c["cardId"] == card for c in get(f"/api/decks/{d['uuid']}")["cards"])]
     attackers = None
+
+    def holding_tag(tag):
+        """The pool decks with a card carrying [tag], with or without a number (DEATH_PAYS=3)."""
+        with open(os.path.join(os.path.dirname(__file__), "..", "src/main/resources/catalog/card-tags.txt")) as f:
+            tagged = {l.split()[0] for l in f
+                      if l.strip() and not l.startswith("#") and any(w.split("=")[0] == tag for w in l.split()[1:])}
+        return [d for d in pdecks if any(c["cardId"] in tagged for c in get(f"/api/decks/{d['uuid']}")["cards"])]
+
     if a.vs_card or a.holders_of:
         holders = holds(a.vs_card or a.holders_of)
         if not holders: raise SystemExit("no pool deck holds that card")
@@ -186,10 +195,13 @@ def main():
     if a.vs_card:
         attackers = holders
         targets = pdecks
+    elif a.vs_tag:
+        attackers = holding_tag(a.vs_tag)
+        if not attackers: raise SystemExit("no pool deck holds that tag")
+        print("against holders of", a.vs_tag, ":", len(attackers), "decks")
+        targets = pdecks
     elif a.holders_tag:
-        tagged = {l.split()[0] for l in open(os.path.join(os.path.dirname(__file__), "..", "src/main/resources/catalog/card-tags.txt"))
-                  if l.strip() and not l.startswith("#") and a.holders_tag in l.split()}
-        targets = [d for d in pdecks if any(c["cardId"] in tagged for c in get(f"/api/decks/{d['uuid']}")["cards"])]
+        targets = holding_tag(a.holders_tag)
         print("holders of", a.holders_tag, ":", len(targets), "decks")
     elif a.holders_of:
         targets = holders
@@ -199,7 +211,7 @@ def main():
         print("burst scores:", {t["name"][:18]: sc[t["uuid"]] for t in targets})
     else:
         targets = []
-        if not a.decks: raise SystemExit("give --decks, --vs-card, --holders-of or --top-burst")
+        if not a.decks: raise SystemExit("give --decks, --vs-card, --vs-tag, --holders-of or --top-burst")
         for s in a.decks.split(","):
             hit = [d for d in pdecks if s.lower() in d["name"].lower()]
             if len(hit) != 1: raise SystemExit(f"deck '{s}' matches {[d['name'] for d in hit]}")

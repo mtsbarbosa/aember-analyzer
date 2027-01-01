@@ -7,6 +7,7 @@ import com.aember.analyzer.domain.ai.tactical.house.HouseScorer
 import com.aember.analyzer.domain.engine.action.Action
 import com.aember.analyzer.domain.engine.action.ActionAbilityUse
 import com.aember.analyzer.domain.engine.action.ActionGenerator
+import com.aember.analyzer.domain.engine.action.FightUse
 import com.aember.analyzer.domain.engine.action.PlayCardAction
 import com.aember.analyzer.domain.engine.action.UseArtifactAction
 import com.aember.analyzer.domain.engine.action.UseCreatureAction
@@ -286,5 +287,15 @@ class MmComboAITest {
             player2 { inPlay("troll") }
         }
         assertThat(best(ours.game, House.UNTAMED)).isInstanceOf(PlayCardAction::class.java)
+    }
+
+    @Test
+    fun `a creature whose death pays its owner is a worse target`() {
+        val board = scenario {
+            player1 { house(House.DIS); inPlay("pitlord") }
+            player2 { inPlay("brabble"); inPlay("ember-imp") }
+        }
+        val fight = (best(board.game, House.DIS) as UseCreatureAction).useType as FightUse
+        assertThat(board.p2.creatures.first { it.instanceId == fight.targetInstanceId }.cardId).isEqualTo("ember-imp")
     }
 }

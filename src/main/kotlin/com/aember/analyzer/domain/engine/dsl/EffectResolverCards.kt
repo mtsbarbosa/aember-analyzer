@@ -495,7 +495,7 @@ internal fun EffectResolver.registerCardEffects() {
             return@register
         }
         opponent.hand.remove(cardId)
-        player.purged.add(cardId)
+        opponent.purged.add(cardId)
         game.log("${player.name} looks at ${opponent.name}'s hand and purges ${cardName(cardId)}")
     }
 }

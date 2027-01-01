@@ -665,7 +665,7 @@ class Phase3BatchETest {
         }
         scenario.run {
             play("imperial-traitor")
-            assertThat(p1.purged).contains("champion-anaphiel")
+            assertThat(p2.purged).contains("champion-anaphiel")
             assertThat(p2.hand).contains("dust-imp")
         }
     }

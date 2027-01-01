@@ -91,6 +91,9 @@ class FightScorer(private val context: AiContext) {
     private fun rebuilds(owner: PlayerState, card: InPlayCard): Boolean =
         owner.creatures.size > 1 && library.cardData(card.cardId)?.tags?.contains(CardTag.REBUILDS) == true
 
+    private fun deathPays(card: InPlayCard): Int =
+        library.cardData(card.cardId)?.tags?.amount(CardTag.DEATH_PAYS) ?: 0
+
     /** Nothing is dealt either way; it only opens the target for a second attacker. */
     private fun elusiveScore(fight: Fight): Pair<Double, String> {
         val (game, attacker, target) = fight
@@ -121,13 +124,17 @@ class FightScorer(private val context: AiContext) {
         val boardDelta = if (!f.kills && !gang) 0.0 else boardControlDelta(game)
         val wipeNet = wipeOnDeathNet(game, f, gang)
         // A kill that wipes the board is worth what the wipe is worth: the trade terms above mean nothing then.
+        // What the deaths pay: theirs costs us, ours gets us something back.
+        val paid = combat.deathPaysWeight * (
+            (if (f.dies) deathPays(attacker) else 0) - (if (f.kills || gang) deathPays(f.receiver) else 0))
         val score = if (wipeNet != null) wipeNet * core.threatRemovalWeight * core.fightWeight else
-            (killValue + survivalBonus - riskPenalty + boardDelta + exitGain) * core.fightWeight
+            (killValue + survivalBonus - riskPenalty + boardDelta + exitGain + paid) * core.fightWeight
         val rationale = buildString {
             append("${fight.label}, threat=${format(targetThreat)}, willKill=${f.kills}, gang=$gang, dies=${f.dies}")
             if (pointless) append(", noPayoff")
             if (exitGain > 0) append(", banExit=${format(exitGain)}")
             if (wipeNet != null) append(", wipeOnDeath=${format(wipeNet)}")
+            if (paid != 0.0) append(", deathPays=${format(paid)}")
             if (f.receiver !== target) append(", damageGoesTo=${f.receiver.cardId}")
             append(", boardDelta=${format(boardDelta)}, survival=${format(survivalBonus)}, risk=${format(riskPenalty)}")
         }

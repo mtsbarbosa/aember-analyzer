@@ -43,6 +43,8 @@ enum class CardTag {
     WANTS_CENTER,
     /** Must give a creature power counters: with none of ours, an enemy one gets them. */
     FORCED_BUFF,
+    /** "DEATH_PAYS=n": destroying it puts its owner n amber up (Brabble, the Fiends; Rad Penny comes back to steal). */
+    DEATH_PAYS,
 
     // Abilities the card has or grants
     /** A "Play:" ability on its own, not "Play/Fight:" and the like. */

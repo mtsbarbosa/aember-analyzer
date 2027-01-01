@@ -6,6 +6,8 @@ data class CombatSettings(
     val wipeOnDeathAware: Boolean = true,
     /** A creature tagged REBUILDS does not die in a fight while its side has another creature. */
     val rebuildAware: Boolean = true,
+    /** Per amber a death pays its owner (tag DEATH_PAYS): a kill is worth that much less, our own death more. */
+    val deathPaysWeight: Double = 1.0,
     /** A fight that cannot kill alone counts when the other ready fighters finish the target (Ether Spider deals no damage). */
     /** A creature tagged LOCKS_OPPONENT=N (Ember Imp) is worth N x [lockWorthPerLevel] more than its body, so we attack it. */
     val lockTargets: Boolean = true,

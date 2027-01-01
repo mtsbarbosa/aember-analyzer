@@ -42,6 +42,10 @@ object CardTagSuggester {
         word(CardTag.STEALS, "steal"),
         counted(CardTag.STEAL, """steal (\d+)"""),
         counted(CardTag.PLAY_STEAL, """play: steal (\d+)"""),
+        // Its own ability only: a granted one is quoted.
+        counted(CardTag.DEATH_PAYS, """(?<![“"])destroyed: (?:your opponent loses 1[^.]*\. if it is not your turn, """ +
+            """your opponent loses |your opponent loses |steal |gain )(\d+)"""),
+        Rule(CardTag.DEATH_PAYS) { _, lower -> "DEATH_PAYS=1".takeIf { "destroyed: shuffle rad penny" in lower } },
         matches(CardTag.CONDITIONAL_STEAL, """if [^.]*,\s*steal"""),
         counted(CardTag.STEAL_ALL_BUT, """steal all but (\d+)"""),
         counted(CardTag.LEAVE_PLAY_OPPONENT_STEALS, """leaves play: your opponent steals (\d+)"""),
