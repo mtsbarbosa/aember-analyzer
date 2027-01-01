@@ -208,7 +208,9 @@ internal val mmUntamedCards: List<Pair<String, CardDefinition>> = listOf(
     },
     card("rapid-evolution") {
         play(custom("Give a creature a +1 power counter for each A you have") {
-            pick("rapid-evolution", all) { mine.maxByOrNull { it.worth } }?.let { addPower(it, p.amber) }
+            // keyteki: any creature and not optional, so with none of ours an enemy gets the counters
+            pick("rapid-evolution", all) { mine.maxByOrNull { it.worth } ?: theirs.minByOrNull { it.worth } }
+                ?.let { addPower(it, p.amber) }
         })
         full()
     },

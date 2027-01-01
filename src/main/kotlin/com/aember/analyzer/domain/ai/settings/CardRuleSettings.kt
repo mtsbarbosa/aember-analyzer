@@ -68,6 +68,8 @@ data class CardRuleSettings(
      * creatures: all ours means the same as above. Off, any enemy creature made them look safe.
      */
     val ownTargetsByCandidates: Boolean = true,
+    /** Rapid Evolution and the brews are not played while only the opponent has a creature to take the counters. */
+    val forcedBuffGuard: Boolean = true,
     /**
      * A sacrifice is weighed on what it gets: Life for a Life is judged as a soft wipe (the creature given up
      * against the one 6D kills) and Skullion is only refused when it would destroy itself.

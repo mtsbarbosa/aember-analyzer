@@ -34,6 +34,14 @@ internal object TargetRules {
         Adjustment(-penalty, "onlyOwnTargets -${format(penalty)}", wastesCard = true)
     }
 
+    /** Rapid Evolution with no creature of ours: the counters would have to go to an enemy. */
+    val forcedBuff = PlayRule { play ->
+        if (!play.settings.cards.forcedBuffGuard || CardTag.FORCED_BUFF !in play.catalog.tags) return@PlayRule null
+        if (play.player.creatures.isNotEmpty() || play.game.opponent().creatures.isEmpty()) return@PlayRule null
+        val penalty = play.settings.cards.ownRemovalPenalty
+        Adjustment(-penalty, "wouldBuffEnemy -${format(penalty)}", wastesCard = true)
+    }
+
     /** Exile: the creature given away is lost to us and gained by them (`cards.giveAwayCost`). */
     val givesCreature = PlayRule { play ->
         val cost = play.settings.cards.giveAwayCost

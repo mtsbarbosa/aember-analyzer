@@ -234,7 +234,7 @@ internal val wcUntamedCards: List<Pair<String, CardDefinition>> = listOf(
             val pick = pick("creed-of-nature", all) {
                 mine.filter { !it.exhausted }
                     .maxByOrNull { it.power }
-                    ?: mine.maxByOrNull { it.power } }
+                    ?: mine.maxByOrNull { it.power } ?: theirs.minByOrNull { it.worth } }
             pick?.let {
                 it.grantedKeywordsThisTurn["skirmish"] = 1
                 it.grantedKeywordsThisTurn["assault"] = it.power

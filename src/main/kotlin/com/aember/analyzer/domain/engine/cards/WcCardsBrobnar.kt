@@ -23,7 +23,7 @@ import com.aember.analyzer.domain.model.House
 private fun brew(): Effect = custom("Give a creature two +1 power counters") {
     // keyteki: any creature, either side
     pick("brew", all) {
-        mine.maxByOrNull { it.power - it.damage } }
+        mine.maxByOrNull { it.power - it.damage } ?: theirs.minByOrNull { it.worth } }
         ?.let { addPower(it, 2) }
 }
 

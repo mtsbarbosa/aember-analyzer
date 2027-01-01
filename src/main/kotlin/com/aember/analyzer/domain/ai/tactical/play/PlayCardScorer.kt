@@ -77,7 +77,7 @@ class PlayCardScorer(
         AmberRules.grumpBuggy,
         KeyCheatRules.ownAmberCost,
         KeyCheatRules.keyImpSelfLock,
-        TargetRules.onlyOwnTargets,
+        TargetRules.onlyOwnTargets, TargetRules.forcedBuff,
         WcRules.crassosaurus,
         AmberRules.reapSteal,
         AmberRules.readyCount,

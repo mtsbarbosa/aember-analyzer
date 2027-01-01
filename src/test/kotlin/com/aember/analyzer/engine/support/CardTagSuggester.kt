@@ -29,6 +29,7 @@ object CardTagSuggester {
 
     private val rules: List<Rule> = listOf(
         has(CardTag.WANTS_CENTER) { _, lower -> "in the center of your battleline" in lower },
+        matches(CardTag.FORCED_BUFF, """play: (choose a creature\. give it|give a creature) [^.]*\+1 power counter"""),
         has(CardTag.PLAY) { text, _ -> "Play:" in text },
         matches(CardTag.PLAY_COMBINED, """play/(fight|reap)"""),
         has(CardTag.MENTIONS_PLAY) { text, _ -> "Play" in text },

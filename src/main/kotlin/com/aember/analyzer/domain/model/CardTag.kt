@@ -41,6 +41,8 @@ enum class CardTag {
     ARCHIVES_NEIGHBORS,
     /** Does something "in the center of your battleline" (Captain Val Jericho): creatures are placed around it. */
     WANTS_CENTER,
+    /** Must give a creature power counters: with none of ours, an enemy one gets them. */
+    FORCED_BUFF,
 
     // Abilities the card has or grants
     /** A "Play:" ability on its own, not "Play/Fight:" and the like. */

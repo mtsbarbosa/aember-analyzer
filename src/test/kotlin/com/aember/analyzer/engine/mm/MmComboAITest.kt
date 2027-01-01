@@ -270,4 +270,21 @@ class MmComboAITest {
         }
         assertThat(best(one.game, House.DIS)).isInstanceOf(UseArtifactAction::class.java)
     }
+
+    @Test
+    fun `rapid evolution goes to an enemy when we have no creature, so it is not played then`() {
+        val alone = scenario {
+            player1 { house(House.UNTAMED); hand("rapid-evolution"); amber = 4 }
+            player2 { inPlay("troll") }
+        }
+        assertThat(best(alone.game, House.UNTAMED)).isNotInstanceOf(PlayCardAction::class.java)
+        alone.play("rapid-evolution")
+        assertThat(alone.p2.creatures.single().power).isGreaterThan(8)
+
+        val ours = scenario {
+            player1 { house(House.UNTAMED); hand("rapid-evolution"); amber = 4; inPlay("niffle-ape", exhausted = true) }
+            player2 { inPlay("troll") }
+        }
+        assertThat(best(ours.game, House.UNTAMED)).isInstanceOf(PlayCardAction::class.java)
+    }
 }
