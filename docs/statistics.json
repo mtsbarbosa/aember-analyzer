@@ -21,9 +21,9 @@
     ]
   },
   "tracked": {
-    "probe": 69948,
-    "ab": 23856356,
-    "ladder": 19883760,
+    "probe": 71568,
+    "ab": 23859852,
+    "ladder": 20322660,
     "audit": 600,
     "trace": 50255,
     "positions": 2398400
