@@ -49,6 +49,14 @@ class FidelityInventoryTest(ToolTestCase):
         self.assertEqual(self.inventory.parse_set_cards(self.cards, "Aoa"),
                          {"one": ("FULL", ""), "two": ("PARTIAL", "half")})
 
+    def test_reads_cards_made_by_the_gigantic_helper_and_added_on_one_line(self):
+        self.write(self.path("cards", "MmCardsBig.kt"),
+                   'private fun bothHalves(bottom: String) = listOf(card(bottom, block), card("${bottom}2", block))\n'
+                   'val z =\n    bothHalves("big") {\n        full()\n    } + card("search") {\n'
+                   '        partial("no search")\n    }\n')
+        self.assertEqual(self.inventory.parse_set_cards(self.cards, "Mm"),
+                         {"big": ("FULL", ""), "big2": ("FULL", ""), "search": ("PARTIAL", "no search")})
+
     def inventory_run(self, *extra):
         pack = self.path("pack.json")
         self.write(pack, json.dumps({"cards": [

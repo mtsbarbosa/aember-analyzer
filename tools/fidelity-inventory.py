@@ -160,7 +160,7 @@ def parse_dsl_levels(path):
     out = {}
     for chunk in re.split(r'\n\s*card\("', src)[1:]:
         cid = chunk.split('"', 1)[0]
-        m = re.search(r'fidelity\(FidelityLevel\.(\w+),\s*"([^"]*)"', chunk)
+        m = re.search(r'fidelity\(\s*FidelityLevel\.(\w+),\s*"([^"]*)"', chunk)
         if m:
             out[cid] = (m.group(1), m.group(2), "NoEffect" in chunk)
     return out
@@ -196,7 +196,7 @@ def parse_override_ids(core_cards_kt, cards_dir=None):
         src = open(path).read()
         for chunk in re.split(r'\n\s*card\("', src)[1:]:
             cid = chunk.split('"', 1)[0]
-            m = re.search(r'fidelity\(FidelityLevel\.(\w+),\s*"([^"]*)"', chunk)
+            m = re.search(r'fidelity\(\s*FidelityLevel\.(\w+),\s*"([^"]*)"', chunk)
             out[cid] = (m.group(1), m.group(2)) if m else ("UNKNOWN", "")
     return out
 
@@ -205,15 +205,21 @@ def parse_set_cards(cards_dir, prefix):
     """card id -> (level, notes) for the hand-written files of a later set, which declare full() / partial("...")."""
     out = {}
     for path in sorted(pathlib.Path(cards_dir).glob(f"{prefix}Cards*.kt")):
-        for chunk in re.split(r'\n\s*card\("', path.read_text())[1:]:
+        # `card("id")` anywhere on a line, and `bothHalves("id")`, which makes `id` and `id2` (gigantic creatures).
+        parts = re.split(r'\b(card|bothHalves)\("', path.read_text())[1:]
+        for helper, chunk in zip(parts[::2], parts[1::2]):
             cid = chunk.split('"', 1)[0]
+            if not re.fullmatch(r"[a-z0-9-]+", cid):
+                continue  # the helper's own `card("${bottom}2")`
             partial = re.search(r'\bpartial\("([^"]*)"\)', chunk)
             if partial:
-                out[cid] = ("PARTIAL", partial.group(1))
+                level = ("PARTIAL", partial.group(1))
             elif re.search(r'\bfull\(', chunk):
-                out[cid] = ("FULL", "")
+                level = ("FULL", "")
             else:
-                out[cid] = ("UNKNOWN", "")
+                level = ("UNKNOWN", "")
+            for made in (cid, cid + "2") if helper == "bothHalves" else (cid,):
+                out[made] = level
         # Cards built by a shared helper declare their level inside it.
         for cid in re.findall(r'\bambassador\("([a-z0-9-]+)"', path.read_text()):
             out[cid] = ("FULL", "")
