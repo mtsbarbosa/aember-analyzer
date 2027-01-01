@@ -6,7 +6,7 @@ Last updated: 2026-12-31
 
 Read this section first. The rest of the file is reference and history; where they disagree, this section wins.
 
-### State (2026-12-31, after batch 158)
+### State (2026-12-31, after batch 160)
 
 - Branch `feature/fidelity-deck-audits`. Check `git status` for uncommitted work.
 - Sets: CotA, Age of Ascension and Worlds Collide (with its anomalies). All cards of those sets have a script; 508
@@ -15,17 +15,15 @@ Read this section first. The rest of the file is reference and history; where th
 - Pools: `cota` (52 decks), `aoa` (35), `wc` (38) and `all`, their union (125). Seed lists `<pool>-pool.txt`, hand
   tiers `docs/deck-pool/<pool>-tiers.json`, trackers `docs/deck-pool/<pool>.md`; the live pools are in
   `.simulations/pools/` (gitignored).
-- Current ladders (batch 158 code; `wc` and `all` were rerun on 2026-12-31 after 10 decks were added to `wc` for cards
-  no deck or only one deck had, so they have no comparison with the ones before; `aoa` is the batch 157 one, which the
-  CotA-only change of 158 does not touch; seed 12345, 30 matches per pairing),
+- Current ladders (batch 160, all four pools; seed 12345, 30 matches per pairing),
   published as `docs/deck-pool/<pool>-ladder.md` and `.html`:
 
   | Pool   | Batch                                  | Tier Spearman |
   |--------|----------------------------------------|---------------|
-  | `cota` | `266a0e67-dc0d-427b-8b0c-614daeba4415` | 0.783         |
-  | `aoa`  | `46966def-2639-4647-8ad7-79e625e7ea09` | 0.781         |
-  | `wc`   | `fa9d7ae1-1a5d-4a3f-a31e-0fca77f12aa8` | 0.787         |
-  | `all`  | `4e3f72ca-7aa9-440e-a6f6-0e86b7ba0c7c` | 0.781         |
+  | `cota` | `c4079ea3-0480-4583-a4c1-f8e945ef9897` | 0.784         |
+  | `aoa`  | `17d8e69e-1220-409f-8f52-470314bcc06b` | 0.782         |
+  | `wc`   | `2ecf7ebc-4c74-4ddb-9f24-719e39e77720` | 0.786         |
+  | `all`  | `1a77883c-e6df-4e73-9041-d3a08d3fe2b0` | 0.783         |
 
   The last published ladder of each pool is tracked in `baselines/<pool>/`, so any machine has a previous one to
   compare with (`.simulations/` is per machine).
