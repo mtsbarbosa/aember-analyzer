@@ -102,5 +102,9 @@ data class CardRuleSettings(
      * Combat Pheromones / Sigil style Omnis (sacrifice, use cards of a house this turn) are fired only off that house and with a
      * ready card to use. Off, they went as soon as they could: 40% on a turn of their own house, half followed by no use.
      */
-    val mayUseGuard: Boolean = true
-)
+    val mayUseGuard: Boolean = true,
+    /**
+     * Half a gigantic creature is not discarded while the other half is held or archived. Waiting with a lone half
+     * while the other is still in the deck lost (batch 162), and so did leaving it out of the house choice.
+     */
+    val giganticPair: Boolean = true)

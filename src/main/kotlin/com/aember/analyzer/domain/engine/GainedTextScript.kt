@@ -37,6 +37,7 @@ class GainedTextScript(private val own: CardScript, gained: List<CardScript>) : 
     override fun readiesEntering(source: InPlayCard, controller: PlayerState, house: com.aember.analyzer.domain.model.House) =
         all.any { it.readiesEntering(source, controller, house) }
     override fun blanksArtifacts() = all.any { it.blanksArtifacts() }
+    override fun tauntsNeighborsNeighbors() = all.any { it.tauntsNeighborsNeighbors() }
     override fun onDestroyed(game: GameState, player: PlayerState, card: InPlayCard) = all.forEach { it.onDestroyed(game, player, card) }
     override fun onNeighborDestroyed(game: GameState, player: PlayerState, card: InPlayCard, neighbor: InPlayCard) =
         all.forEach { it.onNeighborDestroyed(game, player, card, neighbor) }

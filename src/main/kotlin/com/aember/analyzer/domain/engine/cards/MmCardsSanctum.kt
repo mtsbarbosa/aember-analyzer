@@ -23,6 +23,13 @@ import com.aember.analyzer.domain.model.House
 private fun Ctx.inPlayNow(card: InPlayCard) = card in g.player(card.controllerIndex).creatures
 
 internal val mmSanctumCards: List<Pair<String, CardDefinition>> = listOf(
+    card("lady-loreena") {
+        hooks {
+            tauntsNeighborsNeighbors = true
+            protectsNeighbors = true
+        }
+        full()
+    },
     card("angry-mob") {
         beforeFight(custom("You may discard cards from the top of your deck until you discard an Angry Mob; " +
                 "put it into your hand") {

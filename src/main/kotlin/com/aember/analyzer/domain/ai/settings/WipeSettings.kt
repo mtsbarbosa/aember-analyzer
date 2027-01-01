@@ -55,6 +55,8 @@ data class WipeSettings(
     val aoaWipes: Boolean = true,
     /** Wipe tags and victim lists for WC cards (`ai/situational-cards-wc.txt`). */
     val wcWipes: Boolean = true,
+    /** Wipe tags for MM cards (`ai/situational-cards-mm.txt`). */
+    val mmWipes: Boolean = true,
     /** Quintrino Flux is judged as a soft wipe (batch 136): it always costs a friendly creature, so it needs a net gain. */
     val quintrinoJudged: Boolean = true,
     /** Bounce-all cards (Hysteria) credit our own creatures with a replayable Play: effect (human logs). */

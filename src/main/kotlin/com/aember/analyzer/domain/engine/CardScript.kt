@@ -329,5 +329,8 @@ interface CardScript {
     /** "While this is in your archives, you may pick up any number of cards in your archives" (The Archivist). */
     fun allowsPartialArchivePickup(): Boolean = false
 
+    /** "[Its] taunt also applies to its neighbors' neighbors" (Lady Loreena). */
+    fun tauntsNeighborsNeighbors(): Boolean = false
+
     fun fidelity(): CardFidelity = CardFidelity(level = FidelityLevel.VANILLA, notes = "No fidelity metadata")
 }

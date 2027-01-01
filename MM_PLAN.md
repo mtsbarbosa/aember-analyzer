@@ -5,13 +5,14 @@ checkout (`695400f37`).
 
 ## Progress
 
-On branch `feature/mass-mutation`. No AI setting changed, no ladder run.
+On branch `feature/mass-mutation`.
 
 - 2026-12-31: Phase A done (catalog, import, fixtures, tooling); 215 of the 261 new cards.
-- 2027-01-01: B1 to B4 done; 260 of 261 new cards, 259 verified. Lady Loreena is left; the taunt rule it needs is in
-  (batch 161).
-- The regression check was made with `tools/ai-trace.py` against the build before the engine work, not with ladders.
-- Not started: D, E. Phase 0's "identical ladders after import" gate is not checked.
+- 2027-01-01: B1 to B4 done; all 261 new cards (Lady Loreena after the taunt rule of batch 161).
+- 2027-01-01 (batch 162): Phase D first pass and Phase E done: owner pool of 28 decks, `mm` and `all` ladders published,
+  `cota`, `aoa` and `wc` ratings identical to batch 161.
+- The engine regression check was made with `tools/ai-trace.py` against the build before the engine work.
+- Open from Phase D: "you may exalt" choices, play-timing and damage-combo tags, card and combo reviews.
 
 What the mechanics do and what differs from keyteki: `docs/fidelity/mm-mechanics.md`. Later-set cases:
 `docs/fidelity/mm-later-set-notes.md`.

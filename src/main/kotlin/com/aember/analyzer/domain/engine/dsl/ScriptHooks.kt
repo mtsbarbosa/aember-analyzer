@@ -39,6 +39,7 @@ class ScriptHooks {
     var returnsFromDiscardOnHouse: House? = null
     var blanksArtifacts = false
     var partialArchivePickup = false
+    var tauntsNeighborsNeighbors = false
     var hostRestrictions: List<SelfRestriction> = emptyList()
     var immuneToDamageFrom: ((InPlayCard) -> Boolean)? = null
     var stealsInsteadOfDamage = false
@@ -71,5 +72,5 @@ class ScriptHooks {
             redirectsNeighborDamage || protectsNeighbors || purgesDestroyedCreatures || staticBehaviors.isNotEmpty() ||
             blocksOpponentBonusIcons || takesCopiedBonusIcons || hostRestrictions.isNotEmpty() || stealsInsteadOfDamage ||
             copiesNeighborFightDamage || blocksDestroyedAbilities ||
-            blanksArtifacts || partialArchivePickup
+            blanksArtifacts || partialArchivePickup || tauntsNeighborsNeighbors
 }

@@ -1,6 +1,7 @@
 package com.aember.analyzer.domain.ai.tactical.choices
 
 import com.aember.analyzer.domain.ai.tactical.AiContext
+import com.aember.analyzer.domain.ai.tactical.completesGigantic
 import com.aember.analyzer.domain.ai.tactical.valuation.CardPlayValuation
 import com.aember.analyzer.domain.engine.model.GameState
 import com.aember.analyzer.domain.engine.model.PlayerState
@@ -48,6 +49,7 @@ class HandPicks(private val context: AiContext, private val cardValue: CardPlayV
         val held = hand.groupingBy { house(it, me) }.eachCount()
         return hand.minWithOrNull(
             compareBy<String> { tier(it, game, me) }
+                .thenBy { context.settings.cards.giganticPair && completesGigantic(me, it) }
                 .thenBy { house(it, me) == me.activeHouse }
                 .thenBy { held[house(it, me)] ?: 0 }
                 .thenBy { value(it, game, me) }

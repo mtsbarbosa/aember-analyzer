@@ -267,7 +267,7 @@ def main():
         })
 
     pool = os.path.basename(args.tiers).removesuffix("-tiers.json") if args.tiers else "cota"
-    title_map = {"cota": "CotA", "aoa": "AoA", "all": "All sets"}
+    title_map = {"cota": "CotA", "aoa": "AoA", "wc": "WC", "mm": "MM", "all": "All sets"}
     data = {
         "title": f"{title_map.get(pool, pool)} ladder — {len(decks)} decks",
         "pool": pool,

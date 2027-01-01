@@ -52,4 +52,20 @@ class TauntParityTest {
         val s = board("champion-anaphiel", "inka-the-spider", attacker = "champion-anaphiel")
         assertThat(s.targetsOf("champion-anaphiel")).containsExactly("champion-anaphiel")
     }
+
+    // lady-loreena (MM)
+
+    @Test
+    fun `lady loreena's taunt also covers her neighbors' neighbors`() {
+        val s = scenario {
+            player1 { house(House.DIS); inPlay("gub") }
+            player2 {
+                listOf("grey-monk", "lamindra", "champion-anaphiel", "bulwark", "lady-loreena", "francus", "redlock",
+                    "gamgee").forEach { inPlay(it) }
+            }
+        }
+        s.chooseHouse(House.DIS)
+        assertThat(s.targetsOf("gub"))
+            .containsExactlyInAnyOrder("grey-monk", "champion-anaphiel", "lady-loreena", "gamgee")
+    }
 }

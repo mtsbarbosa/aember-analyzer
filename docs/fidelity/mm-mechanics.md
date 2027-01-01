@@ -1,19 +1,13 @@
 # Mass Mutation: what is in, what is pending
 
-State on 2027-01-01, keyteki `695400f37`. No AI setting was changed and no ladder was run.
+State on 2027-01-01 (batch 162), keyteki `695400f37`.
 
 ## Coverage
 
 - 425 ids: 164 reprints (they reuse their scripts) and 261 new.
-- New: **260 implemented**, 1 pending (`src/test/resources/fidelity/mm-pending.txt`).
-- Of the 260, 259 are in `verified-cards.txt`. Not listed: library-card (simultaneous triggers have a fixed order, which
-  changes what it does).
+- New: **261 implemented**; 260 are in `verified-cards.txt`. Not listed: library-card (simultaneous triggers have a
+  fixed order, which changes what it does).
 - Card files: `domain/engine/cards/Mm*.kt`. Tests: `engine/mm/`.
-
-**Pending: lady-loreena** ("taunt also protects neighbors' neighbors"). The taunt rule it builds on is in since batch 161
-(`FightRules.shieldedByTaunt`); the card itself is not written yet.
-
-Do not rate an MM deck yet: there is no `mm` pool and the AI has not been taught the new mechanics (Phase D).
 
 ## How the new mechanics work
 
@@ -80,15 +74,16 @@ Found in earlier sets while running their waiting cases, **not changed**:
   cards of the set's pack.
 - Cyber-Clone copies the card itself, not what it may be a copy of (a copied Mimic Gel gives 0 power).
 
-## Left of the plan
+## What the AI does with them (batch 162)
 
-Lady Loreena, Phase 0's "ladders identical after import" gate (no ladders were run), Phase D (AI) and
-Phase E (pool, ladders, rating).
+- Wipe tags: `ai/situational-cards-mm.txt` (`wipes.mmWipes`); the victims come from the card scripts.
+- Gigantic creatures: a half is kept when the other half is held or archived (`cards.giganticPair`). Waiting with a
+  lone half while the other is in the deck lost (-1.08% ±0.45), and so did leaving a lone half out of the house choice
+  (-1.73% ±0.62).
+- Bonus icons: amber icons count like printed amber. A value for capture, damage and draw icons changed nothing and was
+  removed. A damage icon picks its target like any damage; a capture icon goes on the creature hardest to kill.
+- `greed` is tagged `AMBER_ENGINE=4`: the other side gains by killing it.
 
-For Phase D:
-
-- `DamageComboTagsTest` exempts dark-minion, hystricog, dark-wave, pincerator, legion-s-march, z-ray-blaster and
-  deusillus from the damage-combo AI tag, and `PlayTimingTagsTest` exempts dark-mber-vault. Each needs a decision.
-- The AI knows nothing new: it treats a lone gigantic half like any card in hand, does not count a top half's icons
-  when it values playing the creature, takes all of its archives or none, and takes the default in the new "may"
-  choices.
+Still open: "you may exalt" and other new "may" choices take the script's default; archives are taken all or none;
+no damage-combo or play-timing tags for MM cards (`DamageComboTagsTest` exempts dark-minion, hystricog, dark-wave,
+pincerator, legion-s-march, z-ray-blaster and deusillus, `PlayTimingTagsTest` dark-mber-vault).

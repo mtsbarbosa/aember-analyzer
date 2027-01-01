@@ -6,24 +6,25 @@ Last updated: 2026-12-31
 
 Read this section first. The rest of the file is reference and history; where they disagree, this section wins.
 
-### State (2027-01-01, after batch 161)
+### State (2027-01-01, after batch 162)
 
-- Branch `feature/fidelity-deck-audits`. Check `git status` for uncommitted work.
-- Sets: CotA, Age of Ascension and Worlds Collide (with its anomalies). All cards of those sets have a script; 508
-  catalog cards are verified against keyteki specs (`fidelity/verified-cards.txt`). Mass Mutation is partly
-  in (`MM_PLAN.md`, Progress).
-- Pools: `cota` (52 decks), `aoa` (35), `wc` (38) and `all`, their union (125). Seed lists `<pool>-pool.txt`, hand
-  tiers `docs/deck-pool/<pool>-tiers.json`, trackers `docs/deck-pool/<pool>.md`; the live pools are in
+- Branch `feature/mass-mutation` (batch 161 and later are not on `feature/fidelity-deck-audits`). Check `git status` for
+  uncommitted work.
+- Sets: CotA, Age of Ascension, Worlds Collide (with its anomalies) and Mass Mutation. All cards of those sets have a
+  script; 768 catalog cards are verified against keyteki specs (`fidelity/verified-cards.txt`).
+- Pools: `cota` (52 decks), `aoa` (35), `wc` (38), `mm` (28) and `all`, their union (153). Seed lists `<pool>-pool.txt`,
+  hand tiers `docs/deck-pool/<pool>-tiers.json`, trackers `docs/deck-pool/<pool>.md`; the live pools are in
   `.simulations/pools/` (gitignored).
-- Current ladders (batch 161, all four pools; seed 12345, 30 matches per pairing),
+- Current ladders (batch 162, all five pools; seed 12345, 30 matches per pairing),
   published as `docs/deck-pool/<pool>-ladder.md` and `.html`:
 
   | Pool   | Batch                                  | Tier Spearman |
   |--------|----------------------------------------|---------------|
-  | `cota` | `040360e3-c310-4fd0-8079-67227b518031` | 0.776         |
-  | `aoa`  | `e8002323-b43a-4c03-a45c-e5a6c73a8571` | 0.785         |
-  | `wc`   | `252d2b5d-8b54-4ad5-994e-40bad2126396` | 0.788         |
-  | `all`  | `32c8abf4-ceba-430e-9f14-fc87c802aa3d` | 0.779         |
+  | `cota` | `7fbbff19-e852-4385-809f-833e71cfa62e` | 0.776         |
+  | `aoa`  | `8f0de726-7b5f-45b3-b9b1-d2d3ab8d6eac` | 0.785         |
+  | `wc`   | `50efaf4b-8069-4822-9997-9dbf50e9c761` | 0.788         |
+  | `mm`   | `0f1cd563-0d9a-4841-82cf-98749655441b` | 0.631         |
+  | `all`  | `cdd0716d-b1f5-49fb-bc37-075241163021` | 0.760         |
 
   The last published ladder of each pool is tracked in `baselines/<pool>/`, so any machine has a previous one to
   compare with (`.simulations/` is per machine).
@@ -55,9 +56,11 @@ Read this section first. The rest of the file is reference and history; where th
    alternating), set `points` to the ladder gap minus the replayed gap (drop the entry if the ladder gap is now under
    25), and update `batch` and `gapWhenEntered`. The pages pick up a new entry on the next publish, or by running
    `tools/ladder-html.py` again on the published batch.
-4. **Mass Mutation** is in the engine (2027-01-01): 260 of 261 new cards, with enhancements, bonus icons and
-   gigantic creatures; Lady Loreena is left (its taunt rule is in since batch 161). No pool, ladder or AI work yet (Phases D and E of
-   `MM_PLAN.md`); do not rate an MM deck. See `docs/fidelity/mm-mechanics.md`.
+4. **Mass Mutation** (batch 162) has its pool, ladders and a first AI pass. Open: card and combo reviews with the owner
+   (the sim puts Xuxa, Mentor Givalever, Gaston and Windvision well under their tiers and Jacqueline well over; none of
+   them investigated), "you may exalt" choices (still each script's default), play-timing and damage-combo tags for MM
+   cards, and holding a lone gigantic half, which lost in the sim although people do it. See
+   `docs/fidelity/mm-mechanics.md`.
 
 ### How the owner wants the work done
 
@@ -76,7 +79,7 @@ Read this section first. The rest of the file is reference and history; where th
 6. Add one row to the table in `docs/fidelity/anomaly-fix-log.md`, including results that were neutral or negative.
    Update "State" above with the batch number and the ladder ids.
 
-Ladders: run all three pools when a change can touch both sets (`POOL=cota|aoa|all tools/rerun-ladder.sh`), only `aoa` and `all` for an AoA-only card. Publish with `tools/ladder-publish.sh <new batch> "" <pool>`, using the full id: the previous ladder is then the tracked one in `baselines/<pool>/`, which publishing replaces with the new batch (commit it with the pages). In `ai-ab.py` output B is the `--b` variant, so with a new default tested as `--b switch=false` a negative B - A favours the change.
+Ladders: run every pool a change can touch plus `all` (`POOL=cota|aoa|wc|mm|all tools/rerun-ladder.sh`), e.g. only `aoa` and `all` for an AoA-only card. Publish with `tools/ladder-publish.sh <new batch> "" <pool>`, using the full id: the previous ladder is then the tracked one in `baselines/<pool>/`, which publishing replaces with the new batch (commit it with the pages). In `ai-ab.py` output B is the `--b` variant, so with a new default tested as `--b switch=false` a negative B - A favours the change.
 
 Publishing: without a previous ladder over the same pool and settings (the first run after the pool changes) `tools/ladder-publish.sh` publishes standings and page with no comparison. With no batch id it publishes the pool's latest ladder on disk, and runs one first (`tools/ladder-publish.sh "" "" wc`, app running) when there is none or all are older than the tracked baseline. `rerun-ladder.sh` prints a status line before the JSON if stderr is merged into the output.
 
@@ -453,8 +456,8 @@ Decisions saved as data, for repeatable scenarios (`tools/positions.py` wraps bo
 
 ### Deck Pools
 
-Named pools (`cota`, `aoa`, `wc`) back single-deck rating. `all` is not stored: it is the union of the pools in
-`aember.pools.all-members` (default `cota,aoa,wc`), its tier labels are merged from theirs (set-relative, so indicative
+Named pools (`cota`, `aoa`, `wc`, `mm`) back single-deck rating. `all` is not stored: it is the union of the pools in
+`aember.pools.all-members` (default `cota,aoa,wc,mm`), its tier labels are merged from theirs (set-relative, so indicative
 only), and add, remove and delete on it are rejected. `POOL=aoa|wc|all` works with `tools/rerun-ladder.sh`, and
 `tools/ladder-publish.sh <batch> "" <pool>` publishes them. Pools persist as `.simulations/pools/{key}.json`
 and seed lazily from `{aember.pools.seed-dir}/{key}-pool.txt` (default dir = working dir; `cota-pool.txt`).
@@ -561,8 +564,8 @@ src/main/kotlin/com/aember/analyzer/
 ## Current State
 
 ### What works
-- PostgreSQL catalog seeded with Call of the Archons (`CotA`, expansion 341), Age of Ascension (`AoA`, 435) and
-  Worlds Collide (`WC`, 452, anomalies 453).
+- PostgreSQL catalog seeded with Call of the Archons (`CotA`, expansion 341), Age of Ascension (`AoA`, 435),
+  Worlds Collide (`WC`, 452, anomalies 453) and Mass Mutation (`MM`, 479).
 - Master Vault deck import by UUID or local JSON file; decks persisted via JPA.
 - Full turn structure: setup, key phase, house phase, main phase, ready/draw/end phases.
 - Creatures enter play **exhausted** (per keyteki `PutIntoPlayAction`), except when a card says otherwise: Speed Sigil readies the first creature played each turn and Silvertooth readies itself. Out-of-turn plays (e.g. `playTopCard` effects) also enter exhausted.
@@ -586,13 +589,14 @@ src/main/kotlin/com/aember/analyzer/
 
 ### DSL / Card Coverage
 
-All cards of the three sets are registered in `infrastructure/config/CardLibraryConfig.kt`
+All cards of the four sets are registered in `infrastructure/config/CardLibraryConfig.kt`
 (`buildCoreCardLibrary`, used by the app and the tests). A card id is implemented once, by the set that had it first.
 Files in `domain/engine/cards/`:
 
 - `CoreSetDslCards.kt`: the Core cards generated by `tools/generate-core-cards.py` (Core only).
 - `CoreCards.kt` and `DslOverrides*.kt`: hand-written Core cards that replace generated ones.
-- `AoaCards*.kt` (with `AoaSupport.kt`) and `WcCards*.kt` (with `WcSupport.kt`): the later sets, all hand-written.
+- `AoaCards*.kt` (with `AoaSupport.kt`), `WcCards*.kt` (with `WcSupport.kt`) and `MmCards*.kt` (with `MmSupport.kt`):
+  the later sets, all hand-written.
 
 A card is either a DSL block (`card("id") { ... }`) or a `CardScript`. `CardScript` carries the static hooks (enters
 ready or stunned, damage redirection, amber capture, fight damage, static effects, replacements, restrictions), so
@@ -884,12 +888,11 @@ Structural gaps; smaller ones are under "Open items".
    batches made the choices scriptable and batch 145 gave the AI the damage, destroy and abduct targets. Destroy, stun
    and return effects still use the default.
 3. **Omni / Action timing**: cross-house Action abilities on non-Omni cards are not supported.
-4. **Mass Mutation** has no pool, ladder or AI coverage yet. Later sets are not seeded.
+4. Sets after Mass Mutation are not seeded.
 
 ## Importing Cards from a New Set (keyteki → engine)
 
-CotA (341), AoA (435) and WC (452 / 453) are in. `MM_PLAN.md` is the detailed plan for the next set and wins where it
-differs from this checklist.
+CotA (341), AoA (435), WC (452 / 453) and MM (479) are in. `MM_PLAN.md` records how the last one was added.
 
 **Source data** (keyteki checkout at `~/work/keyteki`; never edit pack files, keyteki corrects them in
 `master-vault-data/overrides.json`):

@@ -32,10 +32,12 @@ class SimulationService(
     // A missing deck throws inside the lambda, which stores nothing, so a later import is picked up.
     private val decks = ConcurrentHashMap<String, Deck>()
 
-    private fun deck(uuid: String): Deck =
-        decks.computeIfAbsent(uuid) {
-            deckRepository.findByUuid(it) ?: throw IllegalArgumentException("Deck not found: $it")
-        }
+    // Loaded outside computeIfAbsent: that holds a monitor, which pins a virtual thread through the database call and
+    // can leave every carrier waiting until the connection pool times out.
+    private fun deck(uuid: String): Deck = decks[uuid] ?: run {
+        val loaded = deckRepository.findByUuid(uuid) ?: throw IllegalArgumentException("Deck not found: $uuid")
+        decks.putIfAbsent(uuid, loaded) ?: loaded
+    }
 
     fun simulate(
         deckUuidA: String,

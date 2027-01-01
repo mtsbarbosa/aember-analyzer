@@ -993,3 +993,5 @@ niffle-kong2
 ultra-gravitron
 ultra-gravitron2
 it-s-coming
+# Lady Loreena (TauntParityTest).
+lady-loreena

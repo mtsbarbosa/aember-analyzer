@@ -76,6 +76,10 @@ def main():
     s.check("filter decks by house", "GET", "/api/decks?house=" + decks[0]["houses"][0])
     s.check("filter decks by expansion", "GET", "/api/decks?expansion=341")
     s.check("get deck", "GET", f"/api/decks/{d[0]}", verify=lambda x: x["uuid"] == d[0])
+    mm = [x["uuid"] for x in decks if x.get("expansion") == 479]
+    if mm:  # copies with bonus icons and gigantic creatures go through import, storage and play
+        s.check("simulate a Mass Mutation deck", "GET", f"/api/simulate/{mm[0]}/{d[0]}?seed=42",
+                verify=lambda x: "statistics" in x or "winner" in str(x).lower())
 
     print("[single simulation]")
     s.check("simulate (summary)", "GET", f"/api/simulate/{d[0]}/{d[1]}?seed=42", verify=lambda x: "statistics" in x or "winner" in str(x).lower())

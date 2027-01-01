@@ -30,7 +30,7 @@ class WipeValuation(
     private val epicQuest: EpicQuestPlan = EpicQuestPlan(library, settings)
 ) {
 
-    val tags: Map<String, SituationalTag> by lazy { knowledge.situationalTags(settings.wipes.aoaWipes, settings.wipes.wcWipes)
+    val tags: Map<String, SituationalTag> by lazy { knowledge.situationalTags(settings.wipes.aoaWipes, settings.wipes.wcWipes, settings.wipes.mmWipes)
         .filterKeys { settings.wipes.quintrinoJudged || it != "quintrino-flux" }
         .filterKeys { settings.cards.sacrificeJudged || it != "life-for-a-life" } }
 

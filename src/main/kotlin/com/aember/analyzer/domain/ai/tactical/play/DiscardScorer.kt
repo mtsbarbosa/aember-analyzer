@@ -5,6 +5,7 @@ import com.aember.analyzer.domain.ai.tactical.effectiveHouseOf
 import com.aember.analyzer.domain.ai.PlayTiming
 import com.aember.analyzer.domain.ai.SituationalTag
 import com.aember.analyzer.domain.ai.tactical.AiContext
+import com.aember.analyzer.domain.ai.tactical.completesGigantic
 import com.aember.analyzer.domain.ai.tactical.ScoredAction
 import com.aember.analyzer.domain.ai.tactical.ScoringFormulas
 import com.aember.analyzer.domain.ai.tactical.format
@@ -44,10 +45,15 @@ class DiscardScorer(private val context: AiContext, private val combo: DamageCom
         if (conditional != null && !conditional.useful && conditional.worthHolding) keep += settings.keys.conditionalHoldKeep
         keep += epicQuestKeep(me, id)
         keep += abductionKeep(game, me)
+        keep += giganticKeep(me, id)
 
         val reason = reason(id, me, keep, cheatHold, cheatNeed, conditional)
         return ScoredAction(action, settings.core.discardWeight - keep, reason + wipeNote(game, id))
     }
+
+    /** A complete gigantic creature is not broken up. */
+    private fun giganticKeep(me: PlayerState, id: String): Double =
+        if (settings.cards.giganticPair && completesGigantic(me, id)) 1.0 else 0.0
 
     /** With a Key Abduction forge there to be had, every card in hand counts toward it: nothing is thrown away. */
     private fun abductionKeep(game: GameState, me: PlayerState): Double {

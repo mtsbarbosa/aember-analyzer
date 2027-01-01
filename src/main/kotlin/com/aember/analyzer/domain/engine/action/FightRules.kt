@@ -69,7 +69,10 @@ class FightRules(private val library: CardLibrary) {
     fun shieldedByTaunt(line: List<InPlayCard>, target: InPlayCard): Boolean {
         if (target.hasKeyword(Keyword.TAUNT)) return false
         val at = line.indexOfFirst { it.instanceId == target.instanceId }
-        return at >= 0 && listOfNotNull(line.getOrNull(at - 1), line.getOrNull(at + 1)).any { it.hasKeyword(Keyword.TAUNT) }
+        if (at < 0) return false
+        // Lady Loreena's reaches two places away as well
+        return listOfNotNull(line.getOrNull(at - 1), line.getOrNull(at + 1)).any { it.hasKeyword(Keyword.TAUNT) } ||
+            listOfNotNull(line.getOrNull(at - 2), line.getOrNull(at + 2)).any { library.scriptOf(it).tauntsNeighborsNeighbors() }
     }
 
     /** The first attack on an elusive creature each turn deals no fight damage either way. */

@@ -6,8 +6,6 @@
 # logos
 
 # sanctum
-# Not written yet: "taunt extends to neighbors' neighbors" (FightRules.shieldedByTaunt, batch 161).
-lady-loreena
 
 # saurian
 

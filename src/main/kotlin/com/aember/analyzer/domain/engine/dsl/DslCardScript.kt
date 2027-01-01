@@ -188,6 +188,8 @@ class DslCardScript(
     override fun returnsFromDiscardOnHouse() = hooks.returnsFromDiscardOnHouse
     override fun blanksArtifacts(): Boolean = hooks.blanksArtifacts
     override fun allowsPartialArchivePickup(): Boolean = hooks.partialArchivePickup
+
+    override fun tauntsNeighborsNeighbors(): Boolean = hooks.tauntsNeighborsNeighbors
     override fun immuneToDamageFrom(source: InPlayCard): Boolean = hooks.immuneToDamageFrom?.invoke(source) ?: false
     override fun stealsInsteadOfDamage(): Boolean = hooks.stealsInsteadOfDamage
     override fun copiesNeighborFightDamage(): Boolean = hooks.copiesNeighborFightDamage
