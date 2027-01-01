@@ -29,6 +29,8 @@ enum class CardTag {
     LENDS_HOST_AMBER,
     /** Its controller does not forge while it is in play (The Sting). */
     SKIPS_OWN_FORGE,
+    /** Gains a counter each time its house is chosen and forges a key at four ([REDACTED]). */
+    CHARGES_KEY,
 
     // Placement (Deploy lets a creature go inside the battleline). Set by hand.
     /** Destroyed while on a flank (Weasand): it needs a creature on each side. */

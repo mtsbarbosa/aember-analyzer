@@ -159,6 +159,16 @@ data class GameState(
     @get:com.fasterxml.jackson.annotation.JsonIgnore
     var creaturePicker: ((String, String, List<InPlayCard>) -> InPlayCard?)? = null
 
+    /**
+     * The seat's answer to a card's creature choice; null = the card's default. Apart from [creaturePicker], which
+     * some scripts take to mean every choice is scripted (Zap, Quintrino Flux): the engine must leave that one empty.
+     */
+    var creatureChooser: ((PlayerState, String, List<InPlayCard>) -> InPlayCard?)? = null
+
+    /** What the player resolves a bonus icon as, where a card allows others; null = the default. */
+    var bonusIconChooser: ((PlayerState, com.aember.analyzer.domain.model.BonusIcon,
+        List<com.aember.analyzer.domain.model.BonusIcon>) -> com.aember.analyzer.domain.model.BonusIcon?)? = null
+
     /** Yes/no choices (source card id, purpose); null answer or unset = the card's own fixed choice. Tests only. */
     @get:com.fasterxml.jackson.annotation.JsonIgnore
     var confirmChooser: ((String, String) -> Boolean?)? = null

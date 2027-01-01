@@ -54,7 +54,10 @@ private fun Ctx.replaced(icon: BonusIcon, replacers: List<InPlayCard>): BonusIco
         }
         if (options.isEmpty()) break
         val names = listOf(current.word) + options.map { it.second.word }
-        val picked = g.cardChooser?.invoke("bonus-icon", names)?.firstOrNull() ?: defaultReplacement(current, options)
+        val picked = g.cardChooser?.invoke("bonus-icon", names)?.firstOrNull()
+            ?: g.bonusIconChooser?.invoke(p, current, options.map { it.second })
+                ?.let { wanted -> options.indexOfFirst { it.second == wanted } + 1 }
+            ?: defaultReplacement(current, options)
         val (card, replacement) = options.getOrNull(picked - 1) ?: break
         used += card.instanceId
         log("${p.name} uses ${card.cardId} to resolve a ${current.word} bonus icon as ${replacement.word}")

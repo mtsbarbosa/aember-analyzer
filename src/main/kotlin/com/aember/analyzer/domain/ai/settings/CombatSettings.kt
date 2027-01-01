@@ -55,6 +55,8 @@ data class CombatSettings(
     val creatureActionByEffect: Boolean = true,
     /** An Action damaging many creatures (Groupthink Tank) is used when it destroys more of theirs than of ours. */
     val areaActionByKills: Boolean = true,
+    /** An Omni that only makes creatures usable (Mutagenic Serum) waits until it unlocks one. */
+    val unlockNeedsTarget: Boolean = true,
     /** Value of each amber the action takes from the opponent, on top of what we gain. */
     val actionDenyShare: Double = 1.0,
     /** Extra value when taking that amber stops the opponent's next forge. */

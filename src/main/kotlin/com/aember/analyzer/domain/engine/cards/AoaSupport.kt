@@ -28,7 +28,7 @@ internal class Ctx(val r: EffectResolver, val g: GameState, val p: PlayerState, 
 
     /** A creature choice keyteki prompts for (source card, purpose, options); unset, the card's own greedy [default]. */
     fun pick(purpose: String, options: List<InPlayCard>, default: () -> InPlayCard?): InPlayCard? =
-        g.creaturePicker?.invoke(c.cardId, purpose, options) ?: default()
+        g.creaturePicker?.invoke(c.cardId, purpose, options) ?: g.creatureChooser?.invoke(p, purpose, options) ?: default()
 
     /** A yes/no choice; unset, [default]. */
     fun confirm(purpose: String, default: Boolean): Boolean = g.confirmChooser?.invoke(c.cardId, purpose) ?: default
@@ -243,6 +243,10 @@ internal fun InPlayCard.has(trait: String) = trait in traits
 /** [custom] for a conditional steal: [steals] tells the AI how much it would take right now. */
 internal fun stealing(notes: String, steals: (GameState, PlayerState) -> Int, run: Ctx.() -> Unit): Effect =
     CustomEffect(notes, steals = steals) { r, g, p, c -> Ctx(r, g, p, c).run() }
+
+/** An effect that makes creatures usable; [unlocked] tells the AI which it would add now. */
+internal fun unlocking(notes: String, unlocked: (GameState, PlayerState) -> List<InPlayCard>, run: Ctx.() -> Unit): Effect =
+    CustomEffect(notes, unlocks = unlocked) { r, g, p, c -> Ctx(r, g, p, c).run() }
 
 /** The same damage to several creatures; [targets] also tells the AI who would take it now. */
 internal fun areaDamage(notes: String, amount: Int, targets: (GameState, PlayerState) -> List<InPlayCard>): Effect =

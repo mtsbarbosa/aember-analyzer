@@ -216,7 +216,9 @@ internal val mmLogosCards: List<Pair<String, CardDefinition>> = listOf(
         full()
     },
     card("mutagenic-serum") {
-        omni(custom("Destroy Mutagenic Serum. You may use friendly Mutant creatures this turn") {
+        omni(unlocking("Destroy Mutagenic Serum. You may use friendly Mutant creatures this turn", { _, p ->
+            p.creatures.filter { it.has("mutant") && !it.exhausted && it.house != p.activeHouse }
+        }) {
             r.destroyArtifact(g, c)
             p.creatures.filter { it.has("mutant") }.forEach { p.mayUseCardIdsThisTurn.add(it.instanceId) }
             val player = p.index

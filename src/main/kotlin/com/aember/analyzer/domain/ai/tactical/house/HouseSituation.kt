@@ -42,7 +42,8 @@ class HouseSituation(private val context: AiContext) {
         val turn = turn(game, house)
         val terms = listOfNotNull(
             keyProximity(turn), race(turn), stealAllBut(turn), forgeAnswer(turn), flowers(turn),
-            threat(turn), deadCards(turn), forgeSkip(turn), harmfulUpgrades(turn)
+            threat(turn), deadCards(turn), forgeSkip(turn), harmfulUpgrades(turn),
+            chargeKey(turn)
         )
         return terms.fold(0.0) { total, term -> total + term.value } to terms.joinToString(" ") { it.note }
     }
@@ -77,6 +78,15 @@ class HouseSituation(private val context: AiContext) {
         }.sumOf { 1.0 + context.creatureValue.creatureWorth(it) }
         val value = (worn(turn.opponent) - worn(turn.player)) * weight
         return if (value != 0.0) Term(value, "harmUpgrade${if (value > 0) "+" else ""}${format(value)}") else null
+    }
+
+    private fun chargeKey(turn: Turn): Term? {
+        val weight = settings.houseChargeKeyWeight
+        if (weight <= 0.0) return null
+        val value = turn.player.artifacts.filter {
+            it.house == turn.house && library.cardData(it.cardId)?.tags?.contains(CardTag.CHARGES_KEY) == true
+        }.sumOf { (1 + it.capturedAmber) * weight }
+        return if (value > 0) Term(value, "chargeKey+${format(value)}") else null
     }
 
     /** Ready reapers + amber icons that can fund a key. */

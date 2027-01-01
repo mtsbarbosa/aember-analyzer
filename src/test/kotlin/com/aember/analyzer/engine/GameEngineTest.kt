@@ -51,6 +51,17 @@ class GameEngineTest {
     }
 
     @Test
+    fun `the engine leaves the scripted choosers empty`() {
+        val library = CardLibrary(catalog.loadAll().associateBy { it.id })
+        val result = GameEngine(library, GreedyAI(), GreedyAI()).runMatch(deckA, deckB, seed = 42L)
+
+        // Zap and Quintrino Flux take a set picker to mean that every choice is scripted.
+        assertThat(result.creaturePicker).isNull()
+        assertThat(result.cardChooser).isNull()
+        assertThat(result.confirmChooser).isNull()
+    }
+
+    @Test
     fun `should run a match between two random AIs to completion`() {
         val library = CardLibrary(catalog.loadAll().associateBy { it.id })
         val engine = GameEngine(library, RandomAI(), RandomAI())

@@ -11,6 +11,7 @@ import com.aember.analyzer.domain.engine.action.PlayCardAction
 import com.aember.analyzer.domain.engine.action.UseArtifactAction
 import com.aember.analyzer.domain.engine.action.UseCreatureAction
 import com.aember.analyzer.domain.engine.model.GameState
+import com.aember.analyzer.domain.model.BonusIcon
 import com.aember.analyzer.domain.model.House
 import com.aember.analyzer.engine.support.CoreCardLibrary
 import com.aember.analyzer.engine.support.scenario
@@ -119,5 +120,52 @@ class MmComboAITest {
 
         s.p2.creatures.single().upgrades.add(s.p2.creatures.single().copy(instanceId = "mail", cardId = "painmail"))
         assertThat(scorer.score(s.game, House.DIS).situation).contains("harmUpgrade+")
+    }
+
+    @Test
+    fun `bouncing deathquark repeats while it trades up`() {
+        val s = scenario {
+            player1 { house(House.LOGOS); inPlay("dextre"); inPlay("shooler"); inPlay("troll"); hand("bouncing-deathquark") }
+            player2 { inPlay("krump"); inPlay("valdr") }
+        }
+        s.play("bouncing-deathquark")
+        assertThat(s.p2.creatures).isEmpty()
+        // two trades, both out of our smallest
+        assertThat(s.p1.creatures.map { it.cardId }).containsExactly("troll")
+    }
+
+    @Test
+    fun `chant of hubris moves our amber onto their weakest creature`() {
+        val s = scenario {
+            player1 { house(House.SAURIAN); inPlay("galeatops", capturedAmber = 1) }
+            player2 { inPlay("troll", capturedAmber = 1); inPlay("dextre") }
+        }
+        val ai = TacticalAI(library, AISettings.DEFAULT)
+        val all = s.p1.creatures + s.p2.creatures
+        val from = ai.chooseCreature(s.game, s.p1, "chant-of-hubris-from", all)
+        assertThat(from).isEqualTo(s.p1.creatures.single())
+        assertThat(ai.chooseCreature(s.game, s.p1, "chant-of-hubris-to", all - from!!)).isEqualTo(s.p2.creatures.last())
+    }
+
+    @Test
+    fun `amphora captura is used to stop a forge, not otherwise`() {
+        val icons = listOf(BonusIcon.CAPTURE)
+        val s = scenario {
+            player1 { house(House.SAURIAN); inPlay("galeatops") }
+            player2 { amber = 6 }
+        }
+        val ai = TacticalAI(library, AISettings.DEFAULT)
+        assertThat(ai.chooseBonusIcon(s.game, s.p1, BonusIcon.AMBER, icons)).isEqualTo(BonusIcon.CAPTURE)
+        s.p2.amber = 3
+        assertThat(ai.chooseBonusIcon(s.game, s.p1, BonusIcon.AMBER, icons)).isNull()
+    }
+
+    @Test
+    fun `mutagenic serum waits for a mutant it would unlock`() {
+        val none = scenario { player1 { house(House.STAR_ALLIANCE); artifact("mutagenic-serum") } }
+        assertThat(best(none.game, House.STAR_ALLIANCE)).isNotInstanceOf(UseArtifactAction::class.java)
+
+        val one = scenario { player1 { house(House.STAR_ALLIANCE); artifact("mutagenic-serum"); inPlay("chronus") } }
+        assertThat(best(one.game, House.STAR_ALLIANCE)).isInstanceOf(UseArtifactAction::class.java)
     }
 }

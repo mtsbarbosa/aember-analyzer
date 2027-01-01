@@ -185,7 +185,21 @@ val dslCardOverridesCombat: List<Pair<String, CardDefinition>> = listOf(
     },
     card("bouncing-deathquark") {
 
-        play(Sequence(listOf(Destroy(EnemyCreature()), Destroy(FriendlyCreature()))))
+        val trade = listOf(Destroy(EnemyCreature()), Destroy(FriendlyCreature()))
+        play(Sequence(trade + custom("You may repeat this effect while both sides have creatures") {
+            fun tokens() = all.size + all.sumOf { (if (it.ward) 1 else 0) + it.extraWards }
+            fun die() = (g.playBridge ?: r.playBridge)?.checkState(g)
+            while (true) {
+                die()
+                if (mine.isEmpty() || theirs.isEmpty()) break
+                // by default while what we take is worth more than what we give up
+                if (!confirm("repeat", theirs.maxOf { it.worth } > mine.minOf { it.worth })) break
+                val before = tokens()
+                trade.forEach { r.resolveInternal(g, p, c, it) }
+                die()
+                if (tokens() == before) break
+            }
+        }))
         fidelity(FidelityLevel.FULL, "All effect sentences mapped")
     
     },

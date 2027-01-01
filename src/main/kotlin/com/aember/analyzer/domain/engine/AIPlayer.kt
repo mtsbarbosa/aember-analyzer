@@ -25,6 +25,22 @@ interface AIPlayer {
     /** Whether to turn down a "you may" fight whose best option is worth [value]. */
     fun declinesOptionalFight(value: Double): Boolean = false
 
+    /** Which creature a card's choice named [purpose] takes; null = the card's default. */
+    fun chooseCreature(
+        game: GameState,
+        player: com.aember.analyzer.domain.engine.model.PlayerState,
+        purpose: String,
+        candidates: List<com.aember.analyzer.domain.engine.model.InPlayCard>
+    ): com.aember.analyzer.domain.engine.model.InPlayCard? = null
+
+    /** What to resolve a [current] bonus icon as, of [options] a card allows (or [current] to keep); null = the default. */
+    fun chooseBonusIcon(
+        game: GameState,
+        player: com.aember.analyzer.domain.engine.model.PlayerState,
+        current: com.aember.analyzer.domain.model.BonusIcon,
+        options: List<com.aember.analyzer.domain.model.BonusIcon>
+    ): com.aember.analyzer.domain.model.BonusIcon? = null
+
     /** Which of [candidates] (our creatures in play) an effect takes back to hand; null = the card's default. */
     fun chooseCreatureToReturn(
         game: GameState,

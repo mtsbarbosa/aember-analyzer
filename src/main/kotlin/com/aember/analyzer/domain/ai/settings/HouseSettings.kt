@@ -42,5 +42,7 @@ data class HouseSettings(
     val houseForgeSkipBonus: Double = 3.0,
     // Per enemy creature wearing an upgrade of this house that destroys it when the house is chosen (Painmail), times
     // one plus its worth; our own wearers count against. 0 = off.
-    val houseHarmUpgradeWeight: Double = 0.3
+    val houseHarmUpgradeWeight: Double = 0.3,
+    // Per counter, plus one, on a card of this house that forges a key at four ([REDACTED]). 0 = off.
+    val houseChargeKeyWeight: Double = 0.5
 )

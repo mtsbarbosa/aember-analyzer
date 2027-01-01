@@ -1,5 +1,8 @@
 package com.aember.analyzer.domain.ai
 
+import com.aember.analyzer.domain.ai.tactical.choices.AmberMoves
+import com.aember.analyzer.domain.model.BonusIcon
+import com.aember.analyzer.domain.engine.ForgeRules
 import com.aember.analyzer.domain.model.CardKey
 import com.aember.analyzer.domain.ai.tactical.*
 import com.aember.analyzer.domain.ai.tactical.choices.*
@@ -43,6 +46,7 @@ class TacticalAI(
     private val combo = DamageComboPlanner(context)
     private val cardChoices = CardChoices(context, arise, cardValue)
     private val boardChoices = BoardChoices(context, shuffle, cardValue)
+    private val amberMoves = AmberMoves(context)
     private val houseBan = HouseBanValuation(context)
     private val forcedHouse = ForcedHouseValuation(context)
     private val stuns = context.stunValue
@@ -106,6 +110,20 @@ class TacticalAI(
 
     override fun chooseBounce(game: GameState, player: PlayerState, candidates: List<InPlayCard>): InPlayCard? =
         boardChoices.bounce(game, player, candidates)
+
+    override fun chooseCreature(game: GameState, player: PlayerState, purpose: String, candidates: List<InPlayCard>): InPlayCard? =
+        if (!settings.picks.amberMoveTargets) null else amberMoves.choose(game, player, purpose, candidates)
+
+    override fun chooseBonusIcon(game: GameState, player: PlayerState, current: BonusIcon, options: List<BonusIcon>): BonusIcon? {
+        if (!settings.picks.bonusCaptureDenial || BonusIcon.CAPTURE !in options || player.creatures.isEmpty()) return null
+        // Only where keeping the icon gains us amber or a card: damage is left to the default.
+        if (current != BonusIcon.AMBER && current != BonusIcon.DRAW) return null
+        val opponent = game.player(1 - player.index)
+        val theirCost = ForgeRules.keyCost(library, game, opponent)
+        val ourCost = ForgeRules.keyCost(library, game, player)
+        val completesOurs = current == BonusIcon.AMBER && player.amber + 1 == ourCost
+        return if (opponent.amber in theirCost..theirCost + 1 && !completesOurs) BonusIcon.CAPTURE else null
+    }
 
     override fun chooseCreatureToReturn(game: GameState, player: PlayerState, candidates: List<InPlayCard>): InPlayCard? =
         boardChoices.creatureToReturn(player, candidates)

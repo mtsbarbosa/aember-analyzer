@@ -1,6 +1,6 @@
 # Mass Mutation: what is in, what is pending
 
-State on 2027-01-01 (batch 164), keyteki `695400f37`.
+State on 2027-01-01 (batch 165), keyteki `695400f37`.
 
 ## Coverage
 
@@ -93,7 +93,11 @@ Found in earlier sets while running their waiting cases, **not changed**:
   (`house.houseHarmUpgradeWeight`). Other upgrades are still offered on one side only.
 - The Sting (`SKIPS_OWN_FORGE`, a reprint) is not played while a key is payable and is destroyed once it is
   (`cards.forgeSkipTiming`, `house.houseForgeSkipBonus`).
+- Amphora Captura turns an amber or draw icon into a capture when that stops the opponent's forge
+  (`picks.bonusCaptureDenial`). Mutagenic Serum waits for a Mutant it would unlock (`combat.unlockNeedsTarget`).
+- Chant of Hubris (a reprint) moves our amber onto their creatures (`picks.amberMoveTargets`), [REDACTED] pulls the
+  house choice as its counters grow (`house.houseChargeKeyWeight`).
 
-Still open: Amphora Captura never turns an amber icon into a capture to stop a forge; "you may exalt" and other new "may" choices take the script's default; archives are taken all or none;
+Still open: "you may exalt" and other new "may" choices take the script's default; archives are taken all or none;
 no damage-combo or play-timing tags for MM cards (`DamageComboTagsTest` exempts dark-minion, hystricog, dark-wave,
 pincerator, legion-s-march, z-ray-blaster and deusillus, `PlayTimingTagsTest` dark-mber-vault).

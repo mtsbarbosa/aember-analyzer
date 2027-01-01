@@ -19,6 +19,7 @@ import com.aember.analyzer.domain.engine.dsl.MayUseHouseThisTurn
 import com.aember.analyzer.domain.engine.dsl.Scope
 import com.aember.analyzer.domain.engine.dsl.Sequence
 import com.aember.analyzer.domain.engine.dsl.UseCreature
+import com.aember.analyzer.domain.engine.dsl.CustomEffect
 import com.aember.analyzer.domain.engine.model.GameState
 import com.aember.analyzer.domain.engine.model.InPlayCard
 import com.aember.analyzer.domain.engine.model.PlayerState
@@ -56,7 +57,10 @@ class ArtifactScorer(private val context: AiContext, private val cardValue: Card
         // The Sting goes when it stops a forge of ours and stays, collecting theirs, until then.
         val stops = if (settings.cards.forgeSkipTiming && tags != null && CardTag.SKIPS_OWN_FORGE in tags &&
             player.artifacts.any { it.instanceId == action.instanceId }) context.blocksOwnForge(game, player) else null
+        // Makes creatures usable and is destroyed doing it: only with someone to use.
+        val unlocked = if (settings.combat.unlockNeedsTarget) (omni as? CustomEffect)?.unlocks?.invoke(game, player) else null
         val timed = when {
+            unlocked != null -> if (unlocked.isEmpty()) -1.0 else 1.0 + 0.5 * unlocked.size
             stops == true -> 2.0
             stops == false -> -1.0
             icons == null -> base

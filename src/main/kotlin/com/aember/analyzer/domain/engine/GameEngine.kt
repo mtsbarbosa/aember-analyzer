@@ -103,6 +103,8 @@ class GameEngine(
         game.bounceChooser = { p, options -> seat(p).chooseBounce(game, p, options) }
         game.flankChooser = { p, cardId -> seat(p).chooseFlank(p, cardId) }
         game.playFromDiscardChooser = { p, ids -> seat(p).choosePlayFromDiscard(game, p, ids) }
+        game.creatureChooser = { p, purpose, options -> seat(p).chooseCreature(game, p, purpose, options) }
+        game.bonusIconChooser = { p, current, options -> seat(p).chooseBonusIcon(game, p, current, options) }
         game.reshuffleHouseChooser = { p, cands -> seat(p).chooseReshuffleHouse(game, p, cands) }
         game.handDiscardChooser = { p, hand -> seat(p).chooseHandDiscard(game, p, hand) }
         game.topCardChooser = { p, top -> seat(p).chooseTopCard(game, p, top) }

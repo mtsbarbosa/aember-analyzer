@@ -253,6 +253,8 @@ data class CustomEffect(
     val steals: ((GameState, PlayerState) -> Int)? = null,
     /** For damage to several creatures at once: the amount and who would take it now (read by the AI). */
     val hits: ((GameState, PlayerState) -> AreaHit)? = null,
+    /** For "you may use these this turn": who it would let us use now that we otherwise could not (read by the AI). */
+    val unlocks: ((GameState, PlayerState) -> List<InPlayCard>)? = null,
     // Last, so callers can pass it as a trailing lambda.
     val run: (EffectResolver, GameState, PlayerState, InPlayCard) -> Unit
 ) : Effect

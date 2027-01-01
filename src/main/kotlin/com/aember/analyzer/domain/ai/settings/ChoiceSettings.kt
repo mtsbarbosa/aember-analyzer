@@ -78,6 +78,10 @@ data class ChoiceSettings(
     val controlUpgradeWeight: Double = 2.0,
     /** An upgrade that harms its wearer goes on the enemy creature it hurts most, never on our own. */
     val harmfulUpgradeTargeting: Boolean = true,
+    /** Amber moved between creatures (Chant of Hubris) leaves ours for theirs, whose amber comes back to us. */
+    val amberMoveTargets: Boolean = true,
+    /** A bonus icon is resolved as a capture (Amphora Captura) when that stops the opponent's next forge. */
+    val bonusCaptureDenial: Boolean = true,
     /** Discard-pick value of a card outside the active house (batch 51: Seed returned off-house Whispers 56% of the time) and of a steal that only follows a condition. */
     val pickOffHouseFactor: Double = 0.4,
     val pickConditionalStealShare: Double = 0.4,
