@@ -231,7 +231,7 @@ val dslCardOverridesAnomaly: List<Pair<String, CardDefinition>> = listOf(
             "Purge a creature in play; the opponent gains control of Spangler Box",
             CustomEffect("purge and hand over the box") { r, g, p, s ->
             val target = g.opponent(p).creatures.filter { !it.dying() }.maxByOrNull { it.power } ?: return@CustomEffect
-            s.beneathCardIds.add("${target.ownerIndex}:${target.cardId}")
+            s.beneathCardIds.add("${target.ownerIndex}:${target.key}")
             r.leavePlay(g, target, LeaveDestination.PURGED, "${target.cardId} is purged by ${s.cardId}")
             val foe = g.opponent(p)
             if (p.artifacts.remove(s)) {

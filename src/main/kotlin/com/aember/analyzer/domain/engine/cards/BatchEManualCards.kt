@@ -61,12 +61,12 @@ object PhoenixHeart : CardScript {
                                         host: InPlayCard): Boolean {
         // Other upgrades fall off to their owner's discard; the host returns to hand.
         host.upgrades.filter { it.instanceId != upgrade.instanceId }.forEach { other ->
-            game.player(other.ownerIndex).discard.add(other.cardId)
+            game.player(other.ownerIndex).discard.add(other.key)
         }
         host.upgrades.clear()
         player.creatures.remove(host)
         game.releaseCapturedAmber(host)
-        game.player(host.ownerIndex).hand.add(host.cardId)
+        game.player(host.ownerIndex).hand.add(host.key)
         game.log("${host.cardId} returns to its owner's hand instead of being destroyed")
         // 3 damage to each creature in play.
         game.players

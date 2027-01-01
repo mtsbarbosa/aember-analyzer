@@ -1,5 +1,6 @@
 package com.aember.analyzer.domain.engine.cards
 
+import com.aember.analyzer.domain.model.CardKey
 import com.aember.analyzer.domain.model.CardTag
 import com.aember.analyzer.domain.ai.RemovalSides
 import com.aember.analyzer.domain.engine.dsl.*
@@ -52,7 +53,7 @@ internal val aoaDisCards: List<Pair<String, CardDefinition>> = listOf(
             // keyteki offers only what can be played: not an Alpha card (Exhume came first), not a seventh copy.
             val playable = p.discard.filter { id ->
                 data(id)?.type == CardType.CREATURE && data(id)?.keywords?.none { it.startsWith("alpha") } == true &&
-                    (p.cardNamesPlayedOrUsedThisRound[id] ?: 0) < 6
+                    (p.cardNamesPlayedOrUsedThisRound[CardKey.id(id)] ?: 0) < 6
             }
             if (playable.isEmpty()) { log("exhume has no creature to play (discard: ${p.discard.distinct().joinToString().ifEmpty { "empty" }})"); return@custom }
             val chosen = g.playFromDiscardChooser?.invoke(p, playable)?.takeIf { it in playable }
@@ -193,7 +194,7 @@ internal val aoaDisCards: List<Pair<String, CardDefinition>> = listOf(
     },
     card("ortannu-the-chained") {
         reap(custom("Return each Ortannu's Binding from discard; 2D with 2D splash for each") {
-            val copies = p.discard.filter { it == "ortannu-s-binding" }
+            val copies = p.discard.filter { CardKey.id(it) == "ortannu-s-binding" }
             copies.forEach { p.discard.remove(it); p.hand.add(it) }
             repeat(copies.size) {
                 val chosen = theirs.maxByOrNull {

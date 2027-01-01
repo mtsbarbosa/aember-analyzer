@@ -1,6 +1,7 @@
 package com.aember.analyzer.domain.engine.model
 
 import com.aember.analyzer.domain.engine.fidelity.FidelityLevel
+import com.aember.analyzer.domain.model.CardKey
 
 data class GameState(
     val players: List<PlayerState>,
@@ -23,6 +24,8 @@ data class GameState(
     var firstTurnRule: Boolean = false,
     /** Ragnarok: no creature can reap for the rest of the turn. */
     var noReapThisTurn: Boolean = false,
+    /** The Pale Star: every creature has 1 power and 0 armor for the rest of the turn. */
+    var creaturesReducedThisTurn: Boolean = false,
     /** Into the Night: until the start of this player's next turn, non-Shadows creatures cannot be used to fight. */
     var noNonShadowsFightUntilTurnOf: Int? = null,
     /** Sow Salt: until the start of this player's next turn, creatures cannot be used to reap. */
@@ -97,6 +100,39 @@ data class GameState(
     var rng: java.util.Random = java.util.Random()
 ) {
     private var madeIds = 0
+
+    /** Set once a gigantic creature has entered play, so games without one never look for halves to separate. */
+    var giganticEnteredPlay = false
+
+    /** A gigantic creature that left play is two cards again, side by side in the zone it went to. */
+    fun splitGigantics() {
+        if (!giganticEnteredPlay) return
+        players.forEach { player ->
+            listOf(player.library, player.hand, player.discard, player.archives, player.purged).forEach { split(it) }
+            player.abductedCardIds.filter(CardKey::isComposed).forEach {
+                player.abductedCardIds.remove(it)
+                player.abductedCardIds.addAll(CardKey.parts(it))
+            }
+            player.cardsInPlay().forEach { split(it.beneathCardIds) }
+        }
+    }
+
+    private fun split(zone: MutableList<String>) {
+        var at = 0
+        while (at < zone.size) {
+            if (CardKey.isComposed(zone[at])) {
+                // a card beneath another is written "owner:key"
+                val owner = zone[at].substringBefore(':', "").let { if (it.isEmpty()) "" else "$it:" }
+                val parts = CardKey.parts(zone[at].removePrefix(owner)).map { owner + it }
+                zone[at] = parts.first()
+                zone.addAll(at + 1, parts.drop(1))
+            }
+            at++
+        }
+    }
+
+    /** The card whose ability is resolving, for "cannot be damaged by ..." and "would deal damage" rules. */
+    var damageSource: InPlayCard? = null
 
     /** An id for a card an effect puts into play itself; counted, so a match replays with the same ids. */
     fun newInstanceId(): String = "made-${++madeIds}"
@@ -214,7 +250,9 @@ data class GameState(
     fun player(index: Int): PlayerState = players[index]
 
     fun log(message: String) {
-        log.add(LogEntry(turn, round, activePlayerIndex, message))
+        // lines that name an entry of a zone name the card, not the copy ([com.aember.analyzer.domain.model.CardKey])
+        val shown = if ('#' in message) message.replace(KEY_SUFFIX, "") else message
+        log.add(LogEntry(turn, round, activePlayerIndex, shown))
     }
 
     fun logFidelity(cardId: String, level: FidelityLevel, context: String) {
@@ -306,6 +344,9 @@ data class MatchStatistics(
 ) {
     fun totalActions(): Int = reaps + fights + actionAbilitiesUsed + omniAbilitiesUsed + cardsPlayed + cardsDiscarded
 }
+
+/** The suffix of a copy key, as it follows a card id; the "#id" of an instance follows a space and is kept. */
+private val KEY_SUFFIX = Regex("(?<=[a-z0-9\\-])#[acdrs]*(?![a-z0-9\\-#])")
 
 data class LogEntry(
     val turn: Int,

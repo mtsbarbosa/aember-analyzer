@@ -34,5 +34,8 @@ data class HouseSettings(
     // A creature in hand counts as a playable card plus this share of one more; a ready creature of the house counts
     // this share of (reap + fight weight).
     val houseHandCreatureFactor: Double = 0.7,
-    val houseReadyCreatureFactor: Double = 0.3
+    val houseReadyCreatureFactor: Double = 0.3,
+    // While the opponent's amber cannot be stolen (Odoac the Patrician, Discombobulator, The Vaultkeeper), a card
+    // that only steals denies nothing: it is no reason to choose its house.
+    val blockedStealHouse: Boolean = true
 )

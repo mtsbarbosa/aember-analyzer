@@ -2,7 +2,7 @@
 /**
  * Spec porter: generates Kotlin parity-test skeletons from keyteki specs.
  *
- * Usage (add --set aoa or --set wc for a later set; default cota):
+ * Usage (add --set aoa, wc or mm for a later set; default cota):
  *   node tools/port-keyteki-specs.mjs <Punch.spec.js> [<More.spec.js> ...]
  *   node tools/port-keyteki-specs.mjs --all            # every Core spec
  *   node tools/port-keyteki-specs.mjs --all --out-dir  # default: src/test/.../engine/<set>/
@@ -29,6 +29,7 @@ const SETS = {
   cota: { dir: '01-Core', pkg: 'cota' },
   aoa: { dir: '02-AoA', pkg: 'aoa' },
   wc: { dir: '03-WC', pkg: 'wc' },
+  mm: { dir: '04-MM', pkg: 'mm' },
 };
 const setIdx = args.indexOf('--set');
 const SET = SETS[setIdx >= 0 ? args[setIdx + 1] : 'cota'];

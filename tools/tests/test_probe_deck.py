@@ -36,6 +36,7 @@ class ProbeDeckTest(unittest.TestCase):
     def test_card_names_are_turned_into_ids(self):
         self.assertEqual(self.probe.slug("Nature's Call"), "nature-s-call")
         self.assertEqual(self.probe.slug("Speed Sigil (enters ready)"), "speed-sigil")
+        self.assertEqual(self.probe.slug("Dæmo-Saurus"), "dmo-saurus")
 
     def test_report_of_both_seats(self):
         with tempfile.TemporaryDirectory() as saved:

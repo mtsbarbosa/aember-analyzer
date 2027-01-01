@@ -27,7 +27,8 @@ class PlayTimingTagsTest {
         "brain-stem-antenna" to "upgrade reaction on its host; no hand-order lever",
         "sci-officer-morpheus" to "WC: repeats play effects, no payout per play; timing is a Phase D question",
         "harmonia" to "WC: pays when we are behind on creatures, not per play; timing is a Phase D question",
-        "charge" to "candidate: tag BEFORE_CREATURES after its own ladder A/B (damage payout, few decks)"
+        "charge" to "candidate: tag BEFORE_CREATURES after its own ladder A/B (damage payout, few decks)",
+        "dark-mber-vault" to "MM: draws per Mutant creature played; timing is a Phase D question"
     )
 
     @Test

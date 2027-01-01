@@ -72,6 +72,10 @@ data class KeyRaceSettings(
     val tmtpComboBonus: Double = 0.5,
     // false: never hold Too Much to Protect (only the combo ordering bonus applies).
     val tmtpHold: Boolean = true,
+    // Shatter Storm is held until it takes at least shatterStormMinTaken (three times our amber, capped by the
+    // opponent's). It has its own switch and does not need conditionalHold.
+    val shatterStormHold: Boolean = true,
+    val shatterStormMinTaken: Int = 3,
     // Burst decks (Full Moon, Nature's Call, Battle Fleet, archives, ...; see ai/burst-cards.txt) hold
     // key cheats from turn one instead of only while the amber on hand is close.
     val burstHold: Boolean = false,

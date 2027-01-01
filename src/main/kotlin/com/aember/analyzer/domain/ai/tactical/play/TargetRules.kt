@@ -5,6 +5,7 @@ import com.aember.analyzer.domain.ai.RemovalTargets
 import com.aember.analyzer.domain.ai.tactical.ScoringFormulas
 import com.aember.analyzer.domain.ai.tactical.format
 import com.aember.analyzer.domain.ai.tactical.removalPenalty
+import com.aember.analyzer.domain.engine.ForgeRules
 import com.aember.analyzer.domain.engine.model.InPlayCard
 import com.aember.analyzer.domain.model.CardType
 
@@ -25,6 +26,19 @@ internal object TargetRules {
         if (!ownOnly) return@PlayRule null
         val penalty = play.settings.cards.ownRemovalPenalty
         Adjustment(-penalty, "onlyOwnTargets -${format(penalty)}", wastesCard = true)
+    }
+
+    /** Exile: the creature given away is lost to us and gained by them (`cards.giveAwayCost`). */
+    val givesCreature = PlayRule { play ->
+        val cost = play.settings.cards.giveAwayCost
+        if (cost == 0.0 || CardTag.GIVES_CREATURE !in play.catalog.tags) return@PlayRule null
+        // Worth it when the card's own amber is what completes the key.
+        val need = ForgeRules.keyCost(play.context.library, play.game, play.player)
+        if (play.player.amber < need && play.player.amber + play.catalog.amber >= need) return@PlayRule null
+        val cheapest = play.player.creatures.minOfOrNull { play.context.creatureValue.creatureWorth(it) }
+            ?: return@PlayRule null
+        val penalty = cost * (1.0 + cheapest)
+        Adjustment(-penalty, "givesCreature -${format(penalty)}")
     }
 
     /**

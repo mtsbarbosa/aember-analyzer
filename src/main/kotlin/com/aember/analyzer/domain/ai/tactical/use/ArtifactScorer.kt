@@ -5,6 +5,7 @@ import com.aember.analyzer.domain.ai.RemovalTargets
 import com.aember.analyzer.domain.ai.tactical.AiContext
 import com.aember.analyzer.domain.ai.tactical.ScoredAction
 import com.aember.analyzer.domain.ai.tactical.format
+import com.aember.analyzer.domain.ai.tactical.mostIconsToRepeat
 import com.aember.analyzer.domain.ai.tactical.valuation.CardPlayValuation
 import com.aember.analyzer.domain.engine.action.UseArtifactAction
 import com.aember.analyzer.domain.engine.dsl.AllowUseUpToTwoMarsCards
@@ -48,7 +49,15 @@ class ArtifactScorer(private val context: AiContext, private val cardValue: Card
         val base = base(player, beneath, wipesHand)
         val questForge = if (omni != null && artifact?.cardId == "epic-quest" && settings.keys.epicQuestFinish &&
             omniCountMissing(omni, player) == null) settings.keys.keyCheatPlayBonus else 0.0
-        val score = (base + (seed?.first ?: 0.0) - penalty + questForge) * settings.core.actionAbilityWeight
+        // Goes just before the card whose icons it doubles; with none to double it waits.
+        val icons = if (settings.cards.iconRepeatTiming && tags != null && CardTag.REPEATS_ICONS in tags)
+            mostIconsToRepeat(context.library, player) else null
+        val timed = when {
+            icons == null -> base
+            icons == 0 -> -1.0
+            else -> 1.8 + 0.3 * icons
+        }
+        val score = (timed + (seed?.first ?: 0.0) - penalty + questForge) * settings.core.actionAbilityWeight
         val rationale = buildString {
             if (seed != null) append("seed adj=${format(seed.first)}${seed.second}; ")
             append("use artifact ${artifact?.cardId ?: action.instanceId}'s ${action.abilityId}")

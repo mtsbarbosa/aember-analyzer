@@ -127,14 +127,14 @@ internal fun EffectResolver.useAndDestroyArtifact(game: GameState, player: Playe
     destroyArtifact(game, artifact)
 }
 
-private fun EffectResolver.isUsableArtifact(artifact: InPlayCard): Boolean =
+internal fun EffectResolver.isUsableArtifact(artifact: InPlayCard): Boolean =
     !artifact.exhausted && library?.scriptOf(artifact)?.actionAbilities()?.isNotEmpty() == true
 
 /**
  * Resolves [artifact]'s ability for [user]. It is under their control meanwhile, so "friendly", "enemy"
  * and "your opponent" in its text are theirs; it goes back afterward unless the ability removed it.
  */
-private fun EffectResolver.useArtifactAsOwn(game: GameState, user: PlayerState, artifact: InPlayCard) {
+internal fun EffectResolver.useArtifactAsOwn(game: GameState, user: PlayerState, artifact: InPlayCard) {
     val controller = game.player(artifact.controllerIndex)
     val script = library!!.scriptOf(artifact)
     val ability = script.actionAbilities().firstOrNull { it != "Omni" } ?: "Omni"
@@ -155,7 +155,7 @@ private fun EffectResolver.useArtifactAsOwn(game: GameState, user: PlayerState, 
  * How much using [artifact] is worth to [user]. One-shot "Omni: Sacrifice" artifacts are worth most:
  * the user gets the effect. Negative where the use would hurt the user.
  */
-private fun EffectResolver.remoteUseValue(game: GameState, user: PlayerState, artifact: InPlayCard): Double {
+internal fun EffectResolver.remoteUseValue(game: GameState, user: PlayerState, artifact: InPlayCard): Double {
     val opponent = game.opponent(user)
     return when (artifact.cardId) {
         "masterplan" -> if (artifact.beneathCardIds.isNotEmpty()) 3.0 else 1.5
@@ -216,7 +216,7 @@ internal fun EffectResolver.returnArtifactOrFlankCreatureToHand(game: GameState,
     if (artifact != null) {
         opponent.artifacts.remove(artifact)
         val owner = game.player(artifact.ownerIndex)
-        owner.hand.add(artifact.cardId)
+        owner.hand.add(artifact.key)
         game.log("${artifact.cardId} returns to hand")
         return
     }
@@ -234,10 +234,10 @@ internal fun EffectResolver.returnArtifactOrFlankCreatureToHand(game: GameState,
     val controller = game.player(target.controllerIndex)
     controller.creatures.remove(target)
     game.releaseCapturedAmber(target)
-    target.upgrades.forEach { upgrade -> game.player(upgrade.ownerIndex).discard.add(upgrade.cardId) }
+    target.upgrades.forEach { upgrade -> game.player(upgrade.ownerIndex).discard.add(upgrade.key) }
     target.upgrades.clear()
     val owner = game.player(target.ownerIndex)
-    owner.hand.add(target.cardId)
+    owner.hand.add(target.key)
     game.log("${target.cardId} returns to hand (${game.player(target.controllerIndex).name})")
     if (library != null) {
         val event = com.aember.analyzer.domain.engine.events.CardLeftPlay(target.instanceId, target.cardId, target.ownerIndex, target.controllerIndex)

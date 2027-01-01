@@ -1,5 +1,7 @@
 package com.aember.analyzer.domain.ai.tactical.play
 
+import com.aember.analyzer.domain.model.holdsCard
+import com.aember.analyzer.domain.model.CardKey
 import com.aember.analyzer.domain.ai.PlayTiming
 import com.aember.analyzer.domain.ai.tactical.ScoringFormulas
 import com.aember.analyzer.domain.ai.tactical.format
@@ -30,7 +32,7 @@ internal class SynergyRules(
         val timed = play.context.knowledge.playTiming.has(play.cardId, PlayTiming.BEFORE_CREATURES)
         if (!cards.creatureTriggerSequencing || !timed) return@PlayRule null
         val others = play.player.hand.count {
-            it != play.cardId && play.context.traits.isCreatureOf(it, play.player.activeHouse, play.player.deck)
+            CardKey.id(it) != play.cardId && play.context.traits.isCreatureOf(it, play.player.activeHouse, play.player.deck)
         }
         val bonus = minOf(cards.creatureTriggerBonusCap, others * cards.creatureTriggerBonus)
         Adjustment(bonus, if (bonus > 0) "sequencingBonus=${format(bonus)}" else null)
@@ -72,7 +74,7 @@ internal class SynergyRules(
         val player = play.player
         val stuck = play.context.traits.otherCreaturesIn(player.hand, play.cardId)
         // Squawker readies it this turn for an early fight, so the ban is expected to be short.
-        val readied = cards.grommidExit && player.hand.contains("squawker") && player.activeHouse == House.MARS
+        val readied = cards.grommidExit && player.hand.holdsCard("squawker") && player.activeHouse == House.MARS
         val exit = if (readied) cards.grommidSquawkerShare else 1.0
         val ban = (0.2 * stuck * exit).coerceAtMost(play.base + 0.2)
         Adjustment(-(ban + banTiming(play)))
@@ -140,11 +142,11 @@ internal class SynergyRules(
         if (!cards.grommidTiming) return 0.0
         val player = play.player
         val house = player.activeHouse
-        val sameHouseInHand = player.hand.count { it != play.cardId && play.context.traits.isCreatureOf(it, house, player.deck) }
+        val sameHouseInHand = player.hand.count { CardKey.id(it) != play.cardId && play.context.traits.isCreatureOf(it, house, player.deck) }
         val marsStrength = player.creatures.count { it.house == House.MARS && it.cardId != play.cardId } + sameHouseInHand
         val behind = play.game.opponent().creatures.sumOf { play.context.creatureValue.creatureWorth(it) } -
             player.creatures.sumOf { play.context.creatureValue.creatureWorth(it) } > cards.grommidBehindMargin
-        val canReady = player.hand.contains("squawker") && house == House.MARS
+        val canReady = player.hand.holdsCard("squawker") && house == House.MARS
         val weak = behind || (!canReady && marsStrength < cards.grommidMinMars)
         return sameHouseInHand * cards.grommidPlayLastPenalty + if (weak) cards.grommidDiscardPenalty else 0.0
     }

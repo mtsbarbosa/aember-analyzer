@@ -26,7 +26,8 @@ def get(path, debug=False):
 def slug(n):
     n = re.sub(r"\s*\((enters ready|enters stunned)\)", "", n)
     n = re.sub(r"\s*\(player [ab] cannot forge.*", "", n, flags=re.I)
-    return re.sub(r"[^a-z0-9]+", "-", n.lower()).strip("-")
+    # card ids drop the letter æ (Dæmo-Saurus is dmo-saurus)
+    return re.sub(r"[^a-z0-9]+", "-", n.lower().replace("æ", "")).strip("-")
 
 
 CHEATS = {"key-charge", "chota-hazri", "key-of-darkness"}
@@ -184,6 +185,9 @@ def main():
             if a.card and a.card.lower().replace(" ", "-") in m.lower().replace(" ", "-") and "tactical AI" in m and mine_msg and shown < 25:
                 print(f"[match {i}] {m[:230]}"); shown += 1
             if mine_msg:
+                up = re.match(rf"Player {mine} upgrades \S+ with (.+)$", m)
+                if up:
+                    n = slug(up.group(1)); card[n]["plays"] += 1; played.add(n); ts["plays"] += 1
                 if m.startswith(f"Player {mine} plays "):
                     n = slug(m[len(f"Player {mine} plays "):]); card[n]["plays"] += 1; played.add(n)
                 elif m.startswith(f"Player {mine} discards "):

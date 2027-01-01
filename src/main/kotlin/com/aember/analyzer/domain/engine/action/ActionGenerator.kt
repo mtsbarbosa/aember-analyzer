@@ -1,5 +1,8 @@
 package com.aember.analyzer.domain.engine.action
 
+import com.aember.analyzer.domain.model.CardKey
+import com.aember.analyzer.domain.model.holdsCard
+import com.aember.analyzer.domain.model.Gigantic
 import com.aember.analyzer.domain.engine.CardLibrary
 import com.aember.analyzer.domain.engine.effects.EffectRegistry
 import com.aember.analyzer.domain.engine.effects.NeighborsCannotReap
@@ -7,7 +10,6 @@ import com.aember.analyzer.domain.engine.effects.SelfRestriction
 import com.aember.analyzer.domain.engine.effects.UseRestriction
 import com.aember.analyzer.domain.engine.model.GameState
 import com.aember.analyzer.domain.engine.model.InPlayCard
-import com.aember.analyzer.domain.engine.model.Keyword
 import com.aember.analyzer.domain.engine.model.PlayerState
 import com.aember.analyzer.domain.engine.model.hasKeyword
 import com.aember.analyzer.domain.model.CardType
@@ -20,6 +22,7 @@ import com.aember.analyzer.domain.model.House
 class ActionGenerator(
     private val library: CardLibrary
 ) {
+    private val fightRules = FightRules(library)
 
     fun generate(game: GameState): List<Action> {
         val player = game.activePlayer()
@@ -55,7 +58,7 @@ class ActionGenerator(
     fun mayPlayByEffect(game: GameState, player: PlayerState, cardId: String, playingNow: Int = 0): Boolean {
         val card = library.cardData(cardId, player.deck) ?: return false
         if (card.keywords.any { it.startsWith("alpha") } || player.cannotPlayCardsThisTurn || player.deniedCardTypeNextTurn == card.type) return false
-        if (!canUseCardName(player, cardId)) return false
+        if (!canUseCardName(player, cardId) || nameForbidden(game, cardId) || Gigantic.isHalf(CardKey.id(cardId))) return false
         val restrictions = EffectRegistry.collectUseRestrictions(library, game)
         val blocked = restrictions.any { (source, restriction) ->
             (restriction is UseRestriction.CannotPlay && restriction.type == card.type && source.controllerIndex == player.index) ||
@@ -66,6 +69,10 @@ class ActionGenerator(
         }
         return !blocked && library.scriptFor(cardId).playable(game, player)
     }
+
+    /** Etan's Jar: a card with the named name cannot be played, by either player. */
+    private fun nameForbidden(game: GameState, cardId: String): Boolean =
+        game.players.any { p -> p.artifacts.any { library.scriptFor(it.cardId).forbidsPlaying(it, CardKey.id(cardId)) } }
 
     private fun generateMainPhaseActions(game: GameState, player: PlayerState): List<Action> {
         val actions = mutableListOf<Action>()
@@ -138,6 +145,9 @@ class ActionGenerator(
         // Play cards from hand
         if (!playLimitReached) {
             player.hand.distinct().forEach { cardId ->
+                if (nameForbidden(game, cardId)) return@forEach
+                val id = CardKey.id(cardId)
+                if (Gigantic.isHalf(id) && (Gigantic.isTop(id) || !player.hand.holdsCard(Gigantic.otherHalf(id)))) return@forEach
                 val card = library.cardData(cardId, player.deck) ?: return@forEach
                 val houseOk = (activeHouseOpen && isHouseMatch(card.house, activeHouse)) || mayPlayHouse(card.house) || mayPlayNonHouse(card.house) || mayPlayTyped(card) ||
                     (player.offHouseAllowance[card.house] ?: 0) > 0
@@ -331,23 +341,23 @@ class ActionGenerator(
         val neighborBlocks = at >= 0 && listOfNotNull(line.getOrNull(at - 1), line.getOrNull(at + 1)).any {
             NeighborsCannotReap in library.scriptOf(it).staticBehaviors()
         }
-        val cannotReap = neighborBlocks || game.noReapUntilTurnOf != null || script.selfRestrictions().any { it is SelfRestriction.CannotReap }
+        val restricted = script.selfRestrictions() + creature.upgrades.flatMap { library.scriptOf(it).hostRestrictions() }
+        val cannotReap = neighborBlocks || game.noReapUntilTurnOf != null || restricted.any { it is SelfRestriction.CannotReap }
         if (!cannotReap && !onlyFights) {
             actions.add(UseCreatureAction(creature.instanceId, ReapUse))
         }
         val opponentCreatures = game.opponent().creatures
         val onlyStunnedTargets = script.selfRestrictions().any { it is SelfRestriction.OnlyFightStunned }
-        val fightsBlocked = game.noNonShadowsFightUntilTurnOf != null && creature.house != House.SHADOWS
+        val fightsBlocked = game.noNonShadowsFightUntilTurnOf != null && creature.house != House.SHADOWS ||
+            restricted.any { it is SelfRestriction.CannotFight }
         if (opponentCreatures.isNotEmpty() && !fightsBlocked) {
-            val tauntCreatures = opponentCreatures.filter { it.hasKeyword(Keyword.TAUNT) }
             val ignoresTaunt = script.ignoresTauntAndElusiveWhenAttacking()
             val stunnedFilter: (InPlayCard) -> Boolean =
                 if (onlyStunnedTargets) { target -> target.stun } else { _ -> true }
             val onlyFlankTargets = script.selfRestrictions().any { it is SelfRestriction.OnlyFightFlank }
             val attackerOnFlank = EffectRegistry.isFlank(game, creature)
-            val legalTargets = when {
-                tauntCreatures.isNotEmpty() && !creature.hasKeyword(Keyword.TAUNT) && !ignoresTaunt -> tauntCreatures
-                else -> opponentCreatures
+            val legalTargets = opponentCreatures.filter {
+                ignoresTaunt || !fightRules.shieldedByTaunt(opponentCreatures, it)
             }.filter(stunnedFilter).filter { target ->
                 (!onlyFlankTargets || EffectRegistry.isFlank(game, target)) &&
                     (attackerOnFlank || target.upgrades.none { up ->
@@ -382,6 +392,6 @@ class ActionGenerator(
         cardHouse == activeHouse
 
     private fun canUseCardName(player: PlayerState, cardId: String): Boolean {
-        return (player.cardNamesPlayedOrUsedThisRound[cardId] ?: 0) < 6
+        return (player.cardNamesPlayedOrUsedThisRound[CardKey.id(cardId)] ?: 0) < 6
     }
 }

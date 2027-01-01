@@ -42,7 +42,15 @@ class DamageComboTagsTest {
         "pain-reaction" to "neighbors of a creature it destroys",
         "carpet-phloxem" to "only with no friendly creatures",
         "whistling-darts" to "enemy creatures only",
-        "they-re-everywhere" to "enemy creatures only"
+        "they-re-everywhere" to "enemy creatures only",
+        "dark-minion" to "MM: Destroyed trigger; AI tag is a Phase D question",
+        "hystricog" to "MM: Action payoff; AI tag is a Phase D question",
+        "dark-wave" to "MM: spread source (non-Mutants); AI tag is a Phase D question",
+        "pincerator" to "MM: end-of-turn flank damage; AI tag is a Phase D question",
+        "legion-s-march" to "MM: after-use spread (non-Dinosaurs); AI tag is a Phase D question",
+        "z-ray-blaster" to "MM: upgrade, Before Fight, neighbors only",
+        "deusillus" to "MM: gigantic, Fight/Reap spread; AI tag is a Phase D question",
+        "deusillus2" to "MM: the other half of deusillus"
     )
 
     @Test

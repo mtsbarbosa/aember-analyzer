@@ -51,7 +51,7 @@ def load_tiers(path):
         return json.load(open(path))
     merged = {}
     if os.path.basename(path) == "all-tiers.json":
-        for name in ("cota-tiers.json", "aoa-tiers.json", "wc-tiers.json"):
+        for name in ("cota-tiers.json", "aoa-tiers.json", "wc-tiers.json", "mm-tiers.json"):
             merged.update(load_tiers(os.path.join(os.path.dirname(path), name)))
     return merged
 
@@ -100,7 +100,7 @@ def main():
     sets = load_sets()
     # The set name and tier file named in the report follow the --tiers file (<set>-tiers.json).
     pool = os.path.basename(args.tiers).removesuffix("-tiers.json")
-    title = {"cota": "CotA", "aoa": "AoA", "wc": "WC", "all": "All sets"}.get(pool, pool)
+    title = {"cota": "CotA", "aoa": "AoA", "wc": "WC", "mm": "MM", "all": "All sets"}.get(pool, pool)
     total = sum(r["matches"] for r in ratings) // 2
     draws = sum(r["draws"] for r in ratings) // 2
 

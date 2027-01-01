@@ -15,7 +15,7 @@ def main():
     decks = [d for d in get("/api/decks") if sys.argv[1].lower() in d["name"].lower()]
     d = get("/api/decks/" + decks[0]["uuid"])
     pack = {}
-    for _set in ("CotA", "AoA", "WC"):  # later sets last: a reprint shows its newest printing
+    for _set in ("CotA", "AoA", "WC", "MM"):  # later sets last: a reprint shows its newest printing
         pack.update({c["id"]: c for c in json.load(open(os.path.join(PACKS, f"{_set}.json")))["cards"]})
     print(d["name"], d["houses"])
     for h in d["houses"]:

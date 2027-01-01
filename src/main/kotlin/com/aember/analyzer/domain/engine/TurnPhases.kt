@@ -8,7 +8,10 @@ import com.aember.analyzer.domain.engine.events.TurnEnded
 import com.aember.analyzer.domain.engine.events.TurnStarted
 import com.aember.analyzer.domain.engine.model.EndCause
 import com.aember.analyzer.domain.engine.model.GameState
+import com.aember.analyzer.domain.engine.model.InPlayCard
 import com.aember.analyzer.domain.engine.model.PlayerState
+import com.aember.analyzer.domain.model.CardKey
+import com.aember.analyzer.domain.model.CardType
 
 /**
  * Turn-phase logic shared between [GameEngine] and the scenario test harness, so both run
@@ -23,9 +26,19 @@ internal object TurnPhases {
         if (game.noReapUntilTurnOf == game.activePlayerIndex) game.noReapUntilTurnOf = null
         if (game.exaltBeforeFightUntilTurnOf == game.activePlayerIndex) game.exaltBeforeFightUntilTurnOf = null
         if (game.keyDiscount != 0 && game.keyDiscountOwner == game.activePlayerIndex) game.keyDiscountOwnerTurnStarted = true
+        val expired = game.players.any { p -> p.creatures.any { c -> c.timedGrants.any { it.until == game.activePlayerIndex } } }
         game.players.forEach { p ->
+            p.creaturesUsedThisTurn = false
+            // Lucky Dice protects its user's creatures during the opponent's next turn only.
+            if (p.index != game.activePlayerIndex) {
+                p.creaturesCannotBeDamaged = p.damageShieldNextOpponentTurn
+                p.damageShieldNextOpponentTurn = false
+            } else {
+                p.creaturesCannotBeDamaged = false
+            }
             p.creatures.forEach {
                 it.elusiveUsed = false
+                expireGrants(it, game.activePlayerIndex)
                 it.immuneToDamageThisTurn = false
                 it.armorUsedThisTurn = 0
                 it.usedThisTurn = 0
@@ -46,6 +59,7 @@ internal object TurnPhases {
             p.discardedHousesThisTurn.clear()
             p.reapDrawCreatureIds.clear()
             p.nextPlaysEnterReady = 0
+            p.nextPlayIconRepeats = 0
             p.mayPlayNonHouseThisTurn = null
             p.nonHousePlaysLeft = 0
             p.typedNonHousePlays.clear()
@@ -64,16 +78,26 @@ internal object TurnPhases {
             game.activePlayer().creaturesElusiveUntilNextTurn = false
             game.opponent().creaturesBlanked = false
             EffectRegistry.recalculate(library, game)
+        } else if (expired) {
+            EffectRegistry.recalculate(library, game)
         }
         EventBus.emit(library, game, TurnStarted(game.activePlayerIndex))
         keyPhase(game, library)
+    }
+
+    private fun expireGrants(card: InPlayCard, starting: Int) {
+        val over = card.timedGrants.filter { it.until == starting }
+        if (over.isEmpty()) return
+        card.timedGrants.removeAll(over.toSet())
+        over.filter { grant -> grant.addedTrait && card.timedGrants.none { it.trait == grant.trait } }
+            .forEach { grant -> card.traits = card.traits - grant.trait }
     }
 
     fun keyPhase(game: GameState, library: CardLibrary) {
         val player = game.activePlayer()
         // Lash of Broken Dreams: keys cost more for this whole turn (key cheats included); the
         // bonus is cleared when the main phase ends (endMainPhase), so it cannot leak to later turns.
-        val cost = ForgeRules.keyCost(library, game, player) + player.keyCostNextTurnBonus
+        val cost = ForgeRules.keyCost(library, game, player) + player.keyCostNextTurnBonus + ForgeRules.nightmareCost(game)
         if (player.skipsForgeNextTurn) {
             player.skipsForgeNextTurn = false
             game.log("${player.name} cannot forge a key this turn")
@@ -176,6 +200,7 @@ internal object TurnPhases {
         // No action follows, so what those abilities killed leaves play here (Scowly Caper's neighbor).
         val dying = game.players.flatMap { it.creatures }.filter { it.damage >= it.power || it.power <= 0 }
         if (dying.isNotEmpty()) game.playBridge?.destroyNow(game, dying)
+        revertAnimated(game, library)
         game.log("board: snapshot " + game.players.joinToString(" ") { p ->
             "P${p.index}=${p.creatures.size}/${p.creatures.sumOf { it.power }}/${p.creatures.count { !it.exhausted }}"
         })
@@ -184,6 +209,10 @@ internal object TurnPhases {
         // Snaglet's lasts into the opponent's turn
         game.turnScopedReactions.removeAll { it.activeThroughTurn <= game.turn }
         game.noReapThisTurn = false
+        if (game.creaturesReducedThisTurn) {
+            game.creaturesReducedThisTurn = false
+            EffectRegistry.recalculate(library, game)
+        }
         // Turn-scoped may-use/fight allowances (Sigil of Brotherhood, Combat Pheromones,
         // Follow the Leader, Brothers in Battle, Horseman of War, Dimension Door, Blypyp).
         player.mayUseHouseThisTurn = null
@@ -240,6 +269,7 @@ internal object TurnPhases {
         player.cannotReapHouseNextTurn = null
         player.cannotReapNextTurn = false
         player.keyCostNextTurnBonus = 0
+        player.keyCostPerDisCreatureNextTurn = 0
         player.nextForgeGivesAmberTo = null
     }
 
@@ -281,6 +311,61 @@ internal object TurnPhases {
             }
             iterator.remove()
         }
+    }
+
+    /** Animator's creatures leave the battleline at the end of the turn; they do not leave play. */
+    private fun revertAnimated(game: GameState, library: CardLibrary) {
+        var reverted = false
+        game.players.forEach { player ->
+            player.creatures.filter { it.animatedFromHouse != null }.forEach { card ->
+                player.creatures.remove(card)
+                card.type = CardType.ARTIFACT
+                card.house = card.animatedFromHouse!!
+                card.baseHouse = card.house
+                card.animatedFromHouse = null
+                card.basePower = card.powerCounters
+                card.power = card.basePower
+                card.damage = 0
+                player.artifacts.add(card)
+                game.log("${card.cardId} is an artifact again")
+                reverted = true
+            }
+        }
+        if (reverted) EffectRegistry.recalculate(library, game)
+    }
+
+    /** Takes every archived card; abducted enemy creatures go to their owner's hand instead. */
+    fun takeArchives(game: GameState, player: PlayerState) = takeFromArchives(game, player, player.archives.toList())
+
+    private fun takeFromArchives(game: GameState, player: PlayerState, cards: List<String>) {
+        val owner = game.opponent(player)
+        var taken = 0
+        cards.forEach { id ->
+            if (!player.archives.remove(id)) return@forEach
+            if (player.abductedCardIds.remove(id)) {
+                owner.hand.add(id)
+                game.log("$id returns to ${owner.name}'s hand from ${player.name}'s archives")
+            } else {
+                player.hand.add(id)
+                taken++
+            }
+        }
+        if (player.archives.isEmpty()) player.abductedCardIds.clear()
+        if (taken > 0) game.log("${player.name} takes $taken archived card(s) into hand")
+    }
+
+    /**
+     * The Archivist, in the archives: some of the cards may be picked up instead of all. Only a scripted choice does;
+     * the match's AI takes all or nothing.
+     */
+    fun takeSomeArchives(game: GameState, library: CardLibrary, player: PlayerState): Boolean {
+        if (player.archives.none { library.scriptFor(it).allowsPartialArchivePickup() }) return false
+        val options = player.archives.toList()
+        val chosen = game.cardChooser?.invoke("the-archivist", options.map(CardKey::id)).orEmpty()
+            .mapNotNull { options.getOrNull(it) }
+        if (chosen.isEmpty()) return false
+        takeFromArchives(game, player, chosen)
+        return true
     }
 
     fun draw(game: GameState, player: PlayerState, amount: Int) {

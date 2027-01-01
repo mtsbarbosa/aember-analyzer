@@ -1,5 +1,7 @@
 package com.aember.analyzer.domain.engine.cards
 
+import com.aember.analyzer.domain.model.takeCard
+import com.aember.analyzer.domain.model.holdsCard
 import com.aember.analyzer.domain.model.CardTag
 import com.aember.analyzer.domain.engine.dsl.*
 import com.aember.analyzer.domain.engine.effects.EffectRegistry
@@ -173,9 +175,8 @@ internal val aoaBrobnarCards: List<Pair<String, CardDefinition>> = listOf(
     },
     card("grumpus-tamer") {
         reap(custom("Search deck and discard for a War Grumpus") {
-            val zone = listOf(p.library, p.discard).firstOrNull { "war-grumpus" in it } ?: return@custom
-            zone.remove("war-grumpus")
-            p.hand.add("war-grumpus")
+            val zone = listOf(p.library, p.discard).firstOrNull { it.holdsCard("war-grumpus") } ?: return@custom
+            p.hand.add(zone.takeCard("war-grumpus") ?: return@custom)
             p.library.shuffle(g.rng)
             log("${p.name} searches out a War Grumpus")
         })

@@ -102,5 +102,21 @@ data class CardRuleSettings(
      * Combat Pheromones / Sigil style Omnis (sacrifice, use cards of a house this turn) are fired only off that house and with a
      * ready card to use. Off, they went as soon as they could: 40% on a turn of their own house, half followed by no use.
      */
-    val mayUseGuard: Boolean = true
-)
+    val mayUseGuard: Boolean = true,
+    /**
+     * Half a gigantic creature is not discarded while the other half is held or archived. Waiting with a lone half
+     * while the other is still in the deck lost (batch 162), and so did leaving it out of the house choice.
+     */
+    val giganticPair: Boolean = true,
+    /** A creature Action that steals on a condition (Even Ivan) is weighed as the steal it would make now. */
+    val conditionalSteals: Boolean = true,
+    /**
+     * Fission Bloom / Wild Bounty: used only with a card of the active house that has bonus icons, before it, and the
+     * card with the most icons is played next.
+     */
+    val iconRepeatTiming: Boolean = true,
+    /**
+     * Exile: what giving away a creature costs, as a multiple of one plus the worth of the cheapest; not counted when
+     * the card's amber completes a key. 0 = ignored.
+     */
+    val giveAwayCost: Double = 1.5)

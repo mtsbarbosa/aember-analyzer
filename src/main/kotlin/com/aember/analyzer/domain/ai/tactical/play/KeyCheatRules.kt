@@ -1,5 +1,6 @@
 package com.aember.analyzer.domain.ai.tactical.play
 
+import com.aember.analyzer.domain.model.CardKey
 import com.aember.analyzer.domain.ai.PlayTiming
 import com.aember.analyzer.domain.ai.tactical.format
 import com.aember.analyzer.domain.engine.ForgeRules
@@ -31,7 +32,7 @@ internal object KeyCheatRules {
     val drawBeforeCheat = PlayRule { play ->
         val player = play.player
         val waiting = player.hand.any { id ->
-            id == "key-abduction" &&
+            CardKey.id(id) == "key-abduction" &&
                 play.context.keyCheats.keyCheatNeed(id, play.game, player)?.let { player.amber < it } == true
         }
         val applies = play.settings.keys.drawBeforeCheat && waiting &&
@@ -45,7 +46,7 @@ internal object KeyCheatRules {
         val player = play.player
         val waits = play.settings.keys.drawBeforeCheat && play.cardId == "key-abduction" &&
             need != null && player.amber < need && player.hand.any {
-                it != play.cardId && play.context.knowledge.playTiming.has(it, PlayTiming.BEFORE_KEY_CHEAT) &&
+                CardKey.id(it) != play.cardId && play.context.knowledge.playTiming.has(it, PlayTiming.BEFORE_KEY_CHEAT) &&
                     play.context.library.cardData(it, player.deck)?.house == player.activeHouse
             }
         if (!waits) null else Adjustment(-play.settings.keys.drawBeforeCheatBonus)

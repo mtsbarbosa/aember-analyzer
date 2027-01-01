@@ -5,14 +5,16 @@ class AiKnowledge private constructor(
     private val situational: Map<String, SituationalTag>,
     private val aoaSituational: Map<String, SituationalTag>,
     private val wcSituational: Map<String, SituationalTag>,
+    private val mmSituational: Map<String, SituationalTag>,
     val playTiming: PlayTimingTags,
     val damageCombo: DamageComboTags,
     val burstWeights: Map<String, Int>,
     /** Artifacts whose ready action is no reason to choose their house. */
     val supportArtifacts: Set<String>
 ) {
-    fun situationalTags(includeAoa: Boolean, includeWc: Boolean = false): Map<String, SituationalTag> =
-        situational + (if (includeAoa) aoaSituational else emptyMap()) + (if (includeWc) wcSituational else emptyMap())
+    fun situationalTags(includeAoa: Boolean, includeWc: Boolean = false, includeMm: Boolean = false): Map<String, SituationalTag> =
+        situational + (if (includeAoa) aoaSituational else emptyMap()) + (if (includeWc) wcSituational else emptyMap()) +
+            (if (includeMm) mmSituational else emptyMap())
 
     companion object {
         val bundled: AiKnowledge by lazy {
@@ -20,6 +22,7 @@ class AiKnowledge private constructor(
                 situationalTags("/ai/situational-cards.txt"),
                 situationalTags("/ai/situational-cards-aoa.txt"),
                 situationalTags("/ai/situational-cards-wc.txt"),
+                situationalTags("/ai/situational-cards-mm.txt"),
                 PlayTimingTags(),
                 DamageComboTags(),
                 weights("/ai/burst-cards.txt"),

@@ -1,5 +1,7 @@
 package com.aember.analyzer.domain.ai.tactical.valuation
 
+import com.aember.analyzer.domain.model.holdsCard
+import com.aember.analyzer.domain.model.CardKey
 import com.aember.analyzer.domain.ai.AISettings
 import com.aember.analyzer.domain.ai.tactical.CardTraits
 import com.aember.analyzer.domain.ai.tactical.effectiveHouseOf
@@ -35,7 +37,7 @@ class EpicQuestPlan(
     /** Epic Quest is ours to use (hand, in play or archived) and the deck can archive enough. */
     fun active(player: PlayerState): Boolean {
         if (!settings.keys.epicQuestPlan || goal == null) return false
-        val owned = CARD in player.hand || CARD in player.archives || player.artifacts.any { it.cardId == CARD }
+        val owned = player.hand.holdsCard(CARD) || player.archives.holdsCard(CARD) || player.artifacts.any { it.cardId == CARD }
         return owned && archivePower(player) >= settings.keys.epicQuestMinArchivers
     }
 
@@ -54,7 +56,7 @@ class EpicQuestPlan(
      */
     fun potential(player: PlayerState): Int {
         val house = goal?.house ?: return 0
-        val cards = (player.hand + player.archives).count { it != CARD && player.effectiveHouseOf(it) == house }
+        val cards = (player.hand + player.archives).count { CardKey.id(it) != CARD && player.effectiveHouseOf(it) == house }
         return cards + player.creatures.count { it.house == house }
     }
 

@@ -53,7 +53,7 @@ def members(pool):
     return set()
 pool = sys.argv[1]
 # `all` is not stored: it is the union of the set pools.
-wanted = set().union(*(members(p) for p in (['cota', 'aoa', 'wc'] if pool == 'all' else [pool])))
+wanted = set().union(*(members(p) for p in (['cota', 'aoa', 'wc', 'mm'] if pool == 'all' else [pool])))
 # a run older than the published ladder is stale, e.g. after pulling a baseline from another machine
 stored = os.path.join('baselines', pool, 'batch.json')
 published = (json.load(open(stored)).get('completedAt') or '') if os.path.exists(stored) else ''

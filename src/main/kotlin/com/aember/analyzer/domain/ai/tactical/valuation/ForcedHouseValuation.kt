@@ -1,5 +1,6 @@
 package com.aember.analyzer.domain.ai.tactical.valuation
 
+import com.aember.analyzer.domain.model.CardKey
 import com.aember.analyzer.domain.ai.tactical.AiContext
 import com.aember.analyzer.domain.engine.model.GameState
 import com.aember.analyzer.domain.engine.model.InPlayCard
@@ -33,7 +34,7 @@ class ForcedHouseValuation(private val context: AiContext) {
     private fun handWeight(opponent: PlayerState, house: House): Double {
         val listed = opponent.deck.cards.filter { it.effectiveHouse == house }
         val ids = listed.map { it.cardId }.toSet()
-        val discarded = when (opponent.discard.count { it in ids }) {
+        val discarded = when (opponent.discard.count { CardKey.id(it) in ids }) {
             in 0..2 -> 1.0
             in 3..6 -> 4.5
             else -> 8.0

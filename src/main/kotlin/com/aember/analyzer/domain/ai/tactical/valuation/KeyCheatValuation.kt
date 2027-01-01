@@ -24,7 +24,7 @@ class KeyCheatValuation(
      * need the key cost plus one; Key of Darkness forges at +6 (+2 if the opponent has no amber).
      */
     fun keyCheatNeed(cardId: String, game: GameState, player: PlayerState): Int? {
-        val cost = ForgeRules.keyCost(library, game, player) + player.keyCostNextTurnBonus
+        val cost = ForgeRules.keyCost(library, game, player) + player.keyCostNextTurnBonus + ForgeRules.nightmareCost(game)
         return when (KeyCheat.of(cardId, settings.keys.aoaKeyCheats, settings.keys.wcKeyCheats)) {
             KeyCheat.KEY_CHARGE, KeyCheat.CHOTA_HAZRI -> cost + 1
             KeyCheat.KEY_OF_DARKNESS -> cost + if (game.opponent(player).amber == 0) 2 else 6
@@ -48,7 +48,7 @@ class KeyCheatValuation(
 
     /** Amber needed for a Key Abduction played from a hand of [handSize] cards, the Abduction among them. */
     fun abductionNeed(game: GameState, player: PlayerState, handSize: Int): Int {
-        val cost = ForgeRules.keyCost(library, game, player) + player.keyCostNextTurnBonus
+        val cost = ForgeRules.keyCost(library, game, player) + player.keyCostNextTurnBonus + ForgeRules.nightmareCost(game)
         // our Mars creatures return to hand first, so they shrink the cost as well
         val returned = if (settings.keys.abductionCountsReturned)
             player.creatures.count { it.house == House.MARS } else 0

@@ -1,5 +1,6 @@
 package com.aember.analyzer.domain.ai.tactical
 
+import com.aember.analyzer.domain.model.holdsCard
 import com.aember.analyzer.domain.engine.ForgeRules
 import com.aember.analyzer.domain.engine.model.GameState
 import com.aember.analyzer.domain.engine.model.PlayerState
@@ -28,7 +29,7 @@ class GraftCombo(context: AiContext) {
     }
 
     private fun graftFollows(me: PlayerState) =
-        GRAFT in me.hand && library.cardData(GRAFT, me.deck)?.house == me.activeHouse
+        me.hand.holdsCard(GRAFT) && library.cardData(GRAFT, me.deck)?.house == me.activeHouse
 
     companion object {
         const val GRAFT = "interdimensional-graft"

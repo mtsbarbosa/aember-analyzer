@@ -1,5 +1,6 @@
 package com.aember.analyzer.domain.ai.tactical.valuation
 
+import com.aember.analyzer.domain.model.CardKey
 import com.aember.analyzer.domain.ai.tactical.AiContext
 import com.aember.analyzer.domain.engine.ForgeRules
 import com.aember.analyzer.domain.engine.effects.EffectRegistry
@@ -50,7 +51,7 @@ class HouseBanValuation(private val context: AiContext) {
 
     /** Cards of the deck list not on the table, discarded or purged. */
     private fun unseenCards(opponent: PlayerState): List<Pair<String, House>> {
-        val gone = (opponent.discard + opponent.purged +
+        val gone = (opponent.discard.map(CardKey::id) + opponent.purged.map(CardKey::id) +
             (opponent.creatures + opponent.artifacts).flatMap { card -> listOf(card.cardId) + card.upgrades.map { it.cardId } })
             .toMutableList()
         return opponent.deck.cards

@@ -152,7 +152,7 @@ internal val aoaLogosCards: List<Pair<String, CardDefinition>> = listOf(
             neighborDestroyed = { _, g, _, _, neighbor ->
                 if (!neighbor.relocated) {
                     neighbor.relocated = true
-                    g.player(neighbor.ownerIndex).archives.add(neighbor.cardId)
+                    g.player(neighbor.ownerIndex).archives.add(neighbor.key)
                     g.log("${neighbor.cardId} is archived (archimedes)")
                 }
             }
@@ -193,7 +193,7 @@ internal val aoaLogosCards: List<Pair<String, CardDefinition>> = listOf(
         destroyed(custom("Archive Hexpion and the top card of your deck") {
             if (!c.relocated) {
                 c.relocated = true
-                g.player(c.ownerIndex).archives.add(c.cardId)
+                g.player(c.ownerIndex).archives.add(c.key)
                 log("${c.cardId} is archived")
             }
             archiveTopCard()
@@ -279,7 +279,7 @@ internal val aoaLogosCards: List<Pair<String, CardDefinition>> = listOf(
             hostDestroyed = { _, g, _, _, host ->
                 if (!host.relocated) {
                     host.relocated = true
-                    g.player(host.ownerIndex).library.add(0, host.cardId)
+                    g.player(host.ownerIndex).library.add(0, host.key)
                     g.log("${host.cardId} goes on top of the deck (backup copy)")
                 }
             }

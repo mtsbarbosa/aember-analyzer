@@ -132,6 +132,8 @@ val dslCardOverridesCardFlow: List<Pair<String, CardDefinition>> = listOf(
     card("mimicry") {
 
         play(PlayCopyOfOpponentDiscardAction)
+        // the copy's bonus icons are resolved with the copy
+        hooks { takesCopiedBonusIcons = true }
         fidelity(FidelityLevel.FULL,
             "Play: treat Mimicry as a copy of an action card in your opponent's discard pile " +
                     "(its play effect resolves)")

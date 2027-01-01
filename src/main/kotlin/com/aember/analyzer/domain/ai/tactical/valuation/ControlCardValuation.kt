@@ -1,5 +1,6 @@
 package com.aember.analyzer.domain.ai.tactical.valuation
 
+import com.aember.analyzer.domain.model.CardKey
 import com.aember.analyzer.domain.model.CardTag
 import com.aember.analyzer.domain.ai.AISettings
 import com.aember.analyzer.domain.engine.CardLibrary
@@ -16,16 +17,24 @@ class ControlCardValuation(
 ) {
 
     /** Condition state of a card whose effect is wasted unless the board/amber situation fits. */
-    data class ConditionalCard(val useful: Boolean, val worthHolding: Boolean, val note: String, val playBonus: Double = 0.0)
+    data class ConditionalCard(
+        val useful: Boolean,
+        val worthHolding: Boolean,
+        val note: String,
+        val playBonus: Double = 0.0,
+        /** Held by its own switch; the other cards are held only with `conditionalHold`. */
+        val ownSwitch: Boolean = false
+    )
 
     /**
      * Too Much to Protect needs `tmtpMinSteal` stealable amber (default 3: opponent 9+), Fogbank needs an enemy board that
-     * would fight us. (Lash of Broken Dreams is a reusable artifact, so it is fine to play at any time.)
+     * would fight us, Shatter Storm needs `shatterStormMinTaken` amber to take. (Lash of Broken Dreams is a reusable
+     * artifact, so it is fine to play at any time.)
      * Null for cards without a situational condition.
      */
     fun conditionalCard(cardId: String, game: GameState, player: PlayerState): ConditionalCard? {
         val opp = game.opponent(player)
-        return when (cardId) {
+        return when (CardKey.id(cardId)) {
             "too-much-to-protect" -> {
                 val steal = (opp.amber - 6).coerceAtLeast(0)
                 val combo = settings.keys.tmtpComboDeny && steal >= 1 && steal < settings.keys.tmtpMinSteal &&
@@ -42,6 +51,15 @@ class ControlCardValuation(
                 worthHolding = opp.creatures.isNotEmpty() || player.creatures.isNotEmpty(),
                 note = "creatures own ${player.creatures.size} enemy ${opp.creatures.size}"
             )
+            "shatter-storm" -> if (!settings.keys.shatterStormHold) null else {
+                val taken = minOf(opp.amber, 3 * player.amber)
+                ConditionalCard(
+                    useful = taken >= settings.keys.shatterStormMinTaken,
+                    worthHolding = true,
+                    note = "own amber ${player.amber}, opp amber ${opp.amber}, takes $taken",
+                    ownSwitch = true
+                )
+            }
             else -> null
         }
     }
@@ -57,7 +75,7 @@ class ControlCardValuation(
         var remaining = 6
         var skippedSelf = false
         for (id in player.hand) {
-            if (id == "too-much-to-protect" && !skippedSelf) { skippedSelf = true; continue }
+            if (CardKey.id(id) == "too-much-to-protect" && !skippedSelf) { skippedSelf = true; continue }
             if (library.cardData(id, player.deck)?.house != house) continue
             val effect = (library.scriptFor(id) as? DslCardScript)?.definition?.playEffect ?: continue
             remaining = amberAfter(effect, remaining)
@@ -85,7 +103,7 @@ class ControlCardValuation(
     fun bankExposurePenalty(game: GameState, player: PlayerState, gain: Int): Double {
         if (gain <= 0) return 0.0
         val opp = game.opponent(player)
-        val visible = (opp.discard + opp.purged + opp.creatures.map { it.cardId } + opp.artifacts.map { it.cardId })
+        val visible = (opp.discard.map(CardKey::id) + opp.purged.map(CardKey::id) + opp.creatures.map { it.cardId } + opp.artifacts.map { it.cardId })
             .groupingBy { it }.eachCount().toMutableMap()
         var unseen = 0
         var risk = 0.0

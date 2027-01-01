@@ -1,5 +1,7 @@
 package com.aember.analyzer.domain.ai.tactical.choices
 
+import com.aember.analyzer.domain.model.holdsCard
+import com.aember.analyzer.domain.model.CardKey
 import com.aember.analyzer.domain.model.CardTag
 import com.aember.analyzer.domain.ai.KeyCheat
 import com.aember.analyzer.domain.ai.tactical.valuation.AbductionCombo
@@ -39,7 +41,7 @@ class CardChoices(
         if (!context.settings.keys.comboArchiveHold || !context.abduction.active(player)) return null
         val abducted = player.abductedCardIds.toMutableList()
         val all = player.hand + player.archives.filterNot { abducted.remove(it) }
-        if (AbductionCombo.ABDUCTION !in all) return null
+        if (!all.holdsCard(AbductionCombo.ABDUCTION)) return null
         return player.activeHouse == House.MARS && context.abduction.ready(game, player, all)
     }
 
@@ -55,7 +57,7 @@ class CardChoices(
     private fun epicQuestPickup(game: GameState, player: PlayerState): Boolean? {
         val quest = context.epicQuest
         if (!context.settings.keys.epicQuestStock || !quest.active(player)) return null
-        if (player.archives.none { player.deck.cards.find { c -> c.cardId == it }?.effectiveHouse == quest.goal?.house }) return null
+        if (player.archives.none { player.deck.cards.find { c -> c.cardId == CardKey.id(it) }?.effectiveHouse == quest.goal?.house }) return null
         if (game.opponent(player).keys >= context.settings.keys.epicQuestOpponentKeys) return null
         context.epicQuest.archivedWipe(game, player, context.wipeValue)?.let { (house, _) ->
             if (player.activeHouse == house) return true
@@ -98,7 +100,10 @@ class CardChoices(
 
     private fun missingComboPiece(player: PlayerState, options: List<String>): String? {
         val held = player.hand + player.archives
-        return listOf(AbductionCombo.GENEROSITY, AbductionCombo.ABDUCTION).firstOrNull { it in options && it !in held }
+        val wanted = listOf(AbductionCombo.GENEROSITY, AbductionCombo.ABDUCTION)
+            .firstOrNull { options.holdsCard(it) && !held.holdsCard(it) } ?: return null
+        // the entry as the zone writes it: callers only accept one of [options]
+        return options.first { CardKey.id(it) == wanted }
     }
 
     fun discardReturn(game: GameState, player: PlayerState, options: List<String>): String? =
@@ -126,7 +131,7 @@ class CardChoices(
         val quest = context.epicQuest
         if (!context.settings.keys.epicQuestStock || !quest.active(player) || !quest.needsMoreStock(player)) return null
         val house = quest.goal?.house ?: return null
-        return hand.filter { it != "epic-quest" && player.deck.cards.find { c -> c.cardId == it }?.effectiveHouse == house }
+        return hand.filter { CardKey.id(it) != "epic-quest" && player.deck.cards.find { c -> c.cardId == CardKey.id(it) }?.effectiveHouse == house }
             .minByOrNull { cardValue.value(it, game, player, asCopy = false) }
     }
 

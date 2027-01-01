@@ -316,7 +316,7 @@ too-much-to-protect
 interdimensional-graft
 wild-wormhole
 # Parity batch 4 (WcParityBatch4Test).
-# infurnace: BLOCKED the enhanced-icon case (enhancements are a later-set mechanic) and the two prompt-pile cases (user interface only).
+# infurnace: BLOCKED the two prompt-pile cases (user interface only). The enhanced-icon case is in MmEnhancedEarlierSetTest.
 # com-officer-kirby: BLOCKED the floating-effect case (needs Helmsman Spears' hand choice).
 # transporter-platform: the Calv-1N cases are ported with the real upgrade mode since batch 21.
 infurnace
@@ -376,7 +376,7 @@ lay-of-the-land
 kymoor-eclipse
 kirby-s-blaster
 # Parity batch 10 (WcParityBatch10Test).
-# keyforgery: BLOCKED the Keyfrog and Turnkey cases (cards not in the catalog) and the order prompt of two Keyforgeries; any house may be named, also one outside the owner's deck.
+# keyforgery: BLOCKED the order prompt of two Keyforgeries; any house may be named, also one outside the owner's deck.
 keyforgery
 hugger-mugger
 harbinger-of-doom
@@ -448,10 +448,10 @@ hyde
 helmsman-spears
 harmonia
 fyre-breath
-# gebuk: BLOCKED the Niffle Kong case (a gigantic card, later set).
-# eldest-bear: BLOCKED the Fyre Breath / Harland Mindlock / Soulkeeper case (Infomorph is a later-set card).
+# gebuk: the Niffle Kong case (a gigantic card) is in MmGiganticParityTest.
+# eldest-bear: BLOCKED the Fyre Breath / Harland Mindlock / Soulkeeper case (needs maverick cards and choosing the order of before-fight abilities).
 # diplo-macy: BLOCKED the Tachyon Manifold case (later set).
-# ghosthawk: BLOCKED the Bot Bookton case (later-set card) and the Seismo Entangler cases (house-forcing prompt not modelled).
+# ghosthawk: BLOCKED the Seismo Entangler cases (house-forcing prompt not modelled). The Bot Bookton case runs mirrored in MmEarlierSetCasesTest.
 gebuk
 galactic-census
 frane-s-blaster
@@ -494,7 +494,7 @@ sow-salt
 
 # Worlds Collide, parity batch 19 (engine/wc/WcParityBatch19Test): the cards whose specs use later-set cards. The later-set cases are
 # kept as comments in the test (LATER-SET) and listed in docs/fidelity/wc-later-set-notes.md.
-# hapsis: LATER-SET Chronus, Bull-wark (stood in for by a granted assault keyword) and Dark Minion cases.
+# hapsis: LATER-SET Chronus cases (Murmook stands in); Bull-wark is stood in for by a granted assault keyword. Dark Minion: MmEarlierSetCasesTest.
 # snag: LATER-SET the Grumpus token and Tachyon Manifold cases.
 # edai-edie-4x4: BLOCKED (engine) the Harland Mindlock case (the flank a taken creature lands on is not a choice).
 # mimic-gel is NOT listed: it stays PARTIAL (see the notes file).
@@ -509,7 +509,7 @@ edai-edie-4x4
 # cut short by assault or hazardous), ragwarg, quixxle-stone.
 # BLOCKED: shattered-throne's two cases that order it against Groke's Fight ability (trigger-order prompt); ragwarg's Jargogle + Strange
 # Gizmo start-of-turn case; (quixxle-stone's Explo-Rover "play as an upgrade" case is ported in WcParityBatch21Test.)
-# LATER-SET: saury-about-that's destroyed-ability case uses Keyfrog (see docs/fidelity/wc-later-set-notes.md).
+# saury-about-that: BLOCKED "resolve destroy abilities before gaining amber" (Keyfrog): its Destroyed ability resolves after the card's amber here.
 song-of-the-wild
 sic-semper-tyrannosaurus
 shattered-throne
@@ -527,7 +527,7 @@ peace-accord
 # calv-1n, explo-rover: BLOCKED the two Masterplan cases (keyteki lets the player pick "Play this upgrade" for a card played from beneath
 # Masterplan; ours plays it as a creature, which is the first Masterplan case), the UI-only prompt-button cases, the Exhume-from-discard
 # upgrade case of AoA batch 1.
-# LATER-SET: Securi-Droid (MM) has the same mode and is not in the catalog.
+# Securi-Droid (same upgrade mode) joined with Mass Mutation.
 calv-1n
 explo-rover
 
@@ -707,3 +707,291 @@ creed-of-nurture
 mimic-gel
 # RockHurlingGiantTest: own turn only, any creature can be picked (batch 155), and the "may" is not turned on our own by default.
 rock-hurling-giant
+
+# Mass Mutation (engine/mm/Mm*ParityTest). Cases that need a later-set card are listed in
+# docs/fidelity/mm-later-set-notes.md. Not listed:
+#   library-card: BLOCKED "allow ordering of triggers when playing labwork as the last card in hand" (simultaneous
+#   triggers have a fixed order), which changes what the card does.
+# MM dis
+bonesaw
+brabble
+break-key
+dark-minion
+desire
+dino-fiend
+double-doom
+envy
+essence-scale
+gluttony
+greed
+grim-reminder
+hystricog
+imp-losion
+lyco-fiend
+mark-of-dis
+painmail
+picaroon
+pride
+ritual-of-tognath
+sacro-fiend
+sinder
+skixuno
+snarette
+stirring-grave
+techno-fiend
+turnkey
+umbra-fiend
+wrath
+xeno-fiend
+# MM logos
+auto-encoder
+auto-vac-5150
+bot-bookton
+causal-loop
+#   cyber-clone: the gigantic case is in MmGiganticParityTest; the token cases are later-set
+cyber-clone
+diametric-charge
+dino-bot
+dmo-bot
+eclectic-inquiry
+even-ivan
+forge-compiler
+krrrzzzaaap
+lethologica
+lyco-bot
+mind-over-matter
+munchling
+mutagenic-serum
+novu-dynamo
+odd-clawde
+opposition-research
+professor-terato
+q-mechs
+sacro-bot
+titan-engineer
+umbra-bot
+xeno-bot
+# MM sanctum
+angry-mob
+baldric-the-bold
+berinon
+book-of-malefaction
+bring-low
+bull-wark
+burning-glare
+call-to-action
+commandeer
+dino-knight
+dmo-knight
+fangs-of-gizelhart
+font-of-the-eye
+gizelhart-s-standard
+gizelhart-s-wrath
+gizelhart-s-zealot
+lieutenant-gorvenal
+lyco-knight
+mad-prophet-gizelhart
+mberheart
+purify
+seeker-of-truth
+squire-alys
+techno-knight
+umbra-knight
+xeno-knight
+# MM saurian
+beware-the-ides
+blast-from-the-past
+charybdis
+citizen-shrix
+consul-primus
+cornicen-octavia
+crystal-surge
+curse-of-vanity
+dark-centurion
+defense-initiative
+dmo-saurus
+dreadbone-decimus
+exchange-officer
+faust-the-great
+forum-of-giants
+galeatops
+gladiodontus
+hedonistic-intent
+high-priest-torvus
+humble
+#   legion-s-march: BLOCKED choosing to damage before Kangaphant jumps (order of simultaneous triggers is fixed)
+legion-s-march
+lyco-saurus
+monument-to-faust
+monument-to-ludo
+monument-to-octavia
+monument-to-primus
+monument-to-shrix
+nerotaurus
+optio-gorkus
+patronage
+sacro-saurus
+sagittarii-s-gaze
+scylla
+senator-quintina
+siren-horn
+spoils-of-battle
+techno-saurus
+umbra-saurus
+xeno-saurus
+# MM shadows
+bo-nithing
+borrow
+boss-zarek
+dark-mber-vault
+dark-wave
+dino-thief
+dmo-thief
+doom-sigil
+francis-the-economist
+liam-say
+look-over-there
+lyco-thief
+mastermindy
+miasma-bomb
+opportunist
+pincerator
+rad-penny
+ransack
+reckless-rizzo
+sacro-thief
+safe-house
+shadowsaurus
+subtle-otto
+techno-thief
+tempting-offer
+the-shadowsmith
+vandalize
+xeno-thief
+# MM staralliance
+ambassador-liu
+ant1-10ny
+armory-officer-nel
+away-team
+#   blast-shielding: BLOCKED choosing whether it or Universal Translator answers first (order of simultaneous triggers is fixed)
+blast-shielding
+crewman-jrg
+dino-alien
+dmo-alien
+hadron-collision
+hapless-cadet
+hayden-oswin
+hold-the-line
+jon-cargo
+kartanoo
+lyco-alien
+matter-maker
+new-frontiers
+observ-u-max
+particle-sweep
+sacro-alien
+scout-pete
+securi-droid
+stealthster
+subdue
+subject-kirby
+survey
+techno-alien
+teleporter-chief-tink
+umbra-alien
+z-force-agent-14
+z-particle-tracker
+z-ray-blaster
+z-wave-emitter
+# MM untamed
+chonkers
+commune
+dark-faerie
+#   dark-harbinger: BLOCKED "should not ready when Mimicry copies a non-Untamed action" (a copied card keeps Mimicry's house)
+dark-harbinger
+dark-queen-gloriana
+dino-beast
+dmo-beast
+eunoia
+floomf
+#   growth-surge: BLOCKED starting from a creature Spectral Tunneler made a flank (spectral-tunneler is PARTIAL there)
+growth-surge
+#   keyfrog: BLOCKED choosing which of two Keyfrogs forges first; the token cases are later-set
+keyfrog
+look-what-i-found
+lumilu
+#   mberlution: the gigantic case is in MmGiganticParityTest
+mberlution
+mercy-malkin-queen
+mushroom-with-a-view
+pismire
+rapid-evolution
+resurgence
+sacro-beast
+savage-clash
+techno-beast
+trimble
+umbra-beast
+vault-s-blessing
+xeno-beast
+# MM bonus icons (MmBonusIconParityTest)
+adaptoid
+amphora-captura
+chronus
+ensign-el-samra
+# fission-bloom: the "bonus triggered by another effect" case is in MmGiganticParityTest
+fission-bloom
+lcdr-trigon
+maleficorn
+master-of-the-grey
+mindfire
+reclaimed-by-nature
+scrivener-favian
+wail-of-the-damned
+wild-bounty
+# MM cards whose whole text is Enhance: the icons are on other cards of the deck
+general-xalvador
+gloriana-s-attendant
+infomorph
+mutagenesis-researcher
+mutant-cutpurse
+splinter
+
+# Mass Mutation: rule changes (MmRulesParityTest). Tachyon Manifold (a later set) is left out of Lucky Dice.
+access-denied
+detention-coil
+shoulder-id
+saurian-egg
+ardent-hero
+drecker
+lucky-dice
+the-pale-star
+etan-s-jar
+cephaloist
+purifier-of-souls
+# MmRulesLaterParityTest. Left out: Tachyon Manifold and Memrox cases (later sets); face up / down archives are not modelled.
+fandangle
+mutation-of-cunning
+mutation-of-fury
+mutation-of-instinct
+blossom-drake
+sloth
+relentless-creeper
+waking-nightmare
+animator
+the-archivist
+johnny-longfingers
+mole
+curia-saurus
+commander-dhrxgar
+# Mass Mutation gigantic creatures and It's Coming (MmGiganticParityTest). The Spangler Box case is left out: that
+# card is PARTIAL (it returns purged cards to hand, not into play).
+deusillus
+deusillus2
+niffle-kong
+niffle-kong2
+ultra-gravitron
+ultra-gravitron2
+it-s-coming
+# Lady Loreena (TauntParityTest).
+lady-loreena

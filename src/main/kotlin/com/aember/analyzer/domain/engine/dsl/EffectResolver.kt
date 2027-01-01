@@ -81,7 +81,13 @@ class EffectResolver(
             game.lastHealedTargetId = null
             game.lastSacrificeSucceeded = false
         }
-        resolveInternal(game, sourcePlayer, sourceCard, effect)
+        val outer = game.damageSource
+        game.damageSource = sourceCard
+        try {
+            resolveInternal(game, sourcePlayer, sourceCard, effect)
+        } finally {
+            game.damageSource = outer
+        }
     }
 
     internal fun resolveInternal(
@@ -103,6 +109,7 @@ class EffectResolver(
                 val handler = handlers[effect::class]
                     ?: throw IllegalArgumentException("No handler for ${effect::class.simpleName}")
                 handler(game, sourcePlayer, sourceCard, effect)
+                game.splitGigantics()
             }
         }
     }

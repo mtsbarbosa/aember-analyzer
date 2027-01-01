@@ -39,7 +39,7 @@ def load_names(uuid):
     return {d["uuid"]: d["name"] for d in load_batch(uuid).get("deckPool", [])}
 
 
-SETS = {"cota": "CotA", "aoa": "AoA", "wc": "WC"}
+SETS = {"cota": "CotA", "aoa": "AoA", "wc": "WC", "mm": "MM"}
 
 
 def load_sets():

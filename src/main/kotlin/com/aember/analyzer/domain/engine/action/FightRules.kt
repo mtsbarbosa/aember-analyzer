@@ -40,13 +40,39 @@ class FightRules(private val library: CardLibrary) {
             .find { library.scriptOf(it).redirectsNeighborDamage() } ?: card
     }
 
+    /** "Cannot be dealt damage", whatever the reason; [source] is the card dealing it. */
+    fun immune(game: GameState, receiver: InPlayCard, source: InPlayCard?): Boolean =
+        receiver.immuneToDamageThisTurn || receiver.invulnerable ||
+            game.player(receiver.controllerIndex).creaturesCannotBeDamaged ||
+            source != null && library.scriptOf(receiver).immuneToDamageFrom(source)
+
     /** [amount] (above zero) against [receiver]: immunity, then ward, then armor. */
-    fun hit(receiver: InPlayCard, amount: Int, warded: Boolean = receiver.ward, armor: Int = receiver.armorLeft): DamageHit {
-        if (receiver.immuneToDamageThisTurn || receiver.invulnerable || library.scriptOf(receiver).invulnerableWhileFighting()) return DamageHit(0, immune = true)
+    fun hit(
+        game: GameState,
+        receiver: InPlayCard,
+        amount: Int,
+        source: InPlayCard?,
+        warded: Boolean = receiver.ward,
+        armor: Int = receiver.armorLeft
+    ): DamageHit {
+        if (immune(game, receiver, source) || library.scriptOf(receiver).invulnerableWhileFighting()) return DamageHit(0, immune = true)
         if (warded) return DamageHit(0, warded = true)
         val total = amount + receiver.bonusDamageThisTurn
         val effective = (total - armor).coerceAtLeast(0)
         return DamageHit(effective, prevented = total - effective)
+    }
+
+    /**
+     * Taunt protects the neighbors of a taunt creature that have no taunt themselves (keyteki `attackDueToTaunt`).
+     * The rest of its line stays open, and the attacker's own taunt changes nothing.
+     */
+    fun shieldedByTaunt(line: List<InPlayCard>, target: InPlayCard): Boolean {
+        if (target.hasKeyword(Keyword.TAUNT)) return false
+        val at = line.indexOfFirst { it.instanceId == target.instanceId }
+        if (at < 0) return false
+        // Lady Loreena's reaches two places away as well
+        return listOfNotNull(line.getOrNull(at - 1), line.getOrNull(at + 1)).any { it.hasKeyword(Keyword.TAUNT) } ||
+            listOfNotNull(line.getOrNull(at - 2), line.getOrNull(at + 2)).any { library.scriptOf(it).tauntsNeighborsNeighbors() }
     }
 
     /** The first attack on an elusive creature each turn deals no fight damage either way. */
@@ -77,11 +103,11 @@ class FightRules(private val library: CardLibrary) {
         val armorSpent = mutableMapOf<String, Int>()
         val destroyed = mutableSetOf<String>()
 
-        fun deal(target: InPlayCard, amount: Int): Pair<InPlayCard, Int> {
+        fun deal(target: InPlayCard, amount: Int, source: InPlayCard): Pair<InPlayCard, Int> {
             val receiver = damageReceiver(game, target)
-            if (amount <= 0) return receiver to 0
+            if (amount <= 0 || library.scriptOf(source).stealsInsteadOfDamage()) return receiver to 0
             val armor = (receiver.armorLeft - (armorSpent[receiver.instanceId] ?: 0)).coerceAtLeast(0)
-            val result = hit(receiver, amount, receiver.ward && receiver.instanceId !in unwarded, armor)
+            val result = hit(game, receiver, amount, source, receiver.ward && receiver.instanceId !in unwarded, armor)
             armorSpent.merge(receiver.instanceId, result.prevented, Int::plus)
             if (result.warded) unwarded += receiver.instanceId
             damage.merge(receiver.instanceId, result.effective, Int::plus)
@@ -90,12 +116,12 @@ class FightRules(private val library: CardLibrary) {
         fun dead(card: InPlayCard) =
             card.instanceId in destroyed || card.damage + (damage[card.instanceId] ?: 0) >= card.power
 
-        var (receiver, dealt) = deal(defender, attacker.keywordValue(Keyword.ASSAULT))
-        var taken = deal(attacker, defender.keywordValue(Keyword.HAZARDOUS)).second
+        var (receiver, dealt) = deal(defender, attacker.keywordValue(Keyword.ASSAULT), attacker)
+        var taken = deal(attacker, defender.keywordValue(Keyword.HAZARDOUS), defender).second
         if (!dead(attacker) && !dead(defender) && !elusive) {
-            val (struck, struckDamage) = deal(attacker, defenderDamage(game, attacker, defender))
+            val (struck, struckDamage) = deal(attacker, defenderDamage(game, attacker, defender), defender)
             taken += struckDamage
-            val (target, targetDamage) = deal(defender, attackerDamage(game, attacker, defender))
+            val (target, targetDamage) = deal(defender, attackerDamage(game, attacker, defender), attacker)
             receiver = target
             dealt += targetDamage
             if (targetDamage > 0 && attackerIsPoisonous(game, attacker, defender)) destroyed += target.instanceId

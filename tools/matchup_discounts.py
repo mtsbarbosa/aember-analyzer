@@ -18,7 +18,7 @@ from collections import defaultdict
 PATH = os.path.join("docs", "deck-pool", "matchup-discounts.json")
 # The page's "Matchup deviations" limits (DEV_THRESHOLD, DEV_MIN_GAMES in the template).
 THRESHOLD, MIN_GAMES = 0.25, 12
-POOLS = ("cota", "aoa", "wc", "all")
+POOLS = ("cota", "aoa", "wc", "mm", "all")
 
 
 def load(root):

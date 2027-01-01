@@ -31,6 +31,9 @@ sealed interface UseRestriction {
     /** The controller's amber cannot be stolen (e.g. The Vaultkeeper). */
     object NoSteal : UseRestriction
 
+    /** Cephaloist: the controller's amber cannot be stolen while they have at least [amount]. */
+    data class NoStealWhileAmberAtLeast(val amount: Int) : UseRestriction
+
     /**
      * The controller may play up to [perTurn] cards of [house] per turn even
      * when it is not the active house (e.g. Witch of the Wilds).
@@ -64,6 +67,8 @@ sealed interface SelfRestriction {
 
     /** This card cannot reap. */
     object CannotReap : SelfRestriction
+
+    object CannotFight : SelfRestriction
 
     /** This card may be used as if it belonged to the active house. */
     object UsableAsActiveHouse : SelfRestriction
@@ -147,6 +152,14 @@ class UseRestrictionsBuilder {
 
     fun selfCannotUseWhile(condition: (GameState, PlayerState, InPlayCard) -> Boolean) {
         selfRestrictions += SelfRestriction.CannotUseWhile(condition)
+    }
+
+    fun noStealWhileAmberAtLeast(amount: Int) {
+        auraRestrictions += UseRestriction.NoStealWhileAmberAtLeast(amount)
+    }
+
+    fun selfCannotFight() {
+        selfRestrictions += SelfRestriction.CannotFight
     }
 
     fun selfCannotReap() {

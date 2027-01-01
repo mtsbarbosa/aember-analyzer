@@ -2,6 +2,7 @@ package com.aember.analyzer.domain.engine
 
 import com.aember.analyzer.domain.engine.action.*
 import com.aember.analyzer.domain.engine.model.*
+import com.aember.analyzer.domain.model.CardKey
 import com.aember.analyzer.domain.model.Deck
 
 /**
@@ -10,7 +11,9 @@ import com.aember.analyzer.domain.model.Deck
 class GameEngine(
     private val library: CardLibrary,
     private val aiA: AIPlayer,
-    private val aiB: AIPlayer
+    private val aiB: AIPlayer,
+    /** A check mode: every copy gets a key suffix, which must not change any game. */
+    private val neutralCardKeys: Boolean = System.getProperty("aember.neutralCardKeys") != null
 ) {
 
     fun runMatch(deckA: Deck, deckB: Deck, seed: Long): GameState {
@@ -134,7 +137,10 @@ class GameEngine(
             index = index,
             name = name,
             deck = deck,
-            library = deck.cards.flatMap { card -> List(card.count) { card.cardId } }.toMutableList()
+            library = deck.cards.flatMap { card ->
+                val key = CardKey.of(card.cardId, card.enhancements)
+                List(card.count) { if (neutralCardKeys) CardKey.neutral(key) else key }
+            }.toMutableList()
         )
     }
 
@@ -187,27 +193,11 @@ class GameEngine(
 
         // Archives pickup is a free action in the house phase.
         if (player.archives.isNotEmpty()) {
-            if (ai.chooseArchivePickup(game)) takeArchives(game, player)
-            else game.log("${player.name} leaves ${player.archives.size} card(s) in archives")
-        }
-    }
-
-    /** Takes every archived card; abducted enemy creatures go to their owner's hand instead. */
-    private fun takeArchives(game: GameState, player: PlayerState) {
-        val owner = game.opponent(player)
-        var taken = 0
-        player.archives.toList().forEach { id ->
-            if (player.abductedCardIds.remove(id)) {
-                owner.hand.add(id)
-                game.log("$id returns to ${owner.name}'s hand from ${player.name}'s archives")
-            } else {
-                player.hand.add(id)
-                taken++
+            if (ai.chooseArchivePickup(game)) TurnPhases.takeArchives(game, player)
+            else if (!TurnPhases.takeSomeArchives(game, library, player)) {
+                game.log("${player.name} leaves ${player.archives.size} card(s) in archives")
             }
         }
-        player.archives.clear()
-        player.abductedCardIds.clear()
-        if (taken > 0) game.log("${player.name} takes $taken archived card(s) into hand")
     }
 
     private fun mainPhase(

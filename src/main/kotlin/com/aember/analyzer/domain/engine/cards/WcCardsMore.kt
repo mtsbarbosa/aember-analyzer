@@ -34,8 +34,11 @@ private fun Ctx.bane(trait: String) {
     ?.let { destroy(it) }
 }
 
-/** Makes Mimic Gel the copy it enters play as; returns the copied card's id, or null when there is nothing to copy. */
-private fun Ctx.copyAsEnters(asPlayed: Boolean): String? {
+/**
+ * Makes Mimic Gel the copy it enters play as; returns the copied card's id and the key its bonus icons are read
+ * from, or null when there is nothing to copy.
+ */
+private fun Ctx.copyAsEnters(asPlayed: Boolean): Pair<String, String>? {
     val others = (mine + theirs).filter { it !== c }
     // by default not an Alpha creature the gel would have to go back to hand for
     val target = pick("mimic-gel", others) {
@@ -70,7 +73,8 @@ private fun Ctx.copyAsEnters(asPlayed: Boolean): String? {
     if (copied?.cardEntersStunned() == true) c.stun = true
     if (copied?.cardEntersReady() == true) c.exhausted = false
     log("${c.cardId} copies $copyId")
-    return copyId
+    // a copy of a copy has lost which enhancements the first card carried
+    return copyId to (if (target.copyOf == null) target.key else copyId)
 }
 
 internal val wcMoreCards: List<Pair<String, CardDefinition>> = listOf(
@@ -368,18 +372,18 @@ internal val wcMoreCards: List<Pair<String, CardDefinition>> = listOf(
     },
     card("mimic-gel") {
         hooks {
+            takesCopiedBonusIcons = true
             playable = { g, _ -> g.players.any { it.creatures.isNotEmpty() } }
             // put into play by an effect (Gebuk): it still enters as a copy, but nothing is played
             onPutIntoPlay = { r, g, p, c -> Ctx(r, g, p, c).copyAsEnters(asPlayed = false) }
         }
         play(custom("Enters play as a copy of another creature in play, " +
                 "except it belongs to house Logos") {
-            val copyId = copyAsEnters(asPlayed = true) ?: return@custom
-            val printed = data(copyId) ?: return@custom
+            val (copyId, iconKey) = copyAsEnters(asPlayed = true) ?: return@custom
             // an Alpha creature copied later than the first play sends the gel back to hand
             if ("alpha" in c.baseKeywords && g.actionsThisPhase > 0) {
                 if (p.creatures.remove(c)) {
-                    g.player(c.ownerIndex).hand.add(c.cardId)
+                    g.player(c.ownerIndex).hand.add(c.key)
                     c.relocated = true
                     log("${c.cardId} returns to hand: its copy has Alpha")
                 }
@@ -397,8 +401,11 @@ internal val wcMoreCards: List<Pair<String, CardDefinition>> = listOf(
             // a copied Omega keyword ends the main phase as the copy enters
             if ("omega" in c.baseKeywords) { g.endPhaseRightNow = true; log("Omega ends the main phase") }
             // keyteki's copy has the copied card's bonus icons when it is played
-            printed.amber.takeIf { it > 0 }?.let { gain(it) }
-            r.library?.scriptFor(copyId)?.onPlay(g, p, c)
+            val repeats = p.nextPlayIconRepeats
+            p.nextPlayIconRepeats = 0
+            c.copiedKey = iconKey
+            r.resolveBonusIcons(g, p, r.library?.bonusIcons(iconKey).orEmpty(), c, repeats)
+            if (c in p.creatures) r.library?.scriptFor(copyId)?.onPlay(g, p, c)
         })
         full("Not modelled: the \"Mimic Gel as X\" name, and copies of later-set creatures (gigantic, token)")
     },

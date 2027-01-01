@@ -1,5 +1,6 @@
 package com.aember.analyzer.domain.engine.cards
 
+import com.aember.analyzer.domain.model.takeCard
 import com.aember.analyzer.domain.engine.ForgeRules
 import com.aember.analyzer.domain.engine.dsl.*
 import com.aember.analyzer.domain.engine.effects.HostBelongsToHouse
@@ -228,8 +229,8 @@ internal val wcLogosCards: List<Pair<String, CardDefinition>> = listOf(
             draw(if (mine.any { it.cardId == "velum" }) 2 else 1)
         })
         destroyed(custom("Archive Velum from your discard pile. If you do, archive Hyde") {
-            if (p.discard.remove("velum")) {
-                p.archives.add("velum")
+            p.discard.takeCard("velum")?.let {
+                p.archives.add(it)
                 log("velum is archived from ${p.name}'s discard pile")
                 remove(c, LeaveDestination.ARCHIVES, "is archived")
             }
@@ -241,8 +242,8 @@ internal val wcLogosCards: List<Pair<String, CardDefinition>> = listOf(
             archiveChosen(if (mine.any { it.cardId == "hyde" }) 2 else 1)
         })
         destroyed(custom("Archive Hyde from your discard pile. If you do, archive Velum") {
-            if (p.discard.remove("hyde")) {
-                p.archives.add("hyde")
+            p.discard.takeCard("hyde")?.let {
+                p.archives.add(it)
                 log("hyde is archived from ${p.name}'s discard pile")
                 remove(c, LeaveDestination.ARCHIVES, "is archived")
             }

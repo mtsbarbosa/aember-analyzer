@@ -1,0 +1,16 @@
+# New Mass Mutation cards (expansion 479) that have no script, tag line or timing review yet.
+# Started full; delete an id when its card is implemented, tagged and reviewed. Stale entries fail.
+
+# dis
+
+# logos
+
+# sanctum
+
+# saurian
+
+# shadows
+
+# staralliance
+
+# untamed

@@ -66,7 +66,7 @@ class MatchupDiscountsTest(ToolTestCase):
         self.assertEqual([e["points"] for e in discounts.for_pool(entries, "all")], [20])
         self.assertEqual(discounts.for_pool(entries, "cota"), [])
         self.assertEqual(len(discounts.for_pool([self.entry()], "cota")), 1)   # no pool: every ladder
-        for broken in ([self.entry(pool="mm")], [self.entry(), self.entry(pool="all")],
+        for broken in ([self.entry(pool="nope")], [self.entry(), self.entry(pool="all")],
                        [self.entry(pool="all"), self.entry(pool="all")]):
             self.write(broken)
             with self.assertRaises(SystemExit):

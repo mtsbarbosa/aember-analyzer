@@ -26,8 +26,8 @@ object CoreCardLibrary {
         loader.loadSupportedSets()
     }
 
-    /** Catalog cards the text audits read: the new WC cards that are not implemented yet are left out. */
-    val auditedCards: List<CatalogCard> by lazy { cards.filter { it.id !in WcPending.ids } }
+    /** Catalog cards the text audits read: the new MM cards that are not implemented yet are left out. */
+    val auditedCards: List<CatalogCard> by lazy { cards.filter { it.id !in MmPending.ids } }
 
     private val catalog: Map<String, CatalogCard> by lazy {
         cards.associateBy { it.id }
@@ -38,14 +38,14 @@ object CoreCardLibrary {
 }
 
 /**
- * New Worlds Collide cards still waiting for a script, a tag line and a review (`fidelity/wc-pending.txt`,
- * WC). The list starts full and only shrinks; the coverage ratchet fails on an entry whose card is
+ * New Mass Mutation cards still waiting for a script, a tag line and a review (`fidelity/mm-pending.txt`,
+ * MM_PLAN.md). The list starts full and only shrinks; the coverage ratchet fails on an entry whose card is
  * already registered, so an implemented card cannot stay on it.
  */
-object WcPending {
+object MmPending {
     val ids: Set<String> by lazy {
-        val stream = WcPending::class.java.getResourceAsStream("/fidelity/wc-pending.txt")
-            ?: error("missing resource /fidelity/wc-pending.txt")
+        val stream = MmPending::class.java.getResourceAsStream("/fidelity/mm-pending.txt")
+            ?: error("missing resource /fidelity/mm-pending.txt")
         stream.bufferedReader().readLines().map { it.split("#")[0].trim() }.filter { it.isNotEmpty() }.toSet()
     }
 }

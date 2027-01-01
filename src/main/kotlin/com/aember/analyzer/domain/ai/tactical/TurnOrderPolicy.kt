@@ -1,5 +1,6 @@
 package com.aember.analyzer.domain.ai.tactical
 
+import com.aember.analyzer.domain.model.CardKey
 import com.aember.analyzer.domain.engine.ForgeRules
 import com.aember.analyzer.domain.engine.action.Action
 import com.aember.analyzer.domain.engine.action.DiscardAction
@@ -31,7 +32,7 @@ class TurnOrderPolicy(context: AiContext) {
      */
     fun alphaAdjust(game: GameState, cardId: String, score: Double, wasted: Boolean): Double {
         if (!settings.cards.alphaOmegaOrder || game.actionsThisPhase > 0 || !traits.hasKeyword(cardId, "alpha")) return score
-        if (cardId == "binate-rupture") return binateRupture(game, score)
+        if (CardKey.id(cardId) == "binate-rupture") return binateRupture(game, score)
         if (traits.hasKeyword(cardId, "omega")) return alphaOmegaSteal(game, cardId, score)
         val worthPlaying = !wasted && score > settings.core.discardWeight
         return if (worthPlaying) score + settings.cards.alphaFirstBonus else score
@@ -57,7 +58,7 @@ class TurnOrderPolicy(context: AiContext) {
         val denies = opponent.amber >= cost && opponent.amber - stolen < cost
         val house = player.activeHouse
         val reapers = player.creatures.count { it.house == house && !it.exhausted && !it.stun }
-        val others = player.hand.count { it != cardId && library.cardData(it, player.deck)?.house == house }
+        val others = player.hand.count { CardKey.id(it) != CardKey.id(cardId) && library.cardData(it, player.deck)?.house == house }
         // A steal is worth twice its amber (theirs down, ours up).
         return if (denies || stolen * 2 > reapers + others * 0.5) score + settings.cards.alphaFirstBonus else -1.0
     }

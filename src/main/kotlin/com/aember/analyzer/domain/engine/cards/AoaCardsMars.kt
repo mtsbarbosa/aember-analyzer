@@ -47,7 +47,7 @@ internal val aoaMarsCards: List<Pair<String, CardDefinition>> = listOf(
             creature?.let { r.destroyCreaturesNow(g, listOf(it)) }
             if (host != null && upgradeToDestroy != null && host in all && upgradeToDestroy in host.upgrades) {
                 host.upgrades.remove(upgradeToDestroy)
-                g.player(upgradeToDestroy.ownerIndex).discard.add(upgradeToDestroy.cardId)
+                g.player(upgradeToDestroy.ownerIndex).discard.add(upgradeToDestroy.key)
                 log("${upgradeToDestroy.cardId} is destroyed")
                 r.library?.let {
                     EventBus.emit(
