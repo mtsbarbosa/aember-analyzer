@@ -19,6 +19,10 @@ enum class CardTag {
     RETURNS_GIANT,
     /** Lets one card of another house be played this turn. */
     ALLOWS_OFF_HOUSE_PLAY,
+    /** "Resolve the bonus icons of the next card you play an additional time" (Fission Bloom): it goes before that card. */
+    REPEATS_ICONS,
+    /** "Give control of a friendly creature to your opponent" (Exile): it costs the creature. */
+    GIVES_CREATURE,
 
     // Placement (Deploy lets a creature go inside the battleline). Set by hand.
     /** Destroyed while on a flank (Weasand): it needs a creature on each side. */

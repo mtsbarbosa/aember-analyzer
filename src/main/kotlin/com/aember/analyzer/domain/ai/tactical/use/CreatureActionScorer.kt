@@ -7,6 +7,7 @@ import com.aember.analyzer.domain.engine.ForgeRules
 import com.aember.analyzer.domain.engine.action.ActionAbilityUse
 import com.aember.analyzer.domain.engine.action.UseCreatureAction
 import com.aember.analyzer.domain.engine.dsl.CaptureEach
+import com.aember.analyzer.domain.engine.dsl.CustomEffect
 import com.aember.analyzer.domain.engine.dsl.Effect
 import com.aember.analyzer.domain.engine.dsl.GainAmber
 import com.aember.analyzer.domain.engine.dsl.LoseAmberOpponent
@@ -74,6 +75,10 @@ class CreatureActionScorer(private val context: AiContext, private val reap: Rea
             is LoseAmberOpponent -> AmberSwing(0, minOf(effect.amount, opponent.amber))
             is RepeatCount -> (effect.effect as? LoseAmberOpponent)?.let {
                 AmberSwing(0, minOf(it.amount * effect.count(game, player), opponent.amber))
+            }
+            is CustomEffect -> effect.steals?.takeIf { context.settings.cards.conditionalSteals }?.let {
+                val stolen = if (opponent.amberCannotBeStolen) 0 else minOf(it(game, player), opponent.amber)
+                AmberSwing(stolen, stolen)
             }
             else -> null
         }

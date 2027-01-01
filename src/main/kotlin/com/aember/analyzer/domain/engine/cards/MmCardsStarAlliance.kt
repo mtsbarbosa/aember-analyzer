@@ -122,7 +122,16 @@ internal val mmStarAllianceCards: List<Pair<String, CardDefinition>> = listOf(
         full()
     },
     card("crewman-jrg") {
-        action("Action", custom("If Crewman Jörg has no Star Alliance neighbors, steal 1A") {
+        action("Action", stealing("If Crewman Jörg has no Star Alliance neighbors, steal 1A",
+            { _, p ->
+                // any of ours without a Star Alliance neighbor
+                val line = p.creatures
+                val alone = line.indices.any { i ->
+                    line[i].cardId == "crewman-jrg" &&
+                        listOfNotNull(line.getOrNull(i - 1), line.getOrNull(i + 1)).none { it.house == House.STAR_ALLIANCE }
+                }
+                if (alone) 1 else 0
+            }) {
             if (neighbors(c).none { it.house == House.STAR_ALLIANCE }) steal(1)
         })
         full()

@@ -1,6 +1,6 @@
 # Mass Mutation: what is in, what is pending
 
-State on 2027-01-01 (batch 162), keyteki `695400f37`.
+State on 2027-01-01 (batch 163), keyteki `695400f37`.
 
 ## Coverage
 
@@ -83,7 +83,12 @@ Found in earlier sets while running their waiting cases, **not changed**:
 - Bonus icons: amber icons count like printed amber. A value for capture, damage and draw icons changed nothing and was
   removed. A damage icon picks its target like any damage; a capture icon goes on the creature hardest to kill.
 - `greed` is tagged `AMBER_ENGINE=4`: the other side gains by killing it.
+- Conditional steal Actions (Even Ivan, Odd Clawde, Crewman Jörg) declare what they would take now (`stealing`,
+  `cards.conditionalSteals`), so they are weighed against reaping.
+- Fission Bloom and Wild Bounty (`REPEATS_ICONS`) go just before the card whose icons they double
+  (`cards.iconRepeatTiming`).
+- Exile (`GIVES_CREATURE`) costs the creature given away unless its amber completes a key (`cards.giveAwayCost`).
 
-Still open: "you may exalt" and other new "may" choices take the script's default; archives are taken all or none;
+Still open: Amphora Captura never turns an amber icon into a capture to stop a forge; "you may exalt" and other new "may" choices take the script's default; archives are taken all or none;
 no damage-combo or play-timing tags for MM cards (`DamageComboTagsTest` exempts dark-minion, hystricog, dark-wave,
 pincerator, legion-s-march, z-ray-blaster and deusillus, `PlayTimingTagsTest` dark-mber-vault).

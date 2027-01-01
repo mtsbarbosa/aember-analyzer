@@ -240,6 +240,10 @@ internal val InPlayCard.worth: Int get() = power + armor + 2 * capturedAmber + u
 
 internal fun InPlayCard.has(trait: String) = trait in traits
 
+/** [custom] for a conditional steal: [steals] tells the AI how much it would take right now. */
+internal fun stealing(notes: String, steals: (GameState, PlayerState) -> Int, run: Ctx.() -> Unit): Effect =
+    CustomEffect(notes, steals = steals) { r, g, p, c -> Ctx(r, g, p, c).run() }
+
 /** A card-specific ability written directly against the game state. */
 internal fun custom(notes: String, run: Ctx.() -> Unit): Effect =
     CustomEffect(notes) { r, g, p, c -> Ctx(r, g, p, c).run() }

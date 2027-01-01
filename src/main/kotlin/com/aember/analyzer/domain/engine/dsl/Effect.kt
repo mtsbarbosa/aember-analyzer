@@ -246,6 +246,8 @@ data class CustomEffect(
     val removal: ((GameState, PlayerState) -> com.aember.analyzer.domain.ai.RemovalSides)? = null,
     /** For board wipes: the creatures that would be destroyed if this resolved now (read by the AI). */
     val victims: ((GameState, PlayerState) -> List<InPlayCard>)? = null,
+    /** For conditional steals: the amber that would be stolen if this resolved now (read by the AI). */
+    val steals: ((GameState, PlayerState) -> Int)? = null,
     // Last, so callers can pass it as a trailing lambda.
     val run: (EffectResolver, GameState, PlayerState, InPlayCard) -> Unit
 ) : Effect

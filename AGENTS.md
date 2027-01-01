@@ -6,7 +6,7 @@ Last updated: 2026-12-31
 
 Read this section first. The rest of the file is reference and history; where they disagree, this section wins.
 
-### State (2027-01-01, after batch 162)
+### State (2027-01-01, after batch 163)
 
 - Branch `feature/mass-mutation` (batch 161 and later are not on `feature/fidelity-deck-audits`). Check `git status` for
   uncommitted work.
@@ -15,16 +15,16 @@ Read this section first. The rest of the file is reference and history; where th
 - Pools: `cota` (52 decks), `aoa` (35), `wc` (38), `mm` (28) and `all`, their union (153). Seed lists `<pool>-pool.txt`,
   hand tiers `docs/deck-pool/<pool>-tiers.json`, trackers `docs/deck-pool/<pool>.md`; the live pools are in
   `.simulations/pools/` (gitignored).
-- Current ladders (batch 162, all five pools; seed 12345, 30 matches per pairing),
+- Current ladders (batch 163, all five pools; seed 12345, 30 matches per pairing),
   published as `docs/deck-pool/<pool>-ladder.md` and `.html`:
 
   | Pool   | Batch                                  | Tier Spearman |
   |--------|----------------------------------------|---------------|
-  | `cota` | `7fbbff19-e852-4385-809f-833e71cfa62e` | 0.776         |
-  | `aoa`  | `8f0de726-7b5f-45b3-b9b1-d2d3ab8d6eac` | 0.785         |
-  | `wc`   | `50efaf4b-8069-4822-9997-9dbf50e9c761` | 0.788         |
-  | `mm`   | `0f1cd563-0d9a-4841-82cf-98749655441b` | 0.631         |
-  | `all`  | `cdd0716d-b1f5-49fb-bc37-075241163021` | 0.760         |
+  | `cota` | `644672b6-dcf5-4859-ba3a-b5a681087457` | 0.776         |
+  | `aoa`  | `91eb8120-87f9-46d9-b263-21fd46871575` | 0.785         |
+  | `wc`   | `f9cd2f3e-2985-4aae-90bf-a0549123e4f7` | 0.776         |
+  | `mm`   | `9211e74e-7832-46e8-9232-1811bdabbc1a` | 0.674         |
+  | `all`  | `3418e852-0c01-48c5-b526-d81661b6256b` | 0.763         |
 
   The last published ladder of each pool is tracked in `baselines/<pool>/`, so any machine has a previous one to
   compare with (`.simulations/` is per machine).
@@ -57,8 +57,8 @@ Read this section first. The rest of the file is reference and history; where th
    25), and update `batch` and `gapWhenEntered`. The pages pick up a new entry on the next publish, or by running
    `tools/ladder-html.py` again on the published batch.
 4. **Mass Mutation** (batch 162) has its pool, ladders and a first AI pass. Open: card and combo reviews with the owner
-   (the sim puts Xuxa, Mentor Givalever, Gaston and Windvision well under their tiers and Jacqueline well over; none of
-   them investigated), "you may exalt" choices (still each script's default), play-timing and damage-combo tags for MM
+   (Xuxa reviewed in batch 163, 41% to 50%, waiting for how the owner plays it; Mentor Givalever, Gaston and Windvision
+   sit well under their tiers and Jacqueline well over, not investigated), Amphora Captura's icon choice, "you may exalt" choices (still each script's default), play-timing and damage-combo tags for MM
    cards, and holding a lone gigantic half, which lost in the sim although people do it. See
    `docs/fidelity/mm-mechanics.md`.
 

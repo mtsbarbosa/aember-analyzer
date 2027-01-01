@@ -144,7 +144,8 @@ internal val mmLogosCards: List<Pair<String, CardDefinition>> = listOf(
         full()
     },
     card("even-ivan") {
-        action("Action", custom("If your opponent has an even amount of A, steal 1A") {
+        action("Action", stealing("If your opponent has an even amount of A, steal 1A",
+            { g, p -> if (g.opponent(p).amber % 2 == 0) 1 else 0 }) {
             if (opp.amber % 2 == 0) steal(1)
         })
         full()
@@ -243,7 +244,8 @@ internal val mmLogosCards: List<Pair<String, CardDefinition>> = listOf(
         full()
     },
     card("odd-clawde") {
-        action("Action", custom("If your opponent has an odd amount of A, steal 1A") {
+        action("Action", stealing("If your opponent has an odd amount of A, steal 1A",
+            { g, p -> if (g.opponent(p).amber % 2 != 0) 1 else 0 }) {
             if (opp.amber % 2 != 0) steal(1)
         })
         full()
