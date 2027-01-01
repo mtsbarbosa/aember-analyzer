@@ -216,7 +216,7 @@ internal fun EffectResolver.returnArtifactOrFlankCreatureToHand(game: GameState,
     if (artifact != null) {
         opponent.artifacts.remove(artifact)
         val owner = game.player(artifact.ownerIndex)
-        owner.hand.add(artifact.cardId)
+        owner.hand.add(artifact.key)
         game.log("${artifact.cardId} returns to hand")
         return
     }
@@ -234,10 +234,10 @@ internal fun EffectResolver.returnArtifactOrFlankCreatureToHand(game: GameState,
     val controller = game.player(target.controllerIndex)
     controller.creatures.remove(target)
     game.releaseCapturedAmber(target)
-    target.upgrades.forEach { upgrade -> game.player(upgrade.ownerIndex).discard.add(upgrade.cardId) }
+    target.upgrades.forEach { upgrade -> game.player(upgrade.ownerIndex).discard.add(upgrade.key) }
     target.upgrades.clear()
     val owner = game.player(target.ownerIndex)
-    owner.hand.add(target.cardId)
+    owner.hand.add(target.key)
     game.log("${target.cardId} returns to hand (${game.player(target.controllerIndex).name})")
     if (library != null) {
         val event = com.aember.analyzer.domain.engine.events.CardLeftPlay(target.instanceId, target.cardId, target.ownerIndex, target.controllerIndex)

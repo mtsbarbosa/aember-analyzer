@@ -1,5 +1,7 @@
 package com.aember.analyzer.domain.ai
 
+import com.aember.analyzer.domain.model.CardKey
+
 /**
  * When a card is best played relative to the rest of the turn. Data lives in `ai/play-timing.txt`
  * so new cards and sets only need a line there (plus a ladder A/B), not AI code.
@@ -17,7 +19,7 @@ enum class PlayTiming {
 
 class PlayTimingTags(private val tags: Map<String, Set<PlayTiming>> = load()) {
 
-    fun has(cardId: String, timing: PlayTiming): Boolean = tags[cardId]?.contains(timing) == true
+    fun has(cardId: String, timing: PlayTiming): Boolean = tags[CardKey.id(cardId)]?.contains(timing) == true
 
     fun cardsWith(timing: PlayTiming): Set<String> = tags.filterValues { timing in it }.keys
 

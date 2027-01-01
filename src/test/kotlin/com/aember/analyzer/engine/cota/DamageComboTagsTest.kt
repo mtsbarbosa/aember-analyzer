@@ -48,7 +48,9 @@ class DamageComboTagsTest {
         "dark-wave" to "MM: spread source (non-Mutants); AI tag is a Phase D question",
         "pincerator" to "MM: end-of-turn flank damage; AI tag is a Phase D question",
         "legion-s-march" to "MM: after-use spread (non-Dinosaurs); AI tag is a Phase D question",
-        "z-ray-blaster" to "MM: upgrade, Before Fight, neighbors only"
+        "z-ray-blaster" to "MM: upgrade, Before Fight, neighbors only",
+        "deusillus" to "MM: gigantic, Fight/Reap spread; AI tag is a Phase D question",
+        "deusillus2" to "MM: the other half of deusillus"
     )
 
     @Test

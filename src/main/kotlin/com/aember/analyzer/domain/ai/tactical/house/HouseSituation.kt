@@ -1,5 +1,6 @@
 package com.aember.analyzer.domain.ai.tactical.house
 
+import com.aember.analyzer.domain.model.CardKey
 import com.aember.analyzer.domain.model.CardTag
 import com.aember.analyzer.domain.ai.SituationalTag
 import com.aember.analyzer.domain.ai.tactical.AiContext
@@ -102,7 +103,7 @@ class HouseSituation(private val context: AiContext) {
 
     /** Soldiers to Flowers pays far more than its bonus icon when the discard pile is full. */
     private fun flowers(turn: Turn): Term? {
-        if (settings.houseFlowersWeight <= 0.0 || turn.hand.none { it.first == "soldiers-to-flowers" }) return null
+        if (settings.houseFlowersWeight <= 0.0 || turn.hand.none { CardKey.id(it.first) == "soldiers-to-flowers" }) return null
         val gain = FlowersValuation.gain(library, turn.player, turn.opponent)
         if (gain <= 1) return null
         val bonus = minOf(settings.houseFlowersCap, (gain - 1) * settings.houseFlowersWeight)
@@ -122,7 +123,7 @@ class HouseSituation(private val context: AiContext) {
 
     private fun amberRemoved(turn: Turn, id: String): Int {
         val bank = turn.opponent.amber
-        return when (id) {
+        return when (CardKey.id(id)) {
             "drumble" -> if (bank >= 7) bank else 0
             "shatter-storm" -> minOf(bank, 3 * turn.player.amber)
             "hypnotic-command" ->

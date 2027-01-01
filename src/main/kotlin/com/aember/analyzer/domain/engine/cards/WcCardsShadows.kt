@@ -1,5 +1,6 @@
 package com.aember.analyzer.domain.engine.cards
 
+import com.aember.analyzer.domain.model.takeCard
 import com.aember.analyzer.domain.ai.RemovalSides
 import com.aember.analyzer.domain.engine.dsl.*
 import com.aember.analyzer.domain.engine.effects.EffectRegistry
@@ -133,8 +134,8 @@ internal val wcShadowsCards: List<Pair<String, CardDefinition>> = listOf(
         action("Steal 1A. Shuffle a Subtle Chain from your discard pile into your deck",
             custom("Steal 1A; shuffle a Subtle Chain from the discard pile into the deck") {
             steal(1)
-            if (p.discard.remove("subtle-chain")) {
-                p.library.add(g.rng.nextInt(p.library.size + 1), "subtle-chain")
+            p.discard.takeCard("subtle-chain")?.let { chain ->
+                p.library.add(g.rng.nextInt(p.library.size + 1), chain)
                 log("subtle-chain is shuffled into ${p.name}'s deck")
             }
         })

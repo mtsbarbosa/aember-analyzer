@@ -19,11 +19,11 @@ class CardPlayValuation(private val context: AiContext, private val arise: Arise
     fun value(id: String, game: GameState, me: PlayerState, asCopy: Boolean): Double {
         val card = library.cardData(id, me.deck) ?: return 0.0
         val houseFactor = if (asCopy || card.house == me.activeHouse) 1.0 else picks.pickOffHouseFactor
-        if (card.type == CardType.CREATURE) return arise.replayValue(id) * houseFactor
+        if (card.type == CardType.CREATURE) return arise.replayValue(card.id) * houseFactor
         if (card.type == CardType.ARTIFACT) return 0.6 * houseFactor + card.amber
         if (card.type == CardType.UPGRADE) return 0.4 * houseFactor + card.amber
         val pip = if (asCopy) 0.0 else card.amber.toDouble()
-        val need = context.keyCheats.keyCheatNeed(id, game, me)
+        val need = context.keyCheats.keyCheatNeed(card.id, game, me)
         if (need != null) return keyCheatValue(me.amber, need, pip) * houseFactor + pip
         return actionValue(card, game, me) * houseFactor + pip
     }

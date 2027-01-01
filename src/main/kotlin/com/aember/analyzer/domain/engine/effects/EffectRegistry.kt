@@ -33,6 +33,8 @@ object EffectRegistry {
         // not leave a stale value behind, and the fixpoint loop runs this repeatedly.
         game.players.forEach { it.keyCostModifierCache = null }
         game.players.forEach { p -> p.creatures.forEach { it.blanked = p.creaturesBlanked } }
+        val artifactsBlank = game.players.any { p -> p.creatures.any { library.scriptOf(it).blanksArtifacts() } }
+        game.players.forEach { p -> p.artifacts.forEach { it.blanked = artifactsBlank } }
         val projected = ArrayList<Pair<InPlayCard, StaticEffect>>(0)
         for (source in sources(game)) {
             for (effect in library.scriptOf(source).staticEffects()) {
@@ -81,7 +83,9 @@ object EffectRegistry {
         var power = target.basePower
         var armor = target.baseArmor + target.armorBonusThisTurn
         // Nothing projects onto anything and nothing changed this turn: the printed values, without copying them.
-        if (projected.isEmpty() && !target.blanked && target.grantedKeywordsThisTurn.isEmpty() &&
+        target.timedGrants.forEach { if (it.trait !in target.traits) target.traits = target.traits + it.trait }
+        if (projected.isEmpty() && !target.blanked && !game.creaturesReducedThisTurn && target.grantedKeywordsThisTurn.isEmpty() &&
+            target.timedGrants.isEmpty() &&
             target.removedKeywordsThisTurn.isEmpty() && !game.player(target.controllerIndex).creaturesElusiveUntilNextTurn
         ) {
             target.power = power
@@ -94,6 +98,7 @@ object EffectRegistry {
         target.grantedKeywordsThisTurn.forEach { (kw, amount) ->
             keywords[kw] = maxOf(keywords[kw] ?: 0, amount)
         }
+        target.timedGrants.forEach { keywords[it.keyword] = maxOf(keywords[it.keyword] ?: 0, it.value) }
         if (game.player(target.controllerIndex).creaturesElusiveUntilNextTurn && !target.blanked && target.type == com.aember.analyzer.domain.model.CardType.CREATURE) {
             keywords.putIfAbsent("elusive", 1)
         }
@@ -115,8 +120,9 @@ object EffectRegistry {
             }
         }
         target.removedKeywordsThisTurn.forEach { kw -> keywords.remove(kw) }
-        target.power = power
-        target.armor = armor
+        val reduced = game.creaturesReducedThisTurn && target.type == com.aember.analyzer.domain.model.CardType.CREATURE
+        target.power = if (reduced) 1 else power
+        target.armor = if (reduced) 0 else armor
         target.keywords = keywords
     }
 
@@ -135,7 +141,9 @@ object EffectRegistry {
 
     /** True when `owner` (the prospective victim) has a no-steal restriction in play. */
     fun cannotBeStolenFrom(library: CardLibrary, owner: PlayerState): Boolean {
-        fun forbids(card: InPlayCard) = UseRestriction.NoSteal in library.scriptOf(card).useRestrictions()
+        fun forbids(card: InPlayCard) = library.scriptOf(card).useRestrictions().any {
+            it == UseRestriction.NoSteal || it is UseRestriction.NoStealWhileAmberAtLeast && owner.amber >= it.amount
+        }
         return owner.creatures.any(::forbids) || owner.artifacts.any(::forbids) ||
             owner.creatures.any { creature -> creature.upgrades.any(::forbids) } ||
             owner.creatures.any { it.capturedAmber > 0 && NoStealWhileHoldingAmber in library.scriptOf(it).staticBehaviors() }
@@ -177,6 +185,11 @@ object EffectRegistry {
             ) spendable[source.instanceId] = source
             if (source.controllerIndex == player.index && SpendFriendlyCreatureAmberOnKeys in behaviors) {
                 player.creatures.filter { it.capturedAmber > 0 }.forEach { spendable[it.instanceId] = it }
+            }
+            if (OpponentMaySpendHostAmber in behaviors) {
+                game.players.filter { it.index != player.index }.flatMap { it.creatures }
+                    .find { it.instanceId == source.hostId }?.takeIf { it.capturedAmber > 0 }
+                    ?.let { spendable[it.instanceId] = it }
             }
             if (SpendHostAmberOnKeys in behaviors) {
                 player.creatures.find { it.instanceId == source.hostId }?.takeIf { it.capturedAmber > 0 }

@@ -1,5 +1,7 @@
 package com.aember.analyzer.domain.engine.cards
 
+import com.aember.analyzer.domain.model.CardKey
+import com.aember.analyzer.domain.model.countCard
 import com.aember.analyzer.domain.engine.dsl.*
 import com.aember.analyzer.domain.engine.fidelity.FidelityLevel
 import com.aember.analyzer.domain.model.House
@@ -7,7 +9,7 @@ import com.aember.analyzer.domain.model.House
 /** Amber economy: steal/capture/gain/lose, forge and key-cost effects, grafts and clamps. */
 val dslCardOverridesAmber: List<Pair<String, CardDefinition>> = listOf(
     card("routine-job") {
-        play(RepeatCount({ _, p -> 1 + p.discard.count { it == "routine-job" } }, StealAmber(1)))
+        play(RepeatCount({ _, p -> 1 + p.discard.countCard("routine-job") }, StealAmber(1)))
         fidelity(FidelityLevel.FULL, "Play: steal 1A, then 1A for each copy of Routine Job in your discard pile")
     },
     card("one-last-job") {
@@ -28,7 +30,7 @@ val dslCardOverridesAmber: List<Pair<String, CardDefinition>> = listOf(
         fidelity(FidelityLevel.FULL, "Play: deal 2D to a creature per friendly ready Mars creature (target chosen each time)")
     },
     card("orbital-bombardment") {
-        play(RepeatCount({ _, p -> p.hand.count { id -> p.deck.cards.find { it.cardId == id }?.effectiveHouse == House.MARS } },
+        play(RepeatCount({ _, p -> p.hand.count { id -> p.deck.cards.find { it.cardId == CardKey.id(id) }?.effectiveHouse == House.MARS } },
             DealDamage(2, AnyCreature())))
         fidelity(FidelityLevel.FULL, "Play: reveal every Mars card in hand, 2D to a creature for each (AI reveals all)")
     },

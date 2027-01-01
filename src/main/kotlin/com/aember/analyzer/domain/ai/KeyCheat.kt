@@ -1,5 +1,7 @@
 package com.aember.analyzer.domain.ai
 
+import com.aember.analyzer.domain.model.CardKey
+
 /**
  * Cards that forge a key outside the forge step, listed once so a new set adds them in one place.
  * `KeyCheatValuation.keyCheatNeed` says what amber each one needs.
@@ -29,6 +31,6 @@ enum class KeyCheat(
 
         /** The key cheat [cardId] is, or null. [includeAoa] and [includeWc] are the `keys.aoaKeyCheats` and `keys.wcKeyCheats` switches. */
         fun of(cardId: String, includeAoa: Boolean, includeWc: Boolean = false): KeyCheat? =
-            byId[cardId]?.takeIf { (includeAoa || !it.aoa) && (includeWc || !it.wc) }
+            byId[CardKey.id(cardId)]?.takeIf { (includeAoa || !it.aoa) && (includeWc || !it.wc) }
     }
 }

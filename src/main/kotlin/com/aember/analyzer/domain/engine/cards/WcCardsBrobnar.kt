@@ -1,5 +1,7 @@
 package com.aember.analyzer.domain.engine.cards
 
+import com.aember.analyzer.domain.model.holdsCard
+import com.aember.analyzer.domain.model.takeCard
 import com.aember.analyzer.domain.engine.dsl.*
 import com.aember.analyzer.domain.engine.effects.FriendlyCreaturesScope
 import com.aember.analyzer.domain.engine.effects.NeighborsCannotReap
@@ -206,16 +208,16 @@ internal val wcBrobnarCards: List<Pair<String, CardDefinition>> = listOf(
             "Purge Igon the Green. Return an Igon the Terrible from your discard pile to your hand") {
             // the card is not in the discard pile yet when its Destroyed ability resolves
             c.relocated = true
-            g.player(c.ownerIndex).purged.add(c.cardId)
+            g.player(c.ownerIndex).purged.add(c.key)
             log("igon-the-green is purged")
-            if (p.discard.remove("igon-the-terrible")) {
-                p.hand.add("igon-the-terrible"); log("igon-the-terrible returns to ${p.name}'s hand") }
+            p.discard.takeCard("igon-the-terrible")?.let {
+                p.hand.add(it); log("igon-the-terrible returns to ${p.name}'s hand") }
         })
         full()
     },
     card("igon-the-terrible") {
         play(custom("If Igon the Green has not been purged, destroy Igon the Terrible") {
-            if ("igon-the-green" !in p.purged) destroy(c)
+            if (!p.purged.holdsCard("igon-the-green")) destroy(c)
         })
         fight(custom("Steal 1A") { steal(1) })
         full()
@@ -363,7 +365,7 @@ internal val wcBrobnarCards: List<Pair<String, CardDefinition>> = listOf(
             (mine + theirs + p.artifacts + opp.artifacts).forEach { host ->
                 host.upgrades.filter { it.controllerIndex == p.index }.forEach { upgrade ->
                     host.upgrades.remove(upgrade)
-                    g.player(upgrade.ownerIndex).library.add(upgrade.cardId)
+                    g.player(upgrade.ownerIndex).library.add(upgrade.key)
                     shuffled += upgrade.ownerIndex
                     if (upgrade.ownerIndex == p.index) n++
                     log("${upgrade.cardId} is shuffled into ${g.player(upgrade.ownerIndex).name}'s deck")

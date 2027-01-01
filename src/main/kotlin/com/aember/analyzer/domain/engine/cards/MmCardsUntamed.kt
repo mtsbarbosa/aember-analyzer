@@ -1,5 +1,7 @@
 package com.aember.analyzer.domain.engine.cards
 
+import com.aember.analyzer.domain.model.Gigantic
+import com.aember.analyzer.domain.model.CardKey
 import com.aember.analyzer.domain.ai.RemovalSides
 import com.aember.analyzer.domain.engine.dsl.*
 import com.aember.analyzer.domain.engine.effects.AllOtherWithTraitScope
@@ -164,8 +166,8 @@ internal val mmUntamedCards: List<Pair<String, CardDefinition>> = listOf(
             val bridge = g.playBridge ?: r.playBridge ?: return@removal
             bridge.destroyNow(g, p.creatures + opp.creatures)
             listOf(p, opp).forEach { owner ->
-                owner.hand.filter { data(it)?.type == CardType.CREATURE }.forEach { cardId ->
-                    owner.hand.remove(cardId)
+                Gigantic.assemble(owner.hand.filter { data(it)?.type == CardType.CREATURE }).forEach { cardId ->
+                    CardKey.parts(cardId).forEach { owner.hand.remove(it) }
                     val entered = bridge.putCreatureIntoPlay(g, owner, cardId, owner.creatures.size, owner.index)
                     if (entered != null) entered.exhausted = false
                 }

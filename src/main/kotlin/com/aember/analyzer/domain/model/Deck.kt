@@ -19,5 +19,5 @@ data class Deck(
     }
 
     /** The house this deck lists [cardId] under, or null when the deck does not hold it. */
-    fun houseOf(cardId: String): House? = houseById[cardId]
+    fun houseOf(cardId: String): House? = houseById[CardKey.id(cardId)]
 }

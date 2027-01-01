@@ -6,6 +6,7 @@ import com.aember.analyzer.domain.engine.action.ReapUse
 import com.aember.analyzer.domain.engine.action.UseCreatureAction
 import com.aember.analyzer.domain.engine.model.InPlayCard
 import com.aember.analyzer.domain.engine.model.PlayerState
+import com.aember.analyzer.domain.model.CardKey
 import com.aember.analyzer.engine.support.CoreCardLibrary
 import com.aember.analyzer.engine.support.Scenario
 
@@ -70,6 +71,22 @@ fun Scenario.attach(upgrade: String, creature: String, house: com.aember.analyze
 /** Cards the engine's action list would let the active player play. */
 fun Scenario.playableCards(): List<String> = ActionGenerator(library).generate(game)
     .filterIsInstance<com.aember.analyzer.domain.engine.action.PlayCardAction>().map { it.cardId }.distinct()
+
+/**
+ * keyteki's `card.enhancements = [...]`: every copy of [cardId], in any zone or in play, carries [icons]
+ * ("amber", "capture", "damage", "draw").
+ */
+fun Scenario.enhance(cardId: String, vararg icons: String) {
+    val key = CardKey.of(cardId, icons.toList())
+    game.players.forEach { player ->
+        listOf(player.library, player.hand, player.discard, player.archives, player.purged).forEach { zone ->
+            zone.replaceAll { if (CardKey.id(it) == cardId) key else it }
+        }
+        listOf(player.creatures, player.artifacts).forEach { line ->
+            line.replaceAll { if (it.cardId == cardId) it.copy(key = key) else it }
+        }
+    }
+}
 
 /** A deck of fillers, so that draws and discards from the top do not reshuffle. */
 val filler: Array<String> = Array(10) { "dust-pixie" }

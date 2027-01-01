@@ -1,5 +1,6 @@
 package com.aember.analyzer.domain.ai.tactical.house
 
+import com.aember.analyzer.domain.model.CardKey
 import com.aember.analyzer.domain.model.CardTag
 import com.aember.analyzer.domain.ai.tactical.AiContext
 import com.aember.analyzer.domain.ai.tactical.effectiveHouseOf
@@ -43,7 +44,7 @@ class HouseScorer(private val context: AiContext) {
         val hand = player.hand + player.archives.filterNot { abducted.remove(it) }
         val forges = hand.any { id ->
             if (player.effectiveHouseOf(id) != house) return@any false
-            if (id == "key-abduction") return@any context.abduction.ready(game, player, hand)
+            if (CardKey.id(id) == "key-abduction") return@any context.abduction.ready(game, player, hand)
             val need = context.keyCheats.keyCheatNeed(id, game, player)
             need != null && player.amber >= need
         }

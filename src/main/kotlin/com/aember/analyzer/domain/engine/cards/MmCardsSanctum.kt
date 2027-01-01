@@ -1,5 +1,8 @@
 package com.aember.analyzer.domain.engine.cards
 
+import com.aember.analyzer.domain.model.Gigantic
+import com.aember.analyzer.domain.model.CardKey
+import com.aember.analyzer.domain.model.holdsCard
 import com.aember.analyzer.domain.ai.RemovalSides
 import com.aember.analyzer.domain.engine.dsl.*
 import com.aember.analyzer.domain.engine.effects.FriendlyCreaturesScope
@@ -23,10 +26,10 @@ internal val mmSanctumCards: List<Pair<String, CardDefinition>> = listOf(
     card("angry-mob") {
         beforeFight(custom("You may discard cards from the top of your deck until you discard an Angry Mob; " +
                 "put it into your hand") {
-            if (p.library.isEmpty() || !confirm("angry-mob", "angry-mob" in p.library)) return@custom
+            if (p.library.isEmpty() || !confirm("angry-mob", p.library.holdsCard("angry-mob"))) return@custom
             while (p.library.isNotEmpty()) {
                 val top = p.library.removeAt(0)
-                if (top == "angry-mob") {
+                if (CardKey.id(top) == "angry-mob") {
                     p.hand.add(top)
                     log("${p.name} takes $top into their hand")
                     return@custom
@@ -242,11 +245,9 @@ internal val mmSanctumCards: List<Pair<String, CardDefinition>> = listOf(
             while (controller.library.isNotEmpty()) {
                 val top = controller.library.removeAt(0)
                 val found = r.library?.cardData(top, controller.deck)
-                // the top half of a gigantic creature has no traits in keyteki, so it is no Mutant there
-                val topHalf = top in GIGANTIC_HALVES && top.endsWith("2")
-                if (found?.type == CardType.CREATURE && (topHalf || found.traits.none { it.equals("mutant", true) })) {
+                if (found?.type == CardType.CREATURE && found.traits.none { it.equals("mutant", true) }) {
                     // half of a gigantic creature ends the search but cannot enter play
-                    if (top in GIGANTIC_HALVES) {
+                    if (Gigantic.isHalf(CardKey.id(top))) {
                         controller.discard.add(top)
                         log("${controller.name} discards $top from their deck")
                         return@removal

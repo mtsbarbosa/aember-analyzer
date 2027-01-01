@@ -55,8 +55,9 @@ Read this section first. The rest of the file is reference and history; where th
    alternating), set `points` to the ladder gap minus the replayed gap (drop the entry if the ladder gap is now under
    25), and update `batch` and `gapWhenEntered`. The pages pick up a new entry on the next publish, or by running
    `tools/ladder-html.py` again on the published batch.
-4. **Mass Mutation** is partly in (2026-12-31): catalog, import and 215 of 261 new cards. No bonus icons, gigantic
-   creatures, pool, ladder or AI work yet; do not rate an MM deck. See `docs/fidelity/mm-mechanics.md` and `MM_PLAN.md`.
+4. **Mass Mutation** is in the engine (2027-01-01): 260 of 261 new cards, with enhancements, bonus icons and
+   gigantic creatures; Lady Loreena waits for the taunt rule. No pool, ladder or AI work yet (Phases D and E of
+   `MM_PLAN.md`); do not rate an MM deck. See `docs/fidelity/mm-mechanics.md`.
 
 ### How the owner wants the work done
 
@@ -814,7 +815,8 @@ Keyword interactions to verify:
 - **Elusive**: first fight against an elusive creature in a turn should log `<creature> uses elusive` and deal no damage.
 - **Skirmish**: attacker should not take damage.
 - **Hazardous/Assault**: damage is logged before normal fight damage.
-- **Taunt**: non-taunt attackers cannot target non-taunt defenders if a taunt creature is present.
+- **Taunt**: non-taunt attackers cannot target non-taunt defenders if a taunt creature is present (stricter than the
+  rule, see "Known Gaps").
 - **Alpha**: must be the first action of the main phase.
 - **Omega**: ends the main phase immediately after resolution.
 
@@ -883,8 +885,9 @@ Structural gaps; smaller ones are under "Open items".
    batches made the choices scriptable and batch 145 gave the AI the damage, destroy and abduct targets. Destroy, stun
    and return effects still use the default.
 3. **Omni / Action timing**: cross-house Action abilities on non-Omni cards are not supported.
-4. **Mass Mutation** lacks enhancements, gigantic creatures, copy identity and 46 cards
-   (`docs/fidelity/mm-mechanics.md`). Later sets are not seeded.
+4. **Mass Mutation** has no pool, ladder or AI coverage yet. Later sets are not seeded.
+5. **Taunt** is stricter than the rule: any taunt creature shields its whole line from non-taunt attackers, keyteki
+   protects only its neighbors.
 
 ## Importing Cards from a New Set (keyteki → engine)
 

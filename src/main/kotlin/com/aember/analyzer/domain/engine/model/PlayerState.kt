@@ -50,6 +50,12 @@ data class PlayerState(
     var forgedKeyLastTurn: Boolean = false,
     var skipsForgeNextTurn: Boolean = false,
     var keyCostNextTurnBonus: Int = 0,
+    /** Lucky Dice: set when used, active during the opponent's next turn. */
+    var damageShieldNextOpponentTurn: Boolean = false,
+    var creaturesCannotBeDamaged: Boolean = false,
+    var creaturesUsedThisTurn: Boolean = false,
+    /** Waking Nightmare, per copy played: forging during this player's next turn costs +1 per Dis creature in play. */
+    var keyCostPerDisCreatureNextTurn: Int = 0,
     /**
      * Derived by [com.aember.analyzer.domain.engine.ForgeRules.keyCost] on the first read after the engine
      * settled the state (EffectRegistry.recalculate, endMainPhase), so the AI's many per-decision reads and
@@ -63,6 +69,8 @@ data class PlayerState(
     var deniedCardTypeNextTurn: com.aember.analyzer.domain.model.CardType? = null,
     /** Soft Landing: the next N creatures/artifacts this player plays enter play ready. */
     var nextPlaysEnterReady: Int = 0,
+    /** Extra times each bonus icon of the next card played this turn resolves (Fission Bloom, Wild Bounty). */
+    var nextPlayIconRepeats: Int = 0,
     /** Phase Shift: this player may play one card of a house other than this one this turn. */
     var mayPlayNonHouseThisTurn: House? = null,
     /** How many such plays are left (Phase Shift and Helper Bot stack). */

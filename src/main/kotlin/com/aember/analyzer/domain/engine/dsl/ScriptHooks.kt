@@ -1,10 +1,13 @@
 package com.aember.analyzer.domain.engine.dsl
 
+import com.aember.analyzer.domain.model.BonusIcon
+import com.aember.analyzer.domain.engine.effects.SelfRestriction
 import com.aember.analyzer.domain.engine.effects.StaticBehavior
 import com.aember.analyzer.domain.engine.model.GameState
 import com.aember.analyzer.domain.engine.model.InPlayCard
 import com.aember.analyzer.domain.engine.model.PlayerState
 import com.aember.analyzer.domain.model.CardType
+import com.aember.analyzer.domain.model.House
 
 /**
  * The [com.aember.analyzer.domain.engine.CardScript] hooks that are not triggered abilities, so a DSL card can
@@ -19,6 +22,9 @@ class ScriptHooks {
     var armorPrevented: ((EffectResolver, GameState, InPlayCard, Int) -> Unit)? = null
     var poisonWhenAttacking: ((GameState, InPlayCard) -> Boolean)? = null
     var grantsEntersReady: ((InPlayCard, PlayerState, CardType) -> Boolean)? = null
+    var blocksOpponentBonusIcons = false
+    var bonusIconReplacement: ((BonusIcon) -> BonusIcon?)? = null
+    var takesCopiedBonusIcons = false
     var refillPenalty: ((GameState, InPlayCard) -> Int)? = null
     var fightDamage: ((Boolean, Int, GameState?, InPlayCard?) -> Int)? = null
     var playable: ((GameState, PlayerState) -> Boolean)? = null
@@ -29,6 +35,17 @@ class ScriptHooks {
     var selfWouldBeDestroyed: ((EffectResolver, GameState, PlayerState, InPlayCard) -> Boolean)? = null
     var entersReadyIf: ((GameState, PlayerState) -> Boolean)? = null
     var targetsEnemyCreatures = false
+    var readiesEntering: ((InPlayCard, PlayerState, House) -> Boolean)? = null
+    var returnsFromDiscardOnHouse: House? = null
+    var blanksArtifacts = false
+    var partialArchivePickup = false
+    var hostRestrictions: List<SelfRestriction> = emptyList()
+    var immuneToDamageFrom: ((InPlayCard) -> Boolean)? = null
+    var stealsInsteadOfDamage = false
+    var copiesNeighborFightDamage = false
+    var blocksDestroyedAbilities = false
+    var grantedDestroyed: ((EffectResolver, GameState, InPlayCard, InPlayCard) -> Unit)? = null
+    var forbidsPlaying: ((InPlayCard, String) -> Boolean)? = null
     var paysFromSupply = false
     var entersReady = false
     var capturesOpponentAmberGains = false
@@ -47,8 +64,12 @@ class ScriptHooks {
     val any: Boolean
         get() = listOf(
             forbidsForge, hostWouldBeDestroyed, hostDestroyed, neighborDestroyed, hostFight, armorPrevented,
-            poisonWhenAttacking, grantsEntersReady, refillPenalty, fightDamage, playable, entersReadyIf, refillBonusIf, selfWouldBeDestroyed, grantsActions, interceptsForge, onReadyStepEnd
+            poisonWhenAttacking, grantsEntersReady, refillPenalty, fightDamage, playable, entersReadyIf, refillBonusIf, selfWouldBeDestroyed, grantsActions, interceptsForge, onReadyStepEnd,
+            bonusIconReplacement, immuneToDamageFrom, grantedDestroyed, forbidsPlaying, readiesEntering, returnsFromDiscardOnHouse
         ).any { it != null } || targetsEnemyCreatures || paysFromSupply || entersReady || capturesOpponentAmberGains || stealsBecomeCaptures ||
             capturesOpponentReapGains || invulnerableWhileFighting || playAbilitiesAddReap || onPutIntoPlay != null ||
-            redirectsNeighborDamage || protectsNeighbors || purgesDestroyedCreatures || staticBehaviors.isNotEmpty()
+            redirectsNeighborDamage || protectsNeighbors || purgesDestroyedCreatures || staticBehaviors.isNotEmpty() ||
+            blocksOpponentBonusIcons || takesCopiedBonusIcons || hostRestrictions.isNotEmpty() || stealsInsteadOfDamage ||
+            copiesNeighborFightDamage || blocksDestroyedAbilities ||
+            blanksArtifacts || partialArchivePickup
 }

@@ -1,5 +1,6 @@
 package com.aember.analyzer.domain.engine.cards
 
+import com.aember.analyzer.domain.model.CardKey
 import com.aember.analyzer.domain.ai.RemovalSides
 import com.aember.analyzer.domain.engine.dsl.*
 import com.aember.analyzer.domain.engine.effects.PayerScope
@@ -209,7 +210,7 @@ val dslCardOverridesAudit: List<Pair<String, CardDefinition>> = listOf(
         play(CustomEffect("return a creature from your discard pile to your hand") { r, g, p, _ ->
             val lib = r.library ?: return@CustomEffect
             val creatures = p.discard.filter { lib.cardData(it)?.type == CardType.CREATURE }
-            val pick = creatures.lastOrNull { it == "chota-hazri" }
+            val pick = creatures.lastOrNull { CardKey.id(it) == "chota-hazri" }
                 ?: creatures.maxByOrNull { lib.cardData(it)?.power ?: 0 }
                 ?: return@CustomEffect g.log("${p.name} has no creature in the discard pile")
             p.discard.remove(pick)

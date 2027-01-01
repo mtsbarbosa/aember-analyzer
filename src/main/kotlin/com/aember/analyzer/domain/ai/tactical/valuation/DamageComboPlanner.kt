@@ -1,5 +1,6 @@
 package com.aember.analyzer.domain.ai.tactical.valuation
 
+import com.aember.analyzer.domain.model.CardKey
 import com.aember.analyzer.domain.ai.DamageComboTag
 import com.aember.analyzer.domain.ai.tactical.AiContext
 import com.aember.analyzer.domain.engine.model.GameState
@@ -21,7 +22,7 @@ class DamageComboPlanner(private val context: AiContext) {
     /** Bonus for using a spread source before its payoff: the played card, or the reaping creature. */
     fun firstBonus(game: GameState, player: PlayerState, cardId: String): Double? {
         val tag = tags.spread(cardId) ?: return null
-        val payoffs = player.hand.filter { it != cardId && library.cardData(it, player.deck)?.house == player.activeHouse }
+        val payoffs = player.hand.filter { CardKey.id(it) != CardKey.id(cardId) && library.cardData(it, player.deck)?.house == player.activeHouse }
         val each = payoffs.filter(tags::isPayoffEach).maxOfOrNull { net(game, player, it, SpreadSource(tag, null)) }
         if (each != null && each > MIN_NET) return wipes.comboPlayBonus
         val one = payoffs.any(tags::isPayoffOne) && !hasDamagedEnemy(game, player) &&
@@ -39,7 +40,7 @@ class DamageComboPlanner(private val context: AiContext) {
             game.opponent(player).creatures.isNotEmpty()
 
     private fun sources(player: PlayerState, exclude: String?): List<SpreadSource> {
-        val fromHand = player.hand.filter { it != exclude && library.cardData(it, player.deck)?.house == player.activeHouse }
+        val fromHand = player.hand.filter { exclude?.let { e -> CardKey.id(e) } != CardKey.id(it) && library.cardData(it, player.deck)?.house == player.activeHouse }
             .mapNotNull { id -> tags.spread(id)?.takeIf { it.onPlay }?.let { SpreadSource(it, null) } }
         val onBoard = player.creatures.filter { !it.exhausted && !it.stun && it.house == player.activeHouse }
             .mapNotNull { c -> tags.spread(c.cardId)?.takeIf { it.onReap }?.let { SpreadSource(it, c) } }

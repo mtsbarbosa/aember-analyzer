@@ -1,5 +1,6 @@
 package com.aember.analyzer.infrastructure.persistence
 
+import com.aember.analyzer.domain.model.Gigantic
 import com.aember.analyzer.domain.model.CardType
 import com.aember.analyzer.domain.model.CatalogCard
 import com.aember.analyzer.domain.model.House
@@ -53,6 +54,9 @@ class JsonCardCatalogLoader(
         val id = node.get("id")?.asText() ?: return null
         val expansion = node.get("expansion")?.asInt() ?: 0
         val text = node.get("text")?.asText() ?: ""
+        // The art half of a gigantic creature has no power, armor or traits of its own (keyteki's GiganticCard),
+        // although the pack repeats the other half's.
+        val artHalf = Gigantic.isTop(sanitizeId(id))
         return CatalogCard(
             id = sanitizeId(id),
             name = node.get("name")?.asText() ?: id,
@@ -63,12 +67,12 @@ class JsonCardCatalogLoader(
             type = parseType(node.get("type")?.asText() ?: return null),
             rarity = parseRarity(node.get("rarity")?.asText() ?: "Common"),
             amber = node.get("amber")?.asInt() ?: 0,
-            armor = node.get("armor")?.takeIf { !it.isNull }?.asInt(),
-            power = node.get("power")?.takeIf { !it.isNull }?.asInt(),
+            armor = node.get("armor")?.takeIf { !it.isNull && !artHalf }?.asInt(),
+            power = if (artHalf) 0 else node.get("power")?.takeIf { !it.isNull }?.asInt(),
             // Core text is left exactly as printed in the pack.
             text = if (expansion == CORE_EXPANSION) text else CardText.normalize(text),
             keywords = node.get("keywords")?.map { it.asText() } ?: emptyList(),
-            traits = node.get("traits")?.map { it.asText() } ?: emptyList()
+            traits = if (artHalf) emptyList() else node.get("traits")?.map { it.asText() } ?: emptyList()
         )
     }
 

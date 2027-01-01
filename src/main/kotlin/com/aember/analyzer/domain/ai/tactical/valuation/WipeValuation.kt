@@ -1,5 +1,6 @@
 package com.aember.analyzer.domain.ai.tactical.valuation
 
+import com.aember.analyzer.domain.model.CardKey
 import com.aember.analyzer.domain.model.CardTag
 import com.aember.analyzer.domain.ai.AISettings
 import com.aember.analyzer.domain.ai.AiKnowledge
@@ -33,7 +34,7 @@ class WipeValuation(
         .filterKeys { settings.wipes.quintrinoJudged || it != "quintrino-flux" }
         .filterKeys { settings.cards.sacrificeJudged || it != "life-for-a-life" } }
 
-    fun tagFor(cardId: String): SituationalTag? = tags[cardId]
+    fun tagFor(cardId: String): SituationalTag? = tags[CardKey.id(cardId)]
 
     fun tagFor(catalog: CatalogCard?): SituationalTag? = catalog?.let { tags[it.id] }
 
@@ -189,6 +190,6 @@ class WipeValuation(
 
     /** True when another card of [house] is in hand (the wipe's house is coming back). */
     fun houseComesBack(player: PlayerState, house: House, excludeCardId: String?): Boolean {
-        return player.hand.any { it != excludeCardId && library.cardData(it, player.deck)?.house == house }
+        return player.hand.any { CardKey.id(it) != excludeCardId?.let(CardKey::id) && library.cardData(it, player.deck)?.house == house }
     }
 }

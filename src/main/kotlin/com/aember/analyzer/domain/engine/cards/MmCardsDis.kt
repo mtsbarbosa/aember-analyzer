@@ -161,7 +161,7 @@ internal val mmDisCards: List<Pair<String, CardDefinition>> = listOf(
             { _, _, card, e -> e is HouseChosen && e.house == House.DIS && card.hostId != null }) {
             val wearer = host ?: return@on
             if (!wearer.upgrades.remove(c)) return@on
-            g.player(c.ownerIndex).archives.add(c.cardId)
+            g.player(c.ownerIndex).archives.add(c.key)
             log("${c.cardId} is archived")
             r.announceLeftPlay(g, c)
             // nothing runs a state check before the main phase

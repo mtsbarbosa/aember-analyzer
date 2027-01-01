@@ -18,7 +18,7 @@ import com.fasterxml.jackson.module.kotlin.kotlinModule
  */
 object PositionCodec {
 
-    private val skipped = setOf("log", "fidelityLog", "foundScript", "rng", "turnScopedReactions", "currentEvent", "copyingCard", "playBridge")
+    private val skipped = setOf("log", "fidelityLog", "foundScript", "rng", "turnScopedReactions", "currentEvent", "copyingCard", "damageSource", "playBridge")
 
     private val mapper = JsonMapper.builder()
         .annotationIntrospector(object : JacksonAnnotationIntrospector() {

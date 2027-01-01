@@ -1,5 +1,6 @@
 package com.aember.analyzer.domain.engine.cards
 
+import com.aember.analyzer.domain.model.CardKey
 import com.aember.analyzer.domain.engine.dsl.*
 import com.aember.analyzer.domain.engine.effects.HostCreatureScope
 import com.aember.analyzer.domain.engine.effects.SelfScope
@@ -38,7 +39,8 @@ private fun Ctx.triggerGrafted(ownerIndex: Int, cardId: String) {
     if (g.playCopyDepth >= 5) return
     val virtual = InPlayCard(
         instanceId = c.instanceId,
-        cardId = cardId,
+        cardId = CardKey.id(cardId),
+        key = cardId,
         ownerIndex = ownerIndex,
         controllerIndex = p.index,
         zone = Zone.PLAY_AREA,
@@ -65,7 +67,7 @@ private fun CardDefinition.dropsGraftedCards() {
 private fun Ctx.archiveUpgrade(upgrade: InPlayCard) {
     val host = find(upgrade.hostId) ?: return
     if (!host.upgrades.remove(upgrade)) return
-    g.player(upgrade.ownerIndex).archives.add(upgrade.cardId)
+    g.player(upgrade.ownerIndex).archives.add(upgrade.key)
     log("${upgrade.cardId} is archived")
     r.announceLeftPlay(g, upgrade)
 }

@@ -27,6 +27,16 @@ class GainedTextScript(private val own: CardScript, gained: List<CardScript>) : 
         all.forEach { it.onAfterFight(game, player, card, target) }
     override fun onFightAlso(game: GameState, player: PlayerState, card: InPlayCard, reap: Boolean, play: Boolean) =
         all.forEach { it.onFightAlso(game, player, card, reap, play) }
+    override fun immuneToDamageFrom(source: InPlayCard) = all.any { it.immuneToDamageFrom(source) }
+    override fun stealsInsteadOfDamage() = all.any { it.stealsInsteadOfDamage() }
+    override fun copiesNeighborFightDamage() = all.any { it.copiesNeighborFightDamage() }
+    override fun blocksDestroyedAbilities() = all.any { it.blocksDestroyedAbilities() }
+    override fun grantedDestroyed(game: GameState, source: InPlayCard, creature: InPlayCard) =
+        all.forEach { it.grantedDestroyed(game, source, creature) }
+    override fun forbidsPlaying(source: InPlayCard, cardId: String) = all.any { it.forbidsPlaying(source, cardId) }
+    override fun readiesEntering(source: InPlayCard, controller: PlayerState, house: com.aember.analyzer.domain.model.House) =
+        all.any { it.readiesEntering(source, controller, house) }
+    override fun blanksArtifacts() = all.any { it.blanksArtifacts() }
     override fun onDestroyed(game: GameState, player: PlayerState, card: InPlayCard) = all.forEach { it.onDestroyed(game, player, card) }
     override fun onNeighborDestroyed(game: GameState, player: PlayerState, card: InPlayCard, neighbor: InPlayCard) =
         all.forEach { it.onNeighborDestroyed(game, player, card, neighbor) }
@@ -70,6 +80,10 @@ class GainedTextScript(private val own: CardScript, gained: List<CardScript>) : 
         all.any { it.interceptsForge(game, source, payer) }
     override fun forbidsForge(game: GameState, card: InPlayCard, payer: PlayerState) = all.any { it.forbidsForge(game, card, payer) }
     override fun capturesOpponentAmberGains() = all.any { it.capturesOpponentAmberGains() }
+    override fun blocksOpponentBonusIcons() = all.any { it.blocksOpponentBonusIcons() }
+    override fun replacesBonusIcon(icon: com.aember.analyzer.domain.model.BonusIcon) =
+        all.firstNotNullOfOrNull { it.replacesBonusIcon(icon) }
+    override fun takesCopiedBonusIcons() = all.any { it.takesCopiedBonusIcons() }
     override fun capturesOpponentReapGains() = all.any { it.capturesOpponentReapGains() }
     override fun stealsBecomeCaptures() = all.any { it.stealsBecomeCaptures() }
     override fun hasReapAbility() = all.any { it.hasReapAbility() }

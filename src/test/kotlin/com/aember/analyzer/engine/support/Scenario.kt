@@ -18,6 +18,7 @@ import com.aember.analyzer.domain.engine.model.GameState
 import com.aember.analyzer.domain.engine.model.InPlayCard
 import com.aember.analyzer.domain.engine.model.PlayerState
 import com.aember.analyzer.domain.engine.model.Zone
+import com.aember.analyzer.domain.model.CardKey
 import com.aember.analyzer.domain.model.CardType
 import com.aember.analyzer.domain.model.Deck
 import com.aember.analyzer.domain.model.DeckCard
@@ -81,6 +82,7 @@ class ScenarioSpec {
         val players = specs.mapIndexed { index, spec ->
             val houses = spec.houses.toList().ifEmpty {
                 (spec.hand + spec.deck + spec.discard + spec.archives + spec.inPlay.map { it.cardId })
+                    .map(CardKey::id)
                     .mapNotNull { library.cardData(it)?.house }
                     .distinct()
             }
@@ -88,6 +90,7 @@ class ScenarioSpec {
             // scenario deck carries DeckCard entries for every card placed anywhere.
             val deckCards = (spec.hand + spec.deck + spec.discard + spec.archives +
                 spec.inPlay.map { it.cardId })
+                .map(CardKey::id)
                 .distinct()
                 .mapNotNull { cardId ->
                     library.cardData(cardId)?.let {
@@ -283,15 +286,17 @@ class Scenario internal constructor(
      */
     fun play(cardId: String, target: String? = null, flank: Int? = null, house: House? = null, addIfMissing: Boolean = false) {
         val player = game.activePlayer()
-        require(cardId in player.hand || addIfMissing) {
+        // an enhanced copy is held under its key
+        val held = player.hand.firstOrNull { it == cardId } ?: player.hand.firstOrNull { CardKey.id(it) == cardId }
+        require(held != null || addIfMissing) {
             "Card $cardId is not in ${player.name}'s hand — fix the scenario setup instead of relying on auto-add"
         }
         chooseHouseIfNecessary(cardId, house)
-        if (cardId !in player.hand) player.hand.add(cardId)
+        val key = held ?: cardId.also { player.hand.add(it) }
         val catalog = library.cardData(cardId) ?: error("Unknown card $cardId")
         if (catalog.type == CardType.UPGRADE) {
             requireNotNull(target) { "Upgrades need a target creature: play(\"$cardId\", target = ...)" }
-            executor.execute(game, PlayCardAction(cardId, targetCreatureId = target))
+            executor.execute(game, PlayCardAction(key, targetCreatureId = target))
             return
         }
         val placement = when {
@@ -299,15 +304,16 @@ class Scenario internal constructor(
             catalog.type != CardType.CREATURE || player.creatures.isEmpty() -> 0
             else -> player.creatures.size // right flank, like a typical keyteki "on the flank" play
         }
-        executor.execute(game, PlayCardAction(cardId, targetCreatureId = target, placementIndex = placement))
+        executor.execute(game, PlayCardAction(key, targetCreatureId = target, placementIndex = placement))
     }
 
     /** Plays a creature card that "may be played as an upgrade" as an upgrade on [target] (an instance id). */
     fun playUpgrade(cardId: String, target: String, house: House? = null) {
         val player = game.activePlayer()
-        require(cardId in player.hand) { "Card $cardId is not in ${player.name}'s hand — fix the scenario setup" }
+        val key = player.hand.firstOrNull { CardKey.id(it) == cardId }
+        require(key != null) { "Card $cardId is not in ${player.name}'s hand — fix the scenario setup" }
         chooseHouseIfNecessary(cardId, house)
-        executor.execute(game, PlayCardAction(cardId, targetCreatureId = target, asUpgrade = true))
+        executor.execute(game, PlayCardAction(key, targetCreatureId = target, asUpgrade = true))
     }
 
     fun reap(cardId: String, house: House? = null) {
@@ -336,7 +342,7 @@ class Scenario internal constructor(
     }
 
     fun discard(cardId: String) {
-        executor.execute(game, DiscardAction(cardId))
+        executor.execute(game, DiscardAction(game.activePlayer().hand.firstOrNull { CardKey.id(it) == cardId } ?: cardId))
     }
 
     /**

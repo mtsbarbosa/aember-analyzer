@@ -1,5 +1,7 @@
 package com.aember.analyzer.domain.engine.dsl
 
+import com.aember.analyzer.domain.model.Gigantic
+import com.aember.analyzer.domain.model.CardKey
 import com.aember.analyzer.domain.engine.model.forgeColor
 import com.aember.analyzer.domain.engine.ForgeRules
 import com.aember.analyzer.domain.engine.events.EventBus
@@ -171,23 +173,24 @@ internal fun EffectResolver.registerControlEffects() {
         val owner = game.player(if (sourceAttacked) event.defenderOwner else event.attackerOwner)
         // The victim is destroyed by now (keyteki takes it from the discard pile): a Destroyed ability or a
         // replacement that moved it elsewhere keeps it out of reach.
-        val at = owner.discard.lastIndexOf(cardId)
+        val at = owner.discard.indexOfLast { CardKey.id(it) == cardId }
         if (effect.gainAmber > 0) {
             if (at >= 0) {
-                owner.discard.removeAt(at)
-                owner.purged.add(cardId)
+                owner.purged.add(owner.discard.removeAt(at))
                 game.log("$cardId is purged by ${player.name}")
             }
             gainAmber(game, player, effect.gainAmber)
             return@register
         }
         val catalog = library?.cardData(cardId, owner.deck) ?: return@register
-        if (at < 0) return@register
-        owner.discard.removeAt(at)
+        // a gigantic creature is two cards in the discard pile, and one half alone cannot enter play
+        if (at < 0 || Gigantic.isHalf(cardId)) return@register
+        val key = owner.discard.removeAt(at)
         // Permanent control (until it leaves play); not registered in temporaryControllers.
         val claimed = InPlayCard(
             instanceId = game.newInstanceId(),
             cardId = cardId,
+            key = key,
             ownerIndex = owner.index,
             controllerIndex = player.index,
             zone = Zone.PLAY_AREA,
@@ -223,7 +226,7 @@ internal fun EffectResolver.forgeKey(game: GameState, player: PlayerState, effec
         val baseCost = if (library != null) ForgeRules.keyCost(library, game, player) else ForgeRules.BASE_KEY_COST
         // a "+A during their next turn" cost is not owed by a forge on the other player's turn (Keyfrog)
         val nextTurnBonus = if (game.activePlayerIndex == player.index) player.keyCostNextTurnBonus else 0
-        val rawCost = baseCost + effect.extraCost + nextTurnBonus -
+        val rawCost = baseCost + effect.extraCost + nextTurnBonus + ForgeRules.nightmareCost(game) -
             (if (effect.discountPerCardInHand) player.hand.size else 0)
         rawCost.coerceAtLeast(0)
     }
@@ -309,7 +312,8 @@ internal fun EffectResolver.playTopCardOfHouse(game: GameState, player: PlayerSt
         val catalog = library?.cardData(played, player.deck) ?: return
         val inPlay = InPlayCard(
             instanceId = game.newInstanceId(),
-            cardId = played,
+            cardId = CardKey.id(played),
+            key = played,
             ownerIndex = player.index,
             controllerIndex = player.index,
             zone = Zone.PLAY_AREA,
@@ -357,7 +361,7 @@ internal fun EffectResolver.addTopCardOfHouseToHand(game: GameState, player: Pla
 internal fun EffectResolver.drawPerCardInHand(game: GameState, player: PlayerState, effect: DrawPerCardInHand) {
     val target = targetPlayer(game, player, effect.player)
     val count = target.hand.count { cardId ->
-        target.deck.cards.find { it.cardId == cardId }?.effectiveHouse == effect.house
+        target.deck.cards.find { it.cardId == CardKey.id(cardId) }?.effectiveHouse == effect.house
     }
     if (count == 0) {
         game.log("${target.name} reveals no ${effect.house.name.lowercase()} cards from hand")
@@ -370,7 +374,7 @@ internal fun EffectResolver.drawPerCardInHand(game: GameState, player: PlayerSta
 internal fun EffectResolver.readyCreaturesOfHousePerCardInHand(game: GameState, player: PlayerState, effect: ReadyCreaturesOfHousePerCardInHand) {
     val target = targetPlayer(game, player, effect.player)
     val count = target.hand.count { cardId ->
-        target.deck.cards.find { it.cardId == cardId }?.effectiveHouse == effect.house
+        target.deck.cards.find { it.cardId == CardKey.id(cardId) }?.effectiveHouse == effect.house
     }
     // Readying only clears exhaustion; a stunned creature keeps its stun
     // until it is used (KeyForge rulebook).

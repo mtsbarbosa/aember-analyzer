@@ -314,8 +314,16 @@ internal fun EffectResolver.splashToNeighbors(game: GameState, target: InPlayCar
 
 internal fun EffectResolver.applyDamage(game: GameState, card: InPlayCard, amount: Int, ignoreArmor: Boolean = false) {
     if (amount <= 0) return
+    val source = game.damageSource
+    if (source != null && library?.scriptOf(source)?.stealsInsteadOfDamage() == true) {
+        stealAmber(game, game.player(source.controllerIndex), 1)
+        return
+    }
     val actualTarget = resolveDamageTarget(game, card)
-    if (actualTarget.immuneToDamageThisTurn || actualTarget.invulnerable) {
+    if (actualTarget.immuneToDamageThisTurn || actualTarget.invulnerable ||
+        game.player(actualTarget.controllerIndex).creaturesCannotBeDamaged ||
+        source != null && library?.scriptOf(actualTarget)?.immuneToDamageFrom(source) == true
+    ) {
         game.log("${actualTarget.cardId} cannot be dealt damage this turn")
         return
     }

@@ -1,5 +1,6 @@
 package com.aember.analyzer.domain.engine.cards
 
+import com.aember.analyzer.domain.model.CardKey
 import com.aember.analyzer.domain.engine.CardScript
 import com.aember.analyzer.domain.engine.dsl.*
 import com.aember.analyzer.domain.engine.effects.PayerScope
@@ -22,7 +23,7 @@ object BadPenny : CardScript {
         game.log("Bad Penny returns to hand")
         // This instance goes to its owner's hand instead of the discard pile.
         card.relocated = true
-        game.player(card.ownerIndex).hand.add(card.cardId)
+        game.player(card.ownerIndex).hand.add(card.key)
     }
 }
 
@@ -101,7 +102,7 @@ object ControlTheWeak : CardScript {
             return reapers * 1.0 + creatures.sumOf { it.power } * 0.02 +
                 opponent.artifacts.count { it.house == house } * 0.5 +
                 opponent.discard.count {
-                    id -> opponent.deck.cards.any { it.cardId == id && it.effectiveHouse == house } } * 0.05
+                    id -> opponent.deck.cards.any { it.cardId == CardKey.id(id) && it.effectiveHouse == house } } * 0.05
         }
         // The named house is the one the opponent MUST choose: pick the one that helps them least.
         val chosen = game.forcedHouseChooser?.invoke(player)

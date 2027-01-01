@@ -1,5 +1,6 @@
 package com.aember.analyzer.domain.ai.tactical.valuation
 
+import com.aember.analyzer.domain.model.CardKey
 import com.aember.analyzer.domain.model.CardTag
 import com.aember.analyzer.domain.ai.AISettings
 import com.aember.analyzer.domain.engine.CardLibrary
@@ -25,7 +26,7 @@ class ControlCardValuation(
      */
     fun conditionalCard(cardId: String, game: GameState, player: PlayerState): ConditionalCard? {
         val opp = game.opponent(player)
-        return when (cardId) {
+        return when (CardKey.id(cardId)) {
             "too-much-to-protect" -> {
                 val steal = (opp.amber - 6).coerceAtLeast(0)
                 val combo = settings.keys.tmtpComboDeny && steal >= 1 && steal < settings.keys.tmtpMinSteal &&
@@ -57,7 +58,7 @@ class ControlCardValuation(
         var remaining = 6
         var skippedSelf = false
         for (id in player.hand) {
-            if (id == "too-much-to-protect" && !skippedSelf) { skippedSelf = true; continue }
+            if (CardKey.id(id) == "too-much-to-protect" && !skippedSelf) { skippedSelf = true; continue }
             if (library.cardData(id, player.deck)?.house != house) continue
             val effect = (library.scriptFor(id) as? DslCardScript)?.definition?.playEffect ?: continue
             remaining = amberAfter(effect, remaining)
@@ -85,7 +86,7 @@ class ControlCardValuation(
     fun bankExposurePenalty(game: GameState, player: PlayerState, gain: Int): Double {
         if (gain <= 0) return 0.0
         val opp = game.opponent(player)
-        val visible = (opp.discard + opp.purged + opp.creatures.map { it.cardId } + opp.artifacts.map { it.cardId })
+        val visible = (opp.discard.map(CardKey::id) + opp.purged.map(CardKey::id) + opp.creatures.map { it.cardId } + opp.artifacts.map { it.cardId })
             .groupingBy { it }.eachCount().toMutableMap()
         var unseen = 0
         var risk = 0.0

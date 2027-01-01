@@ -1,5 +1,7 @@
 package com.aember.analyzer.domain.ai
 
+import com.aember.analyzer.domain.model.CardKey
+
 /** Spread damage sources and damage-based destruction cards (`ai/damage-combo.txt`). */
 sealed interface DamageComboTag {
     /** [scope]: ALL or OTHER; [triggers] holds 'P' (play) and/or 'R' (reap). */
@@ -14,10 +16,10 @@ sealed interface DamageComboTag {
 }
 
 class DamageComboTags(private val tags: Map<String, DamageComboTag> = load()) {
-    fun tagFor(cardId: String): DamageComboTag? = tags[cardId]
-    fun spread(cardId: String): DamageComboTag.Spread? = tags[cardId] as? DamageComboTag.Spread
-    fun isPayoffEach(cardId: String) = tags[cardId] == DamageComboTag.PayoffEach
-    fun isPayoffOne(cardId: String) = tags[cardId] == DamageComboTag.PayoffOne
+    fun tagFor(cardId: String): DamageComboTag? = tags[CardKey.id(cardId)]
+    fun spread(cardId: String): DamageComboTag.Spread? = tags[CardKey.id(cardId)] as? DamageComboTag.Spread
+    fun isPayoffEach(cardId: String) = tags[CardKey.id(cardId)] == DamageComboTag.PayoffEach
+    fun isPayoffOne(cardId: String) = tags[CardKey.id(cardId)] == DamageComboTag.PayoffOne
     fun ids(): Set<String> = tags.keys
 
     companion object {

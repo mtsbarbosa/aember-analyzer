@@ -1,5 +1,6 @@
 package com.aember.analyzer.domain.ai.tactical.play
 
+import com.aember.analyzer.domain.model.CardKey
 import com.aember.analyzer.domain.ai.tactical.effectiveHouseOf
 import com.aember.analyzer.domain.engine.dsl.Conditional
 import com.aember.analyzer.domain.engine.dsl.OpponentHasFewerCreatures
@@ -20,7 +21,7 @@ internal object EngineOrderRules {
         // Titan Librarian is played first: the creatures played after it cover its flank.
         if (combat.offFlankEngine && CardTag.OFF_FLANK_ENGINE in play.catalog.tags) {
             val covers = player.hand.count { id ->
-                id != play.cardId && player.effectiveHouseOf(id) == player.activeHouse &&
+                CardKey.id(id) != play.cardId && player.effectiveHouseOf(id) == player.activeHouse &&
                     play.context.library.cardData(id)?.type == CardType.CREATURE
             }.coerceAtMost(2)
             if (covers > 0) { bonus += covers * combat.offFlankFirstBonus; notes += "offFlankFirst[$covers covers]" }

@@ -1,5 +1,6 @@
 package com.aember.analyzer.domain.ai
 
+import com.aember.analyzer.domain.model.CardKey
 import com.aember.analyzer.domain.ai.tactical.*
 import com.aember.analyzer.domain.ai.tactical.choices.*
 import com.aember.analyzer.domain.ai.tactical.house.*
@@ -64,7 +65,8 @@ class TacticalAI(
 
     override fun chooseMulligan(game: GameState, player: PlayerState): Boolean {
         if (!settings.cards.mulligan) return false
-        val seed = player.hand.hashCode().toLong() * 31 + player.library.size * 7 + player.index
+        // card ids, not copy keys: the same hand is sampled the same way however its copies are written
+        val seed = player.hand.map(CardKey::id).hashCode().toLong() * 31 + player.library.size * 7 + player.index
         val v = mulliganEvaluator.evaluate(player.hand, player.library, settings.cards.mulliganMargin, seed, player.deck)
         game.log("${player.name}'s tactical AI ${if (v.mulligan) "mulligans" else "keeps"} " +
             "(hand=${format(v.handScore)}, expected after mulligan=${format(v.expected)})")
@@ -123,7 +125,7 @@ class TacticalAI(
 
     override fun chooseKeyforgeryHouse(game: GameState, namer: PlayerState, owner: PlayerState): House? {
         if (!settings.picks.keyforgeryNaming) return null
-        val seen = (owner.discard + owner.purged).groupingBy { it }.eachCount().toMutableMap()
+        val seen = (owner.discard + owner.purged).groupingBy { CardKey.id(it) }.eachCount().toMutableMap()
         (game.players.flatMap { it.cardsInPlay() + it.creatures.flatMap { c -> c.upgrades } })
             .filter { it.ownerIndex == owner.index }.forEach { seen.merge(it.cardId, 1, Int::plus) }
         val unseen = owner.deck.cards.filter { !it.isNonDeck }.groupBy { it.effectiveHouse }.mapValues { (_, cards) ->
@@ -214,7 +216,7 @@ class TacticalAI(
     }
 
     private fun formatAction(action: Action): String = when (action) {
-        is PlayCardAction -> "play ${action.cardId}"
+        is PlayCardAction -> "play ${CardKey.id(action.cardId)}"
         is UseCreatureAction -> when (action.useType) {
             is ReapUse -> "reap"
             is FightUse -> "fight"

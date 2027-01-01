@@ -8,10 +8,6 @@ import com.aember.analyzer.domain.engine.model.InPlayCard
  * repeat across the houses: Xeno (look at the top 3), Dino (may exalt), Techno (discard, then draw).
  */
 
-/** Card ids that are half of a gigantic creature: they cannot enter play alone. */
-internal val GIGANTIC_HALVES = setOf(
-    "deusillus", "deusillus2", "niffle-kong", "niffle-kong2", "ultra-gravitron", "ultra-gravitron2"
-)
 
 /** The position picked from [options] (card ids): the match's scripted choice, else [default]. */
 internal fun Ctx.chooseIndex(options: List<String>, default: () -> Int): Int =
@@ -61,4 +57,4 @@ internal fun Ctx.mayFightWith(candidates: List<InPlayCard>): Boolean {
 /** Every handwritten Mass Mutation card, registered after the Worlds Collide set by `buildCoreCardLibrary`. */
 internal val mmCards: List<Pair<String, CardDefinition>> =
     mmSanctumCards + mmDisCards + mmLogosCards + mmShadowsCards +
-        mmSaurianCards + mmUntamedCards + mmStarAllianceCards
+        mmSaurianCards + mmUntamedCards + mmStarAllianceCards + mmBonusIconCards + mmRuleCards + mmGiganticCards

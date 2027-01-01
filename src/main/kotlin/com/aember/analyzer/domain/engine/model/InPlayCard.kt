@@ -50,7 +50,12 @@ data class InPlayCard(
     var upgrades: MutableList<InPlayCard> = mutableListOf(),
     var neighbors: MutableList<String> = mutableListOf(),
     /** Instance id of the creature this upgrade is attached to, when zone == UPGRADE. */
-    var hostId: String? = null
+    var hostId: String? = null,
+    /**
+     * This copy as zones write it ([com.aember.analyzer.domain.model.CardKey]): [cardId], plus its enhancements. Write
+     * this, not [cardId], when the card goes back to a deck, hand, discard, archives or purged pile.
+     */
+    val key: String = cardId
 ) {
     var basePower: Int = power
     var baseArmor: Int = armor
@@ -72,6 +77,14 @@ data class InPlayCard(
     var blanked: Boolean = false
     /** Mimic Gel: the card whose text box and printed values this creature copied. */
     var copyOf: String? = null
+    /** A copy (Mimic Gel, Mimicry) has the copied card's bonus icons: the [com.aember.analyzer.domain.model.CardKey] of that card. */
+    var copiedKey: String? = null
+    /** Etan's Jar: the card id named when it was played. */
+    var namedCardId: String? = null
+    /** Keywords and traits gained until the start of a player's next turn (the Mutation actions). */
+    val timedGrants: MutableList<TimedGrant> = mutableListOf()
+    /** Animator: the house this artifact has when it stops being a creature; null while it is not animated. */
+    var animatedFromHouse: House? = null
     /** Creature cards whose text box this creature has gained for the rest of the turn (Creed of Nurture). */
     val gainedText: MutableList<String> = mutableListOf()
     /** [traits] as they were before the first gained text box. */
@@ -96,6 +109,9 @@ data class InPlayCard(
     @get:com.fasterxml.jackson.annotation.JsonIgnore
     var foundScript: com.aember.analyzer.domain.engine.FoundScript? = null
 }
+
+/** [keyword] (with [value]) and [trait], lasting until the start of player [until]'s next turn. */
+data class TimedGrant(val until: Int, val keyword: String, val value: Int, val trait: String, val addedTrait: Boolean)
 
 /** Cannot be dealt damage or destroyed. */
 val InPlayCard.invulnerable: Boolean get() = fightInvulnerable || hasKeyword(Keyword.INVULNERABLE)

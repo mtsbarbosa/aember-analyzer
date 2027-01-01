@@ -1,5 +1,7 @@
 package com.aember.analyzer.domain.engine.cards
 
+import com.aember.analyzer.domain.engine.events.EventBus
+import com.aember.analyzer.domain.engine.events.UpgradeAttached
 import com.aember.analyzer.domain.engine.dsl.*
 import com.aember.analyzer.domain.engine.model.InPlayCard
 
@@ -27,6 +29,7 @@ private fun CardDefinition.blaster(officerId: String, bonus: Ctx.() -> Unit) {
                 c.hostId = officer.instanceId
                 officer.upgrades.add(c)
                 log("${c.cardId} is attached to ${officer.cardId}")
+                r.library?.let { EventBus.emit(it, g, UpgradeAttached(p.index, officer.instanceId)) }
                 bonus()
             }
         } else {

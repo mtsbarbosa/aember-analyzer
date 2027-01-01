@@ -1,5 +1,6 @@
 package com.aember.analyzer.domain.ai.tactical.play
 
+import com.aember.analyzer.domain.model.countCard
 import com.aember.analyzer.domain.ai.tactical.valuation.AbductionCombo.Companion.ABDUCTION
 import com.aember.analyzer.domain.ai.tactical.valuation.AbductionCombo.Companion.GENEROSITY
 import com.aember.analyzer.domain.model.CardType
@@ -41,6 +42,6 @@ internal object AbductionRules {
         val combo = play.context.abduction
         return !(!combo.active(play.player)
                 || !combo.generosityForges(play.game, play.player))
-                && (!combo.forgesNow(play.game, play.player) || play.player.hand.count { it == ABDUCTION } > 1)
+                && (!combo.forgesNow(play.game, play.player) || play.player.hand.countCard(ABDUCTION) > 1)
     }
 }

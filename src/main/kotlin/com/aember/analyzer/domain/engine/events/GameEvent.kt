@@ -17,8 +17,20 @@ data class CardPlayed(
     val playerIndex: Int,
     val cardId: String,
     val type: CardType,
-    val house: House
+    val house: House,
+    /** The bonus icons on the copy played (Adaptoid). */
+    val icons: Int = 0
 ) : GameEvent
+
+/** [playerIndex] resolved one bonus icon; [damagedInstanceId] is the creature a damage icon hurt, if it did. */
+data class BonusIconResolved(
+    val playerIndex: Int,
+    val icon: com.aember.analyzer.domain.model.BonusIcon,
+    val damagedInstanceId: String? = null
+) : GameEvent
+
+/** An upgrade was attached to the creature [hostInstanceId] (Commander Dhrxgar). */
+data class UpgradeAttached(val playerIndex: Int, val hostInstanceId: String) : GameEvent
 
 data class CreatureEnteredPlay(
     val playerIndex: Int,

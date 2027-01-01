@@ -5,13 +5,15 @@ checkout (`695400f37`).
 
 ## Progress
 
-2026-12-31, on branch `feature/mass-mutation`, without new mechanics, AI changes or ladders (A/B runs were going on):
+On branch `feature/mass-mutation`. No AI setting changed, no ladder run.
 
-- Phase A done: catalog, import, fixtures, tooling. The "identical ladders" gate is not checked.
-- Phase C partly done: 215 of 261 new cards, 208 of them verified; 46 wait for engine work.
-- Not started: B1 to B4, D, E.
+- 2026-12-31: Phase A done (catalog, import, fixtures, tooling); 215 of the 261 new cards.
+- 2027-01-01: B1 to B4 done; 260 of 261 new cards, 259 verified. Lady Loreena waits for keyteki's taunt rule.
+- The regression check was made with `tools/ai-trace.py` against the build before the engine work, not with ladders.
+- Not started: D, E. Phase 0's "identical ladders after import" gate is not checked.
 
-What is pending and why: `docs/fidelity/mm-mechanics.md`. Later-set cases: `docs/fidelity/mm-later-set-notes.md`.
+What the mechanics do and what differs from keyteki: `docs/fidelity/mm-mechanics.md`. Later-set cases:
+`docs/fidelity/mm-later-set-notes.md`.
 
 ## Goal
 

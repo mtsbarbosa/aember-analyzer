@@ -119,7 +119,7 @@ internal val wcStarAllianceCards: List<Pair<String, CardDefinition>> = listOf(
             val upgrades = target.upgrades.toList()
             target.upgrades.clear()
             upgrades.forEach {
-                g.player(it.ownerIndex).hand.add(it.cardId)
+                g.player(it.ownerIndex).hand.add(it.key)
                 log("${it.cardId} returns to ${g.player(it.ownerIndex).name}'s hand") }
             bounce(target)
         })

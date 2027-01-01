@@ -1,5 +1,7 @@
 package com.aember.analyzer.domain.engine.cards
 
+import com.aember.analyzer.domain.engine.events.EventBus
+import com.aember.analyzer.domain.engine.events.UpgradeAttached
 import com.aember.analyzer.domain.ai.RemovalSides
 import com.aember.analyzer.domain.engine.dsl.*
 import com.aember.analyzer.domain.engine.effects.HostCreatureScope
@@ -93,7 +95,7 @@ internal val mmStarAllianceCards: List<Pair<String, CardDefinition>> = listOf(
         destroyed(custom("Put each upgrade on Away Team into its owner's archives") {
             c.upgrades.toList().forEach { upgrade ->
                 c.upgrades.remove(upgrade)
-                g.player(upgrade.ownerIndex).archives.add(upgrade.cardId)
+                g.player(upgrade.ownerIndex).archives.add(upgrade.key)
                 log("${upgrade.cardId} is archived")
                 r.announceLeftPlay(g, upgrade)
             }
@@ -115,6 +117,7 @@ internal val mmStarAllianceCards: List<Pair<String, CardDefinition>> = listOf(
             c.hostId = next.instanceId
             next.upgrades.add(c)
             log("${c.cardId} is attached to ${next.cardId}")
+            r.library?.let { EventBus.emit(it, g, UpgradeAttached(p.index, next.instanceId)) }
         }
         full()
     },

@@ -182,6 +182,21 @@ class DslCardScript(
 
     override fun targetsEnemyCreatures(): Boolean = hooks.targetsEnemyCreatures
 
+    override fun hostRestrictions() = hooks.hostRestrictions
+    override fun readiesEntering(source: InPlayCard, controller: PlayerState, house: com.aember.analyzer.domain.model.House): Boolean =
+        hooks.readiesEntering?.invoke(source, controller, house) ?: false
+    override fun returnsFromDiscardOnHouse() = hooks.returnsFromDiscardOnHouse
+    override fun blanksArtifacts(): Boolean = hooks.blanksArtifacts
+    override fun allowsPartialArchivePickup(): Boolean = hooks.partialArchivePickup
+    override fun immuneToDamageFrom(source: InPlayCard): Boolean = hooks.immuneToDamageFrom?.invoke(source) ?: false
+    override fun stealsInsteadOfDamage(): Boolean = hooks.stealsInsteadOfDamage
+    override fun copiesNeighborFightDamage(): Boolean = hooks.copiesNeighborFightDamage
+    override fun blocksDestroyedAbilities(): Boolean = hooks.blocksDestroyedAbilities
+    override fun grantedDestroyed(game: GameState, source: InPlayCard, creature: InPlayCard) {
+        hooks.grantedDestroyed?.invoke(resolver, game, source, creature)
+    }
+    override fun forbidsPlaying(source: InPlayCard, cardId: String): Boolean = hooks.forbidsPlaying?.invoke(source, cardId) ?: false
+
     override fun paysFromSupply(): Boolean = hooks.paysFromSupply
 
     override fun cardEntersReady(): Boolean = hooks.entersReady
@@ -190,6 +205,9 @@ class DslCardScript(
         hooks.entersReady || hooks.entersReadyIf?.invoke(game, player) == true
 
     override fun capturesOpponentAmberGains(): Boolean = hooks.capturesOpponentAmberGains
+    override fun blocksOpponentBonusIcons(): Boolean = hooks.blocksOpponentBonusIcons
+    override fun replacesBonusIcon(icon: com.aember.analyzer.domain.model.BonusIcon) = hooks.bonusIconReplacement?.invoke(icon)
+    override fun takesCopiedBonusIcons(): Boolean = hooks.takesCopiedBonusIcons
 
     override fun stealsBecomeCaptures(): Boolean = hooks.stealsBecomeCaptures
 

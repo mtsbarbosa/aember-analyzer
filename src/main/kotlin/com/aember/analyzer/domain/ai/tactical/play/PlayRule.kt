@@ -1,5 +1,6 @@
 package com.aember.analyzer.domain.ai.tactical.play
 
+import com.aember.analyzer.domain.model.CardKey
 import com.aember.analyzer.domain.ai.tactical.AiContext
 import com.aember.analyzer.domain.engine.action.PlayCardAction
 import com.aember.analyzer.domain.engine.dsl.Effect
@@ -18,7 +19,8 @@ class PlayContext(
 ) {
     val player: PlayerState = game.activePlayer()
     val opponent: PlayerState = game.opponent()
-    val cardId: String get() = action.cardId
+    /** The card's id; [action] holds the copy's key. */
+    val cardId: String get() = CardKey.id(action.cardId)
     val settings get() = context.settings
 
     /** Amber needed to forge with this card, when it is a key cheat. */

@@ -295,7 +295,7 @@ internal val wcDisCards: List<Pair<String, CardDefinition>> = listOf(
                      .remove(it)
                     g.player(it.ownerIndex)
                      .purged
-                     .add(it.cardId)
+                     .add(it.key)
                     log("${it.cardId} is purged")
                 }
             }

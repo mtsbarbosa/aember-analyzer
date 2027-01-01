@@ -316,7 +316,7 @@ too-much-to-protect
 interdimensional-graft
 wild-wormhole
 # Parity batch 4 (WcParityBatch4Test).
-# infurnace: BLOCKED the enhanced-icon case (enhancements are a later-set mechanic) and the two prompt-pile cases (user interface only).
+# infurnace: BLOCKED the two prompt-pile cases (user interface only). The enhanced-icon case is in MmEnhancedEarlierSetTest.
 # com-officer-kirby: BLOCKED the floating-effect case (needs Helmsman Spears' hand choice).
 # transporter-platform: the Calv-1N cases are ported with the real upgrade mode since batch 21.
 infurnace
@@ -448,7 +448,7 @@ hyde
 helmsman-spears
 harmonia
 fyre-breath
-# gebuk: BLOCKED the Niffle Kong case (a gigantic card, later set).
+# gebuk: the Niffle Kong case (a gigantic card) is in MmGiganticParityTest.
 # eldest-bear: BLOCKED the Fyre Breath / Harland Mindlock / Soulkeeper case (needs maverick cards and choosing the order of before-fight abilities).
 # diplo-macy: BLOCKED the Tachyon Manifold case (later set).
 # ghosthawk: BLOCKED the Seismo Entangler cases (house-forcing prompt not modelled). The Bot Bookton case runs mirrored in MmEarlierSetCasesTest.
@@ -709,7 +709,7 @@ mimic-gel
 rock-hurling-giant
 
 # Mass Mutation (engine/mm/Mm*ParityTest). Cases that need a later-set card are listed in
-# docs/fidelity/mm-later-set-notes.md. Not listed: cards that only say "Enhance" (bonus icons are not resolved yet) and
+# docs/fidelity/mm-later-set-notes.md. Not listed:
 #   library-card: BLOCKED "allow ordering of triggers when playing labwork as the last card in hand" (simultaneous
 #   triggers have a fixed order), which changes what the card does.
 # MM dis
@@ -746,10 +746,9 @@ xeno-fiend
 # MM logos
 auto-encoder
 auto-vac-5150
-#   bot-bookton: BLOCKED the "action that has enhancements" case (bonus icons are not resolved)
 bot-bookton
 causal-loop
-#   cyber-clone: BLOCKED purging either half of a gigantic creature (gigantic creatures pending); the token cases are later-set
+#   cyber-clone: the gigantic case is in MmGiganticParityTest; the token cases are later-set
 cyber-clone
 diametric-charge
 dino-bot
@@ -921,7 +920,7 @@ growth-surge
 keyfrog
 look-what-i-found
 lumilu
-#   mberlution: BLOCKED the gigantic case (gigantic creatures pending)
+#   mberlution: the gigantic case is in MmGiganticParityTest
 mberlution
 mercy-malkin-queen
 mushroom-with-a-view
@@ -935,3 +934,62 @@ trimble
 umbra-beast
 vault-s-blessing
 xeno-beast
+# MM bonus icons (MmBonusIconParityTest)
+adaptoid
+amphora-captura
+chronus
+ensign-el-samra
+# fission-bloom: the "bonus triggered by another effect" case is in MmGiganticParityTest
+fission-bloom
+lcdr-trigon
+maleficorn
+master-of-the-grey
+mindfire
+reclaimed-by-nature
+scrivener-favian
+wail-of-the-damned
+wild-bounty
+# MM cards whose whole text is Enhance: the icons are on other cards of the deck
+general-xalvador
+gloriana-s-attendant
+infomorph
+mutagenesis-researcher
+mutant-cutpurse
+splinter
+
+# Mass Mutation: rule changes (MmRulesParityTest). Tachyon Manifold (a later set) is left out of Lucky Dice.
+access-denied
+detention-coil
+shoulder-id
+saurian-egg
+ardent-hero
+drecker
+lucky-dice
+the-pale-star
+etan-s-jar
+cephaloist
+purifier-of-souls
+# MmRulesLaterParityTest. Left out: Tachyon Manifold and Memrox cases (later sets); face up / down archives are not modelled.
+fandangle
+mutation-of-cunning
+mutation-of-fury
+mutation-of-instinct
+blossom-drake
+sloth
+relentless-creeper
+waking-nightmare
+animator
+the-archivist
+johnny-longfingers
+mole
+curia-saurus
+commander-dhrxgar
+# Mass Mutation gigantic creatures and It's Coming (MmGiganticParityTest). The Spangler Box case is left out: that
+# card is PARTIAL (it returns purged cards to hand, not into play).
+deusillus
+deusillus2
+niffle-kong
+niffle-kong2
+ultra-gravitron
+ultra-gravitron2
+it-s-coming

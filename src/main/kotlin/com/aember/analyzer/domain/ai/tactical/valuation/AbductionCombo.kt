@@ -1,5 +1,6 @@
 package com.aember.analyzer.domain.ai.tactical.valuation
 
+import com.aember.analyzer.domain.model.holdsCard
 import com.aember.analyzer.domain.ai.AISettings
 import com.aember.analyzer.domain.engine.model.GameState
 import com.aember.analyzer.domain.engine.model.PlayerState
@@ -16,11 +17,11 @@ class AbductionCombo(private val keyCheats: KeyCheatValuation, private val setti
 
     /** A Key Abduction in [hand] forges with the amber on hand. */
     fun forgesNow(game: GameState, player: PlayerState, hand: List<String> = player.hand): Boolean =
-        ABDUCTION in hand && player.amber >= keyCheats.abductionNeed(game, player, hand.size)
+        hand.holdsCard(ABDUCTION) && player.amber >= keyCheats.abductionNeed(game, player, hand.size)
 
     /** Martian Generosity played now draws enough for a Key Abduction in [hand] to forge. */
     fun generosityForges(game: GameState, player: PlayerState, hand: List<String> = player.hand): Boolean {
-        if (ABDUCTION !in hand || GENEROSITY !in hand) return false
+        if (!hand.holdsCard(ABDUCTION) || !hand.holdsCard(GENEROSITY)) return false
         // Two per amber, its own bonus amber included, as far as deck and discard pile reach.
         val draws = minOf(2 * (player.amber + 1), player.library.size + player.discard.size)
         return keyCheats.abductionNeed(game, player, hand.size - 1 + draws) <= 0

@@ -1,5 +1,6 @@
 package com.aember.analyzer.domain.engine.cards
 
+import com.aember.analyzer.domain.model.CardKey
 import com.aember.analyzer.domain.engine.TurnPhases
 import com.aember.analyzer.domain.engine.dsl.*
 import com.aember.analyzer.domain.engine.effects.HostCreatureScope
@@ -14,7 +15,7 @@ import com.aember.analyzer.domain.model.CardType
 import com.aember.analyzer.domain.model.House
 
 private fun Ctx.returnBestFromDiscard() {
-    val options = p.discard.filter { it != c.cardId }
+    val options = p.discard.filter { CardKey.id(it) != c.cardId }
     val chosen = g.recoverChooser?.invoke(p, options.distinct())?.takeIf { it in options }
         ?: options.maxByOrNull {
             (if (house(it) == p.activeHouse) 100 else 0) + playValue(it) } ?: return
@@ -228,10 +229,10 @@ internal val aoaUntamedCards: List<Pair<String, CardDefinition>> = listOf(
     },
     card("rustgnawer") {
         fight(custom("Destroy an artifact and gain its A bonus") {
-            val chosen = opp.artifacts.maxByOrNull { data(it.cardId)?.amber ?: 0 }
+            val chosen = opp.artifacts.maxByOrNull { data(it.key)?.amber ?: 0 }
                 ?: p.artifacts.minByOrNull { if (it.exhausted) 0 else 1 }
                 ?: return@custom
-            val bonus = data(chosen.cardId)?.amber ?: 0
+            val bonus = data(chosen.key)?.amber ?: 0
             r.destroyArtifact(g, chosen)
             gain(bonus)
         })

@@ -1,5 +1,6 @@
 package com.aember.analyzer.domain.ai.tactical.play
 
+import com.aember.analyzer.domain.model.CardKey
 import com.aember.analyzer.domain.ai.tactical.AiContext
 import com.aember.analyzer.domain.ai.tactical.ScoringFormulas
 import com.aember.analyzer.domain.ai.tactical.format
@@ -58,7 +59,7 @@ internal object CreaturePlacement {
 
     private fun isOtherCreature(context: AiContext, id: String, catalog: CatalogCard, player: PlayerState): Boolean {
         val card = context.library.cardData(id, player.deck) ?: return false
-        return id != catalog.id && card.type == CardType.CREATURE && card.house == player.activeHouse
+        return CardKey.id(id) != catalog.id && card.type == CardType.CREATURE && card.house == player.activeHouse
     }
 
     /** Titan Librarian style engines: covered by the next creature played onto their side, and played before it. */
@@ -114,7 +115,7 @@ internal object CreaturePlacement {
         val bonus = context.settings.combat.protectorPlacementBonus
         if (context.traits.isProtector(catalog.id, catalog)) return bonus
         val protectorComing = (player.hand + player.library).any { id ->
-            id != catalog.id && context.library.cardData(id)
+            CardKey.id(id) != catalog.id && context.library.cardData(id)
                 ?.let { context.traits.isProtector(id, it) && it.type == CardType.CREATURE } == true
         }
         return if (protectorComing) -bonus else 0.0

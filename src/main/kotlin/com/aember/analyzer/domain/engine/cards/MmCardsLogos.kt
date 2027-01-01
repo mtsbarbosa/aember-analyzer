@@ -77,7 +77,7 @@ internal val mmLogosCards: List<Pair<String, CardDefinition>> = listOf(
             val played = g.copyingCard?.takeIf { it.instanceId == c.instanceId } ?: c
             if (!played.relocated) {
                 played.relocated = true
-                g.player(played.ownerIndex).archives.add(played.cardId)
+                g.player(played.ownerIndex).archives.add(played.key)
                 log("${played.cardId} is archived")
             }
         })

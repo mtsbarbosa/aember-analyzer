@@ -1,5 +1,6 @@
 package com.aember.analyzer.domain.ai.tactical.play
 
+import com.aember.analyzer.domain.model.CardKey
 import com.aember.analyzer.domain.ai.tactical.effectiveHouseOf
 import com.aember.analyzer.domain.ai.PlayTiming
 import com.aember.analyzer.domain.ai.SituationalTag
@@ -27,7 +28,7 @@ class DiscardScorer(private val context: AiContext, private val combo: DamageCom
 
     fun score(game: GameState, action: DiscardAction): ScoredAction {
         val me = game.activePlayer()
-        val id = action.cardId
+        val id = CardKey.id(action.cardId)
         val cheatNeed = context.keyCheats.keyCheatNeed(id, game, me)
         val cheatHold = keyCheatHold(me, cheatNeed)
         val conditional = if (!settings.keys.conditionalHold) null else context.controlCards.conditionalCard(id, game, me)

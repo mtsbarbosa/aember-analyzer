@@ -91,7 +91,7 @@ internal val aoaShadowsCards: List<Pair<String, CardDefinition>> = listOf(
             val chosen = target(mandatory = false) { kills(it, 2) } ?: target(mandatory = false) ?: return@custom
             if (damageDestroys(chosen, 2)) {
                 c.relocated = true
-                p.archives.add(c.cardId)
+                p.archives.add(c.key)
                 log("${c.cardId} is archived")
             }
         })

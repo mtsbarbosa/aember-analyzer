@@ -1,5 +1,6 @@
 package com.aember.analyzer.domain.engine
 
+import com.aember.analyzer.domain.model.BonusIcon
 import com.aember.analyzer.domain.engine.dsl.Reaction
 import com.aember.analyzer.domain.engine.effects.SelfRestriction
 import com.aember.analyzer.domain.engine.effects.StaticBehavior
@@ -268,6 +269,15 @@ interface CardScript {
     /** Static: a card of [type] played by [controller] enters play ready because of this card. */
     fun grantsEntersReady(card: InPlayCard, controller: PlayerState, type: CardType): Boolean = false
 
+    /** Static: the opponent of this card's controller cannot resolve bonus icons (Master of the Grey). */
+    fun blocksOpponentBonusIcons(): Boolean = false
+
+    /** What this card lets its controller resolve [icon] as instead, or null (Amphora Captura). */
+    fun replacesBonusIcon(icon: BonusIcon): BonusIcon? = null
+
+    /** Played, it resolves the bonus icons of the card it copies, not its own (Mimic Gel). */
+    fun takesCopiedBonusIcons(): Boolean = false
+
     /** This creature's armor prevented [amount] damage. */
     fun onArmorPrevented(game: GameState, card: InPlayCard, amount: Int) {}
 
@@ -285,6 +295,39 @@ interface CardScript {
 
     /** Draw-phase penalty that depends on the board (Streke). */
     fun drawRefillOpponentPenalty(game: GameState, card: InPlayCard): Int = drawRefillOpponentPenalty()
+
+    /** Restrictions this upgrade puts on the creature it is attached to (Access Denied, Detention Coil). */
+    fun hostRestrictions(): List<SelfRestriction> = emptyList()
+
+    /** "[card] cannot be dealt damage by ..." (Ardent Hero); [source] is the card dealing the damage, if a card does. */
+    fun immuneToDamageFrom(source: InPlayCard): Boolean = false
+
+    /** "When [card] would deal damage, steal 1A instead" (Shoulder Id). */
+    fun stealsInsteadOfDamage(): Boolean = false
+
+    /** "Damage dealt to this creature's neighbors during fights is also dealt to it" (Drecker). */
+    fun copiesNeighborFightDamage(): Boolean = false
+
+    /** "Destroyed effects cannot trigger" (Purifier of Souls), for both players. */
+    fun blocksDestroyedAbilities(): Boolean = false
+
+    /** The "Destroyed:" ability this card gives other creatures; called for every creature destroyed, itself included. */
+    fun grantedDestroyed(game: GameState, source: InPlayCard, creature: InPlayCard) {}
+
+    /** True when this card in play stops anyone playing [cardId] (Etan's Jar). */
+    fun forbidsPlaying(source: InPlayCard, cardId: String): Boolean = false
+
+    /** "... enters play ready" for a creature other cards or the card itself bring into play (Fandangle). */
+    fun readiesEntering(source: InPlayCard, controller: PlayerState, house: House): Boolean = false
+
+    /** "After you choose [it] as your active house, you may return this from your discard pile" (Relentless Creeper). */
+    fun returnsFromDiscardOnHouse(): House? = null
+
+    /** "Each artifact's text box is considered blank" (Blossom Drake). */
+    fun blanksArtifacts(): Boolean = false
+
+    /** "While this is in your archives, you may pick up any number of cards in your archives" (The Archivist). */
+    fun allowsPartialArchivePickup(): Boolean = false
 
     fun fidelity(): CardFidelity = CardFidelity(level = FidelityLevel.VANILLA, notes = "No fidelity metadata")
 }

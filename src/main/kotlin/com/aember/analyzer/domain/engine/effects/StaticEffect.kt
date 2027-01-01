@@ -51,6 +51,9 @@ object NoStealWhileHoldingAmber : StaticBehavior
 /** The Callipygian Ideal: amber on the creature this upgrade is attached to may be spent. */
 object SpendHostAmberOnKeys : StaticBehavior
 
+/** Mole: the opponent of the host's controller may spend the amber on the creature this upgrade is attached to. */
+object OpponentMaySpendHostAmber : StaticBehavior
+
 /**
  * Which creatures a card-targeted static effect applies to.
  */

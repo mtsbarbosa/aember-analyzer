@@ -1,5 +1,7 @@
 package com.aember.analyzer.domain.engine.cards
 
+import com.aember.analyzer.domain.model.CardKey
+import com.aember.analyzer.domain.model.holdsCard
 import com.aember.analyzer.domain.ai.RemovalSides
 import com.aember.analyzer.domain.engine.dsl.*
 import com.aember.analyzer.domain.engine.effects.PayerScope
@@ -103,7 +105,7 @@ internal val mmSaurianCards: List<Pair<String, CardDefinition>> = listOf(
             p.archives.add(chosen)
             log("${p.name} archives $chosen")
             // the top half of a gigantic creature has no power of its own
-            val amount = if (chosen in GIGANTIC_HALVES && chosen.endsWith("2")) 0 else data(chosen)?.power ?: 0
+            val amount = data(chosen)?.power ?: 0
             if (amount == 0) return@custom
             pick("blast-damage", theirs) { damageTarget(amount) { it.controllerIndex != p.index } }
                 ?.let { damage(it, amount) }
@@ -267,10 +269,9 @@ internal val mmSaurianCards: List<Pair<String, CardDefinition>> = listOf(
                     val played = (game.currentEvent as? CardPlayed)?.cardId
                     if (!done && played != null && played == next) {
                         done = true
-                        val at = who.discard.lastIndexOf(played)
+                        val at = who.discard.indexOfLast { CardKey.id(it) == played }
                         if (at >= 0) {
-                            who.discard.removeAt(at)
-                            who.hand.add(played)
+                            who.hand.add(who.discard.removeAt(at))
                             game.log("$played returns to ${who.name}'s hand")
                         }
                     }
@@ -323,7 +324,7 @@ internal val mmSaurianCards: List<Pair<String, CardDefinition>> = listOf(
     card("monument-to-faust") {
         action("Action", custom("Keys cost +1A on your opponent's next turn, or +2A with Faust the Great in your " +
                 "discard pile") {
-            val extra = if ("faust-the-great" in p.discard) 2 else 1
+            val extra = if (p.discard.holdsCard("faust-the-great")) 2 else 1
             opp.keyCostNextTurnBonus += extra
             log("Keys cost +$extra for ${opp.name} next turn")
         })
@@ -337,7 +338,7 @@ internal val mmSaurianCards: List<Pair<String, CardDefinition>> = listOf(
                 holders.filter { it.controllerIndex == p.index }.maxByOrNull { it.capturedAmber }
                     ?: holders.minByOrNull { it.capturedAmber }
             } ?: return@custom
-            val moved = minOf(if ("praefectus-ludo" in p.discard) 2 else 1, chosen.capturedAmber)
+            val moved = minOf(if (p.discard.holdsCard("praefectus-ludo")) 2 else 1, chosen.capturedAmber)
             chosen.capturedAmber -= moved
             log("$moved amber moves from ${chosen.cardId} to the common supply")
         })
@@ -346,14 +347,14 @@ internal val mmSaurianCards: List<Pair<String, CardDefinition>> = listOf(
     card("monument-to-octavia") {
         action("Action", custom("A friendly creature captures 1A, or 2A with Cornicen Octavia in your discard pile") {
             pick("monument-to-octavia", mine) { safest() }
-                ?.let { capture(it, if ("cornicen-octavia" in p.discard) 2 else 1) }
+                ?.let { capture(it, if (p.discard.holdsCard("cornicen-octavia")) 2 else 1) }
         })
         full()
     },
     card("monument-to-primus") {
         action("Action", custom("Move 1A between friendly creatures (between any creatures with Consul Primus in " +
                 "your discard pile)") {
-            val anyone = "consul-primus" in p.discard
+            val anyone = p.discard.holdsCard("consul-primus")
             moveOneAmber("monument-to-primus", if (anyone) all else mine)
         })
         full()
@@ -363,7 +364,7 @@ internal val mmSaurianCards: List<Pair<String, CardDefinition>> = listOf(
         action("Action", custom("Move 1A from your pool (any pool with Citizen Shrix in your discard pile) to " +
                 "Monument to Shrix") {
             var from = p
-            if ("citizen-shrix" in p.discard && opp.amber > 0) {
+            if (p.discard.holdsCard("citizen-shrix") && opp.amber > 0) {
                 if (chooseIndex(listOf("mine", "opponent")) { 1 } == 1) from = opp
             }
             if (from.amber <= 0) return@custom
