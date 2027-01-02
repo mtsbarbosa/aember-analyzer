@@ -36,6 +36,17 @@ internal class WipeRules(private val arise: AriseValuation, private val combo: D
     }
 
     /**
+     * The first turn of the game takes one card, and no creature is out yet: a wipe spent there does nothing but
+     * give its amber.
+     */
+    val opening = PlayRule { play ->
+        val penalty = play.settings.cards.openingWipePenalty
+        if (penalty <= 0.0 || play.game.turn != 1 || play.context.wipeValue.tagFor(play.catalog) == null) return@PlayRule null
+        if (play.player.creatures.isNotEmpty() || play.opponent.creatures.isNotEmpty()) return@PlayRule null
+        Adjustment(-penalty, "openingWipe -${format(penalty)}", wastesCard = true)
+    }
+
+    /**
      * Waste avoidance (Phase 6a): wiping while our own board is worth more than the enemy's throws the card
      * away; into an empty enemy board it is a pure waste.
      */

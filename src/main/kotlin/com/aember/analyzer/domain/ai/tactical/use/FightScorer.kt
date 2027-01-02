@@ -1,5 +1,6 @@
 package com.aember.analyzer.domain.ai.tactical.use
 
+import com.aember.analyzer.domain.engine.ForgeRules
 import com.aember.analyzer.domain.model.CardTag
 import com.aember.analyzer.domain.ai.tactical.AiContext
 import com.aember.analyzer.domain.ai.tactical.ScoredAction
@@ -94,6 +95,11 @@ class FightScorer(private val context: AiContext) {
     private fun deathPays(card: InPlayCard): Int =
         library.cardData(card.cardId)?.tags?.amount(CardTag.DEATH_PAYS) ?: 0
 
+    private fun forgesOnDeath(game: GameState, attacker: InPlayCard): Boolean =
+        combat.deathForgeWeight > 0.0 &&
+            library.cardData(attacker.cardId)?.tags?.contains(CardTag.DEATH_FORGES) == true &&
+            game.activePlayer().amber >= ForgeRules.keyCost(library, game, game.activePlayer())
+
     /** Nothing is dealt either way; it only opens the target for a second attacker. */
     private fun elusiveScore(fight: Fight): Pair<Double, String> {
         val (game, attacker, target) = fight
@@ -127,14 +133,16 @@ class FightScorer(private val context: AiContext) {
         // What the deaths pay: theirs costs us, ours gets us something back.
         val paid = combat.deathPaysWeight * (
             (if (f.dies) deathPays(attacker) else 0) - (if (f.kills || gang) deathPays(f.receiver) else 0))
+        val forge = if (f.dies && forgesOnDeath(game, attacker)) combat.deathForgeWeight else 0.0
         val score = if (wipeNet != null) wipeNet * core.threatRemovalWeight * core.fightWeight else
-            (killValue + survivalBonus - riskPenalty + boardDelta + exitGain + paid) * core.fightWeight
+            (killValue + survivalBonus - riskPenalty + boardDelta + exitGain + paid + forge) * core.fightWeight
         val rationale = buildString {
             append("${fight.label}, threat=${format(targetThreat)}, willKill=${f.kills}, gang=$gang, dies=${f.dies}")
             if (pointless) append(", noPayoff")
             if (exitGain > 0) append(", banExit=${format(exitGain)}")
             if (wipeNet != null) append(", wipeOnDeath=${format(wipeNet)}")
             if (paid != 0.0) append(", deathPays=${format(paid)}")
+            if (forge > 0) append(", deathForges=${format(forge)}")
             if (f.receiver !== target) append(", damageGoesTo=${f.receiver.cardId}")
             append(", boardDelta=${format(boardDelta)}, survival=${format(survivalBonus)}, risk=${format(riskPenalty)}")
         }

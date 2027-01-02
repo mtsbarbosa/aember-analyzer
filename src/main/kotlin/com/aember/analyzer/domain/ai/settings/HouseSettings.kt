@@ -44,5 +44,7 @@ data class HouseSettings(
     // one plus its worth; our own wearers count against. 0 = off.
     val houseHarmUpgradeWeight: Double = 0.3,
     // Per counter, plus one, on a card of this house that forges a key at four ([REDACTED]). 0 = off.
-    val houseChargeKeyWeight: Double = 0.5
+    val houseChargeKeyWeight: Double = 0.5,
+    // Added when this house's ready reapers and amber icons can take us to our third, winning key. 0 = off.
+    val houseWinningKeyBonus: Double = 2.0
 )

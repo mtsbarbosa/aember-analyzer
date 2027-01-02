@@ -1,5 +1,6 @@
 package com.aember.analyzer.domain.ai.tactical.house
 
+import com.aember.analyzer.domain.ai.tactical.play.AmberRules
 import com.aember.analyzer.domain.model.CardKey
 import com.aember.analyzer.domain.model.CardTag
 import com.aember.analyzer.domain.ai.SituationalTag
@@ -43,7 +44,8 @@ class HouseSituation(private val context: AiContext) {
         val terms = listOfNotNull(
             keyProximity(turn), race(turn), stealAllBut(turn), forgeAnswer(turn), flowers(turn),
             threat(turn), deadCards(turn), forgeSkip(turn), harmfulUpgrades(turn),
-            chargeKey(turn)
+            chargeKey(turn),
+            halvingDenial(turn)
         )
         return terms.fold(0.0) { total, term -> total + term.value } to terms.joinToString(" ") { it.note }
     }
@@ -55,6 +57,14 @@ class HouseSituation(private val context: AiContext) {
             if (player.effectiveHouseOf(id) == house && card != null) id to card else null
         }
         return Turn(game, house, player, game.opponent(), ForgeRules.keyCost(library, game, player), hand)
+    }
+
+    /** Effervescent Principle denies a forge without stealing, so [race] does not count it. */
+    private fun halvingDenial(turn: Turn): Term? {
+        if (context.settings.cards.halvingDenyForge <= 0.0) return null
+        if (turn.hand.none { CardKey.id(it.first) == "effervescent-principle" }) return null
+        val bonus = AmberRules.halvingDenial(context, turn.game, turn.player, turn.opponent)
+        return if (bonus > 0.0) Term(bonus, "deniesForge+${format(bonus)}") else null
     }
 
     private fun forgeSkip(turn: Turn): Term? {
@@ -97,7 +107,10 @@ class HouseSituation(private val context: AiContext) {
         val expected = reapers + pips
         if (expected <= 0 || player.amber >= turn.keyCost) return null
         var bonus = expected * settings.houseAmberWeight * (player.amber.toDouble() / turn.keyCost)
-        if (player.amber + expected >= turn.keyCost) bonus += settings.houseKeyBonus
+        if (player.amber + expected >= turn.keyCost) {
+            bonus += settings.houseKeyBonus
+            if (player.keys == 2) bonus += settings.houseWinningKeyBonus
+        }
         return if (bonus > 0) Term(bonus, "key+${format(bonus)}(reap $reapers pips $pips)") else null
     }
 

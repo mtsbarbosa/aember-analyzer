@@ -131,4 +131,13 @@ data class CardRuleSettings(
      * A card that stops its controller forging (The Sting) is not played while they can pay for a key, and is destroyed
      * once they can.
      */
-    val forgeSkipTiming: Boolean = true)
+    val forgeSkipTiming: Boolean = true,
+    /**
+     * Added to Effervescent Principle, and to its house, when halving the opponent's amber takes their next forge
+     * away (they can pay now and could not after it). 0 = off. Batch 172: +1.4% for its holders.
+     */
+    val halvingDenyForge: Double = 2.5,
+    /** With [halvingDenyForge]: not when it also takes our own next forge and theirs would not win the game. */
+    val halvingDenyKeepsOwnKey: Boolean = true,
+    /** Taken off a wipe played into two empty boards on the first turn of the game, when only one card may go. 0 = off. */
+    val openingWipePenalty: Double = 2.0)

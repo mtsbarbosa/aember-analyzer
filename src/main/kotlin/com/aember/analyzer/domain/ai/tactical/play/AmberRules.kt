@@ -1,5 +1,7 @@
 package com.aember.analyzer.domain.ai.tactical.play
 
+import com.aember.analyzer.domain.engine.model.GameState
+import com.aember.analyzer.domain.ai.tactical.AiContext
 import com.aember.analyzer.domain.ai.tactical.valuation.FlowersValuation
 import com.aember.analyzer.domain.ai.tactical.valuation.TAKES_AMBER_TAGS
 import com.aember.analyzer.domain.ai.PlayTiming
@@ -46,8 +48,23 @@ internal object AmberRules {
 
     /** Effervescent Principle halves BOTH banks and gives us a chain: it is a swing card. */
     val halving = PlayRule { play ->
+        if (play.cardId == "effervescent-principle" && play.settings.cards.halvingDenyForge > 0.0) {
+            val bonus = halvingDenial(play.context, play.game, play.player, play.opponent)
+            if (bonus > 0.0) return@PlayRule Adjustment(bonus, "deniesForge +${format(bonus)}")
+        }
         if (!play.settings.keys.halvingGate || play.cardId != "effervescent-principle") null
         else Adjustment(-ScoringFormulas.halvingAdjust(play.opponent.amber, play.player.amber, play.settings.keys))
+    }
+
+    /** What halving both pools is worth for taking the opponent's next forge, 0 when it does not. */
+    fun halvingDenial(context: AiContext, game: GameState, player: PlayerState, opponent: PlayerState): Double {
+        val cards = context.settings.cards
+        val theirCost = ForgeRules.keyCost(context.library, game, opponent)
+        if (!ScoringFormulas.halvingStopsForge(opponent.amber, theirCost)) return 0.0
+        val ownCost = ForgeRules.keyCost(context.library, game, player)
+        val costsOurs = ScoringFormulas.halvingStopsForge(player.amber, ownCost)
+        if (cards.halvingDenyKeepsOwnKey && costsOurs && opponent.keys < 2) return 0.0
+        return cards.halvingDenyForge
     }
 
     /** Doorstep to Heaven cuts both banks to 5: while that favors us it goes ahead of the reaps that would spoil it. */

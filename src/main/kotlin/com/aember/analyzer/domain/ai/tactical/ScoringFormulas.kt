@@ -15,6 +15,10 @@ import com.aember.analyzer.domain.model.CatalogCard
 /** Numbers and facts in, score out. */
 object ScoringFormulas {
 
+    /** Halving [amber] (the loss rounds down) turns a pool that can pay [keyCost] into one that cannot. */
+    fun halvingStopsForge(amber: Int, keyCost: Int): Boolean = amber >= keyCost && amber - amber / 2 < keyCost
+
+
     fun forgeUrgency(amber: Int, core: CoreWeights): Double = when {
         amber >= 6 -> 0.0 // already forging this turn, extra amber less urgent
         amber >= core.forgeUrgencyThreshold -> core.forgeUrgencyBonus

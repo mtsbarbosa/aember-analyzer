@@ -8,6 +8,11 @@ data class CombatSettings(
     val rebuildAware: Boolean = true,
     /** Per amber a death pays its owner (tag DEATH_PAYS): a kill is worth that much less, our own death more. */
     val deathPaysWeight: Double = 1.0,
+    /**
+     * A creature tagged DEATH_FORGES (Keyfrog) that dies in the fight forges while we can pay for a key: the fight
+     * is worth this much more. 0 = off.
+     */
+    val deathForgeWeight: Double = 6.0,
     /** A fight that cannot kill alone counts when the other ready fighters finish the target (Ether Spider deals no damage). */
     /** A creature tagged LOCKS_OPPONENT=N (Ember Imp) is worth N x [lockWorthPerLevel] more than its body, so we attack it. */
     val lockTargets: Boolean = true,

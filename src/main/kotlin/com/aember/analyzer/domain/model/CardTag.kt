@@ -45,6 +45,8 @@ enum class CardTag {
     FORCED_BUFF,
     /** "DEATH_PAYS=n": destroying it puts its owner n amber up (Brabble, the Fiends; Rad Penny comes back to steal). */
     DEATH_PAYS,
+    /** "Destroyed: Forge a key" (Keyfrog): killing it while its owner can pay makes a key. */
+    DEATH_FORGES,
 
     // Abilities the card has or grants
     /** A "Play:" ability on its own, not "Play/Fight:" and the like. */
