@@ -6,6 +6,8 @@ import com.aember.analyzer.domain.model.CardTags
 import com.aember.analyzer.engine.support.CardTagSuggester
 import com.aember.analyzer.engine.support.CoreCardLibrary
 import org.assertj.core.api.Assertions.assertThat
+import org.assertj.core.api.Assertions.assertThatThrownBy
+import org.assertj.core.api.Assertions.entry
 import org.junit.jupiter.api.Test
 
 class CardTagFileTest {
@@ -56,5 +58,49 @@ class CardTagFileTest {
         assertThat(tags.amount(CardTag.STEAL)).isEqualTo(2)
         assertThat(tags.amount(CardTag.DRAW)).isNull()
         assertThat(tags.any(CardTag.STUN, CardTag.DRAW)).isTrue()
+    }
+
+    @Test
+    fun `a line is a card id and its words`() {
+        val lines = CardTagFile.parse(listOf("urchin PLAY STEAL=1", "bare-card"))
+
+        assertThat(lines).containsExactly(entry("urchin", listOf("PLAY", "STEAL=1")), entry("bare-card", emptyList()))
+    }
+
+    @Test
+    fun `comments, blank lines and extra spaces are skipped`() {
+        val lines = CardTagFile.parse(listOf("# header", "", "   ", "  urchin   PLAY  REAP  # why", "#urchin STUN"))
+
+        assertThat(lines).containsExactly(entry("urchin", listOf("PLAY", "REAP")))
+    }
+
+    @Test
+    fun `a rejected tag stays on the line but is not a tag`() {
+        val tags = CardTagFile.tagsOf(listOf("PLAY", "!STEAL"))
+
+        assertThat(tags.all).containsExactly(CardTag.PLAY)
+    }
+
+    @Test
+    fun `a misspelled tag or level is an error`() {
+        listOf("NOPE", "play", "STEAL=two").forEach { word ->
+            assertThatThrownBy { CardTags.of(listOf(word)) }
+                .describedAs(word)
+                .isInstanceOf(IllegalArgumentException::class.java)
+        }
+    }
+
+    /** The parser keeps the last line of an id, so an earlier one would be dropped without a word. */
+    @Test
+    fun `no card has two lines`() {
+        val ids = javaClass.getResource(CardTagFile.RESOURCE)!!.readText().lines()
+            .flatMap { CardTagFile.parse(listOf(it)).keys }
+
+        assertThat(ids).doesNotHaveDuplicates()
+    }
+
+    @Test
+    fun `an unknown card has no tags`() {
+        assertThat(CardTagFile.of("no-such-card")).isEqualTo(CardTags.NONE)
     }
 }

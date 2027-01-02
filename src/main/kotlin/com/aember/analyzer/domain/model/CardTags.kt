@@ -43,15 +43,21 @@ object CardTagFile {
     /** The words after each card id, rejections included. */
     val lines: Map<String, List<String>> by lazy {
         val stream = CardTagFile::class.java.getResourceAsStream(RESOURCE) ?: error("missing resource $RESOURCE")
-        stream.bufferedReader().readLines()
-            .map { it.substringBefore('#').trim() }
+        parse(stream.bufferedReader().readLines())
+    }
+
+    /** The words of each line by card id; '#' starts a comment. */
+    fun parse(text: List<String>): Map<String, List<String>> =
+        text.map { it.substringBefore('#').trim() }
             .filter { it.isNotEmpty() }
             .map { it.split(' ').filter(String::isNotEmpty) }
             .associate { it.first() to it.drop(1) }
-    }
+
+    /** The tags of a line's words; a rejected "!TAG" is not one. */
+    fun tagsOf(words: List<String>): CardTags = CardTags.of(words.filterNot { it.startsWith("!") })
 
     private val tags: Map<String, CardTags> by lazy {
-        lines.mapValues { (_, words) -> CardTags.of(words.filterNot { it.startsWith("!") }) }
+        lines.mapValues { (_, words) -> tagsOf(words) }
     }
 
     fun of(cardId: String): CardTags = tags[cardId] ?: CardTags.NONE
