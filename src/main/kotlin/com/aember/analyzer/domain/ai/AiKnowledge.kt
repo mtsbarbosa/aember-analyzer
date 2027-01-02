@@ -7,7 +7,6 @@ class AiKnowledge private constructor(
     private val wcSituational: Map<String, SituationalTag>,
     private val mmSituational: Map<String, SituationalTag>,
     val playTiming: PlayTimingTags,
-    val damageCombo: DamageComboTags,
     val burstWeights: Map<String, Int>,
     /** Artifacts whose ready action is no reason to choose their house. */
     val supportArtifacts: Set<String>
@@ -24,7 +23,6 @@ class AiKnowledge private constructor(
                 situationalTags("/ai/situational-cards-wc.txt"),
                 situationalTags("/ai/situational-cards-mm.txt"),
                 PlayTimingTags(),
-                DamageComboTags(),
                 weights("/ai/burst-cards.txt"),
                 pairs("/ai/support-artifacts.txt").map { it.first }.toSet()
             )

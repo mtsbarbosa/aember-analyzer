@@ -1,8 +1,6 @@
 package com.aember.analyzer.ai.tags
 
 import com.aember.analyzer.domain.ai.AiKnowledge
-import com.aember.analyzer.domain.ai.DamageComboTag
-import com.aember.analyzer.domain.ai.DamageComboTags
 import com.aember.analyzer.domain.ai.PlayTiming
 import com.aember.analyzer.domain.ai.PlayTimingTags
 import com.aember.analyzer.engine.support.CoreCardLibrary
@@ -18,7 +16,7 @@ class AiKnowledgeTest {
     @Test
     fun `every tagged id is a catalog card`() {
         val ids = knowledge.situationalTags(includeAoa = true, includeWc = true).keys + knowledge.burstWeights.keys +
-            knowledge.supportArtifacts + DamageComboTags().ids() +
+            knowledge.supportArtifacts +
             PlayTiming.entries.flatMap { PlayTimingTags().cardsWith(it) }
         assertThat(ids.filter { library.cardData(it) == null }).isEmpty()
     }
@@ -35,15 +33,5 @@ class AiKnowledgeTest {
     fun `burst weights and support artifacts are read without their comments`() {
         assertThat(knowledge.burstWeights).containsEntry("full-moon", 2).containsEntry("mother", 1)
         assertThat(knowledge.supportArtifacts).contains("flamethrower", "hallowed-shield")
-    }
-
-    @Test
-    fun `a payoff is either for each damaged creature or for one`() {
-        val tags = DamageComboTags(
-            mapOf("each" to DamageComboTag.PayoffEach, "one" to DamageComboTag.PayoffOne)
-        )
-        assertThat(listOf("each", "one", "none").map(tags::isPayoffEach)).containsExactly(true, false, false)
-        assertThat(listOf("each", "one", "none").map(tags::isPayoffOne)).containsExactly(false, true, false)
-        assertThat(tags.spread("each")).isNull()
     }
 }

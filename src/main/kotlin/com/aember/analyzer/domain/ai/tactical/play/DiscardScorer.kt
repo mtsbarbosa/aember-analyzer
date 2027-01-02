@@ -102,7 +102,7 @@ class DiscardScorer(private val context: AiContext, private val combo: DamageCom
         val wipes = settings.wipes
         if (!wipes.damagerCombo || !wipes.situationalValuation) return 0.0
         if (context.wipeValue.wipeChainCost(id) <= 0 || context.wipeValue.tagFor(id) != SituationalTag.WIPE_SOFT) return 0.0
-        val comboNet = if (context.knowledge.damageCombo.isPayoffEach(id)) combo.bestNet(game, me, id) else null
+        val comboNet = if (combo.isPayoffEach(id)) combo.bestNet(game, me, id) else null
         val dead = context.wipeValue.wipeDelta(game, SituationalTag.WIPE_SOFT, id) <= context.wipeValue.wipeChainCost(id) &&
             (comboNet == null || comboNet <= DamageComboPlanner.MIN_NET)
         return if (dead) wipes.deadChainWipeDiscard else 0.0

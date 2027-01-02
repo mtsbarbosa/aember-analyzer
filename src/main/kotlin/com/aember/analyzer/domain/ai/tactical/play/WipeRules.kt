@@ -68,13 +68,12 @@ internal class WipeRules(private val arise: AriseValuation, private val combo: D
 
     /** A payoff waits for its spread source; the source gets a bonus for going first. */
     private fun comboValue(play: PlayContext): Pair<Double, String>? {
-        val tags = play.context.knowledge.damageCombo
         val wait = play.settings.wipes.comboWaitPenalty
-        if (tags.isPayoffEach(play.cardId)) {
+        if (combo.isPayoffEach(play.cardId)) {
             val net = combo.bestNet(play.game, play.player, play.cardId) ?: return null
             return if (net > DamageComboPlanner.MIN_NET) -wait to "comboWait[net=${format(net)}]" else null
         }
-        if (tags.isPayoffOne(play.cardId)) {
+        if (combo.isPayoffOne(play.cardId)) {
             if (!combo.awaitsDamage(play.game, play.player, play.cardId)) return null
             return -wait * 0.8 to "comboWait[no damaged target]"
         }

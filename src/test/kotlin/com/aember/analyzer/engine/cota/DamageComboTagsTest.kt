@@ -1,14 +1,14 @@
 package com.aember.analyzer.engine.cota
 
-import com.aember.analyzer.domain.ai.DamageComboTags
+import com.aember.analyzer.domain.model.CardTag
+import com.aember.analyzer.domain.model.CardTagFile
 import com.aember.analyzer.engine.support.CoreCardLibrary
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 
-/** Every card that spreads damage or destroys damaged creatures is tagged in `ai/damage-combo.txt`, or reviewed here. */
+/** Every card that spreads damage or destroys damaged creatures is tagged in `card-tags.txt`, or reviewed here. */
 class DamageComboTagsTest {
 
-    private val tags = DamageComboTags()
     private val spreadText = Regex("""deal \d+<d> to each""", RegexOption.IGNORE_CASE)
     private val payoffText = Regex("""destroy (each|a) damaged creature""", RegexOption.IGNORE_CASE)
 
@@ -54,17 +54,11 @@ class DamageComboTagsTest {
     )
 
     @Test
-    fun `tagged ids exist in the catalog`() {
-        val ids = CoreCardLibrary.cards.map { it.id }.toSet()
-        assertThat(tags.ids() - ids).isEmpty()
-    }
-
-    @Test
     fun `every spread damage and damaged-destruction card is tagged or reviewed`() {
         val untagged = CoreCardLibrary.auditedCards
             .filter { spreadText.containsMatchIn(it.text) || payoffText.containsMatchIn(it.text) }
             .map { it.id }.distinct()
-            .filter { tags.tagFor(it) == null && it !in exempt }
-        assertThat(untagged).describedAs("add to ai/damage-combo.txt or to the exempt list with a reason").isEmpty()
+            .filter { !CardTagFile.of(it).any(CardTag.SPREAD_DAMAGE, CardTag.PAYOFF_EACH, CardTag.PAYOFF_ONE) && it !in exempt }
+        assertThat(untagged).describedAs("tag in catalog/card-tags.txt or to the exempt list with a reason").isEmpty()
     }
 }

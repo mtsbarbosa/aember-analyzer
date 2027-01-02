@@ -32,6 +32,16 @@ enum class CardTag {
     /** Gains a counter each time its house is chosen and forges a key at four ([REDACTED]). */
     CHARGES_KEY,
 
+    // Spread damage and damage-based destruction, bound by DamageComboPlanner. Set by hand.
+    /** "SPREAD_DAMAGE=n": its Play ability deals n damage to each creature (or each other creature). */
+    SPREAD_DAMAGE,
+    /** The spread happens on Reap too, so a ready one on the board is a source. */
+    SPREADS_ON_REAP,
+    /** Destroys EVERY damaged creature: it waits for a spread source. */
+    PAYOFF_EACH,
+    /** Destroys ONE damaged creature. */
+    PAYOFF_ONE,
+
     // Placement (Deploy lets a creature go inside the battleline). Set by hand.
     /** Destroyed while on a flank (Weasand): it needs a creature on each side. */
     DIES_ON_FLANK,

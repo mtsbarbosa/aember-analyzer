@@ -1,31 +1,35 @@
 package com.aember.analyzer.domain.ai.tactical.valuation
 
 import com.aember.analyzer.domain.model.CardKey
-import com.aember.analyzer.domain.ai.DamageComboTag
 import com.aember.analyzer.domain.ai.tactical.AiContext
 import com.aember.analyzer.domain.engine.model.GameState
 import com.aember.analyzer.domain.engine.model.InPlayCard
 import com.aember.analyzer.domain.engine.model.PlayerState
+import com.aember.analyzer.domain.model.CardTag
 
 /**
- * Spread damage and damage-based destruction are tagged (`ai/damage-combo.txt`) and bound here: the payoff
+ * Spread damage and damage-based destruction are tagged (`SPREAD_DAMAGE`, `PAYOFF_*`) and bound here: the payoff
  * waits while a spread source is available and the combined result pays, the source is played (or reaped) first.
  */
 class DamageComboPlanner(private val context: AiContext) {
     private val library = context.library
-    private val tags = context.knowledge.damageCombo
     private val wipes = context.settings.wipes
 
     /** A source usable this turn: a hand card of the active house that is played, or a ready creature that reaps. */
-    private data class SpreadSource(val tag: DamageComboTag.Spread, val creature: InPlayCard?)
+    private data class SpreadSource(val damage: Int, val creature: InPlayCard?)
+
+    fun isPayoffEach(cardId: String) = CardTag.PAYOFF_EACH in context.tags(cardId)
+    fun isPayoffOne(cardId: String) = CardTag.PAYOFF_ONE in context.tags(cardId)
+    fun spreadsOnReap(cardId: String) = CardTag.SPREADS_ON_REAP in context.tags(cardId)
+    private fun spreadDamage(cardId: String) = context.tags(cardId).amount(CardTag.SPREAD_DAMAGE)
 
     /** Bonus for using a spread source before its payoff: the played card, or the reaping creature. */
     fun firstBonus(game: GameState, player: PlayerState, cardId: String): Double? {
-        val tag = tags.spread(cardId) ?: return null
+        val damage = spreadDamage(cardId) ?: return null
         val payoffs = player.hand.filter { CardKey.id(it) != CardKey.id(cardId) && library.cardData(it, player.deck)?.house == player.activeHouse }
-        val each = payoffs.filter(tags::isPayoffEach).maxOfOrNull { net(game, player, it, SpreadSource(tag, null)) }
+        val each = payoffs.filter(::isPayoffEach).maxOfOrNull { net(game, player, it, SpreadSource(damage, null)) }
         if (each != null && each > MIN_NET) return wipes.comboPlayBonus
-        val one = payoffs.any(tags::isPayoffOne) && !hasDamagedEnemy(game, player) &&
+        val one = payoffs.any(::isPayoffOne) && !hasDamagedEnemy(game, player) &&
             game.opponent(player).creatures.isNotEmpty()
         return if (one) wipes.comboPlayBonus * 0.75 else null
     }
@@ -41,15 +45,15 @@ class DamageComboPlanner(private val context: AiContext) {
 
     private fun sources(player: PlayerState, exclude: String?): List<SpreadSource> {
         val fromHand = player.hand.filter { exclude?.let { e -> CardKey.id(e) } != CardKey.id(it) && library.cardData(it, player.deck)?.house == player.activeHouse }
-            .mapNotNull { id -> tags.spread(id)?.takeIf { it.onPlay }?.let { SpreadSource(it, null) } }
+            .mapNotNull { id -> spreadDamage(id)?.let { SpreadSource(it, null) } }
         val onBoard = player.creatures.filter { !it.exhausted && !it.stun && it.house == player.activeHouse }
-            .mapNotNull { c -> tags.spread(c.cardId)?.takeIf { it.onReap }?.let { SpreadSource(it, c) } }
+            .mapNotNull { c -> spreadDamage(c.cardId)?.takeIf { spreadsOnReap(c.cardId) }?.let { SpreadSource(it, c) } }
         return fromHand + onBoard
     }
 
     /** Every creature the spread touches (or already damaged) dies, minus the chain. */
     private fun net(game: GameState, player: PlayerState, payoffId: String, source: SpreadSource): Double {
-        fun dies(c: InPlayCard) = c.damage > 0 || c.armorLeft < source.tag.damage
+        fun dies(c: InPlayCard) = c.damage > 0 || c.armorLeft < source.damage
         val enemy = game.opponent(player).creatures.filter(::dies).sumOf { context.creatureValue.creatureWorth(it) }
         val own = player.creatures.filter { it !== source.creature && dies(it) }.sumOf { context.creatureValue.creatureWorth(it) }
         return enemy - own - context.wipeValue.wipeChainCost(payoffId)

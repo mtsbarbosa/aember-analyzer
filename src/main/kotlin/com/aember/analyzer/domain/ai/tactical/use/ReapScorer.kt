@@ -42,7 +42,7 @@ class ReapScorer(private val context: AiContext, private val combo: DamageComboP
     private fun comboFirst(game: GameState, player: PlayerState, instanceId: String): Double {
         if (!settings.wipes.damagerCombo) return 0.0
         val reaper = player.creatures.firstOrNull { it.instanceId == instanceId } ?: return 0.0
-        if (context.knowledge.damageCombo.spread(reaper.cardId)?.onReap != true) return 0.0
+        if (!combo.spreadsOnReap(reaper.cardId)) return 0.0
         return combo.firstBonus(game, player, reaper.cardId) ?: 0.0
     }
 }

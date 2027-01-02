@@ -12,6 +12,7 @@ import com.aember.analyzer.domain.engine.CardLibrary
 import com.aember.analyzer.domain.engine.model.GameState
 import com.aember.analyzer.domain.engine.model.PlayerState
 import com.aember.analyzer.domain.model.CatalogCard
+import com.aember.analyzer.domain.model.CardTags
 import com.aember.analyzer.domain.model.House
 import java.text.DecimalFormatSymbols
 import java.util.Locale
@@ -31,6 +32,9 @@ class AiContext(
     val controlCards = ControlCardValuation(library, settings)
     val traits = CardTraits(library, settings)
     val purge = com.aember.analyzer.domain.ai.tactical.valuation.PurgeValuation(library, settings, traits)
+
+    /** The tags of a card as this AI reads them (with the `tags` setting applied). */
+    fun tags(cardId: String): CardTags = library.cardData(cardId)?.tags ?: CardTags.NONE
 }
 
 private val decimalSeparator = DecimalFormatSymbols.getInstance(Locale.getDefault(Locale.Category.FORMAT)).decimalSeparator
