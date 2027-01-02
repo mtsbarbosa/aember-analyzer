@@ -8,6 +8,7 @@ import com.aember.analyzer.domain.ai.tactical.format
 import com.aember.analyzer.domain.ai.tactical.removalPenalty
 import com.aember.analyzer.domain.engine.ForgeRules
 import com.aember.analyzer.domain.engine.model.InPlayCard
+import com.aember.analyzer.domain.model.BonusIcon
 import com.aember.analyzer.domain.model.CardType
 
 /** What a play would hit, and cards that have to be rationed or are switched off. */
@@ -45,10 +46,23 @@ internal object TargetRules {
     /** Exile: the creature given away is lost to us and gained by them (`cards.giveAwayCost`). */
     val givesCreature = PlayRule { play ->
         val cost = play.settings.cards.giveAwayCost
-        if (cost == 0.0 || CardTag.GIVES_CREATURE !in play.catalog.tags) return@PlayRule null
+        val value = play.settings.cards.giveAwayAmberValue
+        if ((cost == 0.0 && value == 0.0) || CardTag.GIVES_CREATURE !in play.catalog.tags) return@PlayRule null
         // Worth it when the card's own amber is what completes the key.
         val need = ForgeRules.keyCost(play.context.library, play.game, play.player)
         if (play.player.amber < need && play.player.amber + play.catalog.amber >= need) return@PlayRule null
+        if (value > 0.0) {
+            val gift = play.context.creatureValue.creatureToGive(play.game, play.player, play.player.creatures)
+                ?: return@PlayRule null
+            // The card's capture icon resolves first, and the creature that takes it is then the one to give.
+            val icon = BonusIcon.CAPTURE in play.context.library.bonusIcons(play.action.cardId)
+            val regained = play.context.creatureValue.amberRegained(play.game, play.player, gift)
+            val amber = regained + if (icon && play.opponent.amber > 0 && regained >= 0) 1 else 0
+            if (amber > 0) {
+                val body = cost * (1.0 + play.context.creatureValue.bodyWorth(gift))
+                return@PlayRule Adjustment(value * amber - body, "givesAmber $amber ${format(value * amber - body)}")
+            }
+        }
         val cheapest = play.player.creatures.minOfOrNull { play.context.creatureValue.creatureWorth(it) }
             ?: return@PlayRule null
         val penalty = cost * (1.0 + cheapest)

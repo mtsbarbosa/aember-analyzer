@@ -127,6 +127,9 @@ class TacticalAI(
         when {
             purpose == "transporter-platform" ->
                 if (settings.picks.returnByWorth) returnValue.best(game, player, candidates)?.first else null
+            purpose == "exile" && settings.cards.giveAwayAmberValue > 0.0 ->
+                context.creatureValue.creatureToGive(game, player, candidates)
+                    ?.takeIf { context.creatureValue.amberRegained(game, player, it) > 0 }
             settings.picks.amberMoveTargets -> amberMoves.choose(player, purpose, candidates)
             else -> null
         }

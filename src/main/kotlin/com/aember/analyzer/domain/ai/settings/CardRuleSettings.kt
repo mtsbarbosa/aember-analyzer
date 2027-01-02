@@ -145,4 +145,12 @@ data class CardRuleSettings(
     /** With [halvingDenyForge]: not when it also takes our own next forge and theirs would not win the game. */
     val halvingDenyKeepsOwnKey: Boolean = true,
     /** Taken off a wipe played into two empty boards on the first turn of the game, when only one card may go. 0 = off. */
-    val openingWipePenalty: Double = 2.0)
+    val openingWipePenalty: Double = 2.0,
+    /**
+     * Exile: amber on the creature given away comes back to us when that creature leaves play. Worth this much per
+     * amber (the card's capture icon included) and the creature carrying the most is the one given. 0 = off: the
+     * weakest is given, with amber counted as part of its worth. Batch 175: +2.8% for its holders.
+     */
+    val giveAwayAmberValue: Double = 1.0,
+    /** With [giveAwayAmberValue]: amber we could spend off the creature is ours already, so giving it away costs it. */
+    val giveAwayKeepsSpendable: Boolean = true)

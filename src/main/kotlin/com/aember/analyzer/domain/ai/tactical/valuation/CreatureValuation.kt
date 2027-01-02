@@ -3,9 +3,11 @@ package com.aember.analyzer.domain.ai.tactical.valuation
 import com.aember.analyzer.domain.model.CardTag
 import com.aember.analyzer.domain.ai.AISettings
 import com.aember.analyzer.domain.engine.CardLibrary
+import com.aember.analyzer.domain.engine.effects.EffectRegistry
 import com.aember.analyzer.domain.engine.model.GameState
 import com.aember.analyzer.domain.engine.model.InPlayCard
 import com.aember.analyzer.domain.engine.model.Keyword
+import com.aember.analyzer.domain.engine.model.PlayerState
 import com.aember.analyzer.domain.engine.model.hasKeyword
 import com.aember.analyzer.domain.model.CatalogCard
 
@@ -35,6 +37,24 @@ class CreatureValuation(
         worth += archiveTaxThreat(creature)
         return worth
     }
+
+    /**
+     * The amber that comes back to us if we give [creature] away: what is on it, or the loss of it when we could have
+     * spent it (`cards.giveAwayKeepsSpendable`).
+     */
+    fun amberRegained(game: GameState, player: PlayerState, creature: InPlayCard): Int {
+        val ours = settings.cards.giveAwayKeepsSpendable &&
+            EffectRegistry.keyForgeAmberOnCards(library, game, player).any { it.first === creature }
+        return if (ours) -creature.capturedAmber else creature.capturedAmber
+    }
+
+    /** Of our own creatures, the one to hand over: the most amber regained, then the least worth apart from amber. */
+    fun creatureToGive(game: GameState, player: PlayerState, candidates: List<InPlayCard>): InPlayCard? =
+        candidates.maxWithOrNull(
+            compareBy<InPlayCard> { amberRegained(game, player, it) }.thenByDescending { bodyWorth(it) })
+
+    /** [creatureWorth] without the amber on the creature. */
+    fun bodyWorth(creature: InPlayCard): Double = creatureWorth(creature) - creature.capturedAmber * 0.5
 
     private fun archiveTaxThreat(creature: InPlayCard): Double {
         val perCard = settings.combat.archiveTaxWorthPerCard

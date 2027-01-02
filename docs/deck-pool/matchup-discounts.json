@@ -282,6 +282,18 @@
       "gapWhenEntered": 25,
       "pool": "all",
       "batch": "71f3ea77-79f1-4618-b68c-a6aeb4dabcbc"
+    },
+    {
+      "over": "848ea5a3-44cc-4354-b1f0-e8938a905104",
+      "against": "713d2a01-44bf-4846-8f24-de0c4a6beb3b",
+      "overName": "Jacqueline, dépeceuse du bouge simple",
+      "againstName": "The Invisible Legate",
+      "points": 20,
+      "reason": "Luck of the 30 games: 20,000 give +19",
+      "date": "2027-01-02",
+      "gapWhenEntered": 38,
+      "pool": "all",
+      "batch": "1091b6ae-b038-4ec3-9dcb-fbbc44237d35"
     }
   ]
 }
