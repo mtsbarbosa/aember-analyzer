@@ -8,22 +8,6 @@ import com.aember.analyzer.domain.model.Deck
 import com.aember.analyzer.domain.model.CardType
 import com.aember.analyzer.domain.model.House
 
-/**
- * Opening-hand evaluation for the mulligan decision (keyteki MulliganPrompt: once per player,
- * the hand is shuffled back and one card fewer is drawn).
- *
- * The hand is scored the way a player reads an opening: the best house we can play now, the next
- * one for the following turn and a little for the third ([HOUSE_WEIGHTS]). Each card is worth its
- * amber pips plus what its type brings early: creatures are future reapers, bigger ones survive;
- * actions and artifacts count for their effect; cards that are dead in an opening (board wipes and
- * removal with no enemy board yet, key cheats with no amber, upgrades) are discounted, but never
- * below [CYCLE_VALUE]: played or discarded with their house, they are replaced by a fresh draw.
- *
- * The decision is relative to the deck itself: the current hand is compared with the average of
- * [samples] random hands of one card fewer drawn from the whole deck. The one-card cost is part of
- * the comparison, and a consistent deck (many interchangeable cards) rarely finds a hand far below
- * its own average, while a deck that depends on a few cards does.
- */
 class MulliganEvaluator(
     private val library: CardLibrary,
     private val wipes: WipeValuation,
