@@ -21,12 +21,12 @@
     ]
   },
   "tracked": {
-    "probe": 79908,
-    "ab": 23875710,
-    "ladder": 23325990,
+    "probe": 80508,
+    "ab": 26485386,
+    "ladder": 23764890,
     "audit": 600,
     "trace": 50255,
-    "positions": 2398400
+    "positions": 5967800
   },
   "facts": {
     "batch": "d57f8c9f-2949-4e72-9a7c-82d9855d8209",
