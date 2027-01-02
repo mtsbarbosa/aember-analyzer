@@ -11,6 +11,7 @@ import com.aember.analyzer.domain.engine.action.FightRules
 import com.aember.analyzer.domain.engine.action.FightUse
 import com.aember.analyzer.domain.engine.action.UseCreatureAction
 import com.aember.analyzer.domain.engine.dsl.TurnTrigger
+import com.aember.analyzer.domain.engine.effects.EffectRegistry
 import com.aember.analyzer.domain.engine.model.GameState
 import com.aember.analyzer.domain.engine.model.InPlayCard
 import com.aember.analyzer.domain.engine.model.PlayerState
@@ -100,6 +101,11 @@ class FightScorer(private val context: AiContext) {
             library.cardData(attacker.cardId)?.tags?.contains(CardTag.DEATH_FORGES) == true &&
             game.activePlayer().amber >= ForgeRules.keyCost(library, game, game.activePlayer())
 
+    /** What the amber on a dying [attacker] costs when it goes back to the opponent. */
+    private fun releasedCost(game: GameState, attacker: InPlayCard): Double =
+        if (EffectRegistry.amberGoesToSupplyOnDestroy(library, game, attacker)) 0.0
+        else attacker.capturedAmber * combat.releasedAmberWeight
+
     /** Nothing is dealt either way; it only opens the target for a second attacker. */
     private fun elusiveScore(fight: Fight): Pair<Double, String> {
         val (game, attacker, target) = fight
@@ -134,8 +140,9 @@ class FightScorer(private val context: AiContext) {
         val paid = combat.deathPaysWeight * (
             (if (f.dies) deathPays(attacker) else 0) - (if (f.kills || gang) deathPays(f.receiver) else 0))
         val forge = if (f.dies && forgesOnDeath(game, attacker)) combat.deathForgeWeight else 0.0
+        val released = if (f.dies) releasedCost(game, attacker) else 0.0
         val score = if (wipeNet != null) wipeNet * core.threatRemovalWeight * core.fightWeight else
-            (killValue + survivalBonus - riskPenalty + boardDelta + exitGain + paid + forge) * core.fightWeight
+            (killValue + survivalBonus - riskPenalty + boardDelta + exitGain + paid + forge - released) * core.fightWeight
         val rationale = buildString {
             append("${fight.label}, threat=${format(targetThreat)}, willKill=${f.kills}, gang=$gang, dies=${f.dies}")
             if (pointless) append(", noPayoff")
@@ -143,6 +150,7 @@ class FightScorer(private val context: AiContext) {
             if (wipeNet != null) append(", wipeOnDeath=${format(wipeNet)}")
             if (paid != 0.0) append(", deathPays=${format(paid)}")
             if (forge > 0) append(", deathForges=${format(forge)}")
+            if (released > 0) append(", givesBack=${format(released)}")
             if (f.receiver !== target) append(", damageGoesTo=${f.receiver.cardId}")
             append(", boardDelta=${format(boardDelta)}, survival=${format(survivalBonus)}, risk=${format(riskPenalty)}")
         }

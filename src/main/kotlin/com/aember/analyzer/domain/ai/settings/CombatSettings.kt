@@ -13,6 +13,8 @@ data class CombatSettings(
      * is worth this much more. 0 = off.
      */
     val deathForgeWeight: Double = 6.0,
+    /** Amber on an attacker that dies goes back to the opponent: the fight is worth this much less per amber. */
+    val releasedAmberWeight: Double = 1.5,
     /** A fight that cannot kill alone counts when the other ready fighters finish the target (Ether Spider deals no damage). */
     /** A creature tagged LOCKS_OPPONENT=N (Ember Imp) is worth N x [lockWorthPerLevel] more than its body, so we attack it. */
     val lockTargets: Boolean = true,
