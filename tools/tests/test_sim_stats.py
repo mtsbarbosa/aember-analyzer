@@ -1,6 +1,7 @@
 import json
 import os
 import unittest
+import urllib.error
 import urllib.request
 from pathlib import Path
 from unittest import mock
@@ -39,6 +40,28 @@ class SimStatsTest(ToolTestCase):
             urllib.request.urlopen("http://app/api/decks")
             saved[0]()
         self.assertEqual(self.tracked(), {"probe": 2})
+
+    def test_track_counts_every_match_of_a_batch_request(self):
+        saved = []
+
+        def app(req, *a, **kw):
+            if b"broken" in req.data:
+                raise urllib.error.HTTPError(req.full_url, 400, "a match failed", None, None)
+            return "response"
+
+        def batch(*decks):
+            body = json.dumps({"matches": [{"deckA": d} for d in decks]}).encode()
+            return urllib.request.Request("http://app/api/simulate/batch", data=body)
+
+        with mock.patch.object(urllib.request, "urlopen", app), \
+                mock.patch.object(self.stats.atexit, "register", saved.append):
+            self.stats.track("ab")
+            urllib.request.urlopen(batch("a", "b", "c"))
+            urllib.request.urlopen(batch("d", "e"))
+            with self.assertRaises(urllib.error.HTTPError):
+                urllib.request.urlopen(batch("broken"))
+            saved[0]()
+        self.assertEqual(self.tracked(), {"ab": 5})
 
     def test_first_player_matches_java_util_random(self):
         # new java.util.Random(seed); nextInt(2); nextInt(2)

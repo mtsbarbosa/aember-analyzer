@@ -50,14 +50,22 @@ def add(kind, n):
     update(change)
 
 
+def matches_in(req):
+    """How many matches one request plays: 0 outside /api/simulate/, a batch call carries them in its body."""
+    url = req if isinstance(req, str) else req.full_url
+    if url.endswith("/api/simulate/batch"):
+        return len(json.loads(req.data)["matches"])
+    return 1 if "/api/simulate/" in url else 0
+
+
 def track(kind):
-    """Count every successful /api/simulate/ request of this process and save the total at exit."""
+    """Count the matches of every successful /api/simulate/ request of this process and save the total at exit."""
     count, lock, real = [0], threading.Lock(), urllib.request.urlopen
     def counting(req, *a, **kw):
         res = real(req, *a, **kw)
-        if "/api/simulate/" in (req if isinstance(req, str) else req.full_url):
-            with lock:
-                count[0] += 1
+        n = matches_in(req)
+        with lock:
+            count[0] += n
         return res
     urllib.request.urlopen = counting
     def save():
