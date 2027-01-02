@@ -204,6 +204,84 @@
       "reason": "Judged real by the owner after games by hand (Chesswick won 7 of 8, both players with it): EDAI “Edie” 4x4 makes the keys dearer and Too Much to Protect takes the pile; 20,000 replayed games give 62% where 29% is expected",
       "date": "2027-01-01",
       "gapWhenEntered": 41
+    },
+    {
+      "over": "08201ef0-1fa6-4ad4-9e14-1da7672d8428",
+      "against": "aa3d506c-85e1-4f37-96c7-d9e604c28b8c",
+      "overName": "The Braggart that Mortifies Carnivals",
+      "againstName": "He that Dances with Beasts",
+      "points": 39,
+      "reason": "Judged real by the owner, no games by hand yet: three Hysteria send the wide board back to hand (never played, He that Dances wins 79% instead of 33%); 20,000 replayed games give 67% where 27% is expected",
+      "date": "2027-01-02",
+      "gapWhenEntered": 39
+    },
+    {
+      "over": "4f558a00-d4bf-4398-bc0b-d64679b2339c",
+      "against": "aa3d506c-85e1-4f37-96c7-d9e604c28b8c",
+      "overName": "Fateshow, the Hive Warden of the Base",
+      "againstName": "He that Dances with Beasts",
+      "points": 37,
+      "reason": "Judged real by the owner, no games by hand yet: Quintrino Flux and Opal Knight destroy the wide board; 20,000 replayed games give 75% where 47% is expected",
+      "date": "2027-01-02",
+      "gapWhenEntered": 36
+    },
+    {
+      "over": "4cc779a3-c84a-4a03-b3e8-012e5b2a9db3",
+      "against": "aa3d506c-85e1-4f37-96c7-d9e604c28b8c",
+      "overName": "J. G. Ezel, Alchimista del Sonno",
+      "againstName": "He that Dances with Beasts",
+      "points": 28,
+      "reason": "Judged real by the owner, no games by hand yet: Infurnace, Exhume and Ragnarok, partly against the wide board; 20,000 replayed games give 80% where 52% is expected",
+      "date": "2027-01-02",
+      "gapWhenEntered": 28
+    },
+    {
+      "over": "e20065e9-f5a8-49ed-be8d-d5a837dff941",
+      "against": "aa3d506c-85e1-4f37-96c7-d9e604c28b8c",
+      "overName": "Bishop the Oddly Practical",
+      "againstName": "He that Dances with Beasts",
+      "points": 14,
+      "reason": "Luck of the 30 games: 20,000 give +16",
+      "date": "2027-01-02",
+      "gapWhenEntered": 30,
+      "pool": "all",
+      "batch": "71f3ea77-79f1-4618-b68c-a6aeb4dabcbc"
+    },
+    {
+      "over": "3ee2b2a9-2358-4f65-9c91-d27991fd61da",
+      "against": "aa3d506c-85e1-4f37-96c7-d9e604c28b8c",
+      "overName": "Gaston le fourbe, rôdeur de la douve",
+      "againstName": "He that Dances with Beasts",
+      "points": 4,
+      "reason": "Luck of the 30 games: 20,000 give +24",
+      "date": "2027-01-02",
+      "gapWhenEntered": 28,
+      "pool": "all",
+      "batch": "71f3ea77-79f1-4618-b68c-a6aeb4dabcbc"
+    },
+    {
+      "over": "a503cf60-932c-4274-8c60-b6280fdc6fb2",
+      "against": "aa3d506c-85e1-4f37-96c7-d9e604c28b8c",
+      "overName": "Sandz of Eastfen",
+      "againstName": "He that Dances with Beasts",
+      "points": 10,
+      "reason": "Luck of the 30 games: 20,000 give +17",
+      "date": "2027-01-02",
+      "gapWhenEntered": 27,
+      "pool": "all",
+      "batch": "71f3ea77-79f1-4618-b68c-a6aeb4dabcbc"
+    },
+    {
+      "over": "cfe63398-60bc-4e0e-8fc2-724ae07fd874",
+      "against": "aa3d506c-85e1-4f37-96c7-d9e604c28b8c",
+      "overName": "Naomi Smash, Musicista di Cenerebrutta",
+      "againstName": "He that Dances with Beasts",
+      "points": 19,
+      "reason": "Luck of the 30 games: 20,000 give +6",
+      "date": "2027-01-02",
+      "gapWhenEntered": 25,
+      "pool": "all",
+      "batch": "71f3ea77-79f1-4618-b68c-a6aeb4dabcbc"
     }
   ]
 }

@@ -1,5 +1,5 @@
 ladder comparison: 69477f73-fd2f-40ec-8360-2ad13cff05f7 -> 71f3ea77-79f1-4618-b68c-a6aeb4dabcbc
-generated: 2027-01-02 16:32:16 UTC | old batch completed: 2027-01-02T05:39:01.788448506Z | new batch completed: 2027-01-02T16:32:03.922467176Z
+generated: 2027-01-02 16:43:26 UTC | old batch completed: 2027-01-02T05:39:01.788448506Z | new batch completed: 2027-01-02T16:32:03.922467176Z
 rank correlation between ladders: 1.000 | pairwise agreement: 99.7%
 
 rank  set tier deck                                          old  new  drk    old    new     dA   win%
