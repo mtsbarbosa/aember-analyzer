@@ -33,9 +33,15 @@ data class AISettings(
      * used for ladder-free A/B experiments: `aiA=tactical:burstHold=true,chotaHoldAsKeyCheat=false`.
      */
     fun withOverrides(spec: String): AISettings {
-        val overrides = spec.split(',').map { it.trim() }.filter { it.isNotEmpty() }.associate { pair ->
-            val (key, value) = pair.split('=', limit = 2).also { require(it.size == 2) { "bad AI override '$pair'" } }
-            key.trim() to value.trim()
+        val overrides =
+            spec.split(',')
+                .map { it.trim() }
+                .filter { it.isNotEmpty() }
+                .associate { pair ->
+                    val (key, value) =
+                        pair.split('=', limit = 2)
+                            .also { require(it.size == 2) { "bad AI override '$pair'" } }
+                    key.trim() to value.trim()
         }
         val unused = overrides.keys.toMutableSet()
         val changes = mutableMapOf<String, Any?>()
