@@ -216,7 +216,8 @@ internal val mmSaurianCards: List<Pair<String, CardDefinition>> = listOf(
         }
         play(custom("You may exalt a friendly creature") {
             val fresh = mine.filter { it.capturedAmber == 0 }
-            if (mine.isEmpty() || !confirm("exalt", fresh.isNotEmpty())) return@custom
+            val worthIt = fresh.isNotEmpty() && g.keyTaxExaltDecliner?.invoke(p) != true
+            if (mine.isEmpty() || !confirm("exalt", worthIt)) return@custom
             pick("faust-the-great", mine) { safest(fresh) ?: safest() }?.let { exalt(it) }
         })
         full()

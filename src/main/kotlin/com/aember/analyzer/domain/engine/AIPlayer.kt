@@ -25,6 +25,9 @@ interface AIPlayer {
     /** Whether to turn down a "you may" fight whose best option is worth [value]. */
     fun declinesOptionalFight(value: Double): Boolean = false
 
+    /** Whether to turn down a "you may exalt" that only pays through the opponent's key cost (Faust the Great). */
+    fun declinesKeyTaxExalt(game: GameState, player: com.aember.analyzer.domain.engine.model.PlayerState): Boolean = false
+
     /** Which creature a card's choice named [purpose] takes; null = the card's default. */
     fun chooseCreature(
         game: GameState,

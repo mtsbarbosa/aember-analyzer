@@ -101,6 +101,32 @@ class MmComboAITest {
     }
 
     @Test
+    fun `faust the great exalts only while the opponent is in check`() {
+        fun exalted(opponentAmber: Int, overrides: String = "", taxedAlready: Boolean = false): Int {
+            val s = scenario {
+                player1 {
+                    house(House.SAURIAN)
+                    inPlay("mother")
+                    inPlay("bad-penny", capturedAmber = if (taxedAlready) 1 else 0)
+                    hand("faust-the-great")
+                }
+                player2 { amber = opponentAmber }
+            }
+            val ai = TacticalAI(library, AISettings.DEFAULT.let { if (overrides.isEmpty()) it else it.withOverrides(overrides) })
+            s.game.keyTaxExaltDecliner = { p -> ai.declinesKeyTaxExalt(s.game, p) }
+            s.play("faust-the-great")
+            return s.p1.creatures.count { it.capturedAmber > 0 } - if (taxedAlready) 1 else 0
+        }
+
+        assertThat(exalted(opponentAmber = 5)).isZero()
+        assertThat(exalted(opponentAmber = 6)).isEqualTo(1)
+        assertThat(exalted(opponentAmber = 0, overrides = "keyTaxExaltInCheck=false")).isEqualTo(1)
+        // Faust taxes the creature that already holds amber, so 6 is no longer enough to forge
+        assertThat(exalted(opponentAmber = 6, taxedAlready = true)).isZero()
+        assertThat(exalted(opponentAmber = 7, taxedAlready = true)).isEqualTo(1)
+    }
+
+    @Test
     fun `edie is a bigger threat the more its controller has archived`() {
         fun fightNote(settings: AISettings, archived: Int): String {
             val s = scenario {

@@ -99,6 +99,7 @@ class GameEngine(
         game.archiveCardChooser = { p, hand -> seat(p).chooseArchiveCard(game, p, hand) }
         game.returnHouseChooser = { p, cands -> seat(p).chooseReturnHouse(game, p, cands) }
         game.optionalFightDecliner = { p, value -> seat(p).declinesOptionalFight(value) }
+        game.keyTaxExaltDecliner = { p -> seat(p).declinesKeyTaxExalt(game, p) }
         game.returnCreatureChooser = { p, options -> seat(p).chooseCreatureToReturn(game, p, options) }
         game.bounceChooser = { p, options -> seat(p).chooseBounce(game, p, options) }
         game.flankChooser = { p, cardId -> seat(p).chooseFlank(p, cardId) }

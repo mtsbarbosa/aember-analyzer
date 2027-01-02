@@ -13,6 +13,11 @@ data class CardRuleSettings(
     val leaveStealDiscard: Double = 0.2,
     /** Ablation switch (card ids separated by '|'): these cards are never played, only discarded. */
     val avoidPlays: String = "",
+    /**
+     * Faust the Great's "you may exalt" is taken only while the opponent is in check (amber at or above their key
+     * cost). Off = whenever a creature without amber is there.
+     */
+    val keyTaxExaltInCheck: Boolean = true,
     /** "Play/Fight:", "Play/Reap:" and "Play/Fight/Reap:" creatures have a play effect worth replaying (Arise!, bounces, shuffles). */
     val playCombinedSeen: Boolean = true,
     /** Tag A/B (see [com.aember.analyzer.domain.model.TagChanges]): "card:+TAG=3|card:-TAG"; the variant's AI reads the changed tags. */

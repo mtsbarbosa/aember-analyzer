@@ -15,6 +15,7 @@ import com.aember.analyzer.domain.ai.tactical.valuation.HouseBanValuation
 import com.aember.analyzer.domain.ai.tactical.valuation.*
 import com.aember.analyzer.domain.engine.AIPlayer
 import com.aember.analyzer.domain.engine.CardLibrary
+import com.aember.analyzer.domain.engine.effects.EffectRegistry
 import com.aember.analyzer.domain.engine.action.*
 import com.aember.analyzer.domain.engine.model.*
 import com.aember.analyzer.domain.model.House
@@ -109,6 +110,15 @@ class TacticalAI(
         boardChoices.shuffleTargets(friendly, enemy, friendlyCount, enemyCount)
 
     override fun declinesOptionalFight(value: Double): Boolean = settings.combat.declineBadOptionalFight && value < 0
+
+    /** The exalt hands the opponent an amber later: taken only while the higher key cost can stop a forge. */
+    override fun declinesKeyTaxExalt(game: GameState, player: PlayerState): Boolean {
+        if (!settings.cards.keyTaxExaltInCheck) return false
+        val opponent = game.player(1 - player.index)
+        // asked while a card resolves, so the cached cost can be out of date
+        val cost = ForgeRules.BASE_KEY_COST + EffectRegistry.keyCostModifier(library, game, opponent)
+        return opponent.amber < cost
+    }
 
     override fun chooseBounce(game: GameState, player: PlayerState, candidates: List<InPlayCard>): InPlayCard? =
         boardChoices.bounce(game, player, candidates)

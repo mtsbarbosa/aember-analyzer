@@ -1,0 +1,37 @@
+ladder comparison: 65ae23c0-385e-472d-bc5c-0b2eee82a493 -> 0800081f-11e6-4e20-87f5-22a56d6bf205
+generated: 2027-01-02 16:32:10 UTC | old batch completed: 2027-01-02T05:35:31.895566181Z | new batch completed: 2027-01-02T16:28:16.236643517Z
+rank correlation between ladders: 0.987 | pairwise agreement: 96.6%
+
+rank  set tier deck                                          old  new  drk    old    new     dA   win%
+   1   MM   S+ Aggrozolio, the “Warlock” of The Profit         1    1    0   69.4   68.8   -0.6   79.5
+   2   MM    S The Being that Sneaks Around Magic              2    2    0   65.4   64.6   -0.8   73.6
+   3   MM    S Kamila Aguilar, Navigatrice di Dimoratetra      3    3    0   64.6   64.0   -0.6   72.7
+   4   MM    S Priestly the Renowned                           4    4    0   63.2   62.2   -0.9   69.9
+   5   MM    A Wealthy “Firepit” Torbir                        5    5    0   61.8   61.6   -0.2   68.9
+   6   MM   S+ Lilith, Soothsayer of the Jiffy Canyon          6    6    0   61.1   59.9   -1.1   66.0
+   7   MM   S+ Zellus “Macchia”, Anziano della Neve            7    7    0   58.8   57.4   -1.4   61.6
+   8   MM    A Gavras of Machine Gunrock                      10    8    2   54.9   57.0   +2.1   60.9
+   9   MM   S+ Popens of Bergjoin Bath                         8    9   -1   58.0   56.8   -1.2   60.5
+  10   MM    C Jacqueline, dépeceuse du bouge simple           9   10   -1   55.1   54.1   -1.1   55.6
+  11   MM    S Gaston le fourbe, rôdeur de la douve           12   11    1   52.1   52.7   +0.6   53.0
+  12   MM    B The Invisible Legate                           11   12   -1   52.7   52.4   -0.3   52.5
+  13   MM    S Mentor Givalever Brighten                      17   13    4   49.2   50.5   +1.3   48.9
+  14   MM    A Overtino, the Borrower of the Windmill         16   14    2   49.3   50.5   +1.2   48.9
+  15   MM   S+ Xuxa, Mutant of the Benevolent Temple          13   15   -2   51.9   49.5   -2.4   47.0
+  16   MM    C Cuvier the Hot-tempered                        14   16   -2   50.0   49.5   -0.5   47.0
+  17   MM    A Windvision Shelley-Draygonspur, Corporal       15   17   -2   50.0   49.1   -0.9   46.3
+  18   MM    B Lamy l’illustre                                18   18    0   48.6   48.4   -0.2   45.1
+  19   MM    A The Ringleader that Imagines Æmbercraft        19   19    0   47.5   46.6   -0.9   41.6
+  20   MM    C “Hollow” Indigo, Passage Ruffian               21   20    1   45.8   45.1   -0.6   39.0
+  21   MM    C Edmond, scribe de la baronnie adorable         20   21   -1   46.0   44.8   -1.2   38.4
+  22   MM    B Silva, Metrobend’s Vault Keeper                22   22    0   43.9   43.5   -0.4   36.0
+  23   MM    B Gorecrush Boso-Everson, Ascetic                24   23    1   43.0   42.9   -0.1   34.9
+  24   MM    C Fateshow, the Hive Warden of the Base          23   24   -1   43.3   42.2   -1.0   33.8
+  25   MM    B E. K. Tanblot of the Turbo Catacombs           26   25    1   42.2   41.9   -0.3   33.3
+  26   MM    Z He that Dances with Beasts                     25   26   -1   42.5   41.8   -0.6   33.2
+  27   MM    Z Schedl, Whistlevale’s Conductor                27   27    0   40.1   39.3   -0.8   29.0
+  28   MM    Z Anatola, la Caotica del Bilanciere Vecchio     28   28    0   35.8   35.2   -0.6   22.8
+
+tier validation (old, 28 labelled decks): Spearman 0.75, pairwise agreement 81.5%
+
+tier validation (new, 28 labelled decks): Spearman 0.77, pairwise agreement 82.8%
