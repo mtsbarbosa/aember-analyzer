@@ -319,8 +319,8 @@ function renderOverview() {
   if (withPrev.length) {
     const up = [...withPrev].sort((a,b) => b.delta - a.delta)[0];
     const down = [...withPrev].sort((a,b) => a.delta - b.delta)[0];
-    items.push(`Biggest riser: <b>${esc(up.name)}</b> ${fmt1(up.delta>=0?"+":"")+fmt1(up.delta)} (rank ${up.prevRank} → ${up.rank}).`);
-    items.push(`Biggest faller: <b>${esc(down.name)}</b> ${fmt1(down.delta>=0?"+":"")+fmt1(down.delta)} (rank ${down.prevRank} → ${down.rank}).`);
+    items.push(`Biggest riser: <b>${esc(up.name)}</b> ${up.delta>=0?"+":""}${fmt1(up.delta)} (rank ${up.prevRank} → ${up.rank}).`);
+    items.push(`Biggest faller: <b>${esc(down.name)}</b> ${down.delta>=0?"+":""}${fmt1(down.delta)} (rank ${down.prevRank} → ${down.rank}).`);
   }
   // upsets: weaker deck (higher rank number) beats stronger deck ≥ 60% over ≥ 12 games
   const upsets = [];
