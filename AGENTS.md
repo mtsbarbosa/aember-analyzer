@@ -6,7 +6,7 @@ Last updated: 2026-12-31
 
 Read this section first. The rest of the file is reference and history; where they disagree, this section wins.
 
-### State (2027-01-01, after batch 170)
+### State (2027-01-01, after batch 171)
 
 - Branch `feature/mass-mutation` (batch 161 and later are not on `feature/fidelity-deck-audits`). Check `git status` for
   uncommitted work.
@@ -15,16 +15,16 @@ Read this section first. The rest of the file is reference and history; where th
 - Pools: `cota` (52 decks), `aoa` (35), `wc` (38), `mm` (28) and `all`, their union (153). Seed lists `<pool>-pool.txt`,
   hand tiers `docs/deck-pool/<pool>-tiers.json`, trackers `docs/deck-pool/<pool>.md`; the live pools are in
   `.simulations/pools/` (gitignored).
-- Current ladders (batch 169, all five pools; seed 12345, 30 matches per pairing),
+- Current ladders (`wc` and `all` from batch 171, the other three from batch 169; seed 12345, 30 matches per pairing),
   published as `docs/deck-pool/<pool>-ladder.md` and `.html`:
 
   | Pool   | Batch                                  | Tier Spearman |
   |--------|----------------------------------------|---------------|
   | `cota` | `07034953-3f4e-4288-9f5e-c782657b804c` | 0.778         |
   | `aoa`  | `b0116727-5731-45c0-9fa4-c1ad91a2eefa` | 0.787         |
-  | `wc`   | `1b7b2597-d4ba-4cc8-b44e-618800c720d3` | 0.778         |
+  | `wc`   | `4606fd70-0c0e-4b1c-835f-430e795b8577` | 0.770         |
   | `mm`   | `b86b5b8f-ef0b-42ad-890b-59f32489f2a1` | 0.747         |
-  | `all`  | `0dce24f5-f473-4463-96b9-0c811d824089` | 0.767         |
+  | `all`  | `fbb332d4-0eb5-4ad8-919c-7813258f225d` | 0.769         |
 
   The last published ladder of each pool is tracked in `baselines/<pool>/`, so any machine has a previous one to
   compare with (`.simulations/` is per machine).

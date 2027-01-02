@@ -3,6 +3,7 @@ package com.aember.analyzer.domain.ai.tactical.valuation
 import com.aember.analyzer.domain.model.CardTag
 import com.aember.analyzer.domain.ai.AISettings
 import com.aember.analyzer.domain.engine.CardLibrary
+import com.aember.analyzer.domain.engine.model.GameState
 import com.aember.analyzer.domain.engine.model.InPlayCard
 import com.aember.analyzer.domain.engine.model.Keyword
 import com.aember.analyzer.domain.engine.model.hasKeyword
@@ -13,6 +14,9 @@ class CreatureValuation(
     private val library: CardLibrary,
     private val settings: AISettings
 ) {
+
+    /** The match being decided, set by [com.aember.analyzer.domain.ai.TacticalAI]; for threats that grow with a zone. */
+    var game: GameState? = null
 
     /**
      * Creature worth used by both fight evaluation and wipe deltas:
@@ -28,7 +32,15 @@ class CreatureValuation(
         worth += amberControlThreat(library.cardData(creature.cardId)) * settings.core.amberControlThreatWeight
         worth += lockThreat(creature.cardId)
         worth += engineThreat(creature.cardId)
+        worth += archiveTaxThreat(creature)
         return worth
+    }
+
+    private fun archiveTaxThreat(creature: InPlayCard): Double {
+        val perCard = settings.combat.archiveTaxWorthPerCard
+        if (perCard == 0.0 || library.cardData(creature.cardId)?.tags?.contains(CardTag.ARCHIVE_TAX) != true) return 0.0
+        val owner = game?.players?.getOrNull(creature.controllerIndex) ?: return 0.0
+        return perCard * owner.archives.size
     }
 
     private fun engineThreat(cardId: String): Double {

@@ -101,6 +101,23 @@ class MmComboAITest {
     }
 
     @Test
+    fun `edie is a bigger threat the more its controller has archived`() {
+        fun fightNote(settings: AISettings, archived: Int): String {
+            val s = scenario {
+                player1 { house(House.BROBNAR); inPlay("troll") }
+                player2 { inPlay("edai-edie-4x4"); repeat(archived) { archives("dust-pixie") } }
+            }
+            assertThat(best(s.game, House.BROBNAR, settings)).isInstanceOf(UseCreatureAction::class.java)
+            return s.game.log.last { "fight troll" in it.message }.message
+        }
+        val fixed = AISettings.DEFAULT.withOverrides("archiveTaxWorthPerCard=0")
+
+        assertThat(fightNote(AISettings.DEFAULT, 0)).contains("threat=1.80")
+        assertThat(fightNote(AISettings.DEFAULT, 6)).contains("threat=5.40")
+        assertThat(fightNote(fixed, 6)).contains("threat=1.80")
+    }
+
+    @Test
     fun `groupthink tank fires when it kills only their creatures`() {
         val s = scenario {
             player1 { house(House.LOGOS); inPlay("groupthink-tank") }

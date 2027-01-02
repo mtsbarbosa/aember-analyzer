@@ -15,6 +15,11 @@ data class CombatSettings(
     val engineTargets: Boolean = true,
     val engineWorthPerLevel: Double = 0.5,
     val lockWorthPerLevel: Double = 0.5,
+    /**
+     * A creature tagged ARCHIVE_TAX (EDAI "Edie" 4x4: keys cost +1 per card in its controller's archives) is worth
+     * this much more for each card archived there. 0 = only the fixed KEY_COST threat.
+     */
+    val archiveTaxWorthPerCard: Double = 0.6,
     val gangKill: Boolean = true,
     val gangKillShare: Double = 0.8,
     val gangKillMinCaptured: Int = 3,

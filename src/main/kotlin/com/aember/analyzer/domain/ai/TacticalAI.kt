@@ -181,6 +181,7 @@ class TacticalAI(
         // cache is valid across every read within it: start it fresh in case a mutation happened
         // since the last decision without a settlement (chooser hooks, effect plays).
         game.players.forEach { it.keyCostModifierCache = null }
+        context.creatureValue.game = game
 
         val chooseHouseActions = actions.filterIsInstance<ChooseHouseAction>()
         if (chooseHouseActions.isNotEmpty()) {
