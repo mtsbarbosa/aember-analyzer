@@ -26,7 +26,8 @@ class HandPicks(private val context: AiContext, private val cardValue: CardPlayV
 
     private fun highest(game: GameState, me: PlayerState, options: List<String>): String? =
         options.filter { tier(it, game, me) > 0 }
-            .maxWithOrNull(compareBy<String> { tier(it, game, me) }.thenBy { value(it, game, me) })
+               .maxWithOrNull(compareBy<String> { tier(it, game, me) }
+               .thenBy { value(it, game, me) })
 
     /** A high-value card, else one of the active house to play now, else one for the house held most. */
     fun take(game: GameState, me: PlayerState, options: List<String>): String? =

@@ -117,7 +117,7 @@ class TacticalAI(
         when {
             purpose == "transporter-platform" ->
                 if (settings.picks.returnByWorth) returnValue.best(game, player, candidates)?.first else null
-            settings.picks.amberMoveTargets -> amberMoves.choose(game, player, purpose, candidates)
+            settings.picks.amberMoveTargets -> amberMoves.choose(player, purpose, candidates)
             else -> null
         }
 

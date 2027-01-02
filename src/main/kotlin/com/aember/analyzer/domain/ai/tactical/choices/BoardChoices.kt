@@ -4,6 +4,7 @@ import com.aember.analyzer.domain.model.CardTag
 import com.aember.analyzer.domain.ai.tactical.AiContext
 import com.aember.analyzer.domain.ai.tactical.play.CreaturePlacement
 import com.aember.analyzer.domain.ai.tactical.play.NeighborCombo
+import com.aember.analyzer.domain.ai.tactical.valuation.CardPlayValuation
 import com.aember.analyzer.domain.engine.action.PlayCardAction
 import com.aember.analyzer.domain.model.CardType
 import com.aember.analyzer.domain.ai.tactical.valuation.ShuffleValuation
@@ -15,7 +16,7 @@ import com.aember.analyzer.domain.engine.model.PlayerState
 class BoardChoices(
     private val context: AiContext,
     private val shuffle: ShuffleValuation,
-    private val cardValue: com.aember.analyzer.domain.ai.tactical.valuation.CardPlayValuation
+    private val cardValue: CardPlayValuation
 ) {
     private val library = context.library
 
@@ -31,12 +32,17 @@ class BoardChoices(
         fun needed(card: InPlayCard) = card.power - card.damage + card.armorLeft
         fun worth(card: InPlayCard) = context.creatureValue.creatureWorth(card)
         val open = enemies.filter { !it.ward && !it.immuneToDamageThisTurn }
-        open.filter { amount >= needed(it) }.maxByOrNull(::worth)?.let { return it }
+        open.filter { amount >= needed(it) }
+            .maxByOrNull(::worth)
+            ?.let { return it }
         open.filter { amount > it.armorLeft }
-            .maxByOrNull { worth(it) / ((needed(it) + amount - 1) / amount) }?.let { return it }
-        enemies.maxByOrNull(::worth)?.let { return it }
+            .maxByOrNull { worth(it) / ((needed(it) + amount - 1) / amount) }
+            ?.let { return it }
+        enemies.maxByOrNull(::worth)
+               ?.let { return it }
         if (optional) return null
-        return standing.minByOrNull { (if (amount >= needed(it)) 100.0 else 0.0) + worth(it) }
+        return standing.minByOrNull {
+            (if (amount >= needed(it)) 100.0 else 0.0) + worth(it) }
     }
 
     /** The enemy card to destroy or abduct: the creature worth most, or for a destroy an artifact worth more. */
@@ -45,7 +51,8 @@ class BoardChoices(
         val on = if (purpose == "abduct") picks.abductByWorth else picks.destroyTargetSmart
         if (!on) return null
         return options.maxByOrNull {
-            if (it.type == CardType.ARTIFACT) picks.destroyArtifactWorth else context.creatureValue.creatureWorth(it)
+            if (it.type == CardType.ARTIFACT) picks.destroyArtifactWorth
+            else context.creatureValue.creatureWorth(it)
         }
     }
 
@@ -110,8 +117,12 @@ class BoardChoices(
         if (!context.settings.combat.effectPlacement || player.creatures.isEmpty()) return null
         val card = library.cardData(cardId, player.deck)?.takeIf { it.type == CardType.CREATURE } ?: return null
         val end = player.creatures.size
-        val places = if (card.keywords.any { it.startsWith("deploy") }) (0..end).toList() else listOf(0, end)
-        return places.maxByOrNull { CreaturePlacement.score(context, PlayCardAction(cardId, placementIndex = it), card, player) }
+        val places =
+            if (card.keywords.any { it.startsWith("deploy") }) (0..end).toList()
+            else listOf(0, end)
+        return places.maxByOrNull {
+            CreaturePlacement.score(context,
+                PlayCardAction(cardId, placementIndex = it), card, player) }
     }
 
     /** Exhume: the discarded creature that does the most now. */
@@ -132,7 +143,8 @@ class BoardChoices(
             if (best != null) {
                 if (opponent.creatures.isNotEmpty()) value += 1.5
                 // The loop partner sends it back to hand: a fight now and the combo again later.
-                if (NeighborCombo.loops(context, card, best)) value += if (card.house == player.activeHouse) 4.0 else 2.0
+                if (NeighborCombo.loops(context, card, best))
+                    value += if (card.house == player.activeHouse) 4.0 else 2.0
                 else if (best.exhausted && best.house == player.activeHouse) value += 1.0
             }
         }

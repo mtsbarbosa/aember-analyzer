@@ -24,8 +24,11 @@ class HouseScorer(private val context: AiContext) {
         val player = game.activePlayer()
         val (adjust, notes) = situation.read(game, house)
         val quest = context.epicQuest
-        val finish = context.settings.keys.epicQuestFinish && quest.active(player) && quest.usable(player) &&
-            house == quest.goal?.house && quest.reachableWithArchive(player)
+        val finish = context.settings.keys.epicQuestFinish
+                && quest.active(player)
+                && quest.usable(player)
+                && house == quest.goal?.house
+                && quest.reachableWithArchive(player)
         val release = if (quest.active(player) && context.settings.keys.epicQuestStock)
             quest.archivedWipe(game, player, context.wipeValue)?.takeIf { it.first == house } else null
         val bonus =
@@ -34,7 +37,9 @@ class HouseScorer(private val context: AiContext) {
         val cheat = keyCheatBonus(game, player, house)
         val total = (handScore(player, house) + adjust + bonus + cheat).coerceAtLeast(0.0)
         val noted = if (cheat > 0) "$notes keyCheatForge" else notes
-        return HouseScore(house, total, if (finish) "$noted epicQuestForge" else if (release != null) "$noted epicQuestRelease" else noted)
+        return HouseScore(house, total,
+            if (finish) "$noted epicQuestForge"
+            else if (release != null) "$noted epicQuestRelease" else noted)
     }
 
     /** A card of [house] can forge this turn. Archived cards of ours count: they are picked up after the choice. */
@@ -58,7 +63,10 @@ class HouseScorer(private val context: AiContext) {
         }
         val activeCreatures = player.creatures.count { !it.exhausted && !it.stun && it.house == house }
         val activeArtifacts = player.artifacts.count {
-            !it.exhausted && it.house == house && !(houses.houseSupportArtifacts && it.cardId in context.knowledge.supportArtifacts)
+            !it.exhausted
+                    && it.house == house
+                    && !(houses.houseSupportArtifacts
+                    && it.cardId in context.knowledge.supportArtifacts)
         }
         val base = playable * core.playCardWeight +
             activeCreatures * (core.reapWeight + core.fightWeight) * houses.houseReadyCreatureFactor +

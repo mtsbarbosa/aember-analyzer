@@ -57,7 +57,10 @@ class CardChoices(
     private fun epicQuestPickup(game: GameState, player: PlayerState): Boolean? {
         val quest = context.epicQuest
         if (!context.settings.keys.epicQuestStock || !quest.active(player)) return null
-        if (player.archives.none { player.deck.cards.find { c -> c.cardId == CardKey.id(it) }?.effectiveHouse == quest.goal?.house }) return null
+        if (player.archives.none {
+            player.deck.cards.find { c -> c.cardId == CardKey.id(it) }
+                             ?.effectiveHouse == quest.goal?.house })
+            return null
         if (game.opponent(player).keys >= context.settings.keys.epicQuestOpponentKeys) return null
         context.epicQuest.archivedWipe(game, player, context.wipeValue)?.let { (house, _) ->
             if (player.activeHouse == house) return true

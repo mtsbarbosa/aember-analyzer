@@ -56,7 +56,8 @@ class HouseSituation(private val context: AiContext) {
             val card = library.cardData(id)
             if (player.effectiveHouseOf(id) == house && card != null) id to card else null
         }
-        return Turn(game, house, player, game.opponent(), ForgeRules.keyCost(library, game, player), hand)
+        return Turn(game, house, player, game.opponent(),
+            ForgeRules.keyCost(library, game, player), hand)
     }
 
     /** Effervescent Principle denies a forge without stealing, so [race] does not count it. */
@@ -157,7 +158,8 @@ class HouseSituation(private val context: AiContext) {
 
     /** Soldiers to Flowers pays far more than its bonus icon when the discard pile is full. */
     private fun flowers(turn: Turn): Term? {
-        if (settings.houseFlowersWeight <= 0.0 || turn.hand.none { CardKey.id(it.first) == "soldiers-to-flowers" }) return null
+        if (settings.houseFlowersWeight <= 0.0
+            || turn.hand.none { CardKey.id(it.first) == "soldiers-to-flowers" }) return null
         val gain = FlowersValuation.gain(library, turn.player, turn.opponent)
         if (gain <= 1) return null
         val bonus = minOf(settings.houseFlowersCap, (gain - 1) * settings.houseFlowersWeight)
@@ -172,7 +174,8 @@ class HouseSituation(private val context: AiContext) {
         if (bank < theirCost) return null
         val removed = turn.hand.sumOf { (id, _) -> amberRemoved(turn, id) }
         if (removed == 0 || bank - removed >= theirCost) return null
-        return Term(settings.houseForgeAnswerBonus, "answer+${format(settings.houseForgeAnswerBonus)}($removed of $bank)")
+        return Term(settings.houseForgeAnswerBonus,
+            "answer+${format(settings.houseForgeAnswerBonus)}($removed of $bank)")
     }
 
     private fun amberRemoved(turn: Turn, id: String): Int {
@@ -181,7 +184,8 @@ class HouseSituation(private val context: AiContext) {
             "drumble" -> if (bank >= 7) bank else 0
             "shatter-storm" -> minOf(bank, 3 * turn.player.amber)
             "hypnotic-command" ->
-                if (turn.opponent.creatures.isEmpty()) 0 else minOf(bank, turn.player.creatures.count { it.house == House.MARS })
+                if (turn.opponent.creatures.isEmpty()) 0
+                else minOf(bank, turn.player.creatures.count { it.house == House.MARS })
             else -> 0
         }
     }
@@ -224,7 +228,8 @@ class HouseSituation(private val context: AiContext) {
     }
 
     private fun deadness(turn: Turn, id: String, card: CatalogCard): Double {
-        var d = ScoringFormulas.opponentAmberPenalty(card, turn.opponent.amber, context.settings.keys) +
+        var d = ScoringFormulas.opponentAmberPenalty(card,
+            turn.opponent.amber, context.settings.keys) +
             removalPenalty(card, turn.game)
         val tag = context.wipeValue.tagFor(card)
         if (tag != null && wipes.situationalValuation && wipeNet(turn.game, tag, id) <= 0) d += 0.5
